@@ -1,14 +1,13 @@
-"""Bancos de falas por gatilho e sorteio sem repetir.
+"""Banco de falas por gatilho e sorteio sem repetir.
 
-- blip_banco_de_falas.md: cópia do banco do aparelho (não é editado aqui).
-  PAPO/OI/POP pelo cabeçalho `### ID — RARIDADE`; outras seções pelo título.
-- falas_desktop.md: falas só do desktop, `## gatilho` + blocos ```text.
+falas_desktop.md: `## gatilho` + blocos ```text; um subtítulo `### RARA` ou
+`### ÚNICA` (ou `### COMUM`) vale para os blocos seguintes da seção. Sem o
+arquivo (ou sem fala nele), ficam as embutidas.
 O texto fica bruto (com marcações); quem diz é fala.preparar + Locutor.
 """
 from __future__ import annotations
 
 import random
-import re
 from collections import deque
 from dataclasses import dataclass
 
@@ -27,15 +26,7 @@ FALAS_EMBUTIDAS: list[Fala] = [
     Fala("EMB-03", "papo", "COMUM", "Estou aqui.|\nNão precisa agradecer."),
 ]
 
-# Falas do aparelho que não fazem sentido no PC (bateria, rádio, os 4 botões
-# do aparelho, "qualquer botão me acorda").
-BLOQUEADAS = frozenset({"OI-07", "HUM-03", "PENSA-07", "SONO-01"})
-
 _RARIDADES = ("ÚNICA", "EASTER_EGG", "RARA", "COMUM")
-_ID_CAB = re.compile(r"^### ([A-Z]+(?:-[A-Z]+)*-\d+) — (\S+)")
-_ID_NEGRITO = re.compile(r"^\*\*([A-Z]+(?:-[A-Z]+)*-\d+)\*\*(.*)")
-# travessuras do aparelho que servem no PC (eventos raros do diretor)
-_TRAVESSURAS = {"TRV-PIX": "glitch", "TRV-ERR": "falso_erro", "TRV-HAL": "hal"}
 
 
 def _raridade(texto: str) -> str:
@@ -46,60 +37,28 @@ def _raridade(texto: str) -> str:
 
 
 def _blocos(md: str):
-    """Gera (secao, subsecao, id, raridade, texto) para cada bloco ```text."""
-    secao = sub = ""
-    ident, rar = None, "COMUM"
+    """Gera (secao, raridade, texto) para cada bloco ```text."""
+    secao, rar = "", "COMUM"
     linhas = md.splitlines()
     i = 0
     while i < len(linhas):
         ln = linhas[i]
         if ln.startswith("## "):
-            secao, sub, ident, rar = ln[3:].strip(), "", None, "COMUM"
+            secao, rar = ln[3:].strip(), "COMUM"
         elif ln.startswith("### "):
-            m = _ID_CAB.match(ln)
-            if m:
-                ident, rar = m.group(1), _raridade(m.group(2))
-            else:
-                sub, ident, rar = ln[4:].strip(), None, _raridade(ln)
-        elif _ID_NEGRITO.match(ln):
-            m = _ID_NEGRITO.match(ln)
-            ident, rar = m.group(1), _raridade(m.group(2))
+            rar = _raridade(ln)
         elif ln.strip() == "```text":
             corpo = []
             i += 1
             while i < len(linhas) and linhas[i].strip() != "```":
                 corpo.append(linhas[i])
                 i += 1
-            yield secao, sub, ident, rar, "\n".join(corpo).strip()
+            yield secao, rar, "\n".join(corpo).strip()
         i += 1
 
 
-def _gatilho(secao: str, sub: str, ident: str | None) -> str | None:
-    if ident and ident.split("-")[0] in ("PAPO", "POP"):
-        return "papo"
-    if ident and ident.startswith("OI-"):
-        return "oi"
-    if secao.startswith("Segurar BACK"):
-        return "carinho"
-    if secao.startswith("BACK insistente"):
-        return "easter" if sub.startswith("7º") else "insistente"
-    if secao.startswith("Puxar assunto") and ident and ident.startswith("HUM-"):
-        return "noite" if ident == "HUM-07" else "papo"
-    if secao.startswith("Dormir e acordar") and ident:
-        if ident == "SONO-01":
-            return "dormir"
-        if ident == "SONO-02":
-            return "sonho"
-        if ident in ("SONO-03", "SONO-04", "SONO-05"):
-            return "acordou"
-    if secao.startswith("Pensamentos soltos") and ident and ident.startswith("PENSA-"):
-        return "pensamento"
-    if secao.startswith("Travessura") and ident:
-        return _TRAVESSURAS.get(ident.rsplit("-", 1)[0])
-    return None
-
-
-def carregar_banco_aparelho(caminho: str | None) -> list[Fala]:
+def carregar_falas(caminho: str | None) -> list[Fala]:
+    """Todas as falas do arquivo, com ids `gatilho-n` na ordem em que aparecem."""
     try:
         with open(caminho, encoding="utf-8") as f:
             md = f.read()
@@ -107,35 +66,13 @@ def carregar_banco_aparelho(caminho: str | None) -> list[Fala]:
         return list(FALAS_EMBUTIDAS)
     falas: list[Fala] = []
     contagem: dict[str, int] = {}
-    for secao, sub, ident, rar, texto in _blocos(md):
-        g = _gatilho(secao, sub, ident)
-        if g is None or not texto or "{" in texto or ident in BLOQUEADAS:
-            continue
-        if "BACK" in texto:
-            continue
-        n = contagem[g] = contagem.get(g, 0) + 1
-        fid = ident if ident and g not in ("insistente", "sonho") else f"{g.upper()}-{n}"
-        if g == "insistente":
-            fid = f"INS-{n}"
-        falas.append(Fala(fid, g, rar, texto))
-    return falas or list(FALAS_EMBUTIDAS)
-
-
-def carregar_banco_desktop(caminho: str | None) -> list[Fala]:
-    try:
-        with open(caminho, encoding="utf-8") as f:
-            md = f.read()
-    except (OSError, TypeError):
-        return []
-    falas: list[Fala] = []
-    contagem: dict[str, int] = {}
-    for secao, _sub, _ident, _rar, texto in _blocos(md):
+    for secao, rar, texto in _blocos(md):
         g = secao.split()[0] if secao else ""
         if not g or not texto or "{" in texto:
             continue
         n = contagem[g] = contagem.get(g, 0) + 1
-        falas.append(Fala(f"DSK-{g}-{n}", g, "COMUM", texto))
-    return falas
+        falas.append(Fala(f"{g}-{n}", g, rar, texto))
+    return falas or list(FALAS_EMBUTIDAS)
 
 
 class Banco:

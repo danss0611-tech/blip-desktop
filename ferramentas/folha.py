@@ -114,10 +114,9 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     (na mão e soltos) e a fala escrita em cima."""
     from blip_desktop.comportamento import Comportamento
     from blip_desktop.diretor import Evento
-    from blip_desktop.falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
+    from blip_desktop.falas import Banco, carregar_falas
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    falas = (carregar_banco_aparelho(os.path.join(raiz, "blip_banco_de_falas.md"))
-             + carregar_banco_desktop(os.path.join(raiz, "falas_desktop.md")))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
     area = (0, 0, 1920, 1040)
     comp = Comportamento(area, lado, Banco(falas, random.Random(semente)), random.Random(semente))
     comp.diretor.tick = lambda agora, ctx: None

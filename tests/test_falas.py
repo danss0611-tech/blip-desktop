@@ -1,65 +1,70 @@
+import glob
 import os
 import random
+import re
 
 import pytest
 
 from blip_desktop.fala import preparar
-from blip_desktop.falas import (
-    FALAS_EMBUTIDAS, Banco, Fala, carregar_banco_aparelho, carregar_banco_desktop,
-)
+from blip_desktop.falas import FALAS_EMBUTIDAS, Banco, Fala, carregar_falas
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-APARELHO = os.path.join(RAIZ, "blip_banco_de_falas.md")
-DESKTOP = os.path.join(RAIZ, "falas_desktop.md")
+FALAS = os.path.join(RAIZ, "falas_desktop.md")
 
-GATILHOS_DESKTOP = (
-    "abrir dormir arrastado jogado tonto pousou_longe hover janela_sentou janela_sumiu "
-    "cursor_pegou cursor_escapou flagra chamado voltou bola cafe livro livro_cochilo "
-    "vassoura lupa aviao_longe aviao_perto falso_erro glitch"
-).split()
+PALAVRAS_DE_APARELHO = ("bateria", "bolso", "aparelh", "módulo", "apert", "liguei", "back")
 
 
 @pytest.fixture(scope="module")
-def aparelho():
-    return carregar_banco_aparelho(APARELHO)
+def falas():
+    return carregar_falas(FALAS)
 
 
 def por(falas, g):
     return [f for f in falas if f.gatilho == g]
 
 
-def test_banco_real_tem_gatilhos(aparelho):
-    assert len(por(aparelho, "papo")) >= 10
-    assert len(por(aparelho, "oi")) >= 4
-    assert len(por(aparelho, "carinho")) == 3
-    ins = por(aparelho, "insistente")
-    assert len(ins) == 4 and ins[0].texto.startswith("Já ouvi.")
-    assert len(por(aparelho, "easter")) == 1
-    assert len(por(aparelho, "sonho")) >= 2
-    assert len(por(aparelho, "acordou")) >= 1
-    assert len(por(aparelho, "pensamento")) >= 8
-    assert len(por(aparelho, "noite")) == 1
-    assert len(por(aparelho, "hal")) == 1 and "[hal]" in por(aparelho, "hal")[0].texto
-    assert len(por(aparelho, "glitch")) == 1
-    assert por(aparelho, "falso_erro")[0].texto.startswith("Brincadeira.")
-
-
-def test_bloqueadas_ficam_fora(aparelho):
-    for f in aparelho:
-        assert "BACK" not in f.texto and "bateria acabou" not in f.texto
-        assert "{" not in f.texto
-
-
-def test_texto_mantem_marcacoes(aparelho):
-    assert any("|" in f.texto for f in por(aparelho, "papo"))
-    assert any("~" in f.texto for f in aparelho)
-
-
-def test_banco_desktop_real():
-    falas = carregar_banco_desktop(DESKTOP)
-    for g in GATILHOS_DESKTOP:
-        assert len(por(falas, g)) >= 2, g
+def test_nenhuma_fala_de_aparelho(falas):
     for f in falas:
+        for p in PALAVRAS_DE_APARELHO:
+            assert p not in f.texto.lower(), (p, f.texto)
+
+
+def test_todo_gatilho_do_codigo_tem_fala(falas):
+    fonte = "".join(open(c, encoding="utf-8").read() for c in glob.glob(os.path.join(RAIZ, "blip_desktop", "*.py")))
+    usados = set(re.findall(r'(?:dizer|em_ordem|tem)\("(\w+)"', fonte))
+    for args in re.findall(r'_talvez_falar\(\w+, ([^\n]+?), \w+\)', fonte):
+        usados |= set(re.findall(r'"(\w+)"', args))       # pega os dois de "a" if x else "b"
+    assert {"papo", "abrir", "insistente"} <= usados     # o Task 4 acrescenta "noite"
+    for g in usados:
+        assert por(falas, g), g
+
+
+def test_quantidades(falas):
+    assert len(por(falas, "papo")) >= 30
+    assert len(por(falas, "pensamento")) >= 12
+    assert len(por(falas, "abrir")) >= 5 and len(por(falas, "noite")) >= 3
+    assert len(por(falas, "sonho")) >= 3 and len(por(falas, "carinho")) == 3
+    ins = por(falas, "insistente")
+    assert len(ins) == 4 and ins[0].texto.startswith("Já ouvi.")
+    assert "[hal]" in por(falas, "hal")[0].texto
+
+
+def test_raridade_pelo_subtitulo(tmp_path):
+    md = tmp_path / "f.md"
+    md.write_text("## papo\n\n```text\na\n```\n\n### RARA\n\n```text\nb\n```\n\n## oi\n\n```text\nc\n```\n", encoding="utf-8")
+    assert [(f.id, f.raridade) for f in carregar_falas(str(md))] == [("papo-1", "COMUM"), ("papo-2", "RARA"), ("oi-1", "COMUM")]
+
+
+def test_bloco_sem_fechar_nao_derruba(tmp_path):
+    md = tmp_path / "f.md"
+    md.write_text("## papo\n\n```text\nOi.\n\n## dormir\n", encoding="utf-8")
+    assert carregar_falas(str(md))                       # abre; a fala sai torta, nada quebra
+
+
+def test_texto_mantem_marcacoes(falas):
+    assert any("|" in f.texto for f in por(falas, "papo"))
+    assert any("~" in f.texto for f in falas)
+    for f in falas:                                      # toda [cara] existe (senão fica no texto)
         assert "[" not in preparar(f.texto).letras, f.texto
 
 
@@ -90,6 +95,4 @@ def test_em_ordem():
 
 
 def test_arquivo_faltando_usa_embutidas():
-    falas = carregar_banco_aparelho(os.path.join(RAIZ, "nao_existe.md"))
-    assert falas == list(FALAS_EMBUTIDAS)
-    assert carregar_banco_desktop(os.path.join(RAIZ, "nao_existe.md")) == []
+    assert carregar_falas(os.path.join(RAIZ, "nao_existe.md")) == list(FALAS_EMBUTIDAS)

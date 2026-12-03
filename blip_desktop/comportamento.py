@@ -810,9 +810,7 @@ class Comportamento:
         motivo, self._chegada = self._chegada, None
         self.animador.pular()
         if motivo == "abrir":
-            opcoes = [g for g in ("oi", "abrir") if self.banco.tem(g)]
-            if opcoes:
-                self.dizer(self._rng.choice(opcoes))
+            self.dizer("abrir")
         elif motivo == "chamado":
             self.dizer("chamado")
 

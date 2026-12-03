@@ -10,7 +10,7 @@ AREA = (0, 0, 1920, 1040)
 DT = 1 / 60
 LONGE = (100.0, 100.0)
 GATILHOS = ("easter carinho arrastado jogado tonto pousou_longe dormir sonho acordou "
-            "oi abrir chamado hover").split()
+            "abrir chamado hover").split()
 
 
 def banco():
@@ -277,7 +277,7 @@ def test_silenciado_sem_balao_espontaneo():
     assert not c.dizer("papo")
 
 
-def test_abrir_sobe_e_diz_oi():
+def test_abrir_sobe_e_diz_ola():
     c = criar()
     s0 = c.tick(DT, LONGE)
     assert s0.recorte is not None and s0.escondido
@@ -285,7 +285,7 @@ def test_abrir_sobe_e_diz_oi():
     s = rodar(c, 3)
     assert s.recorte is None and not s.escondido
     assert s0.y > s.y + 40
-    assert c.ultima_fala is not None and c.ultima_fala.gatilho in ("oi", "abrir")
+    assert c.ultima_fala is not None and c.ultima_fala.gatilho == "abrir"
 
 
 def test_chamar_volta_pro_meio():

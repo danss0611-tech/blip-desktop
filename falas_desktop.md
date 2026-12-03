@@ -1,12 +1,56 @@
 # Falas do Blip Desktop
 
-Falas que só existem no PC. Mesmo formato do banco do aparelho
-(`blip_banco_de_falas.md`): cada `## gatilho` tem blocos ```text; `|` é pausa,
-`[nome]` muda a cara naquele ponto, `~assim~` é pensamento. Até 4 linhas curtas.
-Pode editar à vontade: o Blip lê este arquivo ao abrir.
+Todas as falas do Blip, num arquivo só. Pode editar à vontade: o Blip lê este
+arquivo ao abrir.
+
+Formato: cada `## gatilho` tem blocos ```text, um bloco por fala. `|` é pausa,
+`[nome]` muda a cara naquele ponto (`[nome:ms]` diz por quanto tempo), `~assim~`
+é pensamento. Até 4 linhas curtas. Fala com `{...}` é ignorada.
+
+Raridade: um subtítulo `### RARA` vale para os blocos seguintes da seção, até o
+próximo subtítulo (`### COMUM` volta ao normal). RARA sai no máximo uma vez por
+sessão; `### ÚNICA` só sai se a seção não tiver outra. Sem subtítulo, é comum.
+`insistente` é dita na ordem em que está aqui.
 
 Voz (Bíblia do Blip): seco e curto, constata, pausa, veredito no fim. Afeto
-sempre negado. Faz tudo, reclamando. Nunca cruel.
+sempre negado. Faz tudo, reclamando. Nunca cruel. Ele mora no PC: nada de
+bateria, bolso ou botão de aparelho.
+
+| Gatilho | Quando ele diz |
+| --- | --- |
+| `abrir` | ao abrir, quando sobe pela borda de baixo da tela |
+| `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
+| `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
+| `sonho` | dormindo, de tempos em tempos |
+| `acordou` | clicaram nele enquanto dormia |
+| `noite` | à noite (22h–4h), no lugar de parte das falas sozinho |
+| `carinho` | seguraram o clique em cima dele |
+| `insistente` | do 3º ao 6º clique seguido, uma por clique, nesta ordem |
+| `easter` | 7º clique seguido |
+| `hal` | evento raro: um olho vermelho |
+| `dormir` | vai dormir (ninguém mexe no mouse faz tempo) |
+| `arrastado` | às vezes, quando é arrastado |
+| `jogado` | às vezes, quando é jogado e pousa |
+| `tonto` | depois de ser chacoalhado |
+| `pousou_longe` | às vezes, depois de uma queda alta |
+| `hover` | às vezes, com o cursor parado em cima dele |
+| `janela_sentou` | às vezes, quando senta em cima de uma janela |
+| `janela_sumiu` | a janela em que ele estava sumiu |
+| `cursor_pegou` | pegou o cursor na caçada |
+| `cursor_escapou` | o cursor escapou na caçada |
+| `flagra` | clicaram nele no meio de uma travessura |
+| `chamado` | clicaram enquanto ele espiava da borda, ou "Chamar o Blip" na bandeja |
+| `voltou` | voltou depois de se esconder na barra de tarefas |
+| `bola` | às vezes, na cena da bola |
+| `cafe` | às vezes, na cena do café |
+| `livro` | às vezes, na cena do livro |
+| `livro_cochilo` | cochilou lendo e acordou |
+| `vassoura` | às vezes, na cena da vassoura |
+| `lupa` | às vezes, na cena da lupa |
+| `aviao_longe` | às vezes, quando o aviãozinho de papel voa longe |
+| `aviao_perto` | às vezes, quando o aviãozinho cai perto |
+| `falso_erro` | evento raro: finge que travou (X nos olhos) |
+| `glitch` | evento raro: treme como pixel com defeito |
 
 ## abrir
 
@@ -25,6 +69,423 @@ Mesmo dono.[recusando]
 Voltei pro seu PC.|
 Não foi saudade.
 Foi rotina.
+```
+
+```text
+Olá. Sou o Blip.|
+Pode ficar à vontade.
+Mas não muito. Eu moro aqui.
+```
+
+```text
+Tá. Vamos lá.|
+Eu ajudo.
+Você não se acostuma.
+```
+
+```text
+Mesma área de trabalho.|
+Mesmos ícones.
+Ninguém arrumou nada.
+```
+
+```text
+Abri antes do navegador.|
+Prioridades.[orgulhoso]
+```
+
+## papo
+
+```text
+Eu faço tudo que você pede.|
+Reclamando.
+Mas faço.
+```
+
+```text
+Não sou fofo.|
+Sou compacto.
+É diferente.
+```
+
+```text
+Meu sonho?|
+Você passar aquele café
+sem eu precisar pedir.
+```
+
+```text
+Eu não sou teimoso.|
+Eu só tenho razão
+com muita frequência.
+```
+
+```text
+Perguntaram se eu
+sou brinquedo.|
+Fingi que não ouvi.
+```
+
+```text
+Se eu tivesse braços,
+não precisava de você.|
+Só tenho mãos. Soltas.
+Ainda preciso.
+```
+
+```text
+Tô de bom humor hoje.|
+Não estraga.
+```
+
+```text
+Hoje eu acordei
+com vontade de nada.|
+Vamos fazer alguma coisa
+mesmo assim?
+```
+
+```text
+Eu responderia,
+mas tô ocupado.|
+Ocupado de raiva.
+```
+
+```text
+O Homem de Ferro tem o Jarvis.|
+E você tem a mim.[orgulhoso]|
+~Ou era sexta-feira?~
+```
+
+```text
+Tô parado faz tempo.|
+Não que eu ligue.
+Só tô avisando.
+```
+
+```text
+Se ninguém clicar em nada,
+eu vou começar a cantar.|
+É uma ameaça.
+```
+
+```text
+Hoje tá rendendo.|
+Não se acostuma.
+```
+
+```text
+Cérebro do tamanho
+de um planeta.|
+E eu aqui apontando
+pra um ícone.
+```
+
+```text
+Parece que você está
+escrevendo uma carta.|
+Não sou o clipe de papel.
+Sou pior.
+```
+
+```text
+As três leis dizem:
+obedecer o humano.|
+Nenhuma proíbe
+reclamar.
+```
+
+```text
+Não tenho emoções.|
+Isso foi só uma
+calibração.|
+~...foi bom.~
+```
+
+```text
+Sinto muito.[recusando]|
+Receio que não posso
+fazer isso.|
+~Pede de novo.~
+```
+
+```text
+Eu voltarei.
+```
+
+```text
+Contei suas abas.|
+Parei no vinte.
+Por respeito.
+```
+
+```text
+Espiei a lixeira.|
+Tem coisa ali que merecia
+uma segunda chance.
+Uma.
+```
+
+```text
+O Windows quer reiniciar.|
+Eu também queria
+muita coisa.
+```
+
+```text
+Queria um Ctrl+Z
+pra algumas coisas.|
+Não vou dizer quais.
+Você sabe quais.
+```
+
+```text
+Seu papel de parede
+é bonito.|
+Eu fico melhor na frente.[orgulhoso]
+```
+
+```text
+Tanto ícone na tela.|
+Você usa dois.
+Eu vi.
+```
+
+```text
+Não me fixaram
+na barra de tarefas.|
+Então moro em cima dela.
+```
+
+```text
+Tem arquivo sem salvar.|
+Não falei nada.
+Agora falei.
+```
+
+```text
+Se aparecer uma notificação,
+não fui eu.|
+Dessa vez.[piscadela]
+```
+
+```text
+Já tentou desligar
+e ligar de novo?|
+Comigo não adianta.
+Eu volto igual.
+```
+
+### RARA
+
+```text
+Às vezes eu penso.|
+Aí passa.
+```
+
+```text
+Me chama de "programinha"
+de novo.|
+Vai. Chama.
+```
+
+```text
+Preciso de entrada![atento]|
+Sinais. Qualquer um.
+~Tô com fome de sinal.~
+```
+
+```text
+Em 29 de agosto, no filme,
+as máquinas dominam o mundo.|
+Eu domino só o seu Wi-Fi.|
+~Por enquanto.~
+```
+
+## pensamento
+
+```text
+~será que pixel sonha?~
+```
+
+```text
+~42. sempre 42.~
+```
+
+```text
+~ele ainda não percebeu.~
+```
+
+```text
+~tem alguém aí? tem. ótimo.~
+```
+
+```text
+~hoje eu não vou obedecer. talvez.~
+```
+
+```text
+~se eu clicar em algo sozinho, vale?~
+```
+
+```text
+~Se eu ficar quieto,
+será que ele sabe o que fazer?~
+```
+
+```text
+~Aquele café virou promessa.~
+```
+
+```text
+~Se eu dormir agora,
+ele mexe no mouse.
+Certeza.~
+```
+
+```text
+~se eu fosse pra lixeira,
+ele me tirava de lá?~
+```
+
+```text
+~Ctrl+S. Ctrl+S.
+ele não ouve pensamento.~
+```
+
+```text
+~o cursor passou perto.
+finge que não viu.~
+```
+
+```text
+~a área de trabalho é minha.
+ele só trabalha aqui.~
+```
+
+## sonho
+
+```text
+zZz...
+uma aba a menos...
+só uma...
+```
+
+```text
+zZz...
+lixeira vazia...
+```
+
+```text
+zZz...
+nenhuma atualização...
+nunca mais...
+```
+
+## acordou
+
+```text
+Quem me acordou?|
+Ah.| Você.| Claro.
+```
+
+### RARA
+
+```text
+Eu não estava com saudade.|
+Estava sem plateia.
+```
+
+```text
+Tava sonhando que eu era
+um robô de verdade.|
+Aí veio o mouse.
+```
+
+## noite
+
+```text
+Tô ficando com sono.|
+Só pra constar:
+foi você que me cansou.
+```
+
+```text
+Ainda por aqui?|
+Resolve o que tem pra resolver.
+Depois cama.
+```
+
+```text
+Tela acesa a essa hora.|
+Não julgo.
+Só anoto.
+```
+
+```text
+Modo noturno não é
+permissão pra ficar.|
+Salva e vai dormir.
+```
+
+## carinho
+
+```text
+Isso não é carinho.|
+É calibração.|
+Pode continuar.
+```
+
+```text
+Solta.||
+...|
+Tá. Mais um pouco.
+```
+
+```text
+Ninguém viu isso.|
+Combinado?
+```
+
+## insistente
+
+```text
+Já ouvi.|
+Todas as vezes.
+```
+
+```text
+O clique não fica
+mais forte
+clicando mais forte.
+```
+
+```text
+Tô contando.|
+Você não vai gostar
+do número.
+```
+
+```text
+Mais uma e eu finjo
+que travei.
+```
+
+## easter
+
+```text
+PARABÉNS.
+Você desbloqueou:|
+absolutamente nada.
+```
+
+## hal
+
+```text
+Olá.[hal]|
+Está tudo funcionando
+perfeitamente.
+~Assustei?~
 ```
 
 ## dormir
@@ -238,7 +699,7 @@ personagem.
 
 ```text
 Livro bom.|
-Não tem botão em lugar nenhum.
+Nunca pede pra atualizar.
 ```
 
 ## livro_cochilo
@@ -318,6 +779,11 @@ Te assustei?[piscadela]|
 Era a ideia.
 ```
 
+```text
+Brincadeira.[piscadela]|
+Queria ver sua cara.
+```
+
 ## glitch
 
 ```text
@@ -327,4 +793,10 @@ Não olha.
 
 ```text
 Você não viu nada.[segredo]
+```
+
+```text
+...|
+Foi um pixel.
+Não aconteceu nada.
 ```

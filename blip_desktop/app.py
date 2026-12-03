@@ -12,7 +12,7 @@ from .balao import JanelaBalao
 from .bandeja import Bandeja
 from .comportamento import Comportamento
 from .config import TAMANHOS, caminho_padrao, carregar_config
-from .falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
+from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
 from .janela_adereco import JanelaAdereco
 from .ponte import PonteNula
@@ -134,8 +134,7 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     caminho = caminho_padrao()
     cfg = carregar_config(caminho)
-    falas = (carregar_banco_aparelho(os.path.join(RAIZ, "blip_banco_de_falas.md"))
-             + carregar_banco_desktop(os.path.join(RAIZ, "falas_desktop.md")))
+    falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
     tela = app.primaryScreen()
     comp = Comportamento(_tupla(tela.availableGeometry()), TAMANHOS[cfg.tamanho], Banco(falas),
                          monitor=_tupla(tela.geometry()))

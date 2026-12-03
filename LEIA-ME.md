@@ -54,9 +54,12 @@ As escolhas ficam em `%APPDATA%\BlipDesktop\config.json`.
 
 ## Falas
 
-- `falas_desktop.md`: falas que só existem no PC (abrir, arrastado, bola, café, janela, cursor...).
-  **Pode editar à vontade**; o Blip lê o arquivo ao abrir. O formato está no topo do arquivo.
-- `blip_banco_de_falas.md`: cópia do banco do aparelho (não edite aqui, edite no aparelho e copie).
+Todas as falas estão em `falas_desktop.md`, um arquivo só. **Pode editar à vontade**; o Blip
+lê o arquivo ao abrir (se ele sumir, sobram três falas embutidas).
+
+- Formato: `## gatilho` e, embaixo, um bloco ```` ```text ```` por fala; `|` é pausa, `[cara]`
+  muda a expressão, `~assim~` é pensamento. Um `### RARA` vale para os blocos seguintes da seção.
+- No topo do arquivo há a tabela de gatilhos: quando ele diz cada um.
 
 ## Peso
 

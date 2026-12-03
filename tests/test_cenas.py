@@ -7,7 +7,7 @@ from blip_desktop.animacao import Gesto
 from blip_desktop.cenas import CENAS
 from blip_desktop.comportamento import Comportamento
 from blip_desktop.diretor import Evento
-from blip_desktop.falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
+from blip_desktop.falas import Banco, carregar_falas
 from blip_desktop.rosto import Humor
 from blip_desktop.tela_win import InfoJanela
 
@@ -17,8 +17,7 @@ DT = 1 / 60
 
 @pytest.fixture(scope="module")
 def falas():
-    return (carregar_banco_aparelho(os.path.join(RAIZ, "blip_banco_de_falas.md"))
-            + carregar_banco_desktop(os.path.join(RAIZ, "falas_desktop.md")))
+    return carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
 
 
 def ator(falas, quieto=True, seed=1):
@@ -26,6 +25,10 @@ def ator(falas, quieto=True, seed=1):
     if quieto:
         c.diretor.tick = lambda agora, ctx: None          # só a cena do teste
     for _ in range(round(10 / DT)):                       # abertura e o oi somem
+        c.tick(DT, None)
+    for _ in range(round(3 / DT)):                        # o "Olá. Sou o Blip…" passa dos 10 s
+        if not c.locutor.ativo:
+            break
         c.tick(DT, None)
     return c
 
