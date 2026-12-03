@@ -25,6 +25,7 @@ TONTO_VEL, TONTO_INVERSOES, TONTO_JANELA_S, TONTO_RECARGA_S = 800.0, 4, 1.5, 10.
 ANTECIPA_S = 0.12
 HELICE_LIMITE = 250.0
 HELICE_VEL, HELICE_BALANCO = 140.0, 12.0
+VOO_VEL, VOO_ACEL = 280.0, 800.0     # passeio voando: velocidade de cruzeiro e aceleração (× k)
 MARGEM = 0.45                # meia largura do corpo, em lados
 SUBPASSO = 1 / 120
 MAX_DT = 10.0
@@ -55,6 +56,7 @@ class Mundo:
         self._antecipa: float | None = None
         self._salto: tuple[float, float] | None = None
         self._helice_alvo: tuple[float, float] | None = None
+        self._voo_livre = False           # voo de passeio (qualquer ponto, paira ao chegar)
         self._t = 0.0
         self._hist: deque[tuple[float, float, float]] = deque(maxlen=40)
         self._grab = (0.0, 0.0)
@@ -104,6 +106,11 @@ class Mundo:
     def apoio(self):
         """Dono da janela em que está sentado (ou None)."""
         return self._sobre.dono if self.estado == "janela" and self._sobre is not None else None
+
+    @property
+    def voando(self) -> bool:
+        """Em voo livre e ainda indo para um destino."""
+        return self.estado == "helice" and self._voo_livre and self._helice_alvo is not None
 
     @property
     def no_ar(self) -> bool:
@@ -166,9 +173,27 @@ class Mundo:
         """Põe no chão em x, parado (abrir o app, "Chamar o Blip")."""
         self.estado, self._sobre = "chao", None
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
+        self._voo_livre = False
         self.vx = self.vy = 0.0
         self.x = self._limita_x(x)
         self.y = self._chao_y()
+
+    def voar_para(self, x: float, y: float) -> None:
+        """Passeio de hélice: vai (em linha reta, com aceleração) até o ponto e paira ali. Se o
+        ponto é o chão ou o topo da janela ativa, pousa. Pode ser chamado de novo no ar."""
+        if self.estado not in ("chao", "janela", "helice") or self._antecipa is not None:
+            return
+        lo, hi = self._limites_x()
+        self._alvo_x = None
+        self._sobre = None
+        self._ignorar = None
+        self.estado, self._voo_livre = "helice", True
+        self._helice_alvo = (max(lo, min(hi, x)), max(self.area[1] + self.lado, min(self._chao_y(), y)))
+
+    def encerrar_voo(self) -> None:
+        """Largou o voo no meio (cena cancelada): desce até o chão."""
+        if self.estado == "helice" and self._voo_livre:
+            self._helice_alvo = (self.x, self._chao_y())
 
     def pular_para(self, x: float, y: float) -> None:
         if self.estado not in ("chao", "janela"):
@@ -176,7 +201,7 @@ class Mundo:
         self._alvo_x = None
         alto = self.y - y
         if alto > HELICE_LIMITE * self.k:
-            self.estado = "helice"
+            self.estado, self._voo_livre = "helice", False
             self._sobre = None
             self._helice_alvo = (x, y)
             self.vx = self.vy = 0.0
@@ -200,6 +225,7 @@ class Mundo:
         self.estado = "arrastado"
         self._sobre = None
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
+        self._voo_livre = False
         self._grab = (self.x - gx, self.y - gy)
         self._hist.clear()
         self._hist.append((t, self.x, self.y))
@@ -398,7 +424,43 @@ class Mundo:
         if x != self.x:
             self.x, self.vx = x, 0.0
 
+    def _passo_voo(self, h: float) -> None:
+        k = self.k
+        if self._helice_alvo is None:                      # paira esperando o próximo destino
+            f = math.exp(-5.0 * h)
+            self.vx *= f
+            self.vy *= f
+            self.x += self.vx * h
+            self.y += self.vy * h
+            return
+        ax, ay = self._helice_alvo
+        dx, dy = ax - self.x, ay - self.y
+        d = math.hypot(dx, dy)
+        if d < 1.5 * k:
+            self.x, self.y = ax, ay
+            self.vx = self.vy = 0.0
+            self._helice_alvo = None
+            chao = abs(ay - self._chao_y()) < 1
+            j = self._janela
+            if chao:
+                self.estado, self._sobre, self._voo_livre = "chao", None, False
+            elif j is not None and abs(j.y - ay) < 1 and j.x0 - 1 <= ax <= j.x1 + 1:
+                self.estado, self._sobre, self._voo_livre = "janela", j, False
+            else:
+                return                                    # paira no ponto
+            self._eventos.append(("pousou", 0.0))
+            return
+        v = min(VOO_VEL * k, d * 3.0)
+        amax = VOO_ACEL * k * h
+        self.vx += max(-amax, min(amax, dx / d * v - self.vx))
+        self.vy += max(-amax, min(amax, dy / d * v - self.vy))
+        self.x += self.vx * h
+        self.y += self.vy * h
+
     def _passo_helice(self, h: float) -> None:
+        if self._voo_livre:
+            self._passo_voo(h)
+            return
         k = self.k
         ax, ay = self._helice_alvo if self._helice_alvo else (self.x, self._chao_y())
         dx = ax - self.x

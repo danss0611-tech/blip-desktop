@@ -40,6 +40,7 @@ class Evento(Enum):
     CACAR_CURSOR = auto()
     ESPIAR_BORDA = auto()
     ESCONDER_BARRA = auto()
+    PASSEIO_VOANDO = auto()
     GLITCH = auto()
     FALSO_ERRO = auto()
     HAL = auto()
@@ -91,6 +92,7 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.CACAR_CURSOR, A, "tela", 6),
     Entrada(E.ESPIAR_BORDA, A, "tela", 5),
     Entrada(E.ESCONDER_BARRA, A, "tela", 5),
+    Entrada(E.PASSEIO_VOANDO, A, "voo", 16),
     Entrada(E.GLITCH, A, "glitch", 60, 200, True),
     Entrada(E.FALSO_ERRO, A, "glitch", 60, 200, True),
     Entrada(E.HAL, A, "glitch", 60, 500, True),

@@ -10,7 +10,19 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Reage ao programa em uso (editor de texto, navegador, música, vídeo, planilha, apresentação, pastas, terminal, chat, Gerenciador de Tarefas, Paint) | `ocasioes.py` (categorias e folgas), `cenas.py` (roteiros), `tela_win.py` (nome do programa) |
 | Rotina do dia completa: café de manhã (e o da segunda), lanche no almoço, café da tarde, fim de expediente, sexta à noite, noite, madrugada | `ocasioes.py` (`ROTINA`), lembra o que já fez hoje em `config.json` |
 | Volume no máximo: ele tapa os ouvidos | `sinais_win.py` (lê o volume), `ocasioes.py` |
+| Passeio voando com a hélice (ato comum, peso 16 de ~118 entre os atos) | `mundo.voar_para`, cena `PASSEIO_VOANDO` em `cenas.py`, falas `voo` |
 | Interações comuns do sistema: troca de janela em rajada, Caps Lock esquecido, muito copiar e colar | `ocasioes.py` |
+
+## Próximo: itens, conquistas e chapéus (pedido em 2026-12-03)
+Ordem combinada: voo (feito) → itens novos → conquistas (com itens raros e temporários) → chapéus.
+- **Menu do inventário**: continua com **3 itens visíveis**, ganha uma **seta para alternar** entre
+  os itens (páginas), sempre 3 na tela. Hoje `inventario.py` tem a lista fixa `ITENS`.
+- **Itens novos**: skate, pipa, balão, bomba de tinta (a mesma estrutura de bola, livro e avião:
+  física em `aderecos.py`, desenho em `desenho_aderecos.py`, falas, cena opcional).
+- **Conquistas** liberam itens raros, itens temporários e chapéus.
+- **Chapéus** são o prêmio das conquistas.
+- Falta responder: como a coleção é vivida (descobrir aos poucos, coleção para completar, ou só
+  surpresas).
 
 ## Para depois (aprovadas ou quase)
 

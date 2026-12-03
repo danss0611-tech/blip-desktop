@@ -105,3 +105,10 @@ def test_noite_mais_bocejo():
         d = Diretor(random.Random(9))
         return sum(e == Evento.BOCEJO for _, e in simular(d, 10 * 3600, ctx(hora=hora, mouse_parado_s=1.0)))
     assert bocejos(23) > bocejos(12) * 1.5
+
+
+def test_passeio_voando_e_ato_comum():
+    from blip_desktop.diretor import CATALOGO, Categoria
+    voo = next(e for e in CATALOGO if e.ev == Evento.PASSEIO_VOANDO)
+    atos = [e for e in CATALOGO if e.cat == Categoria.ATO and not e.um_em_dia]
+    assert voo.cat == Categoria.ATO and voo.peso / sum(e.peso for e in atos) >= 0.10

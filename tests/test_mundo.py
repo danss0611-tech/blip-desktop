@@ -248,3 +248,78 @@ def test_apoio_e_a_janela_em_que_esta_sentado():
     assert m.apoio is None
     sentar(m, Superficie(500, 1100, 800, "A"))
     assert m.apoio == "A"
+
+
+# ------------------------------------------------------------------ passeio voando
+def _voar(m, segundos=20.0):
+    ev = []
+    for _ in range(round(segundos * 120)):
+        ev += m.passo(1 / 120)
+        if not m.voando:
+            break
+    return ev
+
+
+def test_voar_vai_ao_ponto_e_paira():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.voar_para(1200, 500)
+    assert m.estado == "helice" and m.voando and m.no_ar
+    _voar(m)
+    assert not m.voando and m.estado == "helice"          # paira no ar
+    assert (m.x, m.y) == pytest.approx((1200, 500), abs=1.5)
+    for _ in range(120):
+        m.passo(1 / 120)
+    assert (m.x, m.y) == pytest.approx((1200, 500), abs=1.5) and m.estado == "helice"
+
+
+def test_voar_e_rapido_o_bastante_para_cruzar_a_tela():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.voar_para(200, 600)
+    _voar(m)
+    m.voar_para(1700, 600)
+    t = 0.0
+    while m.voando:
+        m.passo(1 / 120)
+        t += 1 / 120
+    assert t < 9.0
+
+
+def test_voar_pousa_no_chao_e_na_janela():
+    from blip_desktop.mundo import Superficie
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.voar_para(800, 400)
+    _voar(m)
+    m.voar_para(900, 1040)
+    ev = _voar(m)
+    assert m.estado == "chao" and m.y == 1040 and ("pousou", 0.0) in ev and not m.no_ar
+    m.definir_janela(Superficie(500, 1300, 300, "j"))
+    m.voar_para(900, 300)
+    _voar(m)
+    assert m.estado == "janela" and m.apoio == "j" and m.y == 300
+
+
+def test_voar_respeita_os_limites_da_tela():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.voar_para(-500, -500)
+    _voar(m)
+    assert m.x >= 0 and m.y >= 64 - 1.5
+
+
+def test_encerrar_voo_desce_ao_chao_e_pegar_cancela():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.voar_para(900, 300)
+    _voar(m)
+    m.encerrar_voo()
+    assert m.voando
+    _voar(m)
+    assert m.estado == "chao" and m.y == 1040
+    m.voar_para(900, 300)
+    m.pegar(900, 300, 0.0)
+    assert m.estado == "arrastado" and not m.voando
+
+
+def test_voar_so_do_chao_ou_janela():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.pegar(900, 500, 0.0)
+    m.voar_para(100, 100)
+    assert m.estado == "arrastado"

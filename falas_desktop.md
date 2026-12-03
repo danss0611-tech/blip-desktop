@@ -71,6 +71,7 @@ bateria, bolso ou botão de aparelho.
 | `aviao_caiu` | clicou no aviãozinho em pleno voo |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
+| `voo` | às vezes, ao pousar de um passeio voando com a hélice |
 | `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa |
 | `app_navegador` | navegador na frente |
 | `app_musica` | player de música na frente (ele dança) |
@@ -1535,4 +1536,32 @@ Criatividade é isso.
 Copiou de novo.|
 Eu vi.
 Não conto pra ninguém.
+```
+
+## voo
+
+```text
+Não é um helicóptero.|
+Só parece.
+```
+
+```text
+Vista boa lá de cima.|
+Não vi nada de interessante.
+```
+
+```text
+Antena não deveria
+fazer isso.|
+Faz.
+```
+
+```text
+Pousei.|
+Não precisa aplaudir.
+```
+
+```text
+Foi um passeio.|
+Não vou contar a ninguém.
 ```

@@ -55,6 +55,10 @@ def ate_parar_de_falar(limite: float = 12.0) -> Espera:
     return Espera("falar", limite=limite)
 
 
+def ate_voar(limite: float = 10.0) -> Espera:
+    return Espera("voo", limite=limite)
+
+
 def ate_pousar(limite: float = 8.0) -> Espera:
     return Espera("pousar", limite=limite)
 
@@ -111,6 +115,8 @@ class Diretora:
                     esperando = not ator.mundo.chegou
                 elif e.tipo == "falar":
                     esperando = ator.falando
+                elif e.tipo == "voo":
+                    esperando = ator.mundo.voando
                 else:
                     esperando = ator.mundo.no_ar
                 if esperando:
@@ -279,6 +285,48 @@ def _hal(ator):
 @cena(Evento.PENSAMENTO)
 def _pensamento(ator):
     if ator.dizer("pensamento"):
+        yield ate_parar_de_falar()
+
+
+# ------------------------------------------------------------------ voo
+@cena(Evento.PASSEIO_VOANDO)
+def _passeio_voando(ator):
+    """Decola com a hélice, cruza a tela por dois ou três pontos no ar e pousa no chão (ou no
+    topo da janela ativa)."""
+    a, m, lado, rng = ator.animador, ator.mundo, ator.lado, ator.rng
+    ax, ay, larg, alt = ator.area
+    chao = ay + alt
+    lo, hi = ax + lado, ax + larg - lado
+    y_alto = max(ay + 1.2 * lado, chao - 0.5 * alt)
+    y_baixo = chao - 1.6 * lado
+    ator.expressao("animado")
+    a.pular()
+    yield segundos(0.35)
+    try:
+        x = m.x
+        for _ in range(rng.choice((2, 3))):
+            nx = x
+            for _ in range(6):                       # um pedaço bom da tela de distância
+                nx = rng.uniform(lo, hi)
+                if abs(nx - x) >= 0.25 * larg:
+                    break
+            x = nx
+            m.voar_para(x, rng.uniform(min(y_alto, y_baixo), y_baixo))
+            t0 = ator.agora
+            while m.voando and ator.agora - t0 < 10.0:
+                a.olhar_para(max(-1.0, min(1.0, m.vx / (150.0 * ator.k))), -0.2, 0.3)
+                yield quadro()
+        sup = ator.superficie
+        if sup is not None and rng.randrange(3) == 0:
+            m.voar_para(rng.uniform(sup.x0, sup.x1), sup.y)
+        else:
+            m.voar_para(rng.uniform(lo, hi), chao)
+        yield ate_pousar(12.0)
+    finally:
+        m.encerrar_voo()
+    ator.expressao("alivio")
+    yield segundos(0.6)
+    if rng.randrange(2) == 0 and ator.dizer("voo"):
         yield ate_parar_de_falar()
 
 

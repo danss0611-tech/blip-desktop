@@ -299,6 +299,7 @@ class Comportamento:
         a.maos_cena(None, None)
         a.ajuste = None
         self.mundo.parar()
+        self.mundo.encerrar_voo()
         self._limpar_aderecos()
         if motivo != "fim":
             a.gesto(Gesto.NENHUM, 0.0)

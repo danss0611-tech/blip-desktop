@@ -34,6 +34,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
     noite e, de madrugada, mandar você dormir (a cada 45 min);
   - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
     esquecido, muito copiar e colar.
+- **Passeio voando**: de vez em quando ele decola com a hélice (as antenas giram), cruza a tela por
+  dois ou três pontos no ar e pousa no chão ou no topo da janela ativa. Clicar nele no meio do
+  voo faz ele descer.
 - **Tela cheia** (jogo, vídeo, F11): ele some pela borda de baixo, para de falar e quase não gasta
   CPU; quando a tela cheia acaba, volta espiando.
 - Fala de vez em quando, letra a letra, num balão acima da cabeça.

@@ -436,3 +436,48 @@ def test_voa_de_helice_ate_janela_alta(falas):
     assert helice and c.mundo.estado == "janela"
     s = c.tick(DT, None)
     assert s.quadro.helice == 0
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_passeio_voando_cruza_a_tela_e_pousa(falas, seed):
+    c = ator(falas, seed=seed)
+    assert c.encenar(Evento.PASSEIO_VOANDO)
+    xs, no_ar = [], False
+    for _ in range(round(60 / DT)):
+        c.tick(DT, None)
+        if c.mundo.estado == "helice":
+            no_ar = True
+            xs.append(c.mundo.x)
+        if c.diretora.ativa is None:
+            break
+    assert c.diretora.ativa is None and no_ar
+    assert max(xs) - min(xs) > 0.25 * 1920 * 0.8          # atravessou boa parte da tela
+    rodar(c, 3.0)
+    assert c.mundo.estado in ("chao", "janela") and not c.mundo.no_ar and c.livre
+
+
+def test_clique_no_meio_do_voo_desce_e_nao_fica_pairando(falas):
+    c = ator(falas)
+    assert c.encenar(Evento.PASSEIO_VOANDO)
+    rodar(c, 2.0)
+    assert c.mundo.estado == "helice"
+    tocar(c)
+    rodar(c, 15.0)
+    assert c.mundo.estado in ("chao", "janela") and c.livre
+
+
+def test_passeio_voando_pousa_na_janela_quando_sorteia(falas):
+    from blip_desktop.tela_win import InfoJanela
+    pousou_em_janela = False
+    for seed in range(12):
+        c = ator(falas, seed=seed)
+        c.monitor = (0, 0, 1920, 1080)
+        c.definir_janela_ativa(InfoJanela(5, (400, 300, 900, 500), False, False, "Notepad", False, "notepad.exe"))
+        assert c.superficie is not None and c.encenar(Evento.PASSEIO_VOANDO)
+        for _ in range(round(60 / DT)):
+            c.tick(DT, None)
+            if c.diretora.ativa is None:
+                break
+        pousou_em_janela |= c.mundo.estado == "janela"
+        assert c.diretora.ativa is None
+    assert pousou_em_janela
