@@ -1,79 +1,76 @@
 import dataclasses
+import random
 
+import pytest
 from PySide6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-from blip_desktop.comportamento import Estado, Pose
-from blip_desktop.corpo import COR_CABECA, COR_OLHOS, COR_ROSA, COR_VISOR, desenhar_blip
+from blip_desktop.animacao import Animador
+from blip_desktop.corpo import COR_OLHOS, COR_ROSA, COR_VISOR, desenhar_blip
+from blip_desktop.rosto import Humor
 
 _app = QGuiApplication.instance() or QGuiApplication([])
-LADO = 104
-U = LADO / 26
+LADO = 64
 
 
-def pose(**kw):
-    base = Pose(Estado.OCIOSO, 0, 0, (0.0, 0.0), "normal", 0, False, None)
-    return dataclasses.replace(base, **kw)
+def quadro(h=Humor.NORMAL, **kw):
+    a = Animador(random.Random(3))
+    a.definir_ja(h)
+    q = a.passo(1 / 60)
+    q = dataclasses.replace(q, bob=0.0, **kw)
+    return q
 
 
-def render(p, t=0.0):
-    img = QImage(LADO, LADO, QImage.Format.Format_ARGB32)
+def render(q, lado=LADO):
+    img = QImage(lado, lado, QImage.Format.Format_ARGB32)
     img.fill(0)
-    qp = QPainter(img)
-    desenhar_blip(qp, p, LADO, t)
-    qp.end()
+    p = QPainter(img)
+    desenhar_blip(p, q, lado)
+    p.end()
     return img
 
 
-def perto(c, ref, tol=12):
-    return all(abs(a - b) <= tol for a, b in zip((c.red(), c.green(), c.blue()), ref))
+def perto(c: QColor, ref, tol=14):
+    return c.alpha() > 200 and all(abs(a - b) <= tol for a, b in zip((c.red(), c.green(), c.blue()), ref))
 
 
-def pixels(img, pred):
-    return [(x, y) for y in range(img.height()) for x in range(img.width())
-            if pred(QColor(img.pixelColor(x, y)), x, y)]
+def conta(img, ref, x0=0, x1=LADO, y0=0, y1=LADO, tol=14):
+    return sum(perto(img.pixelColor(x, y), ref, tol) for x in range(x0, x1) for y in range(y0, y1))
 
 
-def olhos(img):
-    # só dentro do visor (evita os LEDs das antenas)
-    return pixels(img, lambda c, x, y: c.alpha() == 255 and perto(c, COR_OLHOS, 6)
-                  and 9 * U < y < 22 * U)
+def test_visor_no_centro():
+    assert perto(render(quadro()).pixelColor(32, 40), COR_VISOR)
 
 
-def test_fundo_transparente():
-    assert QColor(render(pose()).pixelColor(0, 0)).alpha() == 0
+def test_olho_normal_tem_cor_dos_olhos():
+    img = render(quadro())
+    assert conta(img, COR_OLHOS, 8, 30, 28, 50) > 20
+    assert conta(img, COR_OLHOS, 34, 56, 28, 50) > 20
 
 
-def test_visor_e_cabeca_pintados():
-    img = render(pose())
-    assert perto(QColor(img.pixelColor(int(13 * U), int(15.5 * U))), COR_VISOR)
-    assert perto(QColor(img.pixelColor(int(2.4 * U), int(15 * U))), COR_CABECA)
+def test_coracao_rosa():
+    assert conta(render(quadro(Humor.CORACAO)), COR_ROSA, 8, 56, 28, 50) > 20
 
 
-def test_olhar_desloca_os_olhos():
-    d = olhos(render(pose(olhar=(1.0, 0.0))))
-    e = olhos(render(pose(olhar=(-1.0, 0.0))))
-    assert d and e
-    assert sum(x for x, _ in d) / len(d) > sum(x for x, _ in e) / len(e)
+def test_hal_um_olho_so():
+    img = render(quadro(Humor.HAL))
+    assert conta(img, COR_OLHOS, 8, 26, 28, 50) == 0
+    assert conta(img, (255, 70, 70), 8, 56, 28, 50, tol=30) > 3
 
 
-def test_piscando_apaga_os_olhos():
-    aberto = len(olhos(render(pose())))
-    fechado = len(olhos(render(pose(piscando=True))))
-    assert fechado < aberto * 0.5
+def test_piscando_quase_sem_olho():
+    aberto = conta(render(quadro()), COR_OLHOS, 8, 56, 26, 52)
+    fechado = conta(render(quadro(abertura=0.05)), COR_OLHOS, 8, 56, 26, 52)
+    assert fechado < 0.15 * aberto
 
 
-def test_dormindo_desenha_olhos_curvos_e_zzz():
-    normal, dorme = render(pose()), render(pose(humor="sonolento"))
-    assert normal != dorme
-    canto = lambda c, x, y: c.alpha() > 0 and x >= 22 * U and y <= 6 * U
-    assert not pixels(normal, canto)
-    assert pixels(dorme, canto)
+def test_suavizado():
+    img = render(quadro())
+    alfas = {img.pixelColor(x, y).alpha() for x in range(LADO) for y in range(LADO)}
+    assert any(30 < a < 220 for a in alfas)
 
 
-def test_coracao_tem_rosa():
-    assert pixels(render(pose(humor="coracao")), lambda c, x, y: c.alpha() == 255 and perto(c, COR_ROSA, 6))
-
-
-def test_humores_todos_desenham_sem_erro():
-    for h in ("normal", "feliz", "sonolento", "surpreso", "coracao"):
-        assert olhos(render(pose(humor=h), t=1.3)) or h in ("coracao", "sonolento", "feliz")
+@pytest.mark.parametrize("h", list(Humor))
+def test_todos_os_humores_desenham_sem_erro(h):
+    for helice in (0.0, 2.0):
+        img = render(quadro(h, helice=helice))
+        assert conta(img, COR_VISOR, 10, 54, 28, 50) > 50

@@ -1,126 +1,302 @@
-"""Desenho do Blip em Qt, portado de mascote.cpp (quadro de 26 x 26 u)."""
+"""Desenho do Blip em Qt, porte de roboDesenhar (mascote.cpp), suavizado.
+
+O quadro tem 26 x 26 u (u = lado / 26) com origem no canto de cima à
+esquerda; efeitos (Z, corações, notas) podem sair para y < 0. Tudo em
+coordenadas fracionárias: nada "anda de pixel em pixel".
+"""
 from __future__ import annotations
 
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
 
-from .comportamento import Estado, Pose
+from .animacao import Quadro
+from .rosto import (
+    ANT_DX, ANT_LEN, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
+    OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, olho_virado, palp_cobre,
+)
 
 COR_CABECA = (200, 206, 220)
 COR_MEMBROS = (120, 128, 148)
 COR_VISOR = (10, 14, 24)
 COR_ROSA = (255, 86, 150)
 COR_OLHOS = (120, 220, 255)
+COR_ERRO = (255, 70, 70)
+COR_LED_APAGADO = (48, 54, 70)
+COR_BRILHO = (235, 240, 250)
+COR_PENSA = (150, 158, 175)
+COR_NOTA = (190, 196, 210)
 
-CAB_X, CAB_Y, CAB_L, CAB_A, CAB_R = 2.0, 8.0, 22.0, 15.0, 4.0
-BORDA = 0.9
-CENTRO_X, OLHO_Y = 13.0, 15.5
-OLHAR_AX, OLHAR_AY = 2.4, 1.6
-OLHO_DX = 5.5
-ANT_DX, ANT_LEN = 5.5, 5.0
-MAO_R, MAO_DX, MAO_Y = 1.5, 4.5, 23.4
-
-
-def _c(rgb: tuple[int, int, int]) -> QColor:
-    return QColor(*rgb)
+ZZZ_CICLO_S = 3.6
+CORACAO_CICLO_S = 2.4
 
 
-def _preencher(p: QPainter, rgb: tuple[int, int, int]) -> None:
+def _cor(rgb, alfa: float = 1.0) -> QColor:
+    c = QColor(*rgb)
+    c.setAlphaF(max(0.0, min(1.0, alfa)))
+    return c
+
+
+def _misturar(a, b, f: float) -> tuple[int, int, int]:
+    """f = 1 -> a; f = 0 -> b."""
+    f = max(0.0, min(1.0, f))
+    return tuple(round(b[i] + (a[i] - b[i]) * f) for i in range(3))
+
+
+def _cheio(p: QPainter, rgb, alfa: float = 1.0) -> None:
     p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QBrush(_c(rgb)))
+    p.setBrush(QBrush(_cor(rgb, alfa)))
 
 
-def _coracao(p: QPainter, cx: float, cy: float, s: float, rgb: tuple[int, int, int]) -> None:
-    """Coração de largura ~3,7*s centrado em (cx, cy)."""
-    _preencher(p, rgb)
-    r = 0.95 * s
-    p.drawEllipse(QPointF(cx - 0.85 * s, cy - 0.5 * s), r, r)
-    p.drawEllipse(QPointF(cx + 0.85 * s, cy - 0.5 * s), r, r)
-    tri = QPainterPath()
-    tri.moveTo(cx - 1.75 * s, cy - 0.1 * s)
-    tri.lineTo(cx + 1.75 * s, cy - 0.1 * s)
-    tri.lineTo(cx, cy + 1.7 * s)
-    tri.closeSubpath()
-    p.drawPath(tri)
+def _traco(p: QPainter, rgb, largura: float, alfa: float = 1.0) -> None:
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(_cor(rgb, alfa), largura, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                  Qt.PenJoinStyle.RoundJoin))
 
 
-def _z(p: QPainter, x: float, y: float, s: float, u: float) -> None:
-    p.setPen(QPen(_c(COR_OLHOS), max(1.0, 0.6 * u), Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap))
-    pts = [QPointF(x, y), QPointF(x + s, y), QPointF(x, y + s), QPointF(x + s, y + s)]
-    p.drawPolyline(pts)
+def _ret(p: QPainter, x, y, w, h, r) -> None:
+    r = max(0.0, min(r, w / 2, h / 2))
+    p.drawRoundedRect(QRectF(x, y, max(0.0, w), max(0.0, h)), r, r)
 
 
-def desenhar_blip(p: QPainter, pose: Pose, lado: int, t: float) -> None:
+# ---------------------------------------------------------------- geometria
+def _geo_cabeca(R: Rosto):
+    v = max(-1.0, min(1.0, R.virar))
+    l, a = CAB_L * R.sx, CAB_A * R.sy
+    x, y = CENTRO_X - l / 2, CAB_BASE - a
+    vl, va = l - 2 * BORDA - 0.6 * abs(v), a - 2 * BORDA
+    vx, vy = CENTRO_X - vl / 2 + v * 0.6, y + BORDA
+    return x, y, l, a, vx, vy, vl, va
+
+
+def base_antena(R: Rosto, s: int) -> QPointF:
+    _, y, *_ = _geo_cabeca(R)
+    return QPointF(CENTRO_X + s * ANT_DX * R.sx + R.virar * 1.0, y + 0.4)
+
+
+def ponta_antena(q: Quadro, s: int) -> QPointF:
+    b = base_antena(q.rosto, s)
+    queda = q.rosto.queda_e if s < 0 else q.rosto.queda_d
+    bal = q.balanco[0] if s < 0 else q.balanco[1]
+    ang = math.radians(s * (18 + queda * 55) + bal)
+    comp = ANT_LEN - max(0.0, queda) * 0.7
+    return QPointF(b.x() + comp * math.sin(ang), b.y() - comp * math.cos(ang))
+
+
+# ---------------------------------------------------------------- desenho
+def desenhar_blip(p: QPainter, q: Quadro, lado: float) -> None:
     u = lado / 26.0
     p.save()
-    p.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    p.scale(u, u)                       # daqui pra frente, tudo em u
+    p.translate(0, q.bob)
+    R = q.rosto
+    cx_, cy_, cl, ca, vx, vy, vl, va = _geo_cabeca(R)
 
     # antenas (atrás da cabeça)
-    for s in (-1, 1):
-        base = QPointF((CENTRO_X + s * ANT_DX + pose.virado * 0.5) * u, (CAB_Y + 0.4) * u)
-        bal = math.sin(t * 2.0 + (0 if s < 0 else 1.7)) * (1.5 if pose.estado != Estado.DORMINDO else 0.4)
-        ang = math.radians(s * 18 + bal + (12 * s if pose.estado == Estado.DORMINDO else 0))
-        ponta = QPointF(base.x() + ANT_LEN * u * math.sin(ang), base.y() - ANT_LEN * u * math.cos(ang))
-        p.setPen(QPen(_c(COR_MEMBROS), max(1.0, 0.9 * u), Qt.PenStyle.SolidLine, Qt.PenCapStyle.SquareCap))
-        p.drawLine(base, ponta)
-        _preencher(p, COR_OLHOS)
-        p.drawEllipse(ponta, 1.2 * u, 1.2 * u)
+    if q.helice > 0:
+        _helice(p, q, cy_)
+    else:
+        for s in (-1, 1):
+            b, t = base_antena(R, s), ponta_antena(q, s)
+            _traco(p, COR_MEMBROS, 0.8)
+            p.drawLine(b, t)
+            _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
+            p.drawEllipse(t, 1.2, 1.2)
 
-    # mãos em repouso (só as pontas espiam)
-    _preencher(p, COR_MEMBROS)
-    for s in (-1, 1):
-        p.drawEllipse(QPointF((CENTRO_X + s * MAO_DX) * u, MAO_Y * u), MAO_R * u, MAO_R * u)
+    # mãos em repouso (atrás da cabeça, só a ponta espia)
+    _cheio(p, COR_MEMBROS)
+    for mx, my in q.maos:
+        if my >= CAB_BASE - 1:
+            p.drawEllipse(QPointF(mx, my), MAO_R, MAO_R)
 
-    # cabeça e visor
-    _preencher(p, COR_CABECA)
-    p.drawRoundedRect(QRectF(CAB_X * u, CAB_Y * u, CAB_L * u, CAB_A * u), CAB_R * u, CAB_R * u)
-    v = 0.6 * abs(pose.virado)
-    _preencher(p, COR_VISOR)
-    p.drawRoundedRect(
-        QRectF((CAB_X + BORDA + (0.6 * pose.virado if pose.virado else 0) - v / 2) * u,
-               (CAB_Y + BORDA) * u,
-               (CAB_L - 2 * BORDA - v) * u, (CAB_A - 2 * BORDA) * u),
-        (CAB_R - BORDA) * u, (CAB_R - BORDA) * u)
+    # cabeça = visor quase total
+    raio = CAB_R * min(R.sx, R.sy)
+    _cheio(p, COR_CABECA)
+    _ret(p, cx_, cy_, cl, ca, raio)
+    _cheio(p, COR_VISOR)
+    _ret(p, vx, vy, vl, va, raio - BORDA)
 
     # olhos
-    oy = OLHO_Y + pose.olhar[1] * OLHAR_AY
-    for s in (-1, 1):
-        ox = CENTRO_X + s * OLHO_DX + pose.olhar[0] * OLHAR_AX + pose.virado * 0.6
-        _olho(p, pose, ox * u, oy * u, u)
+    oy = CAB_BASE - (CAB_BASE - OLHO_Y) * R.sy - R.pop * 1.5 + q.olhar[1] * OLHAR_AY
+    pop = 1 + 0.35 * max(0.0, min(1.0, R.pop))
+    p.save()
+    p.setClipRect(QRectF(vx, vy, vl, va))
+    for i, lado_olho in enumerate((-1, 1)):
+        gcx, gesc = olho_virado(lado_olho, R.virar)
+        ox = CENTRO_X + gcx * R.sx + q.olhar[0] * OLHAR_AX
+        _olho(p, ox, oy, lado_olho, R.olhos[i], gesc * pop, R.sx, R.sy, q.abertura, q.cor_olhos)
+    if q.corar:
+        _cheio(p, _misturar(COR_ROSA, COR_VISOR, 150 / 255))
+        by = vy + va - 2.3
+        _ret(p, vx + 1.1, by, 3.2, 1.1, 0.5)
+        _ret(p, vx + vl - 4.3, by, 3.2, 1.1, 0.5)
+    p.restore()
+
+    # mãos agindo (na frente da cabeça)
+    _cheio(p, COR_MEMBROS)
+    for mx, my in q.maos:
+        if my < CAB_BASE - 1:
+            p.drawEllipse(QPointF(mx, my), MAO_R, MAO_R)
 
     # efeitos
-    if pose.humor == "sonolento":
-        for i in range(3):
-            f = ((t * 0.5) + i / 3.0) % 1.0
-            _z(p, (21.0 + 1.2 * f) * u, (5.0 - 4.5 * f) * u, (1.0 + 0.8 * f) * u, u)
-    if pose.humor == "coracao":
-        for i in range(3):
-            f = ((t * 0.7) + i / 3.0) % 1.0
-            _coracao(p, (7.0 + 6.0 * i + math.sin(t * 3 + i) * 1.0) * u, (7.0 - 6.0 * f) * u,
-                     0.45 * u, COR_ROSA)
+    if q.humor == Humor.DORMINDO:
+        _zzz(p, q.t, q.cor_olhos)
+        if q.bolha_t is not None:
+            _bolha(p, q.bolha_t, q.cor_olhos)
+    if q.humor == Humor.PENSANDO:
+        _bolinhas(p, q.t)
+    if q.coracoes_t is not None:
+        _coracoes(p, q.coracoes_t)
+    if q.notas_t is not None:
+        _notas(p, q.notas_t)
     p.restore()
 
 
-def _olho(p: QPainter, pose: Pose, cx: float, cy: float, u: float) -> None:
-    h = pose.humor
-    if h == "coracao":
-        _coracao(p, cx, cy, 1.5 * u, COR_ROSA)
+def _helice(p: QPainter, q: Quadro, topo: float) -> None:
+    cx = CENTRO_X + q.rosto.virar
+    _traco(p, COR_MEMBROS, 0.8)
+    p.drawLine(QPointF(cx, topo + 0.4), QPointF(cx, topo - 2.4))
+    meia = 6.5 * abs(math.cos(q.helice))
+    _traco(p, COR_MEMBROS, 1.1)
+    p.drawLine(QPointF(cx - meia, topo - 2.6), QPointF(cx + meia, topo - 2.6))
+    _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
+    p.drawEllipse(QPointF(cx, topo - 2.6), 1.0, 1.0)
+
+
+def _coracao(p: QPainter, cx: float, cy: float, s: float) -> None:
+    r = 0.95 * s
+    p.drawEllipse(QPointF(cx - 0.85 * s, cy - 0.5 * s), r, r)
+    p.drawEllipse(QPointF(cx + 0.85 * s, cy - 0.5 * s), r, r)
+    p.drawPolygon(QPolygonF([QPointF(cx - 1.85 * s, cy - 0.2 * s), QPointF(cx + 1.85 * s, cy - 0.2 * s),
+                             QPointF(cx, cy + 1.7 * s)]))
+
+
+def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
+          sx: float, sy: float, ab: float, cor) -> None:
+    ue = OLHO_ESC * esc                 # "unidade de olho" em u
+    w, h = o.w * ue * sx, o.h * ue * sy
+    cx += o.dx * ue
+    cy += o.dy * ue
+    tam = o.w / 3.0
+
+    if o.forma == Forma.ARCO:           # ^
+        x0, y0 = cx - w / 2, cy - 0.35 * h
+        r = min(ue, w / 3)
+        _cheio(p, cor)
+        _ret(p, x0, y0, w, 0.75 * h, r)
+        _cheio(p, COR_VISOR)
+        _ret(p, x0 - 0.4, y0 + 0.325 * h, w + 0.8, 0.75 * h, r)
         return
-    if h in ("feliz", "sonolento"):
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(QPen(_c(COR_OLHOS), max(1.0, 1.1 * u), Qt.PenStyle.SolidLine, Qt.PenCapStyle.FlatCap))
-        w = 5.0 * u
-        hh = 3.6 * u
-        if h == "feliz":     # ^
-            p.drawArc(QRectF(cx - w / 2, cy - hh / 2 + 0.3 * u, w, hh), 0, 180 * 16)
-        else:                # ‿
-            p.drawArc(QRectF(cx - w / 2, cy - hh / 2 - 0.6 * u, w, hh), 180 * 16, 180 * 16)
+    if o.forma == Forma.CURVA:          # ‿
+        x0, y0 = cx - w / 2, cy - 0.4 * h
+        r = min(ue, w / 3)
+        _cheio(p, _misturar(cor, COR_VISOR, 140 / 255))
+        _ret(p, x0, y0, w, 0.75 * h, r)
+        _cheio(p, COR_VISOR)
+        _ret(p, x0 - 0.4, y0 - 0.325 * h, w + 0.8, 0.75 * h, r)
         return
-    w, hh = (5.55, 7.4) if h != "surpreso" else (7.0, 9.2)
-    if pose.piscando:
-        w, hh = w * 1.14, max(0.5, hh * 0.1)
-    _preencher(p, COR_OLHOS)
-    r = min(w, hh) * u / 2
-    p.drawRoundedRect(QRectF(cx - w * u / 2, cy - hh * u / 2, w * u, hh * u), min(r, 1.85 * u), min(r, 1.85 * u))
+    if o.forma == Forma.XIS:
+        r = 1.3 * ue * tam
+        _traco(p, COR_ERRO, max(0.5, ue * 2 / 3))
+        p.drawLine(QPointF(cx - r, cy - r), QPointF(cx + r, cy + r))
+        p.drawLine(QPointF(cx - r, cy + r), QPointF(cx + r, cy - r))
+        return
+    if o.forma == Forma.CORACAO:
+        _cheio(p, cor)
+        _coracao(p, cx, cy, ue * tam)
+        return
+    if o.forma == Forma.NENHUM:
+        return
+
+    # pílula; piscar: a altura cai e a largura sobe ~14%
+    hh = max(0.25, h * ab)
+    ww = w * (1 + 0.14 * (1 - ab))
+    x0, y0 = cx - ww / 2, cy - hh / 2
+    _cheio(p, cor)
+    _ret(p, x0, y0, ww, hh, min(ue, ww / 2, hh / 2))
+    if o.brilho and ab > 0.6:
+        b = 0.8 * ue
+        _cheio(p, COR_BRILHO)
+        p.drawRect(QRectF(x0 + 0.5 * ue, y0 + 0.5 * ue, b, b))
+
+    # pálpebras na cor do visor; lado de dentro do esquerdo é o direito
+    ce = palp_cobre(o.palp_cima, o.inclina, lado > 0)
+    cd = palp_cobre(o.palp_cima, o.inclina, lado < 0)
+    xa, xb, yt = x0 - 0.3, x0 + ww + 0.3, y0 - 0.3
+    alt = hh + 0.6
+    _cheio(p, COR_VISOR)
+    if ce > 0.01 or cd > 0.01:
+        p.drawPolygon(QPolygonF([QPointF(xa, yt), QPointF(xb, yt),
+                                 QPointF(xb, yt + cd * alt), QPointF(xa, yt + ce * alt)]))
+    if o.palp_baixo > 0.01:
+        yb = y0 + hh + 0.3
+        p.drawRect(QRectF(xa, yb - o.palp_baixo * alt, xb - xa, o.palp_baixo * alt))
+
+
+def _subida(f: float) -> float:
+    """Aparece rápido, some devagar."""
+    return f / 0.12 if f < 0.12 else 1 - (f - 0.12) / 0.88
+
+
+def _zzz(p: QPainter, t: float, cor) -> None:
+    for k in range(3):
+        f = math.fmod(t / ZZZ_CICLO_S + k / 3.0, 1.0)
+        s = 1.4 + 1.6 * f
+        x = 20.5 + 1.5 * f + 0.6 * math.sin(f * 2 * math.pi)
+        y = CAB_Y - 1.0 - 7.0 * f - s
+        _traco(p, cor, max(0.35, s / 5), 0.75 * _subida(f))
+        path = QPainterPath(QPointF(x, y))
+        path.lineTo(x + s, y)
+        path.lineTo(x, y + s)
+        path.lineTo(x + s, y + s)
+        p.drawPath(path)
+
+
+def _coracoes(p: QPainter, t: float) -> None:
+    for k in range(3):
+        f = math.fmod(t / CORACAO_CICLO_S + k / 3.0, 1.0)
+        s = 1.5 + 1.7 * f
+        x = 19.5 + 2.0 * f + 0.8 * math.sin(f * 2 * math.pi)
+        y = CAB_Y - 1.0 - 7.5 * f - s
+        _cheio(p, COR_ROSA, 0.9 * _subida(f))
+        _coracao(p, x + s / 2, y + s * 0.45, s * 0.28)
+
+
+def _bolha(p: QPainter, tb: float, cor) -> None:
+    cx, cy = 22.4, 19.6
+    if tb < 1.6:
+        r = 0.4 + 1.9 * tb / 1.6
+        _traco(p, cor, 0.35, 0.7)
+        p.drawEllipse(QPointF(cx, cy), r, r)
+    else:
+        r = 2.6
+        _traco(p, cor, 0.35, 0.7)
+        for i in range(6):
+            a = i * 1.047
+            p.drawLine(QPointF(cx + math.cos(a) * r * 0.7, cy + math.sin(a) * r * 0.7),
+                       QPointF(cx + math.cos(a) * r, cy + math.sin(a) * r))
+
+
+def _bolinhas(p: QPainter, t: float) -> None:
+    pos = ((22.6, 7.0, 0.45), (23.9, 5.0, 0.65), (24.8, 2.5, 0.9))
+    n = 1 + int(math.fmod(t, 1.5) / 0.5)
+    _traco(p, COR_PENSA, 0.35)
+    for x, y, r in pos[:n]:
+        p.drawEllipse(QPointF(x, y), r, r)
+
+
+def _notas(p: QPainter, ts: float) -> None:
+    for k in range(2):
+        f = math.fmod(ts / 1.2 + k * 0.5, 1.0)
+        lado = 1 if k else -1
+        x = 13 + lado * (7.5 + 1.5 * f)
+        y = CAB_Y + 1 - 6.0 * f
+        a = f / 0.15 if f < 0.15 else 1 - (f - 0.15) / 0.85
+        _cheio(p, COR_NOTA, a)
+        p.drawEllipse(QPointF(x, y), 0.55, 0.55)
+        _traco(p, COR_NOTA, 0.3, a)
+        hx = x + 0.5
+        p.drawLine(QPointF(hx, y), QPointF(hx, y - 2.0))
+        p.drawLine(QPointF(hx, y - 2.0), QPointF(hx + 1.0, y - 1.3))
