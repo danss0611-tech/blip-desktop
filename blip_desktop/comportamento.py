@@ -10,7 +10,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .aderecos import Aviao, Bola, Solto
+from .aderecos import BOLA_R, Aviao, Bola, Livro, Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
@@ -30,6 +30,12 @@ HOVER_S = 2.0
 MEXEU_PX = 2.0
 # botão
 TOQUE_S, ARRASTO_PX = 0.4, 5.0
+NOMES_MENU = ("bola", "livro", "aviao")      # o que o inventário do botão direito oferece
+SOLTO_FALA_GAP_S = 3.0                         # entre duas falas sobre os objetos
+JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
+BATIDA_FORTE = 900.0                           # × k: livro que bate forte no chão
+GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
+                   "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
 CUTUCADA_SEGUIDA_S = 8.0
 BRAVO_S = 2.5
@@ -106,9 +112,18 @@ class _NaMao:
 
 @dataclass
 class _Solto:
-    obj: object                              # Bola | Aviao
+    obj: object                              # Bola | Aviao | Livro
     alfa: float = 1.0
     sumindo: bool = False
+    do_menu: bool = False                    # veio do inventário: o dono pega, arrasta e guarda
+
+
+@dataclass
+class _Arrasto:
+    ident: int
+    x0: float
+    y0: float
+    arrastando: bool
 
 
 def _lim(v: float) -> float:
@@ -182,6 +197,8 @@ class Comportamento:
         self._mao: _NaMao | None = None
         self._soltos: dict[int, _Solto] = {}
         self._id_solto = 0
+        self._arrasto: _Arrasto | None = None
+        self._fala_solto_em = -1e9
         self._quadro: Quadro | None = None
         self.superficie = None                    # topo da janela ativa, se dá para sentar
         self._ativa: InfoJanela | None = None
@@ -413,7 +430,7 @@ class Comportamento:
             s.sumindo = True
 
     def clicar_solto(self, ident: int, gx: float, gy: float) -> None:
-        """Clicaram num adereço solto: a bola leva peteleco, o avião cai."""
+        """Clicaram num adereço solto: a bola leva peteleco, o avião cai, o livro abre/fecha."""
         s = self._soltos.get(ident)
         if s is None or s.sumindo:
             return
@@ -421,16 +438,113 @@ class Comportamento:
         o = s.obj
         if isinstance(o, Bola):
             o.peteleco(gx, gy)
+            if s.do_menu:
+                self._falar_solto("bola_peteleco", 0.5)
         elif isinstance(o, Aviao):
+            voava = not o.pousou and not o.caindo
             o.derrubar()
+            if s.do_menu and voava:
+                self._falar_solto("aviao_caiu", 0.6)
+        elif isinstance(o, Livro):
+            o.alternar()
+            self._falar_solto("livro_abriu" if o.aberto else "livro_fechou", 0.6)
+            self.olhar_ponto(o.x, o.y, 1.2)
+            return
         self.olhar_ponto(o.x, o.y, 1.2)
         if self._reacao_humor is None and self._sono == "acordado":
             self._reagir(Humor.SURPRESO, 0.6)
 
+    # ------------------------------------------------------------ inventário
+    def menu_aberto(self) -> None:
+        """Abriram o inventário (botão direito): conta como mexer nele; cena em curso acaba."""
+        self._interagiu()
+        self.locutor.calar()
+        if self.diretora.ativa is not None:
+            self.diretora.cancelar("clique")
+
+    def nomes_fora(self) -> set[str]:
+        """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
+        return {s.obj.nome for s in self._soltos.values() if s.do_menu and not s.sumindo}
+
+    def pegar_do_menu(self, nome: str, gx: float, gy: float) -> int | None:
+        """Tira o objeto do inventário: nasce na mão do mouse, em (gx, gy). Devolve o id,
+        ou None se já está na tela."""
+        if nome not in NOMES_MENU or nome in self.nomes_fora():
+            return None
+        u, k = self._u(), self.k
+        if nome == "bola":
+            obj = Bola(gx, gy, BOLA_R * u, k)
+        elif nome == "livro":
+            obj = Livro(gx, gy, u, k)
+        else:
+            obj = Aviao(gx, gy, 1.0, k, self.area)
+        obj.pegar(gx, gy)
+        ident = self.soltar(obj)
+        self._soltos[ident].do_menu = True
+        self._arrasto = _Arrasto(ident, gx, gy, True)
+        self._interagiu()
+        self._falar_solto("inv_" + nome, 0.7)
+        return ident
+
+    def apertar_solto(self, ident: int, gx: float, gy: float) -> None:
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo:
+            return
+        self._arrasto = _Arrasto(ident, gx, gy, False)
+
+    def mover_solto(self, ident: int, gx: float, gy: float) -> None:
+        a = self._arrasto
+        s = self._soltos.get(ident)
+        if a is None or a.ident != ident or s is None or s.sumindo:
+            return
+        if not a.arrastando:
+            if not s.do_menu or math.hypot(gx - a.x0, gy - a.y0) <= ARRASTO_PX:
+                return
+            a.arrastando = True
+            s.obj.pegar(gx, gy)
+            self._interagiu()
+        s.obj.arrastar(gx, gy)
+        self.olhar_ponto(gx, gy, 0.3)
+
+    def soltar_solto(self, ident: int, gx: float, gy: float) -> None:
+        a, self._arrasto = self._arrasto, None
+        s = self._soltos.get(ident)
+        if a is None or a.ident != ident or s is None or s.sumindo:
+            return
+        if not a.arrastando:
+            self.clicar_solto(ident, gx, gy)
+            return
+        o = s.obj
+        o.soltar()
+        if isinstance(o, Aviao) and not o.caindo:
+            self._falar_solto("aviao_voou", 0.7)
+        elif math.hypot(o.vx, o.vy) > JOGADA_FORTE * self.k:
+            self._falar_solto("jogou", 0.6)
+
+    def guardar_solto(self, ident: int) -> None:
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or not s.do_menu:
+            return
+        s.sumindo = True
+        if self._arrasto is not None and self._arrasto.ident == ident:
+            self._arrasto = None
+        self._falar_solto("inv_guarda", 0.7)
+
+    def _falar_solto(self, gatilho: str, chance: float = 1.0) -> None:
+        """Comenta o que o dono fez com um objeto: sem atropelar fala em curso, com folga
+        entre uma e outra e só às vezes."""
+        if self.falando or self._t - self._fala_solto_em < SOLTO_FALA_GAP_S:
+            return
+        if chance < 1.0 and self._rng.random() >= chance:
+            return
+        if self.dizer(gatilho):
+            self._fala_solto_em = self._t
+
     def _limpar_aderecos(self) -> None:
         self.guardar()
         for s in self._soltos.values():
-            s.sumindo = True
+            if not s.do_menu:                  # os do inventário só somem quando o dono guarda
+                s.sumindo = True
 
     def _aderecos_passo(self, dt: float) -> None:
         m = self._mao
@@ -448,10 +562,11 @@ class Comportamento:
         for ident in list(self._soltos):
             s = self._soltos[ident]
             o = s.obj
-            if isinstance(o, Bola):
-                o.passo(dt, self.area)
-            else:
-                o.passo(dt)
+            antes = math.hypot(o.vx, o.vy)
+            o.passo(dt, self.area)
+            if isinstance(o, Livro) and not o.pego and antes > BATIDA_FORTE * self.k and \
+                    math.hypot(o.vx, o.vy) < 0.4 * antes:
+                self._falar_solto("livro_bateu", 0.5)
             if s.sumindo:
                 s.alfa -= dt / SUMIR_SOLTO_S
                 if s.alfa <= 0:
@@ -470,6 +585,8 @@ class Comportamento:
             est = {"alfa": max(0.0, s.alfa), "angulo": o.angulo}
             if isinstance(o, Aviao):
                 est["lado"] = o.dir
+            elif isinstance(o, Livro):
+                est.update(aberto=o.aberto, pagina=o.pagina, inclina=o.angulo, solto=True)
             soltos.append(Solto(ident, o.nome, o.x, o.y, o.angulo, est))
         return mao, soltos
 
@@ -890,6 +1007,7 @@ class Comportamento:
         mao, soltos = self._saida_aderecos(quadro)
         repouso = (self.animador.em_repouso and balao is None and self._botao is None
                    and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
-                   and m.recorte() is None and mao is None and not soltos)
+                   and m.recorte() is None and mao is None
+                   and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values()))
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso)

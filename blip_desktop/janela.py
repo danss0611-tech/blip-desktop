@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt, Signal
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
 
@@ -29,6 +29,8 @@ def geometria(x: float, y: float, lado: float) -> tuple[QRect, QPointF]:
 
 
 class JanelaBlip(QWidget):
+    menu_pedido = Signal()               # botão direito na cabeça: abrir o inventário
+
     def __init__(self, comportamento):
         super().__init__(None, Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint
@@ -80,7 +82,13 @@ class JanelaBlip(QWidget):
     # ------------------------------------------------------------ mouse
     def mousePressEvent(self, ev) -> None:
         g = ev.globalPosition()
-        if ev.button() != Qt.MouseButton.LeftButton or not self._comp.acerta(g.x(), g.y()):
+        if not self._comp.acerta(g.x(), g.y()):
+            ev.ignore()
+            return
+        if ev.button() == Qt.MouseButton.RightButton:
+            self.menu_pedido.emit()
+            return
+        if ev.button() != Qt.MouseButton.LeftButton:
             ev.ignore()
             return
         self._apertado = True

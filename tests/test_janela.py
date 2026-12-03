@@ -223,7 +223,9 @@ def test_janela_de_adereco_solto_segue_e_repassa_clique():
     from blip_desktop.janela_adereco import JanelaAdereco
     comp, j, s = preparar()
     cliques = []
-    comp.clicar_solto = lambda ident, gx, gy: cliques.append((ident, gx, gy))
+    comp.apertar_solto = lambda ident, gx, gy: cliques.append(("aperta", ident))
+    comp.soltar_solto = lambda ident, gx, gy: cliques.append(("solta", ident))
+    comp.guardar_solto = lambda ident: cliques.append(("guarda", ident))
     w = JanelaAdereco(comp, 7, "bola", 64)
     w.aplicar(Solto(7, "bola", 500.4, 1000.7, 0.3, {"alfa": 1.0, "angulo": 0.3}))
     assert w.isVisible()
@@ -231,7 +233,9 @@ def test_janela_de_adereco_solto_segue_e_repassa_clique():
     assert abs(c.x() - 500.4) <= 1.5 and abs(c.y() - 1000.7) <= 1.5
     assert _pintados(w) > 5
     QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=QPoint(w.width() // 2, w.height() // 2))
-    assert len(cliques) == 1 and cliques[0][0] == 7
+    assert cliques == [("aperta", 7), ("solta", 7)]
+    QTest.mouseClick(w, Qt.MouseButton.RightButton, pos=QPoint(w.width() // 2, w.height() // 2))
+    assert cliques[-1] == ("guarda", 7)
     tam = w.size()
     w.aplicar(Solto(7, "bola", 620.0, 990.0, 0.9, {"alfa": 0.5, "angulo": 0.9}))
     assert w.size() == tam and abs(w.geometry().center().x() - 620) <= 1.5

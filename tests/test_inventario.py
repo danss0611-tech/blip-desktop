@@ -1,0 +1,197 @@
+import os
+import random
+
+import pytest
+from PySide6.QtCore import QPoint, QPointF, QRect, Qt
+from PySide6.QtTest import QTest
+
+from blip_desktop.aderecos import Aviao, Bola, Livro
+from blip_desktop.comportamento import GATILHOS_SOLTOS, Comportamento
+from blip_desktop.falas import Banco, carregar_falas
+from blip_desktop.inventario import ITENS, JanelaInventario
+from blip_desktop.janela import JanelaBlip
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AREA = (0, 0, 1920, 1040)
+DT = 1 / 60
+
+
+@pytest.fixture
+def comp():
+    falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
+    c = Comportamento(AREA, 64, Banco(falas), random.Random(3))
+    for _ in range(300):
+        c.tick(DT, None)
+    return c
+
+
+def rodar(c, s=1.0):
+    for _ in range(round(s / DT)):
+        c.tick(DT, None)
+
+
+def test_todo_gatilho_dos_objetos_tem_fala():
+    falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
+    for g in GATILHOS_SOLTOS:
+        assert sum(1 for f in falas if f.gatilho == g) >= 3, g
+
+
+@pytest.mark.parametrize("nome,tipo", [("bola", Bola), ("livro", Livro), ("aviao", Aviao)])
+def test_pegar_do_menu_nasce_na_mao_e_so_um_de_cada(comp, nome, tipo):
+    ident = comp.pegar_do_menu(nome, 800, 400)
+    assert ident is not None and isinstance(comp.solto(ident), tipo) and comp.solto(ident).pego
+    assert nome in comp.nomes_fora()
+    assert comp.pegar_do_menu(nome, 100, 100) is None
+    s = comp.tick(DT, None)
+    assert [x.nome for x in s.soltos] == [nome]
+
+
+def test_nome_desconhecido_nao_pega(comp):
+    assert comp.pegar_do_menu("lupa", 100, 100) is None
+
+
+def test_arrastar_e_soltar_arremessa_a_bola(comp):
+    ident = comp.pegar_do_menu("bola", 500, 500)
+    for i in range(20):
+        comp.mover_solto(ident, 500 + i * 20, 500)
+        comp.tick(DT, None)
+    comp.soltar_solto(ident, 880, 500)
+    b = comp.solto(ident)
+    assert not b.pego and b.vx > 600
+    rodar(comp, 20)
+    assert b.parada
+
+
+def test_livro_do_menu_cai_pousa_e_clique_abre(comp):
+    ident = comp.pegar_do_menu("livro", 900, 300)
+    comp.soltar_solto(ident, 900, 300)
+    rodar(comp, 3)
+    o = comp.solto(ident)
+    assert o.parada and not o.aberto
+    comp.apertar_solto(ident, o.x, o.y)
+    comp.soltar_solto(ident, o.x, o.y)
+    assert o.aberto
+    comp.apertar_solto(ident, o.x, o.y)
+    comp.soltar_solto(ident, o.x, o.y)
+    assert not o.aberto
+
+
+def test_clique_curto_em_objeto_do_menu_nao_arrasta(comp):
+    ident = comp.pegar_do_menu("bola", 900, 300)
+    comp.soltar_solto(ident, 900, 300)
+    rodar(comp, 4)
+    b = comp.solto(ident)
+    comp.apertar_solto(ident, b.x, b.y)
+    comp.mover_solto(ident, b.x + 2, b.y)
+    assert not b.pego
+    comp.soltar_solto(ident, b.x + 2, b.y)
+    assert b.vy < 0                         # peteleco
+
+
+def test_arrastar_objeto_ja_solto_pega_de_novo(comp):
+    ident = comp.pegar_do_menu("aviao", 900, 300)
+    comp.soltar_solto(ident, 900, 300)
+    rodar(comp, 4)
+    a = comp.solto(ident)
+    assert a.pousou
+    comp.apertar_solto(ident, a.x, a.y)
+    comp.mover_solto(ident, a.x + 60, a.y - 80)
+    assert a.pego
+    comp.soltar_solto(ident, a.x + 60, a.y - 80)
+    assert not a.pego
+
+
+def test_guardar_some_e_libera_o_icone(comp):
+    ident = comp.pegar_do_menu("livro", 900, 300)
+    comp.soltar_solto(ident, 900, 300)
+    comp.guardar_solto(ident)
+    assert "livro" not in comp.nomes_fora()
+    rodar(comp, 1)
+    assert comp.solto(ident) is None
+    assert comp.pegar_do_menu("livro", 100, 100) is not None
+
+
+def test_fim_de_cena_nao_leva_embora_objeto_do_menu(comp):
+    ident = comp.pegar_do_menu("bola", 900, 300)
+    comp.soltar_solto(ident, 900, 300)
+    comp.fim_de_cena("clique")
+    rodar(comp, 1)
+    assert comp.solto(ident) is not None
+
+
+def test_objeto_do_menu_nao_deixa_o_relogio_em_repouso_ate_parar(comp):
+    ident = comp.pegar_do_menu("bola", 900, 300)
+    comp.soltar_solto(ident, 900, 300)
+    assert not comp.tick(DT, None).repouso
+    rodar(comp, 8)
+    assert comp.solto(ident).parada
+
+
+def test_falas_de_objetos_tem_folga_entre_si(comp):
+    antes = comp._fala_id
+    for _ in range(4):                       # quatro ações seguidas, no mesmo segundo
+        ident = comp.pegar_do_menu("bola", 900, 300)
+        comp.guardar_solto(ident)
+    assert comp._fala_id - antes <= 1
+
+
+# ------------------------------------------------------------------ a janela
+def _inv(comp):
+    w = JanelaInventario(comp)
+    w.abrir(QRect(900, 900, 104, 104), QRect(*AREA), set())
+    return w
+
+
+def test_inventario_abre_perto_do_blip_e_dentro_da_tela(comp):
+    w = _inv(comp)
+    assert w.aberto and w.isVisible()
+    assert QRect(*AREA).contains(w.geometry().adjusted(26, 26, -26, -26))
+    for _ in range(12):                      # o pop termina
+        w.passo(DT, QRect(900, 900, 104, 104), QRect(*AREA), set(), QPointF(950, 950))
+    img = w.grab().toImage()
+    assert sum(1 for x in range(0, img.width(), 2) for y in range(0, img.height(), 2)
+               if img.pixelColor(x, y).alpha() > 0) > 500
+
+
+def test_inventario_arrastar_do_icone_cria_o_objeto(comp):
+    w = _inv(comp)
+    i = [n for n, _ in ITENS].index("livro")
+    centro = w._celula(i).center().toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=centro)
+    assert comp.nomes_fora() == {"livro"} and not w.aberto
+    ident = next(iter(comp._soltos))
+    assert comp.solto(ident).pego
+    QTest.mouseMove(w, centro + QPoint(30, -20))
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=centro + QPoint(30, -20))
+    assert not comp.solto(ident).pego and not w.isVisible()
+
+
+def test_inventario_icone_de_objeto_fora_nao_pega(comp):
+    comp.pegar_do_menu("bola", 10, 10)
+    w = JanelaInventario(comp)
+    w.abrir(QRect(900, 900, 104, 104), QRect(*AREA), comp.nomes_fora())
+    centro = w._celula(0).center().toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=centro)
+    assert len([s for s in comp._soltos.values() if s.obj.nome == "bola"]) == 1
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=centro)
+
+
+def test_inventario_fecha_sozinho_sem_o_mouse_por_perto(comp):
+    w = _inv(comp)
+    for _ in range(round(6 / DT)):
+        w.passo(DT, QRect(900, 900, 104, 104), QRect(*AREA), set(), QPointF(5, 5))
+    assert not w.isVisible() and not w.aberto
+
+
+def test_botao_direito_na_cabeca_pede_o_inventario(comp):
+    j = JanelaBlip(comp)
+    pedidos = []
+    j.menu_pedido.connect(lambda: pedidos.append(1))
+    s = comp.tick(DT, None)
+    j.aplicar(s)
+    cx, cy, cw, ch = comp.cabeca()
+    g = QPoint(round(cx + cw / 2), round(cy + ch / 2))
+    QTest.mouseClick(j, Qt.MouseButton.RightButton, pos=j.mapFromGlobal(g))
+    assert pedidos == [1]
+    QTest.mouseClick(j, Qt.MouseButton.RightButton, pos=QPoint(1, 1))
+    assert pedidos == [1]

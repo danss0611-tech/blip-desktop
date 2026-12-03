@@ -24,6 +24,19 @@ AVIAO_DESCE = 40.0                    # px/s × k
 AVIAO_SUBIDA, AVIAO_SUBIDA_S = 150.0, 0.4   # o arremesso sobe um pouco antes de planar
 AVIAO_ONDA, AVIAO_ONDA_HZ = 30.0, 0.7
 AVIAO_CAI_G = 1400.0                  # caindo (derrubado ou bateu na parede): papel, não pedra
+AVIAO_LANCA_MIN = 140.0               # solto mais devagar que isso (× k), ele só cai
+AVIAO_IMPULSO_MAX, AVIAO_IMPULSO_S = 900.0, 0.35   # arremesso para cima: sobe um pouco mais
+# pegar e arrastar
+SEGUE_S = 0.04                        # quanto o objeto na mão suaviza a velocidade que vai levar
+MAX_JOGADA = 3200.0                   # velocidade máxima de um arremesso (× k)
+# livro (corpo rígido: caixa que gira)
+LIVRO_G = 2200.0
+LIVRO_FECHADO, LIVRO_ABERTO = (8.8, 6.2), (15.2, 6.7)   # largura × altura, em u
+LIVRO_QUIQUE, LIVRO_QUIQUE_MIN = 0.32, 70.0              # o que sobra ao bater; abaixo disso (× k) não quica
+LIVRO_ATRITO = 0.55
+LIVRO_DORME_S = 0.25
+LIVRO_PULO = 90.0                     # o pulinho de abrir/fechar (× k)
+LIVRO_PAGINA_S = 0.45
 
 
 def _sinal(v: float) -> float:
@@ -41,7 +54,41 @@ class Solto:
     estado: dict = field(default_factory=dict)
 
 
-class Bola:
+class _Pegavel:
+    """Pegar com o mouse: enquanto está na mão o objeto segue o ponto de pega e estima a
+    velocidade (suavizada), que é a do arremesso quando solta."""
+    pego = False
+
+    def pegar(self, gx: float, gy: float) -> None:
+        self.pego = True
+        self._dx, self._dy = self.x - gx, self.y - gy
+        self._alvo = (float(gx), float(gy))
+        self.vx = self.vy = 0.0
+
+    def arrastar(self, gx: float, gy: float) -> None:
+        self._alvo = (float(gx), float(gy))
+
+    def soltar(self) -> None:
+        self.pego = False
+        teto = MAX_JOGADA * self.k
+        v = math.hypot(self.vx, self.vy)
+        if v > teto:
+            self.vx, self.vy = self.vx * teto / v, self.vy * teto / v
+
+    def _seguir(self, dt: float) -> None:
+        nx, ny = self._alvo[0] + self._dx, self._alvo[1] + self._dy
+        if dt > 0:
+            a = 1 - math.exp(-dt / SEGUE_S)
+            self.vx += ((nx - self.x) / dt - self.vx) * a
+            self.vy += ((ny - self.y) / dt - self.vy) * a
+        self.x, self.y = nx, ny
+
+    @property
+    def em_repouso(self) -> bool:
+        return not self.pego and self.parada
+
+
+class Bola(_Pegavel):
     nome = "bola"
 
     def __init__(self, x: float, y: float, raio: float, k: float = 1.0):
@@ -65,6 +112,11 @@ class Bola:
 
     def passo(self, dt: float, area) -> None:
         dt = max(0.0, min(float(dt), MAX_DT))
+        if self.pego:
+            self._seguir(dt)
+            self.no_chao = False
+            self.angulo += self.vx * dt / max(self.raio, 1.0)
+            return
         while dt > 1e-9:
             h = min(dt, SUBPASSO)
             self._passo(h, area)
@@ -97,7 +149,7 @@ class Bola:
         self.angulo += self.vx * h / max(r, 1.0)
 
 
-class Aviao:
+class Aviao(_Pegavel):
     """Planeia em onda descendo devagar; pousa no chão da área. Se bater na
     parede ou for derrubado (clique), cai."""
     nome = "aviao"
@@ -114,6 +166,30 @@ class Aviao:
         self.caindo = False
         self.pousou = False
         self.angulo = 0.0            # nariz: + para baixo (já no sentido do voo)
+        self.impulso = 0.0           # arremesso para cima (px/s), vira uma subida a mais
+
+    @property
+    def parada(self) -> bool:
+        return self.pousou
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self.pousou = self.caindo = False
+
+    def soltar(self) -> None:
+        """Solto devagar, cai; arremessado, planeia para o lado do arremesso."""
+        super().soltar()
+        k = self.k
+        if math.hypot(self.vx, self.vy) < AVIAO_LANCA_MIN * k:
+            self.caindo = True
+            self.vx *= 0.5
+            self.vy = max(self.vy, 0.0)
+            return
+        self.dir = _sinal(self.vx) if abs(self.vx) > 20 * k else self.dir
+        self.x0, self.y0, self.t = self.x, self.y, 0.0
+        self.vx = self.dir * min(max(abs(self.vx), 0.7 * AVIAO_VX * k), 1.5 * AVIAO_VX * k)
+        self.impulso = min(max(-self.vy, 0.0), AVIAO_IMPULSO_MAX * k)
+        self.caindo = False
 
     def derrubar(self) -> None:
         if not self.pousou:
@@ -125,12 +201,19 @@ class Aviao:
         k = self.k
         sobe = AVIAO_SUBIDA * k * AVIAO_SUBIDA_S * (1 - math.exp(-t / AVIAO_SUBIDA_S))
         onda = AVIAO_ONDA * k * (1 - math.exp(-t / 0.5)) * math.sin(2 * math.pi * AVIAO_ONDA_HZ * t)
-        return self.y0 + AVIAO_DESCE * k * t - sobe + onda
+        mais = self.impulso * AVIAO_IMPULSO_S * (1 - math.exp(-t / AVIAO_IMPULSO_S))
+        return self.y0 + AVIAO_DESCE * k * t - sobe - mais + onda
 
-    def passo(self, dt: float) -> None:
+    def passo(self, dt: float, area=None) -> None:
+        if area is not None:
+            self.area = tuple(float(v) for v in area)
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self.pego:
+            self._seguir(dt)
+            self.angulo = 0.3 * max(-1.0, min(1.0, self.vy / (800.0 * self.k)))
+            return
         if self.pousou:
             return
-        dt = max(0.0, min(float(dt), MAX_DT))
         a = self.area
         k = self.k
         chao = a[1] + a[3] - 2 * k
@@ -158,3 +241,147 @@ class Aviao:
             self.angulo = 0.0
             return
         self.angulo = math.atan2(self.vy, max(abs(self.vx), 1e-6))
+
+
+class Livro(_Pegavel):
+    """Livro como corpo rígido: uma caixa que cai, gira, bate no chão e nas paredes e
+    pára deitada ou em pé. Clique abre/fecha (a caixa muda de tamanho)."""
+    nome = "livro"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0, aberto: bool = False):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.giro = 0.0                      # rad/s, + no sentido horário da tela
+        self.aberto = bool(aberto)
+        self._dorme = 0.0
+        self._pag = 1.0
+        self._medir()
+
+    def _medir(self) -> None:
+        w, h = LIVRO_ABERTO if self.aberto else LIVRO_FECHADO
+        self.w, self.h = w * self.u, h * self.u
+        self._inercia = (self.w ** 2 + self.h ** 2) / 12.0
+
+    @property
+    def pagina(self) -> float:
+        return self._pag if self.aberto else 0.0
+
+    @property
+    def parada(self) -> bool:
+        return self._dorme >= LIVRO_DORME_S and self._pag >= 1.0
+
+    def alternar(self) -> None:
+        self.aberto = not self.aberto
+        self._medir()
+        self._pag = 0.0
+        self._dorme = 0.0
+        self.vy = min(self.vy, -LIVRO_PULO * self.k)
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self.giro = 0.0
+        self._dorme = 0.0
+
+    def soltar(self) -> None:
+        super().soltar()
+        self.giro = max(-9.0, min(9.0, self.vx / (220.0 * self.k)))
+        self._dorme = 0.0
+
+    def cantos(self) -> list[tuple[float, float]]:
+        c, s = math.cos(self.angulo), math.sin(self.angulo)
+        hw, hh = self.w / 2, self.h / 2
+        return [(cx * c - cy * s, cx * s + cy * c)
+                for cx, cy in ((-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh))]
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self._pag < 1.0:
+            self._pag = min(1.0, self._pag + dt / LIVRO_PAGINA_S)
+        if self.pego:
+            self._seguir(dt)
+            alvo = max(-0.45, min(0.45, self.vx / (1200.0 * self.k)))
+            self.angulo += (alvo - self.angulo) * (1 - math.exp(-dt / 0.08))
+            return
+        if self.parada:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            self._passo(h, area)
+            dt -= h
+
+    def _passo(self, h: float, area) -> None:
+        k = self.k
+        self.vy += LIVRO_G * k * h
+        self.x += self.vx * h
+        self.y += self.vy * h
+        self.angulo += self.giro * h
+        self.vx *= math.exp(-0.1 * h)
+        self.giro *= math.exp(-0.3 * h)
+        x0, x1 = area[0], area[0] + area[2]
+        chao = area[1] + area[3]
+        tocou = self._colidir(x0, x1, chao)
+        v = math.hypot(self.vx, self.vy)
+        assenta = tocou and self._deitado() and v < 60.0 * k and abs(self.giro) < 4.0
+        if assenta:                          # quase deitado: o balanço entre os cantos morre logo
+            self.giro *= math.exp(-30.0 * h)
+            self.vx *= math.exp(-6.0 * h)
+        if assenta and v < 25.0 * k and abs(self.giro) < 1.2:
+            self._dorme += h
+            if self._dorme >= LIVRO_DORME_S:
+                self.vx = self.vy = self.giro = 0.0
+                meio = math.pi / 2
+                self.angulo = (round(self.angulo / meio) * meio) % (2 * math.pi)
+        else:
+            self._dorme = 0.0
+
+    def _deitado(self) -> bool:
+        meio = math.pi / 2
+        return abs(self.angulo - round(self.angulo / meio) * meio) < 0.07
+
+    def _colidir(self, x0: float, x1: float, chao: float) -> bool:
+        """Tira a caixa de dentro do chão e das paredes e resolve as batidas dos cantos que
+        encostam, todas juntas (impulsos acumulados), para pousar de chapa sem rodopiar."""
+        paredes = (((0.0, -1.0), lambda px, py: py - chao), ((1.0, 0.0), lambda px, py: x0 - px),
+                   ((-1.0, 0.0), lambda px, py: px - x1))
+        contatos = []
+        for (nx, ny), prof in paredes:
+            cs = self.cantos()
+            ds = [prof(self.x + rx, self.y + ry) for rx, ry in cs]
+            pior = max(ds)
+            if pior <= 1e-3:
+                continue
+            self.x += nx * pior
+            self.y += ny * pior
+            for (rx, ry), d in zip(cs, ds):
+                if d - pior > -0.6:
+                    contatos.append([rx, ry, nx, ny])
+        if not contatos:
+            return False
+        k, inercia = self.k, self._inercia
+        pre = []
+        for rx, ry, nx, ny in contatos:
+            vn = (self.vx - self.giro * ry) * nx + (self.vy + self.giro * rx) * ny
+            quique = LIVRO_QUIQUE if -vn > LIVRO_QUIQUE_MIN * k else 0.0
+            pre.append([max(0.0, -quique * vn), 0.0, 0.0])         # velocidade pedida, jn, jt
+        for _ in range(8):
+            for (rx, ry, nx, ny), q in zip(contatos, pre):
+                vn = (self.vx - self.giro * ry) * nx + (self.vy + self.giro * rx) * ny
+                rn = rx * ny - ry * nx
+                dj = (q[0] - vn) / (1.0 + rn * rn / inercia)
+                novo = max(0.0, q[1] + dj)
+                dj, q[1] = novo - q[1], novo
+                self.vx += dj * nx
+                self.vy += dj * ny
+                self.giro += rn * dj / inercia
+                tx, ty = -ny, nx
+                vt = (self.vx - self.giro * ry) * tx + (self.vy + self.giro * rx) * ty
+                rt = rx * ty - ry * tx
+                dt_ = -vt / (1.0 + rt * rt / inercia)
+                lim = LIVRO_ATRITO * q[1]
+                novo = max(-lim, min(lim, q[2] + dt_))
+                dt_, q[2] = novo - q[2], novo
+                self.vx += dt_ * tx
+                self.vy += dt_ * ty
+                self.giro += rt * dt_ / inercia
+        return True

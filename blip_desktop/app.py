@@ -4,7 +4,7 @@ import os
 import sys
 from datetime import datetime
 
-from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QPointF, QRect, Qt, QTimer
 from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
@@ -14,6 +14,7 @@ from .comportamento import Comportamento
 from .config import TAMANHOS, caminho_padrao, carregar_config
 from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
+from .inventario import JanelaInventario
 from .janela_adereco import JanelaAdereco
 from .ponte import PonteNula
 from .tela_win import TelaWin
@@ -60,6 +61,8 @@ class Motor(QObject):
         self._comp, self._janela, self._balao = comp, janela, balao
         self._area: QRect | None = None
         self._soltos: dict[int, JanelaAdereco] = {}
+        self._inventario = JanelaInventario(comp)
+        janela.menu_pedido.connect(self.abrir_inventario)
         self._qtela = None
         self.tela = None                     # TelaWin (ou falsa); None = não lê a tela
         self._timer_tela = QTimer(self)
@@ -91,8 +94,14 @@ class Motor(QObject):
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         self._janela.aplicar(s)
         self._aplicar_soltos(s)
-        if s.balao is not None and not s.escondido:
-            cab = QRect(*(round(v) for v in comp.cabeca()))
+        cab = QRect(*(round(v) for v in comp.cabeca()))
+        inv = self._inventario
+        if inv.aberto:
+            if s.escondido:
+                inv.fechar(ja=True)
+            else:
+                inv.passo(dt, cab, area, comp.nomes_fora(), QPointF(c))
+        if s.balao is not None and not s.escondido and not inv.aberto:
             self._balao.mostrar(s.balao, cab, area, dt)
         else:
             self._balao.esconder(dt, ja=s.escondido)
@@ -100,9 +109,19 @@ class Motor(QObject):
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
 
+    def abrir_inventario(self) -> None:
+        """Botão direito na cabeça: abre o inventário (no lugar do balão) ao lado dele."""
+        comp = self._comp
+        if comp.mundo.sumido:
+            return
+        comp.menu_aberto()
+        area = self._area or QGuiApplication.primaryScreen().availableGeometry()
+        self._balao.esconder(ja=True)
+        self._inventario.abrir(QRect(*(round(v) for v in comp.cabeca())), area, comp.nomes_fora())
+
     def proprias(self) -> set[int]:
         """As janelas do próprio Blip (nunca são "a janela ativa" dele)."""
-        ws = [self._janela, self._balao, *self._soltos.values()]
+        ws = [self._janela, self._balao, self._inventario, *self._soltos.values()]
         return {int(w.winId()) for w in ws}
 
     def ler_tela(self) -> None:

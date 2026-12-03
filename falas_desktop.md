@@ -58,6 +58,17 @@ bateria, bolso ou botão de aparelho.
 | `lupa` | às vezes, na cena da lupa |
 | `aviao_longe` | às vezes, quando o aviãozinho de papel voa longe |
 | `aviao_perto` | às vezes, quando o aviãozinho cai perto |
+| `inv_bola` | tirou a bola do inventário (botão direito nele) |
+| `inv_livro` | tirou o livro do inventário |
+| `inv_aviao` | tirou o aviãozinho do inventário |
+| `inv_guarda` | guardou um objeto de volta (botão direito nele) |
+| `jogou` | arremessou um objeto com força |
+| `bola_peteleco` | clicou na bola solta |
+| `livro_abriu` | clicou no livro e ele abriu |
+| `livro_fechou` | clicou no livro e ele fechou |
+| `livro_bateu` | o livro bateu forte no chão |
+| `aviao_voou` | arremessou o aviãozinho e ele planou |
+| `aviao_caiu` | clicou no aviãozinho em pleno voo |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 
@@ -826,4 +837,237 @@ Você não viu nada.[segredo]
 ...|
 Foi um pixel.
 Não aconteceu nada.
+```
+
+## inv_bola
+
+```text
+Uma bola.|
+Eu tenho um mundo inteiro
+de coisas para fazer.|
+Mas ok.
+```
+
+```text
+Bola pedida.|
+Bola entregue.[recusando]
+Não sou loja.
+```
+
+```text
+Segura firme.|
+Se quicar na janela errada,
+não fui eu.
+```
+
+
+## inv_livro
+
+```text
+Um livro.|
+Finalmente alguém
+valorizando a leitura.
+```
+
+```text
+Livro entregue.|
+Não é para empilhar.
+```
+
+```text
+Cuidado com as páginas.|
+São as únicas que eu tenho.
+```
+
+
+## inv_aviao
+
+```text
+Papel dobrado.|
+Aerodinâmica pura.[orgulhoso]
+Mais ou menos.
+```
+
+```text
+Um aviãozinho.|
+Vai jogar na minha cabeça,
+né?
+```
+
+```text
+Dobrei em um segundo.|
+Não pergunte como.
+```
+
+
+## inv_guarda
+
+```text
+Guardado.|
+Ordem na casa.
+```
+
+```text
+De volta pro inventário.|
+Que é uma gaveta
+com pretensões.
+```
+
+```text
+Já cansou?|
+Tudo bem.[alivio]
+```
+
+```text
+Sumiu.|
+Como todo brinquedo
+que eu empresto.
+```
+
+
+## jogou
+
+```text
+Isso foi
+um arremesso.|
+Nota seis.
+```
+
+```text
+Lá vai.|
+Espero que não
+quebre nada.
+```
+
+```text
+Braço bom.[surpreso]
+Para quem não tem braço
+na minha cena.
+```
+
+```text
+Longe.|
+Eu não vou buscar.
+```
+
+
+## bola_peteleco
+
+```text
+Ela não gostou.
+```
+
+```text
+Peteleco.|
+A bola reclamaria,
+se falasse.
+```
+
+```text
+Para de torturar a bola.[bravo]
+```
+
+```text
+Quica, quica.|
+Sem graça.
+Continua.
+```
+
+
+## livro_abriu
+
+```text
+Aberto.|
+Agora é só ler.
+Não vale só olhar a figura.
+```
+
+```text
+Abriu.|
+Tem letra demais
+para o meu gosto.
+```
+
+```text
+Página nova.|
+Não vou ler em voz alta.
+```
+
+
+## livro_fechou
+
+```text
+Fechou.|
+Fim do capítulo.
+```
+
+```text
+Capa fechada.|
+Segredo guardado.[segredo]
+```
+
+```text
+Livro fechado.|
+Eu não terminei.
+Tudo bem.
+```
+
+
+## livro_bateu
+
+```text
+Isso foi
+o livro caindo.|
+Ou o prédio.
+```
+
+```text
+Pancada.|
+O livro merece respeito.
+```
+
+```text
+Plof.|
+A lombada aguentou.
+Por pouco.
+```
+
+
+## aviao_voou
+
+```text
+Decolou.|
+Altitude: pouca.
+```
+
+```text
+Voa, papel.|
+Voa.|
+Não bate na parede.
+```
+
+```text
+Planou.[encantado]
+Não conta pra ninguém
+que eu gostei.
+```
+
+
+## aviao_caiu
+
+```text
+Caiu.|
+Foi o vento.|
+O senhor era o vento.
+```
+
+```text
+Derrubado em pleno voo.[surpreso]
+Crueldade com papel.
+```
+
+```text
+Ele tentou.|
+É o que importa.|
+Não importa nada.
 ```

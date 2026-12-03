@@ -3,7 +3,8 @@
 Do tamanho do adereço, sem moldura, sempre por cima e sem foco; só se move.
 O fundo é transparente: no Windows o clique em pixel transparente passa para
 quem está embaixo, então só o próprio adereço pega o clique (peteleco na
-bola, avião cai).
+bola, avião cai, livro abre) e dá para arrastar e arremessar os que vieram do inventário;
+botão direito neles guarda de volta.
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ class JanelaAdereco(QWidget):
         self.resize(lado_px, lado_px)
         self._solto = None
         self._dentro = QPointF()
+        self._apertado = False
 
     def aplicar(self, solto) -> None:
         meia = self.width() / 2
@@ -53,8 +55,22 @@ class JanelaAdereco(QWidget):
         p.end()
 
     def mousePressEvent(self, ev) -> None:
-        if ev.button() != Qt.MouseButton.LeftButton:
-            ev.ignore()
-            return
         g = ev.globalPosition()
-        self._comp.clicar_solto(self._id, g.x(), g.y())
+        if ev.button() == Qt.MouseButton.RightButton:
+            self._comp.guardar_solto(self._id)
+        elif ev.button() == Qt.MouseButton.LeftButton:
+            self._apertado = True
+            self._comp.apertar_solto(self._id, g.x(), g.y())
+        else:
+            ev.ignore()
+
+    def mouseMoveEvent(self, ev) -> None:
+        if self._apertado:
+            g = ev.globalPosition()
+            self._comp.mover_solto(self._id, g.x(), g.y())
+
+    def mouseReleaseEvent(self, ev) -> None:
+        if self._apertado and ev.button() == Qt.MouseButton.LeftButton:
+            self._apertado = False
+            g = ev.globalPosition()
+            self._comp.soltar_solto(self._id, g.x(), g.y())

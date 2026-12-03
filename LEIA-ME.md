@@ -41,6 +41,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Sacudir enquanto arrasta | fica tonto |
 | Deixar o mouse parado em cima | fica curioso |
 | Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
+| Botão direito na cabeça | abre o **inventário** (um balão com Bola, Livro e Avião de papel) |
+| Arrastar um objeto do inventário até o desktop | ele nasce na mão do mouse; soltando, cai com física (soltando em movimento, é arremessado) |
+| Clicar no livro | abre ou fecha; arrastado e jogado, ele gira e tomba |
+| Arremessar o avião | ele planeia para o lado do arremesso (solto parado, só cai) |
+| Botão direito num objeto do inventário | guarda de volta (só um de cada por vez) |
 | Clicar enquanto ele espia da borda | ele volta |
 | Clicar enquanto ele dorme | acorda assustado |
 | Clicar nele durante uma cena | a cena acaba na hora e os adereços somem; se era travessura (tramar, caçar o cursor, varrer), ele é pego no flagra |

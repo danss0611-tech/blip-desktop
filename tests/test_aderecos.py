@@ -78,3 +78,115 @@ def test_desenho_aderecos_sem_erro(qapp, nome):
     desenhar_adereco(p, nome, 64 / 26, {"t": 0.7, "pagina": 0.4, "angulo": 0.3, "varre": 0.5})
     p.end()
     assert any(img.pixelColor(x, y).alpha() > 0 for x in range(0, 120, 2) for y in range(0, 120, 2))
+
+
+# ------------------------------------------------------------------ pegar e arrastar
+from blip_desktop.aderecos import Livro  # noqa: E402
+
+U = 64 / 26
+
+
+def test_bola_na_mao_segue_e_arremessa():
+    b = Bola(500, 500, 7, 1.0)
+    b.pegar(500, 500)
+    for i in range(30):
+        b.arrastar(500 + i * 20, 500)
+        b.passo(DT, AREA)
+    assert b.pego and b.x > 1000
+    b.soltar()
+    assert not b.pego and b.vx > 800
+    rodar_ate(b, lambda: b.parada, 10, AREA)
+    assert b.parada
+
+
+def test_soltar_parado_nao_arremessa():
+    b = Bola(500, 500, 7, 1.0)
+    b.pegar(500, 500)
+    for i in range(20):
+        b.arrastar(500 + i * 20, 500)
+        b.passo(DT, AREA)
+    for _ in range(20):                   # parou de mexer antes de soltar
+        b.passo(DT, AREA)
+    b.soltar()
+    assert abs(b.vx) < 40
+
+
+def test_arremesso_tem_teto():
+    b = Bola(100, 500, 7, 1.0)
+    b.pegar(100, 500)
+    b.arrastar(1800, 500)
+    b.passo(DT, AREA)
+    b.soltar()
+    assert abs(b.vx) <= 3200 + 1
+
+
+@pytest.mark.parametrize("aberto", [False, True])
+@pytest.mark.parametrize("angulo,vx", [(0.0, 0), (0.3, 300), (1.2, -400), (2.5, 800), (0.8, 2000)])
+def test_livro_cai_e_pousa_dentro_da_tela(angulo, vx, aberto):
+    l = Livro(960, 300, U, 1.0, aberto)
+    l.angulo, l.vx = angulo, vx
+    t = rodar_ate(l, lambda: l.parada, 10, AREA)
+    assert l.parada and t < 6
+    for rx, ry in l.cantos():
+        assert -1 <= l.x + rx <= 1921 and l.y + ry <= 1040 + 1
+
+
+def test_livro_deixado_cair_de_chapa_nao_rodopia():
+    l = Livro(960, 300, U, 1.0)
+    rodar_ate(l, lambda: l.parada, 10, AREA)
+    assert l.parada and abs(l.angulo) < 0.01 and l.y == pytest.approx(1040 - l.h / 2, abs=1.0)
+
+
+def test_livro_abre_e_muda_de_tamanho():
+    l = Livro(960, 1000, U, 1.0)
+    rodar_ate(l, lambda: l.parada, 10, AREA)
+    w = l.w
+    l.alternar()
+    assert l.aberto and l.w > w * 1.5 and not l.parada and l.vy < 0
+    rodar_ate(l, lambda: l.parada, 10, AREA)
+    assert l.pagina == 1.0
+    l.alternar()
+    assert not l.aberto and l.pagina == 0.0
+
+
+def test_livro_arremessado_gira():
+    l = Livro(500, 800, U, 1.0)
+    l.pegar(500, 800)
+    for i in range(20):
+        l.arrastar(500 + i * 25, 800)
+        l.passo(DT, AREA)
+    l.soltar()
+    assert abs(l.giro) > 1.0
+
+
+def test_aviao_arremessado_planeia_para_o_lado_do_arremesso():
+    a = Aviao(960, 500, 1, 1.0, AREA)
+    a.pegar(960, 500)
+    for i in range(10):
+        a.arrastar(960 - i * 40, 500)
+        a.passo(DT)
+    a.soltar()
+    assert not a.caindo and a.dir == -1 and a.vx < 0
+    x0 = a.x
+    for _ in range(30):
+        a.passo(DT)
+    assert a.x < x0 - 100
+    rodar_ate(a, lambda: a.pousou, 10)
+    assert a.pousou
+
+
+def test_aviao_solto_devagar_cai():
+    a = Aviao(960, 500, 1, 1.0, AREA)
+    a.pegar(960, 500)
+    a.passo(DT)
+    a.soltar()
+    assert a.caindo
+    rodar_ate(a, lambda: a.pousou, 5)
+    assert a.pousou
+
+
+def test_aviao_pousado_pode_ser_pego_de_novo():
+    a = Aviao(960, 1000, 1, 1.0, AREA)
+    rodar_ate(a, lambda: a.pousou, 10)
+    a.pegar(a.x, a.y)
+    assert a.pego and not a.pousou and not a.em_repouso

@@ -6,7 +6,7 @@ quando o pintor já estiver em u (dentro de `desenhar_blip`).
 
 Chaves de `estado` (todas opcionais): t (tempo, s), escala (0..1, aparece e
 some), alfa (0..1), lado (+1/-1, espelha), angulo (rad), pagina (0..1, folha
-virando), aberto (livro), varre (rad, inclinação da vassoura), po (0..1),
+virando), aberto (livro), solto (livro: origem no centro), inclina (rad), varre (rad, inclinação da vassoura), po (0..1),
 vapor (0..1).
 """
 from __future__ import annotations
@@ -51,7 +51,7 @@ TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
-    return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"]}.get(nome, 6.0)
+    return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -124,6 +124,8 @@ def _cafe(p: QPainter, e: dict) -> None:
 def _livro(p: QPainter, e: dict) -> None:
     # pega no meio da borda de baixo; aberto, visto um pouco de cima
     w, h = 13.0, 5.6
+    if e.get("solto"):                      # solto: a origem é o centro da caixa, não a borda de baixo
+        p.translate(0, 2.8 if not e.get("aberto", True) else 2.7)
     if not e.get("aberto", True):
         _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CAPA)
         p.drawRoundedRect(QRectF(-4.0, -h, 8.0, h), 0.6, 0.6)
