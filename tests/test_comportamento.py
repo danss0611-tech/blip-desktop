@@ -278,7 +278,8 @@ def test_silenciado_sem_balao_espontaneo():
 def test_abrir_sobe_e_diz_oi():
     c = criar()
     s0 = c.tick(DT, LONGE)
-    assert s0.recorte is not None
+    assert s0.recorte is not None and s0.escondido
+    assert rodar(c, 0.3).escondido                 # espera um instante escondido
     s = rodar(c, 3)
     assert s.recorte is None and not s.escondido
     assert s0.y > s.y + 40
@@ -299,3 +300,12 @@ def test_chamar_volta_pro_meio():
     rodar(c, 3)
     assert c.mundo.x == pytest.approx(960) and c.mundo.estado == "chao"
     assert c.ultima_fala.gatilho == "chamado"
+
+
+def test_balao_so_aparece_com_a_primeira_letra():
+    c = novo()
+    assert c.dizer("teste")
+    s = c.tick(DT, LONGE)
+    assert s.balao is None                         # 300 ms antes da 1ª letra
+    s = rodar(c, 0.35)
+    assert s.balao is not None and texto(s.balao).startswith("N")

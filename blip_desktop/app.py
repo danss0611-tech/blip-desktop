@@ -2,32 +2,89 @@ from __future__ import annotations
 
 import os
 import sys
+from datetime import datetime
 
+from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QRect, Qt, QTimer
+from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
+from .balao import JanelaBalao
 from .bandeja import Bandeja
 from .comportamento import Comportamento
-from .config import caminho_padrao, carregar_config
-from .falas import carregar_falas
+from .config import TAMANHOS, caminho_padrao, carregar_config
+from .falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
 from .janela import JanelaBlip
 from .ponte import PonteNula
 
-LADO = 104
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
+QUADRO_MS, REPOUSO_MS = 16, 33
+MAX_DT = 0.1
+
+
+def _tupla(r: QRect) -> tuple[int, int, int, int]:
+    return r.x(), r.y(), r.width(), r.height()
+
+
+class Motor(QObject):
+    """Relógio do app: a cada quadro lê o cursor, roda o comportamento e
+    entrega a saída às janelas. dt real (QElapsedTimer), 30 q/s em repouso."""
+
+    def __init__(self, comp: Comportamento, janela: JanelaBlip, balao: JanelaBalao):
+        super().__init__()
+        self._comp, self._janela, self._balao = comp, janela, balao
+        self._area: QRect | None = None
+        self._relogio = QElapsedTimer()
+        self._relogio.start()
+        self._timer = QTimer(self)
+        self._timer.setTimerType(Qt.TimerType.PreciseTimer)
+        self._timer.timeout.connect(self.quadro)
+        self._timer.start(QUADRO_MS)
+
+    def _tela(self, cursor: QPoint):
+        m = self._comp.mundo
+        ref = cursor if m.estado == "arrastado" else QPoint(round(m.x), round(m.y) - 2)
+        return QGuiApplication.screenAt(ref) or QGuiApplication.primaryScreen()
+
+    def quadro(self) -> None:
+        dt = min(self._relogio.restart() / 1000.0, MAX_DT)
+        comp = self._comp
+        c = QCursor.pos()
+        tela = self._tela(c)
+        area = tela.availableGeometry()
+        if area != self._area:
+            self._area = area
+            comp.definir_area(_tupla(area), _tupla(tela.geometry()))
+        s = comp.tick(dt, (c.x(), c.y()), datetime.now().hour)
+        self._janela.aplicar(s)
+        if s.balao is not None and not s.escondido:
+            cab = QRect(*(round(v) for v in comp.cabeca()))
+            self._balao.mostrar(s.balao, cab, area, dt)
+        else:
+            self._balao.esconder()
+        intervalo = REPOUSO_MS if s.repouso else QUADRO_MS
+        if self._timer.interval() != intervalo:
+            self._timer.setInterval(intervalo)
 
 
 def main() -> int:
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
-    cfg_path = caminho_padrao()
-    cfg = carregar_config(cfg_path)
-    falas = carregar_falas(os.path.join(RAIZ, "blip_banco_de_falas.md"))
-    tela = app.primaryScreen().availableGeometry()
-    comp = Comportamento((tela.x(), tela.y(), tela.width(), tela.height()), LADO, falas)
-    janela = JanelaBlip(comp, LADO)
-    bandeja = Bandeja(comp, cfg, cfg_path)
+    caminho = caminho_padrao()
+    cfg = carregar_config(caminho)
+    falas = (carregar_banco_aparelho(os.path.join(RAIZ, "blip_banco_de_falas.md"))
+             + carregar_banco_desktop(os.path.join(RAIZ, "falas_desktop.md")))
+    tela = app.primaryScreen()
+    comp = Comportamento(_tupla(tela.availableGeometry()), TAMANHOS[cfg.tamanho], Banco(falas),
+                         monitor=_tupla(tela.geometry()))
+    comp.silenciar(cfg.silenciado)
+    comp.definir_frequencia(cfg.frequencia)
+    comp.definir_agitacao(cfg.agitacao)
+    janela = JanelaBlip(comp)
+    balao = JanelaBalao()
+    bandeja = Bandeja(comp, cfg, caminho)
     bandeja.show()
-    janela.show()
-    ponte = PonteNula()   # futuro: canal com o Blip dispositivo
-    app.ponte = ponte
+    motor = Motor(comp, janela, balao)
+    motor.quadro()
+    app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
+    app.motor = motor
     return app.exec()

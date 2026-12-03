@@ -34,6 +34,7 @@ TONTO_S = 2.5
 QUEDA_LONGA, QUEDA_SENTIDA = 400.0, 20.0
 JOGADO_VEL = 600.0
 MENEIO_CURTO_S = 0.7
+CHEGADA_ESPERA_S = 0.5      # escondido um instante antes de subir
 # sono
 SONOLENTO_S, DORMINDO_S = 90.0, 180.0
 SONHO_S, ACORDAR_S = 40.0, 2.0
@@ -136,6 +137,7 @@ class Comportamento:
         self._mult = 1
         self._falta = INTERVALO_FALA["normal"]
         self._chegada: str | None = None
+        self._chegada_espera = 0.0
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -205,8 +207,8 @@ class Comportamento:
     def _chegar(self, motivo: str) -> None:
         self.mundo.colocar(self.area[0] + self.area[2] / 2)
         self.mundo.sumir(1.0, "baixo", ja=True)
-        self.mundo.sumir(0.0)
         self._chegada = motivo
+        self._chegada_espera = CHEGADA_ESPERA_S
 
     def dizer(self, gatilho: str) -> bool:
         if self.silenciado:
@@ -472,8 +474,15 @@ class Comportamento:
                 if self._rng.randrange(2) == 0:
                     self.dizer("jogado")
 
-    def _chegada_passo(self) -> None:
-        if self._chegada is None or self.mundo.sumir_valor >= 0.08:
+    def _chegada_passo(self, dt: float) -> None:
+        if self._chegada is None:
+            return
+        if self._chegada_espera > 0:
+            self._chegada_espera -= dt
+            if self._chegada_espera <= 0:
+                self.mundo.sumir(0.0)
+            return
+        if self.mundo.sumir_valor >= 0.08:
             return
         motivo, self._chegada = self._chegada, None
         self.animador.pular()
@@ -527,7 +536,7 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
-        self._chegada_passo()
+        self._chegada_passo(dt)
         self._humor_passo()
         u = self._u()
         ax, ay = self.mundo.acel
@@ -537,7 +546,7 @@ class Comportamento:
     def _saida(self, quadro: Quadro) -> Saida:
         x, y = self._canto()
         balao = None
-        if self.locutor.ativo:
+        if self.locutor.ativo and self.locutor.pos > 0:
             balao = Balao(self.locutor.visivel(), self._fala_pensa, self.locutor.opacidade(),
                           self._fala_id, self._completo)
         m = self.mundo

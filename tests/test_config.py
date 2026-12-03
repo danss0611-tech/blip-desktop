@@ -23,3 +23,30 @@ def test_config_frequencia_desconhecida_vira_normal(tmp_path):
     p = tmp_path / "c.json"
     p.write_text('{"silenciado": false, "frequencia": "absurda"}', encoding="utf-8")
     assert carregar_config(str(p)).frequencia == "normal"
+
+
+def test_config_antiga_ganha_padroes(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text('{"silenciado": true, "frequencia": "muito"}', encoding="utf-8")
+    assert carregar_config(str(p)) == Config(True, "muito", "medio", "normal")
+
+
+def test_config_lixo(tmp_path):
+    p = tmp_path / "c.json"
+    for lixo in ("[1, 2]", "42", "null", '"texto"',
+                 '{"silenciado": "sim", "frequencia": 3, "tamanho": "gigante", "agitacao": null}'):
+        p.write_text(lixo, encoding="utf-8")
+        assert carregar_config(str(p)) == Config(), lixo
+
+
+def test_config_campos_novos_roundtrip(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    cfg = Config(silenciado=False, frequencia="pouco", tamanho="grande", agitacao="agitado")
+    salvar_config(caminho, cfg)
+    assert carregar_config(caminho) == cfg
+
+
+def test_tamanhos_e_agitacoes():
+    from blip_desktop.config import AGITACOES, TAMANHOS
+    assert TAMANHOS == {"pequeno": 48, "medio": 64, "grande": 88}
+    assert AGITACOES == ("calmo", "normal", "agitado")

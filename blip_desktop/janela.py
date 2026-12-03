@@ -1,143 +1,90 @@
-"""Janela overlay do Blip: sem moldura, por cima, sem foco, com balão de fala."""
+"""Janela do Blip: tamanho fixo, só se move; desenho com posição fracionária.
+
+Sem moldura, sempre por cima, sem foco e sem botão na barra de tarefas. O
+fundo é transparente (no Windows o clique em pixel transparente passa para
+quem está embaixo) e, por garantia, o clique só vale dentro da cabeça.
+"""
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, QRect, QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QCursor, QFont, QFontMetrics, QGuiApplication, QPainter, QPen
+import math
+
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt
+from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
 
-from .comportamento import Pose
-from .corpo import COR_CABECA, COR_VISOR, desenhar_blip
+from .corpo import desenhar_blip
 
-INTERVALO_MS = 33
-LIMITE_ARRASTO = 5
-GAP = 6
-BALAO_LARGURA_MAX = 300
-PAD = 8
+LARGURA, ALTURA = 2.2, 2.0           # em lados
+CANTO_X, CANTO_Y = 0.6, 0.9          # canto do quadro dentro da janela, em lados
 
 
-def posicao_balao(blip: QRect, balao: QSize, tela: QRect) -> QPoint:
-    """Canto superior esquerdo do balão (coordenadas de tela), sempre dentro da tela."""
-    w, h = balao.width(), balao.height()
-    x_c = min(max(blip.center().x() - w // 2, tela.left()), tela.right() - w + 1)
-    y_c = min(max(blip.center().y() - h // 2, tela.top()), tela.bottom() - h + 1)
-    candidatos = [
-        QPoint(x_c, blip.top() - GAP - h),       # em cima
-        QPoint(x_c, blip.bottom() + GAP + 1),    # embaixo
-        QPoint(blip.right() + GAP + 1, y_c),     # direita
-        QPoint(blip.left() - GAP - w, y_c),      # esquerda
-    ]
-    for pt in candidatos:
-        r = QRect(pt, balao)
-        if tela.contains(r) and not r.intersects(blip):
-            return pt
-    return QPoint(x_c, min(max(candidatos[0].y(), tela.top()), tela.bottom() - h + 1))
+def geometria(x: float, y: float, lado: float) -> tuple[QRect, QPointF]:
+    """Janela (inteira, só para mover) e onde o canto do quadro cai dentro dela
+    (com a parte fracionária, para o movimento não ter degrau)."""
+    w, h = round(LARGURA * lado), round(ALTURA * lado)
+    ix = math.floor(x - CANTO_X * lado)
+    iy = math.floor(y - CANTO_Y * lado)
+    return QRect(ix, iy, w, h), QPointF(x - ix, y - iy)
 
 
 class JanelaBlip(QWidget):
-    def __init__(self, comportamento, lado: int = 104):
+    def __init__(self, comportamento):
         super().__init__(None, Qt.WindowType.FramelessWindowHint
                          | Qt.WindowType.WindowStaysOnTopHint
                          | Qt.WindowType.Tool
                          | Qt.WindowType.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setWindowTitle("Blip")
         self._comp = comportamento
-        self._lado = lado
-        self._t = 0.0
-        self._pose: Pose | None = None
-        self._blip_rect = QRect(0, 0, lado, lado)
-        self._balao_rect: QRect | None = None
-        self._fonte = QFont("Consolas", 10)
-        self._tela = QRect()
-        self._press: QPoint | None = None
-        self._grab = QPoint()
-        self._arrastando = False
-        self._timer = QTimer(self)
-        self._timer.setInterval(INTERVALO_MS)
-        self._timer.timeout.connect(lambda: self.passo(INTERVALO_MS / 1000.0))
-        self._timer.start()
+        self._quadro = None
+        self._dentro = QPointF()
+        self._lado = 64.0
+        self._recorte = None
+        self._apertado = False
 
-    # --- ciclo ----------------------------------------------------
-    def _tela_do_blip(self) -> QRect:
-        ponto = self._blip_rect.center()
-        tela = QGuiApplication.screenAt(ponto) or QGuiApplication.primaryScreen()
-        return tela.availableGeometry()
-
-    def passo(self, dt: float) -> None:
-        self._t += dt
-        tela = self._tela_do_blip()
-        if tela != self._tela:
-            self._tela = tela
-            self._comp.definir_tela((tela.x(), tela.y(), tela.width(), tela.height()))
-        c = QCursor.pos()
-        pose = self._comp.tick(dt, (c.x(), c.y()))
-        self._pose = pose
-        self._blip_rect = QRect(int(pose.x), int(pose.y), self._lado, self._lado)
-
-        self._balao_rect = None
-        regiao = QRect(self._blip_rect)
-        if pose.fala:
-            texto = "\n".join(pose.fala.linhas)
-            fm = QFontMetrics(self._fonte)
-            caixa = fm.boundingRect(QRect(0, 0, BALAO_LARGURA_MAX, 0),
-                                    Qt.TextFlag.TextWordWrap, texto)
-            tam = QSize(caixa.width() + 2 * PAD, caixa.height() + 2 * PAD)
-            self._balao_texto = texto
-            self._balao_rect = QRect(posicao_balao(self._blip_rect, tam, self._tela), tam)
-            regiao = regiao.united(self._balao_rect)
-        if self.geometry() != regiao:
-            self.setGeometry(regiao)
+    def aplicar(self, saida) -> None:
+        r, dentro = geometria(saida.x, saida.y, saida.lado)
+        if self.size() != r.size():
+            self.resize(r.size())
+        if self.pos() != r.topLeft():
+            self.move(r.topLeft())
+        self._quadro, self._dentro, self._lado = saida.quadro, dentro, saida.lado
+        self._recorte = saida.recorte
+        if saida.escondido:
+            if self.isVisible():
+                self.hide()
+        elif not self.isVisible():
+            self.show()
         self.update()
 
     def paintEvent(self, _ev) -> None:
-        if self._pose is None:
+        if self._quadro is None:
             return
         p = QPainter(self)
-        off = self.geometry().topLeft()
-        p.save()
-        p.translate(self._blip_rect.topLeft() - off)
-        desenhar_blip(p, self._pose, self._lado, self._t)
-        p.restore()
-        if self._balao_rect is not None:
-            r = self._balao_rect.translated(-off)
-            p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-            p.setPen(QPen(QColor(*COR_CABECA), 2))
-            p.setBrush(QColor(*COR_VISOR))
-            p.drawRoundedRect(r.adjusted(1, 1, -1, -1), 8, 8)
-            p.setFont(self._fonte)
-            p.setPen(QColor(230, 235, 245))
-            p.drawText(r.adjusted(PAD, PAD, -PAD, -PAD),
-                       int(Qt.TextFlag.TextWordWrap), self._balao_texto)
+        if self._recorte is not None:
+            x0, y0, x1, y1 = self._recorte
+            p.setClipRect(QRectF(x0 - self.x(), y0 - self.y(), x1 - x0, y1 - y0))
+        p.translate(self._dentro)
+        desenhar_blip(p, self._quadro, self._lado)
         p.end()
 
-    # --- mouse ----------------------------------------------------
+    # ------------------------------------------------------------ mouse
     def mousePressEvent(self, ev) -> None:
-        g = ev.globalPosition().toPoint()
-        if ev.button() == Qt.MouseButton.LeftButton and self._blip_rect.contains(g):
-            self._press = g
-            self._grab = g - self._blip_rect.topLeft()
-            self._arrastando = False
-        else:
+        g = ev.globalPosition()
+        if ev.button() != Qt.MouseButton.LeftButton or not self._comp.acerta(g.x(), g.y()):
             ev.ignore()
+            return
+        self._apertado = True
+        self._comp.apertar(g.x(), g.y())
 
     def mouseMoveEvent(self, ev) -> None:
-        if self._press is None:
-            return
-        g = ev.globalPosition().toPoint()
-        if not self._arrastando:
-            if (g - self._press).manhattanLength() <= LIMITE_ARRASTO:
-                return
-            self._arrastando = True
-            self._comp.comecar_arrasto()
-        destino = g - self._grab
-        self._comp.arrastar_para(destino.x(), destino.y())
+        if self._apertado:
+            g = ev.globalPosition()
+            self._comp.mover(g.x(), g.y())
 
     def mouseReleaseEvent(self, ev) -> None:
-        if self._press is None:
-            return
-        if self._arrastando:
-            self._comp.soltar()
-        else:
-            self._comp.clicar()
-        self._press = None
-        self._arrastando = False
+        if self._apertado and ev.button() == Qt.MouseButton.LeftButton:
+            self._apertado = False
+            g = ev.globalPosition()
+            self._comp.soltar_botao(g.x(), g.y())
