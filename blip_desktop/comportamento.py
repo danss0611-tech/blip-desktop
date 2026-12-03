@@ -1,232 +1,548 @@
-"""Comportamento do Blip no desktop: máquina de estados pura (sem Qt)."""
+"""Cérebro do Blip: junta mundo, animador e fala e decide as reações.
+
+Python puro (sem Qt). A janela chama `tick(dt, mouse)` a cada quadro e repassa
+os botões do mouse (`apertar`/`mover`/`soltar_botao`) quando o clique cai na
+cabeça (`acerta`). Distâncias em pixel lógico, escaladas por k = lado / 64.
+"""
 from __future__ import annotations
 
+import math
 import random
-from dataclasses import dataclass
-from enum import Enum
+from dataclasses import dataclass, field
 
-from .falas import Fala, Sorteador
+from .animacao import Animador, Gesto, Quadro
+from .fala import Locutor, Marca, preparar
+from .falas import Banco, Fala
+from .mundo import GRAVIDADE, Mundo
+from .reacoes import Reacao, reacao
+from .rosto import BASE_U, CAB_L, CAB_Y, CENTRO_X, EFEITO_DURACAO, OLHO_Y, QUADRO_U, Efeito, Humor
 
-SONO_APOS = 120.0          # s sem mexer o mouse
-RAIO_ATENTO = 150.0        # px
-RAIO_SURPRESO = 70.0
-FALA_DURA = 5.0
-CARINHO_DURA = 2.0
-VELOCIDADE = 60.0          # px/s no passeio
-QUEDA = 900.0              # px/s ao soltar no ar
-INTERVALO_FALA = {"pouco": 180.0, "normal": 90.0, "muito": 40.0}
-ALCANCE_OLHAR = 300.0      # px até o olhar chegar ao máximo
-
-
-class Estado(Enum):
-    OCIOSO = "ocioso"
-    PASSEANDO = "passeando"
-    DORMINDO = "dormindo"
-    ATENTO = "atento"
-    CARINHO = "carinho"
-    ARRASTADO = "arrastado"
+# mouse por perto (px × k, segundos)
+RAIO_ATENTO, FOLGA_ATENTO = 150.0, 1.0
+RAIO_SUSTO, VEL_SUSTO, RECARGA_SUSTO = 90.0, 1500.0, 8.0
+SUSTO_S = 1.0
+ALCANCE_OLHAR = 200.0
+HOVER_S = 2.0
+MEXEU_PX = 2.0
+# botão
+TOQUE_S, ARRASTO_PX = 0.4, 5.0
+CARINHO_S, CARINHO_DURA = 0.6, 2.6
+CUTUCADA_SEGUIDA_S = 8.0
+BRAVO_S = 2.5
+# arrasto e quedas
+TONTO_S = 2.5
+QUEDA_LONGA, QUEDA_SENTIDA = 400.0, 20.0
+JOGADO_VEL = 600.0
+MENEIO_CURTO_S = 0.7
+# sono
+SONOLENTO_S, DORMINDO_S = 90.0, 180.0
+SONHO_S, ACORDAR_S = 40.0, 2.0
+# fala sozinho
+INTERVALO_FALA = {"pouco": 900.0, "normal": 240.0, "muito": 90.0}
+RECUO_MAX = 4
+QUIETO_PRA_FALAR_S = 5.0
+PENSAMENTOS = ("sonho", "pensamento")
 
 
 @dataclass
-class Pose:
-    estado: Estado
+class Balao:
+    trechos: list[tuple[str, bool]]          # o que já apareceu (texto, é pensamento)
+    pensamento: bool                         # a fala inteira é pensamento (nuvem, cinza)
+    opacidade: float
+    id: int                                  # muda a cada fala nova
+    completo: list[tuple[str, bool]] = field(default_factory=list)   # para medir o balão
+
+
+@dataclass
+class Saida:
+    quadro: Quadro
+    x: float                                 # canto do quadro (26 u) na tela
+    y: float
+    lado: float
+    recorte: tuple | None = None
+    balao: Balao | None = None
+    soltos: list = field(default_factory=list)
+    mao: tuple | None = None
+    escondido: bool = False
+    repouso: bool = False
+
+
+@dataclass
+class _Botao:
+    x0: float
+    y0: float
+    t0: float
     x: float
     y: float
-    olhar: tuple[float, float]
-    humor: str
-    virado: int
-    piscando: bool
-    fala: Fala | None
+    arrastando: bool = False
+    carinho: bool = False
+    ignorar: bool = False                    # clique que acordou: não é cutucada
 
 
-def _limitar(v: float, lo: float, hi: float) -> float:
-    return max(lo, min(hi, v))
+def _lim(v: float) -> float:
+    return max(-1.0, min(1.0, v))
+
+
+def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
+    saida: list[tuple[str, bool]] = []
+    for c, p in zip(letras, pensa):
+        if saida and saida[-1][1] == p:
+            saida[-1] = (saida[-1][0] + c, p)
+        else:
+            saida.append((c, p))
+    return saida
 
 
 class Comportamento:
-    def __init__(self, tela: tuple[int, int, int, int], tamanho: int,
-                 falas: list[Fala], rng: random.Random | None = None):
+    def __init__(self, area, lado: float, banco: Banco, rng: random.Random | None = None,
+                 monitor=None):
         self._rng = rng or random.Random()
-        self._sorteador = Sorteador(falas, rng=self._rng)
-        self._tamanho = tamanho
-        self._tela = tela
-        self._estado = Estado.OCIOSO
-        self._x = tela[0] + (tela[2] - tamanho) / 2
-        self._y = self._chao()
-        self._mouse: tuple[int, int] | None = None
+        self.banco = banco
+        self.lado = float(lado)
+        self.area = tuple(float(v) for v in area)
+        self.monitor = tuple(float(v) for v in monitor) if monitor else self.area
+        self.mundo = Mundo(self.area, self.lado)
+        self.animador = Animador(self._rng)
+        self.locutor = Locutor()
+        self.silenciado = False
+        self.agitacao = "normal"
+        self.hora = 12
+        self.ultima_fala: Fala | None = None
+        self.cursor: tuple[float, float] | None = None
+        self._t = 0.0
+        self._fala_id = 0
+        self._fala_pensa = False
+        self._completo: list[tuple[str, bool]] = []
+        self._reacao_humor: Humor | None = None
+        self._reacao_ate = 0.0
+        self._corar_ate = 0.0
+        self._efeito_fila: list[tuple[float, Efeito]] = []
+        self._cursor_ref: tuple[float, float] | None = None
+        self._vel_cursor = 0.0
         self._parado = 0.0
-        self._silenciado = False
+        self._atento_ate = -1.0
+        self._susto_pode = 0.0
+        self._dist_ant: float | None = None
+        self._hover = 0.0
+        self._hover_falou = False
+        self._botao: _Botao | None = None
+        self._cutucadas = 0
+        self._ultima_cutucada = -1e9
+        self._voo: float | None = None
+        self._sono = "acordado"
+        self._prox_sonho = 0.0
+        self._acordar_em = 0.0
         self._freq = "normal"
-        self._carinho = 0.0
-        self._fala: Fala | None = None
-        self._fala_resta = 0.0
-        self._prox_fala = self._sortear_intervalo()
-        self._alvo_x: float | None = None
-        self._prox_passeio = self._rng.uniform(8, 20)
-        self._virado = 0
-        self._pisca_em = self._rng.uniform(2, 6)
-        self._pisca_resta = 0.0
+        self._mult = 1
+        self._falta = INTERVALO_FALA["normal"]
+        self._chegada: str | None = None
+        self._chegar("abrir")
 
-    # --- geometria -------------------------------------------------
-    def _chao(self) -> float:
-        return self._tela[1] + self._tela[3] - self._tamanho
+    # ------------------------------------------------------------ geometria
+    @property
+    def k(self) -> float:
+        return self.lado / 64.0
 
-    def _limites_x(self) -> tuple[float, float]:
-        return self._tela[0], self._tela[0] + self._tela[2] - self._tamanho
+    def _u(self) -> float:
+        return self.lado / QUADRO_U
 
-    def _prender(self) -> None:
-        lo, hi = self._limites_x()
-        self._x = _limitar(self._x, lo, hi)
-        self._y = _limitar(self._y, self._tela[1], self._chao())
+    def _canto(self) -> tuple[float, float]:
+        u = self._u()
+        dx, dy = self.mundo.deslocamento()
+        return self.mundo.x - CENTRO_X * u + dx, self.mundo.y - BASE_U * u + dy
 
-    def definir_tela(self, tela: tuple[int, int, int, int]) -> None:
-        self._tela = tela
-        self._prender()
-        if self._estado != Estado.ARRASTADO:
-            self._y = self._chao()
-        self._alvo_x = None if self._alvo_x is None else _limitar(self._alvo_x, *self._limites_x())
+    def cabeca(self) -> tuple[float, float, float, float]:
+        """Retângulo da cabeça (até os pés) na tela: x, y, largura, altura."""
+        u = self._u()
+        qx, qy = self._canto()
+        return qx + (CENTRO_X - CAB_L / 2) * u, qy + CAB_Y * u, CAB_L * u, (BASE_U - CAB_Y) * u
 
-    # --- configuração ---------------------------------------------
+    def _olhos(self) -> tuple[float, float]:
+        u = self._u()
+        qx, qy = self._canto()
+        return qx + CENTRO_X * u, qy + OLHO_Y * u
+
+    def acerta(self, gx: float, gy: float) -> bool:
+        if self.mundo.sumido:
+            return False
+        x, y, w, h = self.cabeca()
+        m = self._u()
+        return x - m <= gx <= x + w + m and y - m <= gy <= y + h + m
+
+    @property
+    def livre(self) -> bool:
+        return (self._botao is None and self._chegada is None and self._sono == "acordado"
+                and self.mundo.estado in ("chao", "janela"))
+
+    # ------------------------------------------------------------ comandos
     def silenciar(self, sim: bool) -> None:
-        self._silenciado = sim
-        if sim:
-            self._fala = None
+        self.silenciado = bool(sim)
+        if self.silenciado:
+            self.locutor.calar()
 
-    def definir_frequencia(self, nivel: str) -> None:
-        if nivel in INTERVALO_FALA:
-            self._freq = nivel
-            self._prox_fala = self._sortear_intervalo()
+    def definir_frequencia(self, nome: str) -> None:
+        self._freq = nome if nome in INTERVALO_FALA else "normal"
+        self._falta = self._intervalo() * self._mult
 
-    def _sortear_intervalo(self) -> float:
-        base = INTERVALO_FALA[getattr(self, "_freq", "normal")]
-        return base * self._rng.uniform(0.75, 1.25)
+    def definir_agitacao(self, nome: str) -> None:
+        self.agitacao = nome
 
-    # --- eventos --------------------------------------------------
-    def clicar(self) -> None:
-        if self._estado == Estado.ARRASTADO:
+    def definir_area(self, area, monitor=None) -> None:
+        self.area = tuple(float(v) for v in area)
+        self.monitor = tuple(float(v) for v in monitor) if monitor else self.area
+        self.mundo.definir_area(self.area)
+
+    def definir_lado(self, lado: float) -> None:
+        self.lado = float(lado)
+        self.mundo.definir_lado(self.lado)
+
+    def chamar(self) -> None:
+        self._botao = None
+        self._sono = "acordado"
+        self._parado = 0.0
+        self._chegar("chamado")
+
+    def _chegar(self, motivo: str) -> None:
+        self.mundo.colocar(self.area[0] + self.area[2] / 2)
+        self.mundo.sumir(1.0, "baixo", ja=True)
+        self.mundo.sumir(0.0)
+        self._chegada = motivo
+
+    def dizer(self, gatilho: str) -> bool:
+        if self.silenciado:
+            return False
+        f = self.banco.sortear(gatilho)
+        if f is None:
+            return False
+        self._falar(f)
+        return True
+
+    def _falar(self, f: Fala) -> None:
+        prep = preparar(f.texto)
+        self.locutor.dizer(prep)
+        self._fala_id += 1
+        self._fala_pensa = f.gatilho in PENSAMENTOS
+        self._completo = _trechos(prep.letras, prep.pensa)
+        self.ultima_fala = f
+
+    def expressao(self, nome: str, ms: int = 0) -> bool:
+        r = reacao(nome, ms)
+        if r is None:
+            return False
+        self._aplicar(r)
+        return True
+
+    def _aplicar(self, r: Reacao) -> None:
+        a = self.animador
+        if r.volta:
+            self._reacao_humor, self._reacao_ate = None, 0.0
+            a.gesto(Gesto.NENHUM, 0.0)
             return
-        self._estado = Estado.CARINHO
-        self._carinho = CARINHO_DURA
-        self._alvo_x = None
+        if r.humor is not None:
+            self._reagir(r.humor, r.humor_s)
+        if r.gesto is not None:
+            a.gesto(r.gesto, r.gesto_s)
+        if r.efeito is not None:
+            a.efeito(r.efeito, r.efeito_s)
+        if r.pular:
+            a.pular()
+        if r.olhar is not None:
+            a.olhar_para(*r.olhar, segurar=max(r.humor_s, r.gesto_s, 1.0))
+
+    def _reagir(self, h: Humor, dur: float) -> None:
+        self._reacao_humor, self._reacao_ate = h, self._t + dur
+
+    # ------------------------------------------------------------ botão do mouse
+    def _interagiu(self) -> None:
+        self._mult = 1
+        self._falta = self._intervalo()
         self._parado = 0.0
 
-    def comecar_arrasto(self) -> None:
-        self._estado = Estado.ARRASTADO
-        self._alvo_x = None
-        self._parado = 0.0
+    def apertar(self, gx: float, gy: float) -> None:
+        self._interagiu()
+        self._hover, self._dist_ant = 0.0, None
+        acordou = self._sono in ("dormindo", "acordando")
+        if acordou:
+            self._sono = "acordado"
+            self._reagir(Humor.SURPRESO, SUSTO_S)
+            self.animador.efeito(Efeito.SUSTO)
+            self.dizer("acordou")
+        self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=acordou)
 
-    def arrastar_para(self, x: float, y: float) -> None:
-        if self._estado != Estado.ARRASTADO:
+    def mover(self, gx: float, gy: float) -> None:
+        b = self._botao
+        if b is None:
             return
-        self._x, self._y = x, y
-        self._prender()
+        b.x, b.y = gx, gy
+        if not b.arrastando and math.hypot(gx - b.x0, gy - b.y0) > ARRASTO_PX:
+            b.arrastando = True
+            self._reacao_humor, self._reacao_ate, self._corar_ate = None, 0.0, 0.0
+            self.mundo.pegar(b.x0, b.y0, self._t)
+            if self._rng.randrange(3) == 0:
+                self.dizer("arrastado")
 
-    def soltar(self) -> None:
-        if self._estado == Estado.ARRASTADO:
-            self._estado = Estado.OCIOSO
-            self._parado = 0.0
+    def soltar_botao(self, gx: float, gy: float) -> None:
+        b, self._botao = self._botao, None
+        if b is None:
+            return
+        if b.arrastando:
+            self.mundo.arrastar(gx, gy, self._t)
+            self.mundo.soltar(self._t)
+            self._voo = math.hypot(*self.mundo.vel)
+            return
+        if b.ignorar or b.carinho or self._t - b.t0 >= TOQUE_S:
+            return
+        self._toque()
 
-    # --- tick -----------------------------------------------------
-    def tick(self, dt: float, mouse: tuple[int, int]) -> Pose:
-        mexeu = self._mouse is not None and mouse != self._mouse
-        self._mouse = mouse
-        if mexeu:
-            self._parado = 0.0
-            if self._estado == Estado.DORMINDO:
-                self._estado = Estado.OCIOSO
+    def _toque(self) -> None:
+        if self.locutor.falando:
+            self.locutor.completar()
+            return
+        t = self._t
+        seguida = t - self._ultima_cutucada < CUTUCADA_SEGUIDA_S
+        self._cutucadas = self._cutucadas + 1 if seguida else 1
+        self._ultima_cutucada = t
+        n = self._cutucadas
+        if n <= 2:
+            self.animador.pular()
+            self.dizer("papo")
+        elif n <= 6:
+            self._reagir(Humor.BRAVO, BRAVO_S)
+            f = self.banco.em_ordem("insistente", n - 3)
+            if f is not None and not self.silenciado:
+                self._falar(f)
+        elif n == 7:
+            self.expressao("comemorando")
+            self.dizer("easter")
         else:
+            self.expressao("recusando")
+
+    def _carinho(self) -> None:
+        self._reagir(Humor.FELIZ, CARINHO_DURA)
+        self._corar_ate = self._t + CARINHO_DURA
+        self.animador.corar = True
+        self.animador.efeito(Efeito.CORACOES, CARINHO_DURA)
+        self.dizer("carinho")
+
+    def _botao_passo(self) -> None:
+        b, t = self._botao, self._t
+        if b is None:
+            return
+        if b.arrastando:
+            self.mundo.arrastar(b.x, b.y, t)
+            self.animador.gesto(Gesto.PENDURADO, 0.2)
+            return
+        if b.ignorar:
+            return
+        if not b.carinho and t - b.t0 >= CARINHO_S:
+            b.carinho = True
+            self._carinho()
+        elif b.carinho:                       # segue segurando: o carinho continua
+            self._reacao_ate = max(self._reacao_ate, t + 1.0)
+            self._corar_ate = max(self._corar_ate, t + 1.0)
+            if self.animador.efeito_ativo == Efeito.NENHUM:
+                self.animador.efeito(Efeito.CORACOES, CARINHO_DURA)
+
+    # ------------------------------------------------------------ mouse por perto
+    def _ler_mouse(self, dt: float, mouse) -> bool:
+        if mouse is None:
             self._parado += dt
+            self._vel_cursor = 0.0
+            return False
+        mx, my = float(mouse[0]), float(mouse[1])
+        if self.cursor is None:
+            self.cursor = self._cursor_ref = (mx, my)
+            self._parado += dt
+            return False
+        px, py = self.cursor
+        self._vel_cursor = math.hypot(mx - px, my - py) / dt if dt > 0 else 0.0
+        self.cursor = (mx, my)
+        rx, ry = self._cursor_ref
+        if math.hypot(mx - rx, my - ry) > MEXEU_PX:
+            self._cursor_ref = (mx, my)
+            self._parado = 0.0
+            return True
+        self._parado += dt
+        return False
 
-        cx, cy = self._x + self._tamanho / 2, self._y + self._tamanho / 2
-        dist = ((mouse[0] - cx) ** 2 + (mouse[1] - cy) ** 2) ** 0.5
-
-        if self._estado == Estado.CARINHO:
-            self._carinho -= dt
-            if self._carinho <= 0:
-                self._estado = Estado.OCIOSO
-        elif self._estado == Estado.ARRASTADO:
-            pass
-        elif self._estado != Estado.DORMINDO and self._parado >= SONO_APOS:
-            self._estado = Estado.DORMINDO
-            self._alvo_x = None
-            self._fala = None
-        elif self._estado in (Estado.OCIOSO, Estado.ATENTO):
-            self._estado = Estado.ATENTO if dist < RAIO_ATENTO else Estado.OCIOSO
-
-        if self._estado in (Estado.OCIOSO, Estado.PASSEANDO):
-            self._passeio(dt)
-        if self._estado not in (Estado.ARRASTADO,) and self._y < self._chao():
-            self._y = min(self._chao(), self._y + QUEDA * dt)
-
-        self._falar(dt)
-        self._piscar(dt)
-
-        dx = _limitar((mouse[0] - cx) / ALCANCE_OLHAR, -1.0, 1.0)
-        dy = _limitar((mouse[1] - cy) / ALCANCE_OLHAR, -1.0, 1.0)
-        if self._estado == Estado.DORMINDO:
-            dx = dy = 0.0
-        if self._estado in (Estado.ATENTO, Estado.CARINHO):
-            self._virado = (dx > 0.15) - (dx < -0.15)
-        elif self._estado != Estado.PASSEANDO:
-            self._virado = 0
-
-        return Pose(self._estado, self._x, self._y, (dx, dy), self._humor(dist),
-                    self._virado, self._pisca_resta > 0 and self._estado != Estado.DORMINDO,
-                    self._fala)
-
-    def _humor(self, dist: float) -> str:
-        if self._estado == Estado.DORMINDO:
-            return "sonolento"
-        if self._estado == Estado.CARINHO:
-            return "coracao"
-        if self._estado == Estado.PASSEANDO:
-            return "feliz"
-        if self._estado == Estado.ATENTO and dist < RAIO_SURPRESO:
-            return "surpreso"
-        return "normal"
-
-    def _passeio(self, dt: float) -> None:
-        if self._estado == Estado.PASSEANDO and self._alvo_x is not None:
-            passo = VELOCIDADE * dt
-            falta = self._alvo_x - self._x
-            if abs(falta) <= passo:
-                self._x = self._alvo_x
-                self._alvo_x = None
-                self._estado = Estado.OCIOSO
-                self._prox_passeio = self._rng.uniform(8, 20)
-            else:
-                self._x += passo if falta > 0 else -passo
-                self._virado = 1 if falta > 0 else -1
+    def _atencao_passo(self, dt: float, mouse) -> None:
+        a, t, k = self.animador, self._t, self.k
+        if (mouse is None or self._sono != "acordado" or self._botao is not None
+                or self._chegada is not None or self.mundo.estado == "arrastado"):
+            self._dist_ant, self._hover = None, 0.0
+            a.seguir(None)
             return
-        self._prox_passeio -= dt
-        if self._prox_passeio <= 0:
-            lo, hi = self._limites_x()
-            self._alvo_x = self._rng.uniform(lo, hi)
-            if abs(self._alvo_x - self._x) < 20:
-                self._prox_passeio = 1.0
-                self._alvo_x = None
-            else:
-                self._estado = Estado.PASSEANDO
+        ox, oy = self._olhos()
+        dx, dy = mouse[0] - ox, mouse[1] - oy
+        d = math.hypot(dx, dy)
+        if d < RAIO_ATENTO * k:
+            self._atento_ate = t + FOLGA_ATENTO
+        if (self._dist_ant is not None and self._dist_ant >= RAIO_SUSTO * k > d
+                and self._vel_cursor > VEL_SUSTO * k and t >= self._susto_pode):
+            self._susto_pode = t + RECARGA_SUSTO
+            self._reagir(Humor.SURPRESO, SUSTO_S)
+            a.efeito(Efeito.SUSTO)
+        self._dist_ant = d
+        if self.acerta(*mouse):
+            self._hover += dt
+        else:
+            self._hover, self._hover_falou = 0.0, False
+        if self._hover >= HOVER_S:
+            a.olhar_para(_lim(dx / (ALCANCE_OLHAR * k)), -1.0, 0.3)
+            if not self._hover_falou:
+                self._hover_falou = True
+                if self._rng.randrange(3) == 0 and not self.locutor.ativo:
+                    self.dizer("hover")
+        if t < self._atento_ate:
+            a.seguir((_lim(dx / (ALCANCE_OLHAR * k)), _lim(dy / (ALCANCE_OLHAR * k))))
+        else:
+            a.seguir(None)
 
-    def _falar(self, dt: float) -> None:
-        if self._fala is not None:
-            self._fala_resta -= dt
-            if self._fala_resta <= 0:
-                self._fala = None
-            return
-        if self._silenciado or self._estado in (Estado.DORMINDO, Estado.ARRASTADO):
-            return
-        self._prox_fala -= dt
-        if self._prox_fala <= 0:
-            self._fala = self._sorteador.proxima()
-            self._fala_resta = FALA_DURA
-            self._prox_fala = self._sortear_intervalo()
+    # ------------------------------------------------------------ sono
+    def _sono_passo(self, mexeu: bool) -> None:
+        t, s = self._t, self._sono
+        if s == "acordado":
+            if (self._parado >= SONOLENTO_S and self._botao is None and self._chegada is None
+                    and not self.mundo.no_ar and self.mundo.estado != "arrastado"):
+                self._sono = "sonolento"
+        elif s == "sonolento":
+            if mexeu or self._botao is not None:
+                self._sono = "acordado"
+            elif self._parado >= DORMINDO_S:
+                self._sono = "dormindo"
+                self._prox_sonho = t + SONHO_S
+                self.dizer("dormir")
+        elif s == "dormindo":
+            if mexeu:
+                self._sono = "acordando"
+                self._acordar_em = t + ACORDAR_S
+            elif t >= self._prox_sonho:
+                self._prox_sonho = t + SONHO_S
+                if not self.locutor.ativo:
+                    self.dizer("sonho")
+        elif s == "acordando" and t >= self._acordar_em:
+            self._sono = "acordado"
+            self.animador.efeito(Efeito.BOCEJO)
+            self._efeito_fila = [(t + EFEITO_DURACAO[Efeito.BOCEJO], Efeito.ESTICAR)]
 
-    def _piscar(self, dt: float) -> None:
-        if self._pisca_resta > 0:
-            self._pisca_resta -= dt
+    # ------------------------------------------------------------ fala sozinho
+    def _intervalo(self) -> float:
+        return INTERVALO_FALA.get(self._freq, INTERVALO_FALA["normal"])
+
+    def _espontanea_passo(self, dt: float) -> None:
+        if self._sono != "acordado" or self._chegada is not None:
             return
-        self._pisca_em -= dt
-        if self._pisca_em <= 0:
-            self._pisca_resta = 0.12
-            self._pisca_em = self._rng.uniform(2, 6)
+        self._falta -= dt
+        if self._falta > 0:
+            return
+        if (self.silenciado or self._parado < QUIETO_PRA_FALAR_S or self._botao is not None
+                or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo):
+            return
+        if self.dizer("papo"):
+            self._mult = min(RECUO_MAX, self._mult * 2)
+        self._falta = self._intervalo() * self._mult
+
+    # ------------------------------------------------------------ eventos
+    def _marca(self, m: Marca) -> None:
+        if m.tipo == "pensar":
+            if not self._fala_pensa:
+                self._reagir(Humor.PENSANDO, 2.5)
+                self.animador.olhar_para(0.7, -0.8, 2.5)
+            return
+        r = reacao(m.nome, m.ms)
+        if r is not None:
+            self._aplicar(r)
+
+    def _evento(self, nome: str, v: float) -> None:
+        k = self.k
+        if nome == "tonto":
+            self._reagir(Humor.CONFUSO, TONTO_S)
+            self.animador.efeito(Efeito.REVIRAR)
+            self.dizer("tonto")
+        elif nome == "pousou" and self._voo is not None:
+            vel_solta, self._voo = self._voo, None
+            g = GRAVIDADE * k
+            if v > math.sqrt(2 * g * QUEDA_LONGA * k):
+                self._reagir(Humor.SURPRESO, SUSTO_S)
+                self.animador.efeito(Efeito.SUSTO)
+                if self._rng.randrange(2) == 0:
+                    self.dizer("pousou_longe")
+            elif v > math.sqrt(2 * g * QUEDA_SENTIDA * k) or vel_solta > JOGADO_VEL * k:
+                self.animador.efeito(Efeito.MENEIO, MENEIO_CURTO_S)
+                if self._rng.randrange(2) == 0:
+                    self.dizer("jogado")
+
+    def _chegada_passo(self) -> None:
+        if self._chegada is None or self.mundo.sumir_valor >= 0.08:
+            return
+        motivo, self._chegada = self._chegada, None
+        self.animador.pular()
+        if motivo == "abrir":
+            opcoes = [g for g in ("oi", "abrir") if self.banco.tem(g)]
+            if opcoes:
+                self.dizer(self._rng.choice(opcoes))
+        else:
+            self.dizer("chamado")
+
+    def _humor_base(self) -> Humor:
+        if self.mundo.estado == "arrastado":
+            return Humor.PEGO
+        if self._sono == "dormindo":
+            return Humor.DORMINDO
+        if self._sono in ("sonolento", "acordando"):
+            return Humor.SONOLENTO
+        if self._hover >= HOVER_S:
+            return Humor.PERGUNTA
+        if self._t < self._atento_ate:
+            return Humor.ATENTO
+        return Humor.NORMAL
+
+    def _humor_passo(self) -> None:
+        t, a = self._t, self.animador
+        if self._efeito_fila and t >= self._efeito_fila[0][0]:
+            a.efeito(self._efeito_fila.pop(0)[1])
+        if a.corar and t >= self._corar_ate:
+            a.corar = False
+        if self._reacao_humor is not None and t < self._reacao_ate:
+            alvo = self._reacao_humor
+        else:
+            self._reacao_humor = None
+            alvo = self._humor_base()
+        if alvo != a.humor_alvo:
+            a.definir(alvo)
+
+    # ------------------------------------------------------------ quadro
+    def tick(self, dt: float, mouse=None, hora: int = 12) -> Saida:
+        dt = max(0.0, min(float(dt), 0.1))
+        self._t += dt
+        self.hora = hora
+        mexeu = self._ler_mouse(dt, mouse)
+        self._botao_passo()
+        self._sono_passo(mexeu)
+        self._atencao_passo(dt, self.cursor if mouse is not None else None)
+        self._espontanea_passo(dt)
+        for m in self.locutor.passo(dt):
+            self._marca(m)
+        if self.locutor.silaba and not self._fala_pensa and self._sono != "dormindo":
+            self.animador.silaba()
+        for nome, v in self.mundo.passo(dt):
+            self._evento(nome, v)
+        self._chegada_passo()
+        self._humor_passo()
+        u = self._u()
+        ax, ay = self.mundo.acel
+        quadro = self.animador.passo(dt if dt > 0 else 1e-4, self.mundo.andando, (ax / u, ay / u))
+        return self._saida(quadro)
+
+    def _saida(self, quadro: Quadro) -> Saida:
+        x, y = self._canto()
+        balao = None
+        if self.locutor.ativo:
+            balao = Balao(self.locutor.visivel(), self._fala_pensa, self.locutor.opacidade(),
+                          self._fala_id, self._completo)
+        m = self.mundo
+        repouso = (self.animador.em_repouso and balao is None and self._botao is None
+                   and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
+                   and m.recorte() is None)
+        return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
+                     escondido=m.sumido, repouso=repouso)

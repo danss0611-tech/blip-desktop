@@ -1,0 +1,301 @@
+import random
+
+import pytest
+
+from blip_desktop.comportamento import Comportamento
+from blip_desktop.falas import Banco, Fala
+from blip_desktop.rosto import Efeito, Humor
+
+AREA = (0, 0, 1920, 1040)
+DT = 1 / 60
+LONGE = (100.0, 100.0)
+GATILHOS = ("easter carinho arrastado jogado tonto pousou_longe dormir sonho acordou "
+            "oi abrir chamado hover").split()
+
+
+def banco():
+    falas = [Fala(f"P-{i}", "papo", "COMUM", f"papo {i}") for i in range(1, 4)]
+    falas += [Fala(f"INS-{i}", "insistente", "COMUM", f"ins {i}") for i in range(1, 5)]
+    falas += [Fala(g.upper(), g, "COMUM", g) for g in GATILHOS]
+    falas.append(Fala("T", "teste", "COMUM", "Não.[recusando] Nunca."))
+    return Banco(falas, random.Random(2))
+
+
+def criar():
+    return Comportamento(AREA, 64, banco(), random.Random(1))
+
+
+def rodar(c, segundos, mouse=LONGE):
+    s = None
+    for _ in range(round(segundos / DT)):
+        s = c.tick(DT, mouse)
+    return s
+
+
+def novo():
+    c = criar()
+    rodar(c, 12)        # abertura: sobe, pula, diz oi e a fala some
+    return c
+
+
+def centro(c):
+    x, y, w, h = c.cabeca()
+    return x + w / 2, y + h / 2
+
+
+def tocar(c, mouse=LONGE):
+    x, y = centro(c)
+    c.apertar(x, y)
+    c.tick(DT, mouse)
+    c.tick(DT, mouse)
+    c.soltar_botao(x, y)
+
+
+def texto(balao):
+    return "".join(t for t, _ in balao.trechos)
+
+
+def falas_novas(c, segundos, mexer_a_cada=30.0, dt=0.05):
+    """Mouse longe, mexendo um pouco a cada `mexer_a_cada` s (a partir de 10 s).
+    Devolve [(t, gatilho)] de cada fala nova. Passo maior: simula horas rápido."""
+    eventos, ultimo = [], None
+    for i in range(round(segundos / dt)):
+        t = i * dt
+        passo = int((t - 10) // mexer_a_cada) + 1 if t >= 10 else 0
+        s = c.tick(dt, (100.0 + (passo % 2) * 20, 100.0))
+        if s.balao is not None and s.balao.id != ultimo:
+            ultimo = s.balao.id
+            eventos.append((t, c.ultima_fala.gatilho))
+    return eventos
+
+
+def test_acerta_so_na_cabeca():
+    c = novo()
+    x, y = centro(c)
+    assert c.acerta(x, y)
+    assert not c.acerta(x + 200, y)
+    assert not c.acerta(x, y - 120)
+
+
+def test_atento_perto_sem_surpresa():
+    c = novo()
+    x, y = centro(c)
+    humores = set()
+    for _ in range(round(2 / DT)):
+        s = c.tick(DT, (x + 100, y))
+        humores.add(s.quadro.humor)
+    assert s.quadro.humor == Humor.ATENTO
+    assert Humor.SURPRESO not in humores
+    s = rodar(c, 0.5)
+    assert s.quadro.humor == Humor.ATENTO          # 1 s de folga
+    s = rodar(c, 1.5)
+    assert s.quadro.humor == Humor.NORMAL
+
+
+def test_susto_quando_chega_rapido():
+    c = novo()
+    x, y = centro(c)
+
+    def chegar():
+        c.tick(DT, (x + 600, y))
+        vistos = set()
+        for _ in range(round(0.5 / DT)):
+            c.tick(DT, (x + 50, y))
+            vistos.add(c.animador.humor_alvo)
+            vistos.add(c.animador.efeito_ativo)
+        return vistos
+
+    assert {Humor.SURPRESO, Efeito.SUSTO} & chegar()
+    rodar(c, 2.5, (x + 600, y))
+    assert not {Humor.SURPRESO, Efeito.SUSTO} & chegar()
+
+
+def test_cutucadas_escalam():
+    c = novo()
+    ids, bravo = [], []
+    for _ in range(7):
+        tocar(c)
+        s = rodar(c, 1.0)
+        ids.append(c.ultima_fala.id)
+        bravo.append(s.quadro.humor == Humor.BRAVO)
+    assert ids[0].startswith("P-") and ids[1].startswith("P-")
+    assert ids[2:6] == ["INS-1", "INS-2", "INS-3", "INS-4"]
+    assert ids[6] == "EASTER"
+    assert all(bravo[2:6]) and not any(bravo[:2])
+    tocar(c)
+    s = rodar(c, 0.6)
+    assert c.ultima_fala.id == "EASTER"            # 8ª: calado
+    assert s.quadro.humor == Humor.RECUSANDO
+
+
+def test_cutucada_zera_depois_de_30s():
+    c = novo()
+    for _ in range(3):
+        tocar(c)
+        rodar(c, 1.0)
+    assert c.ultima_fala.id == "INS-1"
+    rodar(c, 31)
+    tocar(c)
+    rodar(c, 1.0)
+    assert c.ultima_fala.id.startswith("P-")
+
+
+def test_segurar_e_carinho():
+    c = novo()
+    x, y = centro(c)
+    c.apertar(x, y)
+    rodar(c, 0.7, (x, y))
+    assert c.animador.corar and c.animador.efeito_ativo == Efeito.CORACOES
+    assert c.ultima_fala.gatilho == "carinho"
+    c.soltar_botao(x, y)
+    rodar(c, 1.0, (x, y))
+    assert c.ultima_fala.gatilho == "carinho"      # soltar não virou cutucada
+    s = rodar(c, 0.5, (x, y))
+    assert s.quadro.humor == Humor.FELIZ
+    rodar(c, 4, LONGE)
+    assert not c.animador.corar
+
+
+def test_toque_durante_fala_completa():
+    c = novo()
+    assert c.dizer("teste")
+    s = rodar(c, 0.4)
+    assert "Nunca" not in texto(s.balao)
+    tocar(c)
+    s = c.tick(DT, LONGE)
+    assert texto(s.balao) == "Não. Nunca."
+    assert c.ultima_fala.id == "T"
+    rodar(c, 1.0)
+    for _ in range(2):                             # o toque não contou:
+        tocar(c)                                   # 1ª e 2ª ainda são papo
+        rodar(c, 1.0)
+        assert c.ultima_fala.id.startswith("P-")
+    tocar(c)
+    rodar(c, 1.0)
+    assert c.ultima_fala.id == "INS-1"
+
+
+def test_arrastar_e_jogar():
+    c = novo()
+    x, y = centro(c)
+    y0 = c.tick(DT, LONGE).y
+    c.apertar(x, y)
+    c.tick(DT, (x, y))
+    c.mover(x + 50, y - 50)
+    c.tick(DT, (x + 50, y - 50))
+    c.mover(x + 100, y - 300)
+    s = rodar(c, 0.5, (x + 100, y - 300))
+    assert c.mundo.estado == "arrastado" and s.quadro.humor == Humor.PEGO
+    assert s.y < y0 - 250
+    c.soltar_botao(x + 100, y - 300)
+    s = rodar(c, 4, (x + 100, y - 300))
+    assert c.mundo.estado == "chao" and s.y == pytest.approx(y0)
+    assert s.quadro.humor == Humor.NORMAL
+
+
+def test_chacoalhar_fica_tonto():
+    c = novo()
+    x, y = centro(c)
+    c.apertar(x, y)
+    c.tick(DT, (x, y))
+    vistos = set()
+    for i in range(40):
+        px = x + (60 if i % 2 else -60)
+        c.mover(px, y - 200)
+        c.tick(1 / 30, (px, y - 200))
+        vistos.add(c.animador.humor_alvo)
+    assert Humor.CONFUSO in vistos
+    assert c.ultima_fala.gatilho == "tonto"
+
+
+def test_ciclo_de_sono():
+    c = novo()
+    c.tick(DT, (130.0, 100.0))                     # mexeu: zera o parado
+    s = rodar(c, 91, (130.0, 100.0))
+    assert s.quadro.humor == Humor.SONOLENTO
+    s = rodar(c, 90, (130.0, 100.0))
+    assert s.quadro.humor == Humor.DORMINDO
+    c.tick(DT, (300.0, 100.0))                     # mexeu o mouse
+    s = rodar(c, 0.5, (300.0, 100.0))
+    assert s.quadro.humor == Humor.SONOLENTO
+    s = rodar(c, 3, (300.0, 100.0))
+    assert s.quadro.humor == Humor.NORMAL
+
+
+def test_clique_acorda_com_susto():
+    c = novo()
+    c.tick(DT, (130.0, 100.0))
+    s = rodar(c, 182, (130.0, 100.0))
+    assert s.quadro.humor == Humor.DORMINDO
+    tocar(c, (130.0, 100.0))
+    vistos = set()
+    for _ in range(round(0.5 / DT)):
+        vistos.add(c.tick(DT, (130.0, 100.0)).quadro.humor)
+    assert Humor.SURPRESO in vistos
+    assert c.ultima_fala.gatilho == "acordou"
+
+
+def test_espontanea_com_recuo():
+    c = novo()
+    ev = falas_novas(c, 720)
+    papos = [t for t, g in ev if g == "papo"]
+    assert len(papos) == 2
+    assert papos[0] <= 241
+    assert papos[1] - papos[0] >= 480
+    tocar(c)                                       # clique zera o recuo
+    ev = falas_novas(c, 300)
+    depois = [t for t, g in ev if g == "papo" and t > 5]
+    assert depois and 235 <= depois[0] <= 250
+
+
+def test_mouse_mexendo_nao_fala_sozinho():
+    c = novo()
+    for i in range(round(600 / 0.05)):
+        s = c.tick(0.05, (100.0 + (i % 2) * 3, 100.0))
+        assert s.balao is None
+
+
+def test_marca_da_fala_muda_rosto():
+    c = novo()
+    assert c.dizer("teste")
+    humores = [c.tick(DT, LONGE).quadro.humor for _ in range(round(1.5 / DT))]
+    assert Humor.RECUSANDO in humores
+    s = rodar(c, 2.5)
+    assert s.quadro.humor == Humor.NORMAL
+
+
+def test_silenciado_sem_balao_espontaneo():
+    c = novo()
+    c.silenciar(True)
+    ev = falas_novas(c, 600)
+    assert ev == []
+    tocar(c)
+    s = rodar(c, 0.5)
+    assert s.balao is None
+    assert not c.dizer("papo")
+
+
+def test_abrir_sobe_e_diz_oi():
+    c = criar()
+    s0 = c.tick(DT, LONGE)
+    assert s0.recorte is not None
+    s = rodar(c, 3)
+    assert s.recorte is None and not s.escondido
+    assert s0.y > s.y + 40
+    assert c.ultima_fala is not None and c.ultima_fala.gatilho in ("oi", "abrir")
+
+
+def test_chamar_volta_pro_meio():
+    c = novo()
+    x, y = centro(c)
+    c.apertar(x, y)
+    c.tick(DT, (x, y))
+    c.mover(x - 600, y - 400)
+    rodar(c, 0.3, (x - 600, y - 400))
+    c.soltar_botao(x - 600, y - 400)
+    rodar(c, 3)
+    assert c.mundo.x < 600
+    c.chamar()
+    rodar(c, 3)
+    assert c.mundo.x == pytest.approx(960) and c.mundo.estado == "chao"
+    assert c.ultima_fala.gatilho == "chamado"

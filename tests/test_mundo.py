@@ -193,3 +193,22 @@ def test_agarrado_no_meio_do_pulo_e_jogado_desliza():
         if m.estado == "chao":
             break
     assert m.estado == "chao" and abs(m.vel[0]) > 50
+
+
+def test_sumir_ja_comeca_escondido():
+    m = novo()
+    m.sumir(1.0, ja=True)
+    assert m.sumido and m.sumir_valor == pytest.approx(1.0)
+    m.sumir(0.0)
+    rodar(m, 3)
+    assert not m.sumido and m.recorte() is None
+
+
+def test_colocar_poe_no_chao_parado():
+    m = novo()
+    levantar(m, 300, 400)
+    m.colocar(1500)
+    assert m.estado == "chao" and m.x == pytest.approx(1500) and m.y == 1040
+    assert m.vel == (0.0, 0.0)
+    rodar(m, 1)
+    assert m.x == pytest.approx(1500) and m.y == 1040

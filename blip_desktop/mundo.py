@@ -147,6 +147,14 @@ class Mundo:
     def parar(self) -> None:
         self._alvo_x = None
 
+    def colocar(self, x: float) -> None:
+        """Põe no chão em x, parado (abrir o app, "Chamar o Blip")."""
+        self.estado, self._sobre = "chao", None
+        self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
+        self.vx = self.vy = 0.0
+        self.x = self._limita_x(x)
+        self.y = self._chao_y()
+
     def pular_para(self, x: float, y: float) -> None:
         if self.estado not in ("chao", "janela"):
             return
@@ -223,10 +231,12 @@ class Mundo:
         self.vx, self.vy = vx, vy
         self.estado = "ar"
 
-    def sumir(self, alvo: float, lado: str = "baixo") -> None:
+    def sumir(self, alvo: float, lado: str = "baixo", ja: bool = False) -> None:
         self._sumir_alvo = max(0.0, min(1.0, alvo))
         if alvo > 0:
             self._sumir_lado = lado
+        if ja:
+            self._sumir.x, self._sumir.v = self._sumir_alvo, 0.0
 
     @property
     def sumido(self) -> bool:
