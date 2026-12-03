@@ -63,7 +63,6 @@ SO_NO_CHAO_TELA = frozenset({Evento.ESPIAR_BORDA, Evento.ESCONDER_BARRA, Evento.
 class Balao:
     trechos: list[tuple[str, bool]]          # o que já apareceu (texto, é pensamento)
     pensamento: bool                         # a fala inteira é pensamento (nuvem, cinza)
-    opacidade: float
     id: int                                  # muda a cada fala nova
     completo: list[tuple[str, bool]] = field(default_factory=list)   # para medir o balão
 
@@ -882,8 +881,7 @@ class Comportamento:
         x, y = self._canto()
         balao = None
         if self.locutor.ativo and self.locutor.pos > 0:
-            balao = Balao(self.locutor.visivel(), self._fala_pensa, self.locutor.opacidade(),
-                          self._fala_id, self._completo)
+            balao = Balao(self.locutor.visivel(), self._fala_pensa, self._fala_id, self._completo)
         m = self.mundo
         mao, soltos = self._saida_aderecos(quadro)
         repouso = (self.animador.em_repouso and balao is None and self._botao is None

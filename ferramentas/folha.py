@@ -3,6 +3,7 @@
   python ferramentas/folha.py caras SAIDA.png       todas as caras, em 64 e 128 px
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
+  python ferramentas/folha.py balao SAIDA.png       o balão em todas as posições, entrada e saída
 Roteiros: troca (passa por vários humores), efeitos, sono.
 """
 from __future__ import annotations
@@ -15,8 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if sys.platform != "win32":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QRectF, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter  # noqa: E402
+from PySide6.QtCore import QRect, QRectF, Qt  # noqa: E402
+from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter  # noqa: E402
+from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from blip_desktop.animacao import Animador, Gesto  # noqa: E402
 from blip_desktop.corpo import desenhar_blip  # noqa: E402
@@ -159,10 +161,123 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
 
 
+def _blip_com_balao(p, x: float, y: float, tela: QRect, completo, pensa: bool, ate: float,
+                    sair_em: float | None = None, lado: int = 64, letras_desde_0: bool = False) -> None:
+    """O Blip real com o canto do quadro em (x, y) e o balão de verdade (JanelaBalao sem
+    aparecer na tela) depois de 'ate' segundos de fala; 'sair_em': começa a sair nesse segundo."""
+    from blip_desktop.balao import JanelaBalao
+    from blip_desktop.comportamento import Balao
+    from blip_desktop.rosto import BASE_U, CAB_L, CAB_Y, CENTRO_X
+    a = Animador(random.Random(2))
+    a.definir_ja(Humor.NORMAL)
+    for _ in range(40):
+        q = a.passo(1 / 60)
+    p.save(); p.translate(x, y); desenhar_blip(p, q, lado); p.restore()
+    u = lado / 26
+    cab = QRect(round(x + (CENTRO_X - CAB_L / 2) * u), round(y + CAB_Y * u),
+                round(CAB_L * u), round((BASE_U - CAB_Y) * u))
+    total = sum(len(t) for t, _ in completo)
+
+    def balao(t: float) -> Balao:              # letra a letra (como o locutor) ou já inteira
+        n = min(total, 1 + int(t / 0.036)) if letras_desde_0 else total
+        vis, resto = [], n
+        for texto, pz in completo:
+            if resto > 0:
+                vis.append((texto[:resto], pz))
+            resto -= len(texto)
+        return Balao(vis, pensa, 1, completo)
+
+    j = JanelaBalao()
+    j.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    t, passo = 0.0, 1 / 60
+    j.mostrar(balao(0.0), cab, tela, 0.0)
+    fim = ate if sair_em is None else sair_em
+    while t < fim - 1e-9:
+        d = min(passo, fim - t)
+        t += d
+        j.mostrar(balao(t), cab, tela, d)
+    while sair_em is not None and t < ate - 1e-9:
+        d = min(passo, ate - t)
+        t += d
+        j.esconder(d, ja=False)
+    if j.isVisible():
+        j.render(p, j.pos(), renderFlags=QWidget.RenderFlag.DrawChildren)
+
+
+def balao(saida: str) -> None:
+    """Folha do balão: em cima papel de parede escuro, embaixo janela clara, com o balão
+    em todas as posições; depois as tiras de entrada e de saída."""
+    fala = [("Quarenta abas abertas.\nVocê não vai ler nenhuma.", False)]
+    mista = [("Não tenho emoções.\n", False), ("...foi bom, foi muito bom, foi bom demais.", True)]
+    nuvem = [("será que pixel sonha?", False)]
+    alta = [("Vista boa daqui.\nSua janela é minha agora.", False)]
+    longa = [("Eu faço tudo que você pede.\nReclamando.\nMas faço.\nDevagar.", False)]
+    col, lin, topo = 340, 230, 30
+    cenas = [  # título, texto, pensamento, canto do quadro do Blip (relativo ao painel)
+        ("fala em cima", fala, False, (col / 2 - 32, lin - 66)),
+        ("fala com pensamento", mista, False, (col / 2 - 70, lin - 66)),
+        ("nuvem de pensamento", nuvem, True, (col / 2 - 10, lin - 66)),
+        ("embaixo (Blip no topo)", alta, False, (col / 2 + 40, 4)),
+        ("ao lado (Blip no canto)", longa, False, (0, 74)),
+    ]
+    tira_w, tira_h = 280, 170
+    tempos_entrada = (0.0, 0.03, 0.06, 0.1, 0.2, 0.4)
+    tempos_saida = (0.0, 0.03, 0.06, 0.09, 0.12, 0.15)
+    larg = max(col * len(cenas), tira_w * 6)
+    alt = topo + 2 * lin + 2 * (24 + tira_h)
+    img = QImage(larg, alt, QImage.Format.Format_ARGB32)
+    img.fill(QColor(255, 255, 255))
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    def fundo(r: QRectF, escuro: bool) -> None:
+        if escuro:
+            g = QLinearGradient(r.topLeft(), r.bottomRight())
+            g.setColorAt(0, QColor(36, 58, 98)); g.setColorAt(1, QColor(22, 30, 52))
+            p.fillRect(r, g)
+            return
+        p.fillRect(r, QColor(243, 244, 247))
+        p.fillRect(QRectF(r.x() + 20, r.y() + 20, r.width() - 40, 10), QColor(220, 223, 230))
+        for k in range(6):
+            p.fillRect(QRectF(r.x() + 20, r.y() + 44 + k * 16, r.width() - 60 - (k * 37) % 90, 7),
+                       QColor(226, 229, 235))
+
+    def rotulo(x: float, y: float, w: float, texto: str) -> None:
+        p.setPen(QColor(30, 34, 44)); p.setFont(QFont("Segoe UI", 9))
+        p.drawText(QRectF(x, y, w, 22), Qt.AlignmentFlag.AlignCenter, texto)
+
+    for i, (titulo, completo, pensa, (bx, by)) in enumerate(cenas):
+        rotulo(i * col, 4, col, titulo)
+        for linha, escuro in enumerate((True, False)):
+            r = QRectF(i * col, topo + linha * lin, col, lin)
+            fundo(r, escuro)
+            _blip_com_balao(p, r.x() + bx, r.y() + by, r.toRect(),
+                            completo, pensa, 1.0)
+    for k, (titulo, tempos, sair) in enumerate((("entrada", tempos_entrada, False),
+                                                ("saída", tempos_saida, True))):
+        y0 = topo + 2 * lin + k * (24 + tira_h)
+        for m, t in enumerate(tempos):
+            rotulo(m * tira_w, y0 + 2, tira_w, f"{titulo} {t:.2f} s")
+            r = QRectF(m * tira_w, y0 + 24, tira_w, tira_h)
+            fundo(r, True)
+            bx, by = r.x() + tira_w / 2 - 32, r.bottom() - 66
+            if sair:
+                _blip_com_balao(p, bx, by, r.toRect(), fala, False, 1.5 + t, sair_em=1.5)
+            else:
+                _blip_com_balao(p, bx, by, r.toRect(), fala, False, t, letras_desde_0=True)
+    p.setPen(QColor(255, 255, 255))
+    for i in range(1, len(cenas)):
+        p.drawLine(i * col, topo, i * col, topo + 2 * lin)
+    p.end()
+    img.save(saida)
+
+
 if __name__ == "__main__":
-    _app = QGuiApplication(sys.argv)
+    _app = QApplication(sys.argv)
     if sys.argv[1] == "caras":
         caras(sys.argv[2])
+    elif sys.argv[1] == "balao":
+        balao(sys.argv[2])
     elif sys.argv[1] == "cena":
         cena(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "tira":

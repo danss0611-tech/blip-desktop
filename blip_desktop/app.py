@@ -29,6 +29,15 @@ def _tupla(r: QRect) -> tuple[int, int, int, int]:
     return r.x(), r.y(), r.width(), r.height()
 
 
+def intervalo_relogio(escondido_tela_cheia: bool, repouso: bool, balao_saindo: bool) -> int:
+    """Só a tela cheia baixa o relógio a 10 q/s: a volta dela vem de ler_tela, que zera o
+    relógio; nas outras (cenas, chegada) a volta nasce num tick e um dt longo viraria salto.
+    Em repouso, 30 q/s, menos enquanto o balão sai (a saída anima a 60)."""
+    if escondido_tela_cheia:
+        return ESCONDIDO_MS
+    return REPOUSO_MS if repouso and not balao_saindo else QUADRO_MS
+
+
 class Motor(QObject):
     """Relógio do app: a cada quadro lê o cursor, roda o comportamento e
     entrega a saída às janelas. dt real (QElapsedTimer), 30 q/s em repouso,
@@ -74,13 +83,8 @@ class Motor(QObject):
             cab = QRect(*(round(v) for v in comp.cabeca()))
             self._balao.mostrar(s.balao, cab, area, dt)
         else:
-            self._balao.esconder()
-        # só a tela cheia baixa o relógio: a volta dela vem de ler_tela, que zera o relógio;
-        # nas outras (cenas, chegada) a volta nasce num tick e um dt longo viraria salto
-        if s.escondido and comp.tela_cheia:
-            intervalo = ESCONDIDO_MS
-        else:
-            intervalo = REPOUSO_MS if s.repouso else QUADRO_MS
+            self._balao.esconder(dt, ja=s.escondido)
+        intervalo = intervalo_relogio(s.escondido and comp.tela_cheia, s.repouso, self._balao.saindo)
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
 

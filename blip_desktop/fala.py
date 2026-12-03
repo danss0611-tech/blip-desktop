@@ -18,7 +18,6 @@ VIRGULA_S = 0.17
 PONTO_S = 0.38
 PAUSA_S = 0.54
 LEITURA_BASE, LEITURA_LETRA, LEITURA_MIN, LEITURA_MAX = 1.6, 0.06, 2.5, 7.0
-FADE_S = 0.15
 
 _TAG = re.compile(r"\[([^\]\n]{1,24})\]")
 _VOGAIS = set("aeiouáàâãéêíóôõúü")
@@ -115,7 +114,6 @@ class Locutor:
         self._acc = 0.0
         self._prox_marca = 0
         self._pendentes: list[Marca] = []
-        self._desde = 0.0
         self._terminou_ha: float | None = None
 
     # ------------------------------------------------------------ estado
@@ -131,14 +129,6 @@ class Locutor:
     @property
     def ativo(self) -> bool:
         return not self.acabou
-
-    def opacidade(self) -> float:
-        if self.prep is None:
-            return 0.0
-        a = min(1.0, self._desde / FADE_S)
-        if self._terminou_ha is not None:
-            a *= max(0.0, min(1.0, (tempo_leitura(self.prep) - self._terminou_ha) / FADE_S))
-        return a
 
     def visivel(self) -> list[tuple[str, bool]]:
         if self.prep is None:
@@ -158,7 +148,6 @@ class Locutor:
         self._espera = INICIO_S
         self._acc = 0.0
         self._prox_marca = 0
-        self._desde = 0.0
         self._pendentes = []
         self._terminou_ha = None if prep.letras else 0.0
         self._disparar(0)
@@ -188,7 +177,6 @@ class Locutor:
         self.silaba = False
         if self.prep is None:
             return []
-        self._desde += dt
         if self._terminou_ha is not None:
             self._terminou_ha += dt
         else:

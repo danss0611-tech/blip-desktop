@@ -68,7 +68,8 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
 
 - **Testes:** `python -m pytest tests -q`
 - **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
-  `... gif SAIDA.gif troca` (troca de humor) e `... cena SAIDA.gif BOLA` (uma cena do diretor).
+  `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
+  `... balao SAIDA.png` (o balão em todas as posições, entrada e saída).
 - Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
   `aderecos`, `tela_win`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
   `janela_adereco`, `bandeja`, `app`). A leitura do Windows é só leitura (janela ativa, a cada 100 ms).

@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from blip_desktop.balao import JanelaBalao, posicao_balao
+from blip_desktop.balao import MARGEM, JanelaBalao, posicao_balao
 from blip_desktop.comportamento import Balao, Comportamento
 from blip_desktop.falas import Banco
 from blip_desktop.janela import JanelaBlip, geometria
@@ -76,7 +76,7 @@ def preparar():
 def test_janela_nao_muda_de_tamanho_com_balao():
     comp, j, s = preparar()
     tam = j.size()
-    j.aplicar(dataclasses.replace(s, balao=Balao([("oi", False)], False, 1.0, 7, [("oi", False)])))
+    j.aplicar(dataclasses.replace(s, balao=Balao([("oi", False)], False, 7, [("oi", False)])))
     assert j.size() == tam
     j.aplicar(s)
     assert j.size() == tam
@@ -96,15 +96,15 @@ def test_balao_tamanho_fixo_durante_a_fala():
     b = JanelaBalao()
     completo = [("Não sou fofo.\nSou compacto.\nÉ diferente.", False)]
     blip = QRect(900, 950, 54, 44)
-    b.mostrar(Balao([("Não", False)], False, 1.0, 1, completo), blip, TELA)
+    b.mostrar(Balao([("Não", False)], False, 1, completo), blip, TELA)
     tam = b.size()
-    b.mostrar(Balao(completo, False, 1.0, 1, completo), blip, TELA)
+    b.mostrar(Balao(completo, False, 1, completo), blip, TELA)
     assert b.size() == tam
     maior = [("Uma fala bem mais comprida que a outra,\ncom mais linhas,\ne mais linhas\nainda.", False)]
-    b.mostrar(Balao([], False, 1.0, 2, maior), blip, TELA)
+    b.mostrar(Balao([], False, 2, maior), blip, TELA)
     assert b.size().height() > tam.height()
     caixa = QRect(b.pos(), b.size())
-    assert not caixa.adjusted(10, 10, -10, -10).intersects(blip)
+    assert not caixa.adjusted(MARGEM, MARGEM, -MARGEM, -MARGEM).intersects(blip)
     b.esconder()
     assert not b.isVisible()
 
@@ -113,6 +113,73 @@ def _pintados(w):
     img = w.grab().toImage()
     return sum(1 for x in range(0, img.width(), 2) for y in range(0, img.height(), 2)
                if img.pixelColor(x, y).alpha() > 0)
+
+
+def _fala(b, texto, blip, tela=TELA, n=None, ident=1, quadros=1):
+    completo = [(texto, False)]
+    vis = [(texto[:n], False)] if n is not None else completo
+    for _ in range(quadros):
+        b.mostrar(Balao(vis, False, ident, completo), blip, tela)
+
+
+def test_balao_aparece_pintado():
+    b = JanelaBalao(); _fala(b, "Quarenta abas abertas.", QRect(900, 950, 54, 44), quadros=30)
+    assert _pintados(b) > 60
+
+
+def test_esconder_anima_a_saida():
+    b = JanelaBalao(); _fala(b, "Oi.", QRect(900, 950, 54, 44), quadros=30)
+    b.esconder(1 / 60, ja=False)
+    assert b.isVisible() and b.saindo
+    for _ in range(20):
+        b.esconder(1 / 60, ja=False)
+    assert not b.isVisible() and not b.saindo
+
+
+def test_tela_cheia_esconde_na_hora():
+    b = JanelaBalao(); _fala(b, "Oi.", QRect(900, 950, 54, 44), quadros=30)
+    b.esconder(1 / 60, ja=True)
+    assert not b.isVisible()
+
+
+def test_balao_troca_de_lado_sem_sair_da_tela():
+    tela = QRect(0, 0, 800, 600)
+    b = JanelaBalao(); _fala(b, "Vista boa daqui.\nSua janela é minha agora.", QRect(380, 300, 54, 44), tela, quadros=40)
+    for y in range(300, -1, -10):                       # sobe até o topo: o balão vai para baixo
+        _fala(b, "Vista boa daqui.\nSua janela é minha agora.", QRect(380, y, 54, 44), tela, quadros=2)
+        assert tela.contains(b.caixa.toAlignedRect())
+    _fala(b, "Vista boa daqui.\nSua janela é minha agora.", QRect(380, 0, 54, 44), tela, quadros=60)
+    assert b.caixa.top() > 44
+
+
+def test_trocar_de_lado_desliza_sem_salto():
+    """O alvo pula para baixo da cabeça: o balão vai pela mola, o limite de atraso
+    não o arrasta de uma vez (sem ele seriam ~60 px num quadro)."""
+    tela = QRect(0, 0, 800, 600)
+    b = JanelaBalao(); _fala(b, "Oi.", QRect(380, 200, 54, 44), tela, quadros=40)
+    antes, maior = b.caixa.top(), 0.0
+    for y in range(200, -1, -1):                        # 60 px/s: o atraso normal nem aparece
+        _fala(b, "Oi.", QRect(380, y, 54, 44), tela)
+        maior, antes = max(maior, abs(b.caixa.top() - antes)), b.caixa.top()
+    assert b.caixa.top() > 44 and maior < 40
+
+
+def test_linha_mista_cabe_na_caixa():
+    from blip_desktop.balao import LARGURA_MAX
+    b = JanelaBalao()
+    completo = [("Não tenho emoções.\n", False), ("...foi bom, foi muito bom, foi bom demais.", True)]
+    b.mostrar(Balao(completo, False, 1, completo), QRect(900, 950, 54, 44), TELA)
+    assert b.caixa.width() <= LARGURA_MAX + 2 * 12 + 1
+    for ln in b._linhas:
+        assert b._medir_linha(ln) <= LARGURA_MAX
+
+
+def test_intervalo_do_relogio():
+    from blip_desktop import app as A
+    assert A.intervalo_relogio(False, True, False) == A.REPOUSO_MS
+    assert A.intervalo_relogio(False, True, True) == A.QUADRO_MS       # saída do balão a 60 q/s
+    assert A.intervalo_relogio(False, False, False) == A.QUADRO_MS
+    assert A.intervalo_relogio(True, True, True) == A.ESCONDIDO_MS
 
 
 def test_adereco_na_mao_aparece_no_desenho():
