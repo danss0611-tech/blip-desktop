@@ -1,63 +1,92 @@
 import os
 import random
 
-from blip_desktop.falas import FALAS_EMBUTIDAS, Fala, Sorteador, carregar_falas, _parse
+import pytest
+
+from blip_desktop.fala import preparar
+from blip_desktop.falas import (
+    FALAS_EMBUTIDAS, Banco, Fala, carregar_banco_aparelho, carregar_banco_desktop,
+)
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BANCO = os.path.join(RAIZ, "blip_banco_de_falas.md")
+APARELHO = os.path.join(RAIZ, "blip_banco_de_falas.md")
+DESKTOP = os.path.join(RAIZ, "falas_desktop.md")
+
+GATILHOS_DESKTOP = (
+    "abrir dormir arrastado jogado tonto pousou_longe hover janela_sentou janela_sumiu "
+    "cursor_pegou cursor_escapou flagra chamado voltou bola cafe livro livro_cochilo "
+    "vassoura lupa aviao_longe aviao_perto falso_erro glitch"
+).split()
 
 
-def md(*blocos):
-    return "\n".join(f"### {id_} — {rar}\n\n```text\n{texto}\n```\n" for id_, rar, texto in blocos)
+@pytest.fixture(scope="module")
+def aparelho():
+    return carregar_banco_aparelho(APARELHO)
 
 
-def test_remove_tags_e_pausas():
-    f = _parse(md(("PAPO-01", "COMUM", "Oi.|\n[feliz]Tudo bem?\n[som:bip]")))
-    assert f[0].linhas == ["Oi.", "Tudo bem?"]
+def por(falas, g):
+    return [f for f in falas if f.gatilho == g]
 
 
-def test_pensamento_perde_til_e_fica_em_linha_propria():
-    f = _parse(md(("PAPO-01", "COMUM", "Certo. ~assim~")))
-    assert f[0].linhas == ["Certo.", "assim"]
+def test_banco_real_tem_gatilhos(aparelho):
+    assert len(por(aparelho, "papo")) >= 10
+    assert len(por(aparelho, "oi")) >= 4
+    assert len(por(aparelho, "carinho")) == 3
+    ins = por(aparelho, "insistente")
+    assert len(ins) == 4 and ins[0].texto.startswith("Já ouvi.")
+    assert len(por(aparelho, "easter")) == 1
+    assert len(por(aparelho, "sonho")) >= 2
+    assert len(por(aparelho, "acordou")) >= 1
+    assert len(por(aparelho, "pensamento")) >= 8
+    assert len(por(aparelho, "noite")) == 1
 
 
-def test_descarta_placeholders():
-    f = _parse(md(("PAPO-01", "COMUM", "Você tem {n} coisas."), ("PAPO-02", "COMUM", "Oi.")))
-    assert [x.id for x in f] == ["PAPO-02"]
+def test_bloqueadas_ficam_fora(aparelho):
+    for f in aparelho:
+        assert "BACK" not in f.texto and "bateria acabou" not in f.texto
+        assert "{" not in f.texto
 
 
-def test_so_le_papo_e_oi():
-    f = _parse(md(("SUB-01", "COMUM", "x"), ("OI-02", "COMUM", "a"), ("PAPO-03", "RARA", "b")))
-    assert [x.id for x in f] == ["OI-02", "PAPO-03"]
-    assert f[1].raridade == "RARA"
+def test_texto_mantem_marcacoes(aparelho):
+    assert any("|" in f.texto for f in por(aparelho, "papo"))
+    assert any("~" in f.texto for f in aparelho)
 
 
-def test_arquivo_ausente_usa_embutidas():
-    assert carregar_falas("nao_existe.md") == FALAS_EMBUTIDAS
-    assert carregar_falas(None) == FALAS_EMBUTIDAS
-
-
-def test_banco_real_carrega():
-    falas = carregar_falas(BANCO)
-    assert len(falas) >= 10
+def test_banco_desktop_real():
+    falas = carregar_banco_desktop(DESKTOP)
+    for g in GATILHOS_DESKTOP:
+        assert len(por(falas, g)) >= 2, g
     for f in falas:
-        for linha in f.linhas:
-            assert not any(c in linha for c in "[{|~")
+        assert "[" not in preparar(f.texto).letras, f.texto
 
 
-def test_sorteador_so_usa_comum():
-    falas = [Fala("A", "COMUM", ["a"]), Fala("B", "RARA", ["b"]), Fala("C", "ÚNICA", ["c"])]
-    s = Sorteador(falas, rng=random.Random(1))
-    assert {s.proxima().id for _ in range(20)} == {"A"}
+def test_sortear_nao_repete_16():
+    falas = [Fala(f"P-{i}", "papo", "COMUM", f"fala {i}") for i in range(20)]
+    b = Banco(falas, random.Random(1))
+    ids = [b.sortear("papo").id for _ in range(17)]
+    assert len(set(ids[:16])) == 16
 
 
-def test_sorteador_nao_repete_nas_ultimas_n():
-    falas = [Fala(str(i), "COMUM", ["x"]) for i in range(4)]
-    s = Sorteador(falas, memoria=3, rng=random.Random(2))
-    ids = [s.proxima().id for _ in range(20)]
-    for i in range(3, len(ids)):
-        assert ids[i] not in ids[i - 3:i]
+def test_rara_uma_vez():
+    falas = [Fala("R", "papo", "RARA", "rara"), Fala("C", "papo", "COMUM", "comum")]
+    b = Banco(falas, random.Random(1), memoria=0)
+    ids = [b.sortear("papo").id for _ in range(30)]
+    assert ids.count("R") <= 1
 
 
-def test_sorteador_lista_vazia_devolve_none():
-    assert Sorteador([]).proxima() is None
+def test_unica_nao_sai_no_sorteio():
+    b = Banco([Fala("U", "oi", "ÚNICA", "u"), Fala("C", "oi", "COMUM", "c")], random.Random(1))
+    assert all(b.sortear("oi").id == "C" for _ in range(10))
+
+
+def test_em_ordem():
+    falas = [Fala(f"I-{i}", "insistente", "COMUM", str(i)) for i in range(4)]
+    b = Banco(falas, random.Random(1))
+    assert b.em_ordem("insistente", 2).texto == "2"
+    assert b.em_ordem("insistente", 9) is None
+
+
+def test_arquivo_faltando_usa_embutidas():
+    falas = carregar_banco_aparelho(os.path.join(RAIZ, "nao_existe.md"))
+    assert falas == list(FALAS_EMBUTIDAS)
+    assert carregar_banco_desktop(os.path.join(RAIZ, "nao_existe.md")) == []
