@@ -26,6 +26,8 @@ COR_CAPA, COR_PAPEL, COR_LINHA = (84, 118, 196), (246, 240, 224), (170, 168, 160
 COR_CABO, COR_PALHA, COR_PO = (150, 104, 66), (226, 196, 110), (205, 200, 188)
 COR_ARO, COR_VIDRO = (78, 84, 100), (150, 220, 255)
 COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
+COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190, 96)
+COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
 
 
 def _cor(rgb, alfa: float = 1.0) -> QColor:
@@ -46,7 +48,8 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 
 
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
-TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4}
+TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
+            "lanche": 1.35}
 
 
 def caixa(nome: str) -> float:
@@ -119,6 +122,36 @@ def _cafe(p: QPainter, e: dict) -> None:
         c.cubicTo(QPointF(cx + 0.7 * math.sin(t * 3 + i), ytopo + 1.0),
                   QPointF(cx - 0.7 * math.sin(t * 3 + i), ytopo + 0.5), QPointF(cx, ytopo))
         p.drawPath(c)
+
+
+def _lanche(p: QPainter, e: dict) -> None:
+    # sanduíche visto de lado, pego pela ponta direita (como a caneca): pão, queijo, tomate,
+    # alface e a cúpula com gergelim
+    w, h = 5.4, 4.4
+    x0, y0 = -w - 0.5, -h / 2
+    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_PAO)
+    p.drawRoundedRect(QRectF(x0 + 0.1, y0 + h - 1.1, w - 0.2, 1.1), 0.5, 0.5)      # pão de baixo
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_QUEIJO)
+    p.drawRect(QRectF(x0 - 0.2, y0 + h - 1.7, w + 0.4, 0.65))
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_TOMATE)
+    p.drawRoundedRect(QRectF(x0 + 0.2, y0 + h - 2.45, w - 0.4, 0.8), 0.35, 0.35)
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_ALFACE)
+    caminho = QPainterPath(QPointF(x0 - 0.3, y0 + h - 2.4))
+    n = 6
+    for i in range(n):
+        xa = x0 - 0.3 + (w + 0.6) * (i + 0.5) / n
+        xb = x0 - 0.3 + (w + 0.6) * (i + 1) / n
+        caminho.quadTo(QPointF(xa, y0 + h - 3.3 + (0.35 if i % 2 else -0.05)), QPointF(xb, y0 + h - 2.4))
+    p.drawPath(caminho)
+    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_PAO)
+    topo = QPainterPath()
+    topo.moveTo(x0, y0 + 1.7)
+    topo.cubicTo(QPointF(x0, y0 - 0.5), QPointF(x0 + w, y0 - 0.5), QPointF(x0 + w, y0 + 1.7))
+    topo.closeSubpath()
+    p.drawPath(topo)
+    _cheio(p, COR_GERGELIM)
+    for gx, gy in ((0.28, 0.75), (0.5, 0.45), (0.72, 0.75), (0.4, 1.05), (0.62, 1.1)):
+        p.drawEllipse(QPointF(x0 + w * gx, y0 + gy), 0.22, 0.14)
 
 
 def _livro(p: QPainter, e: dict) -> None:
@@ -216,5 +249,5 @@ def _aviao(p: QPainter, e: dict) -> None:
     p.restore()
 
 
-_DESENHOS = {"bola": _bola, "cafe": _cafe, "livro": _livro, "vassoura": _vassoura,
+_DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao}

@@ -45,6 +45,8 @@ class Evento(Enum):
     HAL = auto()
     # pensamento solto (40–150 s, balão sem voz)
     PENSAMENTO = auto()
+    # reação ao PC (app em uso, hora, sinais): não sai do catálogo, é pedida por `ocasioes`
+    OCASIAO = auto()
 
 
 class Categoria(Enum):

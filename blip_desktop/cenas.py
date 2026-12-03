@@ -19,6 +19,7 @@ from .rosto import Efeito, Humor
 
 
 class Ator(Protocol):
+    ocasiao: object          # a Ocasiao em curso (só na cena OCASIAO)
     animador: object
     mundo: object
     cursor: tuple[float, float] | None
@@ -312,10 +313,10 @@ def _segurando(sentido: float, x: float, y: float):
     return (None, p) if sentido > 0 else (p, None)
 
 
-@cena(Evento.CAFE)
-def _cafe(ator):
+def _beber(ator, adereco: str, gatilho: str, sempre: bool = False):
+    """Café (ou lanche): pega, leva à boca, curte e comenta. `sempre`: a fala não é sorteada."""
     a, inicio = ator.animador, ator.agora
-    est = ator.segurar("cafe", "dir")
+    est = ator.segurar(adereco, "dir")
     a.maos_cena(None, (25.0, 20.5))
     a.olhar_para(0.5, 0.6, 1.5)
     yield segundos(1.5)
@@ -332,9 +333,17 @@ def _cafe(ator):
     est["vapor"] = 1.0
     ator.expressao("alivio")
     yield segundos(1.2)
-    yield from _talvez_falar(ator, "cafe", inicio)
+    if sempre:
+        yield from _dizer_ate_o_fim(ator, gatilho)
+    else:
+        yield from _talvez_falar(ator, gatilho, inicio)
     ator.guardar()
     yield segundos(0.4)
+
+
+@cena(Evento.CAFE)
+def _cafe(ator):
+    yield from _beber(ator, "cafe", "cafe")
 
 
 @cena(Evento.LIVRO)
@@ -708,3 +717,120 @@ def _esconder_barra(ator):
             yield ate_parar_de_falar(8.0)
     finally:
         m.sumir(0.0)
+
+
+# ------------------------------------------------------------------ ocasiões
+# O que o Blip faz ao reagir ao PC (ocasioes.py escolhe quando e o roteiro; aqui está o como).
+# Cada roteiro recebe (ator, ocasiao) e sempre fala o gatilho da ocasião (se puder).
+ROTEIROS: dict[str, Callable] = {}
+FALA_OCASIAO_S = 12.0
+
+
+def roteiro(nome: str):
+    def registrar(f):
+        ROTEIROS[nome] = f
+        return f
+    return registrar
+
+
+def _dizer_ate_o_fim(ator, gatilho: str):
+    if ator.dizer(gatilho):
+        yield ate_parar_de_falar(FALA_OCASIAO_S)
+
+
+@cena(Evento.OCASIAO)
+def _ocasiao(ator):
+    oc = ator.ocasiao
+    yield from ROTEIROS[oc.roteiro](ator, oc)
+
+
+@roteiro("comentar")
+def _comentar(ator, oc):
+    if oc.cara:
+        ator.expressao(oc.cara)
+    yield segundos(0.5)
+    yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    yield segundos(0.6)
+
+
+@roteiro("lupa")
+def _revisar_com_lupa(ator, oc):
+    """Editor de texto na frente: ele "revisa" o que você escreve com a lupa."""
+    a = ator.animador
+    ator.segurar("lupa", "dir")
+    a.maos_cena(None, (23.4, 21.3))
+    a.ajuste = _olho_grande
+    for lado in (-0.35, 0.35, -0.35, 0.35):          # lê as linhas, de um lado ao outro
+        a.olhar_para(lado, 0.3, 0.7)
+        yield segundos(0.6)
+    yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    a.ajuste = None
+    ator.guardar()
+    a.maos_cena(None, None)
+    yield segundos(0.3)
+    ator.expressao("achei")
+    yield segundos(1.5)
+
+
+@roteiro("dancar")
+def _dancar_ouvindo(ator, oc):
+    ator.dizer(oc.gatilho)
+    ator.expressao("dancando", 4500)
+    yield segundos(4.6)
+    if ator.falando:
+        yield ate_parar_de_falar(FALA_OCASIAO_S)
+
+
+@roteiro("cafe")
+def _cafe_do_dia(ator, oc):
+    yield from _beber(ator, "cafe", oc.gatilho, sempre=True)
+
+
+@roteiro("lanche")
+def _lanche_do_dia(ator, oc):
+    yield from _beber(ator, "lanche", oc.gatilho, sempre=True)
+
+
+@roteiro("tampar_ouvidos")
+def _tampar_ouvidos(ator, oc):
+    a = ator.animador
+    ator.reagir(Humor.INDISPOSTO, 4.0)
+    a.efeito(Efeito.TREMOR, 0.5)
+    a.maos_cena((3.2, 15.0), (22.8, 15.0))           # as mãos nos "ouvidos"
+    yield segundos(0.6)
+    yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    yield segundos(0.4)
+    a.maos_cena(None, None)
+    ator.expressao("alivio")
+    yield segundos(1.0)
+
+
+@roteiro("tonto")
+def _tonto_de_janelas(ator, oc):
+    ator.reagir(Humor.CONFUSO, 3.0)
+    ator.animador.efeito(Efeito.REVIRAR)
+    for x, y in ((-0.8, 0.0), (0.0, -0.8), (0.8, 0.0), (0.0, 0.8)):
+        ator.animador.olhar_para(x, y, 0.4)
+        yield segundos(0.4)
+    yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    yield segundos(0.5)
+
+
+@roteiro("comemorar")
+def _comemorar_sexta(ator, oc):
+    ator.expressao("comemorando")
+    yield segundos(1.5)
+    ator.dizer(oc.gatilho)
+    ator.expressao("dancando", 3000)
+    yield segundos(3.1)
+    if ator.falando:
+        yield ate_parar_de_falar(FALA_OCASIAO_S)
+    yield segundos(0.4)
+
+
+@roteiro("espreguicar")
+def _espreguicar_no_fim(ator, oc):
+    ator.animador.efeito(Efeito.ESTICAR)
+    yield segundos(0.8)
+    yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    yield segundos(0.4)

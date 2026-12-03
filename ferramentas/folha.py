@@ -3,6 +3,7 @@
   python ferramentas/folha.py caras SAIDA.png       todas as caras, em 64 e 128 px
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
+                                                    ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
   python ferramentas/folha.py balao SAIDA.png       o balão em todas as posições, entrada e saída
 Roteiros: troca (passa por vários humores), efeitos, sono.
 """
@@ -123,6 +124,11 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     for _ in range(600):                       # abertura e o oi passam
         comp.tick(1 / 60, None)
     comp.locutor.calar()
+    if evento.upper().startswith("OCASIAO:"):          # reação ao PC: pela chave da ocasião
+        from blip_desktop.ocasioes import APPS, ROTINA, SINAIS
+        todas = [*APPS.values(), *(x.ocasiao for x in SINAIS.values()), *(f.ocasiao for f in ROTINA)]
+        comp.ocasiao = next(o for o in todas if o.chave == evento.split(":", 1)[1].lower())
+        evento = "OCASIAO"
     assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
     larg, alt = 1000, 300
     x0, y0 = comp.mundo.x - larg / 2, area[3] - alt + 20

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 FREQUENCIAS = ("pouco", "normal", "muito")
 TAMANHOS = {"pequeno": 48, "medio": 64, "grande": 88}
@@ -19,6 +19,7 @@ class Config:
     frequencia: str = "normal"
     tamanho: str = "medio"
     agitacao: str = "normal"
+    rotina: dict = field(default_factory=dict)      # faixa do dia -> dia em que já aconteceu
 
 
 def caminho_padrao() -> str:
@@ -40,12 +41,18 @@ def carregar_config(caminho: str) -> Config:
         v = d.get(nome)
         return v if isinstance(v, str) and v in validos else getattr(padrao, nome)
 
+    rotina = d.get("rotina")
+    if not isinstance(rotina, dict):
+        rotina = {}
+    rotina = {k: v for k, v in rotina.items()
+              if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)}
     sil = d.get("silenciado")
     return Config(
         silenciado=sil if isinstance(sil, bool) else padrao.silenciado,
         frequencia=escolha("frequencia", FREQUENCIAS),
         tamanho=escolha("tamanho", TAMANHOS),
         agitacao=escolha("agitacao", AGITACOES),
+        rotina=rotina,
     )
 
 

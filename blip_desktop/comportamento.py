@@ -17,9 +17,10 @@ from .diretor import Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
+from .ocasioes import Ocasioes, categoria_app
 from .reacoes import Reacao, reacao
 from .rosto import BASE_U, CAB_L, CAB_Y, CENTRO_X, EFEITO_DURACAO, OLHO_Y, QUADRO_U, Efeito, Humor
-from .tela_win import InfoJanela, elegivel, tela_cheia
+from .tela_win import InfoJanela, comum, elegivel, tela_cheia
 
 # mouse por perto (px × k, segundos)
 RAIO_ATENTO, FOLGA_ATENTO = 150.0, 1.0
@@ -194,6 +195,8 @@ class Comportamento:
         self.dia = 0
         self.diretor = Diretor(self._rng, 0.0)
         self.diretora = Diretora()
+        self.ocasioes = Ocasioes(self._rng)         # reações ao app em uso, à hora e ao sistema
+        self.ocasiao = None                         # a que a cena OCASIAO está encenando
         self._mao: _NaMao | None = None
         self._soltos: dict[int, _Solto] = {}
         self._id_solto = 0
@@ -329,6 +332,10 @@ class Comportamento:
     def definir_janela_ativa(self, info: InfoJanela | None) -> None:
         """O app chama a cada 100 ms com a janela em primeiro plano."""
         self._ativa = info
+        if comum(info):
+            self.ocasioes.app(self._t, categoria_app(info.exe, info.classe), info.hwnd, self.agitacao)
+        else:
+            self.ocasioes.app(self._t, None, None, self.agitacao)
         cheia = tela_cheia(info, self.monitor)
         if cheia != self._tela_cheia:
             self._tela_cheia = cheia
@@ -608,6 +615,16 @@ class Comportamento:
     def definir_frequencia(self, nome: str) -> None:
         self._freq = nome if nome in INTERVALO_FALA else "normal"
         self._falta = self._intervalo() * self._mult
+
+    def definir_sinais(self, volume: float | None = None, caps: bool | None = None,
+                       copias: int | None = None) -> None:
+        """Leitura do sistema (a cada ~1 s): volume mestre 0..1, Caps Lock ligado, número de
+        sequência da área de transferência. None = não conseguiu ler."""
+        t, o = self._t, self.ocasioes
+        o.volume(t, volume)
+        if caps is not None:
+            o.caps(t, caps)
+        o.copias(t, copias)
 
     def definir_agitacao(self, nome: str) -> None:
         self.agitacao = nome
@@ -988,9 +1005,15 @@ class Comportamento:
         if self.diretora.ativa is not None:
             self.diretora.passo(dt)
         elif self.livre:
-            ev = self.diretor.tick(self._t, self._contexto())
-            if ev is not None:
-                self.diretora.iniciar(ev, self)
+            oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao)
+            if oc is not None:
+                self.ocasiao = oc
+                if not self.diretora.iniciar(Evento.OCASIAO, self):
+                    self.ocasiao = None
+            else:
+                ev = self.diretor.tick(self._t, self._contexto())
+                if ev is not None:
+                    self.diretora.iniciar(ev, self)
         for m in self.locutor.passo(dt):
             self._marca(m)
         if self.locutor.silaba and not self._fala_pensa and self._sono != "dormindo":

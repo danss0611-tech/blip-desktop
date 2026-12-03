@@ -1,0 +1,84 @@
+# Ideias do Blip Desktop
+
+Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi descartado.
+(Atualizado em 2026-12-03.)
+
+## Feito
+
+| Ideia | Onde está |
+| --- | --- |
+| Reage ao programa em uso (editor de texto, navegador, música, vídeo, planilha, apresentação, pastas, terminal, chat, Gerenciador de Tarefas, Paint) | `ocasioes.py` (categorias e folgas), `cenas.py` (roteiros), `tela_win.py` (nome do programa) |
+| Rotina do dia completa: café de manhã (e o da segunda), lanche no almoço, café da tarde, fim de expediente, sexta à noite, noite, madrugada | `ocasioes.py` (`ROTINA`), lembra o que já fez hoje em `config.json` |
+| Volume no máximo: ele tapa os ouvidos | `sinais_win.py` (lê o volume), `ocasioes.py` |
+| Interações comuns do sistema: troca de janela em rajada, Caps Lock esquecido, muito copiar e colar | `ocasioes.py` |
+
+## Para depois (aprovadas ou quase)
+
+### Mais reações ao programa em uso
+Todas cabem no motor de ocasiões: uma categoria nova é uma linha em `EXES`, uma em `APPS` e
+falas em `falas_desktop.md`.
+- **Modo reunião**: Zoom, Teams, Meet na frente: ele fica quieto (sem balão) e só olha de canto.
+  O mais útil da lista.
+- **Leitor de PDF** (Acrobat, SumatraPDF): ele pega o livro e lê junto.
+- **E-mail** (Outlook, Thunderbird): "Nenhum é pra mim."
+- **Instalador** (`setup.exe`, `msiexec.exe`): "Instalando? Confio. Mais ou menos."
+- **Editor de imagem / vídeo** (Photoshop, Premiere, DaVinci): olha de longe, cara de arte.
+- **Jogo lançado** (Steam, Epic): "Vai jogar? Fico quieto." (ele já some sozinho em tela cheia)
+- **Tempo seguido no mesmo programa**: 1 h no editor: "Levanta. Alonga."; 3 h: um comentário seco.
+- **Vai e volta entre dois programas** (A, B, A, B): "Indeciso."
+- **Programa novo abriu** (janela que não existia): "Mais uma janela."
+- **Editor de código** (VS Code, Visual Studio): deixado de fora de propósito; pode virar opção.
+- **Apps da Microsoft Store** (Calculadora, Configurações): rodam dentro do `ApplicationFrameHost`;
+  precisam olhar a janela filha para achar o programa de verdade.
+- **Detecção por título da janela** (ex.: YouTube vs. resto do navegador): dá mais graça, mas o
+  título pode ter coisa privada. Só com opção ligada pelo dono, e sem guardar o texto.
+
+### Mais interações comuns do sistema
+(As que acontecem toda hora, no lugar de bateria, pendrive e lixeira.)
+- **Janela de erro/aviso do Windows** (classe `#32770`): ele se assusta, "Não fui eu."
+  Barato: a classe da janela já é lida.
+- **Mouse sacudido** (procurando o cursor): ele aponta para o cursor, "Está aqui."
+  Só precisa da posição do mouse, que já existe.
+- **Volume zerado / mudo**: "Silêncio. Respeito."
+- **Cliques nervosos** em qualquer lugar (10 em 3 s): "Está nervoso?" (dá para ler o estado do botão
+  do mouse sem gancho global.)
+- **Voltou depois de bloquear a tela / ficar fora**: "Sentiu minha falta? Não responda."
+- **Tempo de PC ligado** (6 h seguidas): comentário sobre a maratona.
+- **Monitor novo conectado / tela mudou de tamanho**: "Tela nova."
+- **Lembretes de corpo**, bem espaçados: água, postura, olhar longe a cada 50 min de uso. É o
+  mais "útil" e o mais fácil de virar chato; precisa de botão de desligar na bandeja.
+
+### Melhorias de base
+- **Sono ciente do teclado**: hoje ele cochila após 90 s com o mouse parado, mesmo com você
+  digitando num documento. `GetLastInputInfo` diz há quanto tempo não há nenhuma entrada (teclado
+  ou mouse) sem registrar o que foi digitado.
+- **Rotina por dia fica só na config**; falta uma faixa para datas especiais (ver abaixo).
+- **Opção na bandeja** para desligar só as ocasiões (programa em uso, rotina, sistema), sem
+  silenciar o resto.
+
+### Rotina: o que falta
+- **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.
+- **Primeira abertura do dia** com "quanto tempo faz" desde a última vez.
+
+## Ideias da primeira rodada (ainda não pedidas)
+
+5. **Mais itens no inventário**: skate, pipa, balão de festa que estoura, bomba de tinta,
+   bichinho do Blip que o segue.
+6. **Brinquedos que interagem**: a bola derruba o livro, o avião bate no balão.
+7. **Mini-jogos de 30 s**: pega-pega com o cursor, jogar a bola no cesto, "quente ou frio".
+8. **Humor que dura**: afeto e energia salvos na config (quem faz carinho todo dia ganha um Blip
+   mais carinhoso; quem ignora, um mais dramático).
+9. **Memória**: ele lembra de quantas vezes foi arremessado, clicado, etc., e comenta.
+10. **Conquistas escondidas** que liberam cenas e itens raros.
+11. **Chapéus e acessórios** ganhos por conquista ou tempo de uso.
+12. **Sons opcionais** (bipe por letra do balão, "boing" no quique), começando desligados.
+13. **Atalho global** (ex.: Win+B) para chamá-lo.
+14. **Modo comando**: campo de texto no balão; ligado à `ponte.py` com o Blip dispositivo.
+15. **Cenas e falas por arquivo**: terceiros criam travessuras sem mexer em Python.
+
+## Descartadas
+
+- **Eventos de sistema raros** (bateria fraca, carregador, pendrive, lixeira cheia): não
+  acontecem com frequência; a rodada de "interações comuns" acima toma o lugar.
+- **Ele mexer nas janelas de verdade** (empurrar janela, esconder o cursor, carimbar adesivo):
+  intrusivo demais.

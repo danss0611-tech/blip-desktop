@@ -50,3 +50,13 @@ def test_tamanhos_e_agitacoes():
     from blip_desktop.config import AGITACOES, TAMANHOS
     assert TAMANHOS == {"pequeno": 48, "medio": 64, "grande": 88}
     assert AGITACOES == ("calmo", "normal", "agitado")
+
+
+def test_rotina_guarda_e_ignora_lixo(tmp_path):
+    caminho = str(tmp_path / "c.json")
+    salvar_config(caminho, Config(rotina={"rot_manha": 739000}))
+    assert carregar_config(caminho).rotina == {"rot_manha": 739000}
+    (tmp_path / "c.json").write_text('{"rotina": {"a": 1, "b": "x", "c": true, "d": null}}', encoding="utf-8")
+    assert carregar_config(caminho).rotina == {"a": 1}
+    (tmp_path / "c.json").write_text('{"rotina": [1, 2]}', encoding="utf-8")
+    assert carregar_config(caminho).rotina == {}

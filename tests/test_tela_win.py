@@ -84,3 +84,10 @@ def test_maximizada_nao_e_tela_cheia_com_a_barra_escondida():
     inteiro e qualquer janela maximizada o cobre. Isso não é jogo nem vídeo."""
     maximizada = InfoJanela(5, (0.0, 0.0, 1920.0, 1080.0), True, False, "Notepad")
     assert not tela_cheia(maximizada, (0, 0, 1920, 1080))
+
+
+def test_janela_comum_e_o_nome_do_programa():
+    from blip_desktop.tela_win import comum
+    assert comum(janela(classe="Notepad")) and janela().exe == ""
+    assert not comum(janela(classe="Shell_TrayWnd")) and not comum(janela(propria=True)) and not comum(None)
+    assert InfoJanela(1, (0, 0, 1, 1), False, False, "X", False, "notepad.exe").exe == "notepad.exe"

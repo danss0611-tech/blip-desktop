@@ -11,18 +11,20 @@ from PySide6.QtWidgets import QApplication
 from .balao import JanelaBalao
 from .bandeja import Bandeja
 from .comportamento import Comportamento
-from .config import TAMANHOS, caminho_padrao, carregar_config
+from .config import TAMANHOS, caminho_padrao, carregar_config, salvar_config
 from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
 from .inventario import JanelaInventario
 from .janela_adereco import JanelaAdereco
 from .ponte import PonteNula
+from .sinais_win import SinaisWin
 from .tela_win import TelaWin
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
 ARQUIVO_FALAS = "falas_desktop.md"
 QUADRO_MS, REPOUSO_MS = 16, 33
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
+LER_SINAIS_MS = 1000                  # volume, Caps Lock e área de transferência: 1 s basta
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
 MAX_DT = 0.1
 
@@ -69,6 +71,10 @@ class Motor(QObject):
         self._timer_tela = QTimer(self)
         self._timer_tela.timeout.connect(self.ler_tela)
         self._timer_tela.start(LER_TELA_MS)
+        self.sinais = None                   # SinaisWin (ou falso); None = não lê o sistema
+        self._timer_sinais = QTimer(self)
+        self._timer_sinais.timeout.connect(self.ler_sinais)
+        self._timer_sinais.start(LER_SINAIS_MS)
         self._relogio = QElapsedTimer()
         self._relogio.start()
         self._timer = QTimer(self)
@@ -148,6 +154,15 @@ class Motor(QObject):
             self._relogio.restart()
             self._timer.start(QUADRO_MS)
 
+    def ler_sinais(self) -> None:
+        if self.sinais is None:
+            return
+        try:
+            leitura = self.sinais.ler()
+        except OSError:
+            return
+        self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias)
+
     def _aplicar_soltos(self, s) -> None:
         """Uma janelinha por adereço solto: nasce quando ele sai da mão e
         fecha quando ele some."""
@@ -164,6 +179,14 @@ class Motor(QObject):
             j.deleteLater()
 
 
+def _guardar_rotina(caminho: str, cfg, comp: Comportamento) -> None:
+    cfg.rotina = dict(comp.ocasioes.feitos)
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass                                            # sem permissão: ele só repete amanhã
+
+
 def main() -> int:
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
@@ -176,6 +199,8 @@ def main() -> int:
     comp.silenciar(cfg.silenciado)
     comp.definir_frequencia(cfg.frequencia)
     comp.definir_agitacao(cfg.agitacao)
+    comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
+    comp.ocasioes.ao_marcar = lambda: _guardar_rotina(caminho, cfg, comp)
     janela = JanelaBlip(comp)
     balao = JanelaBalao()
     bandeja = Bandeja(comp, cfg, caminho)
@@ -183,6 +208,7 @@ def main() -> int:
     motor = Motor(comp, janela, balao)
     if sys.platform == "win32":
         motor.tela = TelaWin(motor.proprias)
+        motor.sinais = SinaisWin()
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor

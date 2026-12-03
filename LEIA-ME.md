@@ -24,6 +24,16 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   - com a tela: **sentar em cima da janela ativa** (e descer quando você troca de janela ou
     ela fecha), **caçar o cursor** parado, **espiar pela borda** da tela, **se esconder na barra**
     de tarefas.
+- **Reage ao que você está fazendo** (ele só lê: do programa só a categoria, do que você copia só
+  quantas vezes, do teclado só a luz do Caps Lock):
+  - **programa na frente** (depois de uns segundos nele, com folgas): editor de texto (Bloco de
+    Notas, Word, Obsidian...) ele "revisa" com a lupa; música, ele dança; também navegador, vídeo,
+    planilha, apresentação, pastas, terminal, chat, Gerenciador de Tarefas e Paint;
+  - **rotina do dia**, cada uma uma vez por dia: café de manhã (a segunda tem o seu), lanche no
+    almoço, café da tarde, espreguiçar no fim do expediente, comemorar na sexta à noite, bocejar à
+    noite e, de madrugada, mandar você dormir (a cada 45 min);
+  - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
+    esquecido, muito copiar e colar.
 - **Tela cheia** (jogo, vídeo, F11): ele some pela borda de baixo, para de falar e quase não gasta
   CPU; quando a tela cheia acaba, volta espiando.
 - Fala de vez em quando, letra a letra, num balão acima da cabeça.
@@ -83,6 +93,9 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
   `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
   `... balao SAIDA.png` (o balão em todas as posições, entrada e saída).
 - Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
-  `aderecos`, `tela_win`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
-  `janela_adereco`, `bandeja`, `app`). A leitura do Windows é só leitura (janela ativa, a cada 100 ms).
+  `aderecos`, `tela_win`, `ocasioes`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
+  `janela_adereco`, `bandeja`, `app`). A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
+  volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa
+  nova é uma linha em `ocasioes.EXES` e outra em `APPS`, mais as falas em `falas_desktop.md`.
+- **Ideias para depois:** `docs/superpowers/ideias.md`.
 - **Futuro:** `blip_desktop/ponte.py` é a interface vazia para falar com o Blip dispositivo.

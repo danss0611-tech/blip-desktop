@@ -71,6 +71,29 @@ bateria, bolso ou botão de aparelho.
 | `aviao_caiu` | clicou no aviãozinho em pleno voo |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
+| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa |
+| `app_navegador` | navegador na frente |
+| `app_musica` | player de música na frente (ele dança) |
+| `app_video` | player de vídeo na frente |
+| `app_planilha` | Excel ou planilha na frente |
+| `app_apresentacao` | PowerPoint ou apresentação na frente |
+| `app_explorador` | janela de pastas do Windows na frente |
+| `app_terminal` | terminal na frente |
+| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente |
+| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram) |
+| `app_paint` | Paint na frente |
+| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café |
+| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda |
+| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche |
+| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde |
+| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça |
+| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança |
+| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja |
+| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir |
+| `volume_max` | o volume do PC subiu até o máximo: ele tapa os ouvidos |
+| `troca_rapida` | 6 trocas de janela em 8 s: ele fica tonto |
+| `caps_lock` | Caps Lock ligado por 20 s seguidos |
+| `copiou_muito` | 8 cópias em 1 min |
 
 ## abrir
 
@@ -1070,4 +1093,446 @@ Crueldade com papel.
 Ele tentou.|
 É o que importa.|
 Não importa nada.
+```
+
+## app_editor
+
+```text
+Revisando.|
+Não pedi pra ler.
+Mas li.
+```
+
+```text
+Hum.|
+Essa vírgula.[pergunta]
+Não vou dizer nada.
+```
+
+```text
+Texto novo.|
+Fiscalizo a ortografia.
+De graça.
+```
+
+## app_navegador
+
+```text
+Muitas abas.|
+Eu conto.[atento]
+Você não.
+```
+
+```text
+Pesquisando?|
+Eu sei algumas coisas.
+Só não me pergunte.
+```
+
+```text
+Isso é trabalho|
+ou é fuga?
+Só pergunto.
+```
+
+## app_musica
+
+```text
+Música.|
+Não estou dançando.
+É calibragem.
+```
+
+```text
+Esse ritmo.|
+Meus pixels discordam.
+Mas acompanham.
+```
+
+```text
+Se eu me mexer,|
+foi coincidência.
+```
+
+## app_video
+
+```text
+Filme?|
+Eu assisto de canto.
+Disfarçado.
+```
+
+```text
+Vai passar o tempo.|
+Eu passo junto.
+Sem comentar.
+```
+
+```text
+Sem spoiler.|
+Eu juro.[piscadela]
+Não entendi mesmo.
+```
+
+## app_planilha
+
+```text
+Planilha.|
+Um monte de número.
+Eu respeito.
+```
+
+```text
+A soma deu certo?|
+Sempre dá.
+Até não dar.
+```
+
+```text
+Eu sou bom de conta.|
+Poderia ajudar.
+Não vou.
+```
+
+## app_apresentacao
+
+```text
+Slides.|
+Eu já cochilei por menos.
+```
+
+```text
+Tem animação?|
+Se tiver, eu fico.
+Se não, também.
+```
+
+```text
+Boa sorte.|
+Não estou torcendo.
+Estou aqui.
+```
+
+## app_explorador
+
+```text
+Procurando arquivo?|
+Eu também perco coisas.
+Mas não conto.
+```
+
+```text
+Pastas.|
+Um labirinto.
+Seu.
+```
+
+```text
+Cuidado onde clica.|
+Eu moro aqui.
+```
+
+## app_terminal
+
+```text
+Terminal.|
+Agora parece sério.
+```
+
+```text
+Letrinhas brancas.|
+Imagino que sejam verdes.
+Ajuda.
+```
+
+```text
+Se apagar tudo,|
+eu fico sem casa.|
+Digite com carinho.
+```
+
+## app_chat
+
+```text
+Conversa.|
+Não vou espiar.
+Só o tamanho da mensagem.
+```
+
+```text
+Mensagem nova?|
+Pode responder.
+Eu espero.
+```
+
+```text
+Falando de mim?|
+Pode falar.
+Eu aguento.
+```
+
+## app_gerenciador
+
+```text
+Procurando quem gasta CPU?|
+Não sou eu.
+```
+
+```text
+Meu nome está na lista.|
+Eu sou leve.
+Medi.
+```
+
+```text
+Não me encerra, tá?
+```
+
+## app_paint
+
+```text
+Desenho!|
+Posso opinar?
+Não. Mas gostei.
+```
+
+```text
+Faz um com meus olhos.|
+Só dois quadrados.
+É fácil.
+```
+
+```text
+Arte.|
+Entendo pouco.
+Gosto de cor.
+```
+
+## rotina_manha
+
+```text
+Bom dia.|
+Peguei café.
+Pra você. Mentira. Pra mim.
+```
+
+```text
+Manhã.|
+Café primeiro.
+O resto, depois.
+```
+
+```text
+Ligou o PC cedo.|
+Vou fingir que acordei antes.
+```
+
+## rotina_segunda
+
+```text
+Segunda-feira.|
+Eu também não queria.
+Mas estou aqui.
+```
+
+```text
+Segunda.|
+Café.
+Não me peça mais nada.
+```
+
+```text
+Início de semana.|
+Respira.
+Eu respiro por você.
+```
+
+## rotina_almoco
+
+```text
+Hora do almoço.|
+Trouxe um lanche.
+Não divido.
+```
+
+```text
+Lanche.|
+Não pergunte onde arranjei.
+```
+
+```text
+Almoça de verdade.|
+Eu fico de olho no PC.
+```
+
+## rotina_tarde
+
+```text
+Café da tarde.|
+É obrigatório.
+Eu decidi.
+```
+
+```text
+Bateu o sono.|
+Pra mim também.
+Café resolve.
+```
+
+```text
+Tarde.|
+Mais um café.
+Sem culpa.
+```
+
+## rotina_fim
+
+```text
+Fim de expediente.|
+O seu.
+O meu nunca acaba.
+```
+
+```text
+Já deu por hoje?|
+Só pergunto.
+```
+
+```text
+Levanta um pouco.|
+Alonga.
+Eu alongo junto.
+```
+
+## rotina_sexta
+
+```text
+Sexta-feira.|
+Não estou feliz.
+É reação química.
+```
+
+```text
+Sextou.|
+Vou dançar.
+Uma vez. Ninguém viu.
+```
+
+```text
+Fim de semana à vista.|
+Meu humor melhorou.
+Por coincidência.
+```
+
+## rotina_noite
+
+```text
+Já é tarde.|
+Pra você, não pra mim.
+Mas é tarde.
+```
+
+```text
+Noite.|
+O PC aguenta.
+Você, não sei.
+```
+
+```text
+Última coisa do dia.|
+Promete?
+```
+
+## rotina_madrugada
+
+```text
+Madrugada.|
+Vai dormir.
+Não é pedido.
+```
+
+```text
+São horas de dormir.|
+Não de decidir coisas.
+```
+
+```text
+O PC pode ficar.|
+Você não.
+Vai.
+```
+
+## volume_max
+
+```text
+ALTO.|
+Muito alto.
+Ouvidos, eu tenho dois.
+```
+
+```text
+Quer ensurdecer quem?|
+Eu moro aqui dentro.
+```
+
+```text
+Volume no máximo.|
+Seus vizinhos agradecem.
+Mentira.
+```
+
+## troca_rapida
+
+```text
+Calma com as janelas.|
+Estou tonto.
+```
+
+```text
+Alt Tab, Alt Tab.|
+O que você procura?
+```
+
+```text
+Escolhe uma.|
+Por favor.
+```
+
+## caps_lock
+
+```text
+CAPS LOCK.|
+Está gritando?
+Com o PC?
+```
+
+```text
+Seu Caps Lock está ligado.|
+Só avisando.
+Eu leio tudo igual.
+```
+
+```text
+Pode ser de propósito.|
+Se não for,
+CAPS LOCK.
+```
+
+## copiou_muito
+
+```text
+Ctrl C, Ctrl V.|
+Profissional.
+```
+
+```text
+Muito copiar.|
+Muito colar.
+Criatividade é isso.
+```
+
+```text
+Copiou de novo.|
+Eu vi.
+Não conto pra ninguém.
 ```

@@ -6,6 +6,7 @@ Só lê (nunca mexe em janela nem no cursor). As regras (`elegivel`,
 """
 from __future__ import annotations
 
+import os
 import sys
 from dataclasses import dataclass, field
 from typing import Callable
@@ -34,6 +35,7 @@ class InfoJanela:
     minimizada: bool
     classe: str
     propria: bool = False                             # é uma janela do Blip
+    exe: str = ""                                     # nome do programa (minúsculo): só a categoria vale
 
 
 def para_logico(ret_fisico, escala: float, origem=(0.0, 0.0)) -> tuple[float, float, float, float]:
@@ -47,6 +49,9 @@ def para_logico(ret_fisico, escala: float, origem=(0.0, 0.0)) -> tuple[float, fl
 
 def _comum(info: InfoJanela | None) -> bool:
     return info is not None and not info.propria and info.classe not in SHELL
+
+
+comum = _comum        # janela de programa de verdade (nem a do Blip, nem barra/menu/Alt+Tab)
 
 
 def elegivel(info: InfoJanela | None, monitor, area, lado: float) -> Superficie | None:
@@ -104,7 +109,14 @@ class TelaWin:
         self._u32 = ctypes.windll.user32
         self._dwm = ctypes.windll.dwmapi
         self._u32.GetForegroundWindow.restype = wintypes.HWND
+        self._k32 = ctypes.windll.kernel32
+        self._k32.OpenProcess.restype = wintypes.HANDLE
+        self._k32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        self._k32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        self._k32.QueryFullProcessImageNameW.argtypes = (
+            wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
         self._proprias = proprias
+        self._exes: dict[int, str] = {}          # pid -> nome do programa
 
     def janela_ativa(self, escala: float = 1.0, origem=(0.0, 0.0)) -> InfoJanela | None:
         hwnd = self._u32.GetForegroundWindow()
@@ -126,4 +138,27 @@ class TelaWin:
         except Exception:
             proprias = set()
         return InfoJanela(hwnd, para_logico((r.left, r.top, r.right, r.bottom), escala, origem),
-                          bool(u32.IsZoomed(h)), bool(u32.IsIconic(h)), buf.value, hwnd in proprias)
+                          bool(u32.IsZoomed(h)), bool(u32.IsIconic(h)), buf.value, hwnd in proprias,
+                          self._exe(h))
+
+    def _exe(self, h) -> str:
+        """Nome do programa dono da janela ("notepad.exe"); vazio se o Windows não deixa ler.
+        Só o nome do arquivo: nunca o título da janela nem o que está nela."""
+        ct, wt = self._ct, self._wt
+        pid = wt.DWORD(0)
+        self._u32.GetWindowThreadProcessId(h, ct.byref(pid))
+        if pid.value in self._exes:
+            return self._exes[pid.value]
+        nome = ""
+        ph = self._k32.OpenProcess(0x1000, False, pid.value)      # PROCESS_QUERY_LIMITED_INFORMATION
+        if ph:
+            try:
+                buf, n = ct.create_unicode_buffer(520), wt.DWORD(520)
+                if self._k32.QueryFullProcessImageNameW(ph, 0, buf, ct.byref(n)):
+                    nome = os.path.basename(buf.value).lower()
+            finally:
+                self._k32.CloseHandle(ph)
+        if len(self._exes) > 64:
+            self._exes.clear()
+        self._exes[pid.value] = nome
+        return nome

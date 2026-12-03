@@ -45,7 +45,45 @@ def tocar(c):
     c.soltar_botao(x + w / 2, y + h / 2)
 
 
-@pytest.mark.parametrize("ev", sorted(CENAS, key=lambda e: e.name), ids=lambda e: e.name)
+def _termina(c):
+    for _ in range(round(45 / DT)):                      # esconder/espiar ficam até 30 s fora
+        c.tick(DT, None)
+        if c.diretora.ativa is None:
+            break
+    assert c.diretora.ativa is None
+    rodar(c, 2.5)
+    assert c.livre
+    assert c.animador.gesto_ativo == Gesto.NENHUM
+    assert c.animador.humor_alvo == Humor.NORMAL
+
+
+def _todas_ocasioes():
+    from blip_desktop.ocasioes import APPS, ROTINA, SINAIS
+    return [*APPS.values(), *(s.ocasiao for s in SINAIS.values()), *(f.ocasiao for f in ROTINA)]
+
+
+@pytest.mark.parametrize("oc", _todas_ocasioes(), ids=lambda o: o.chave)
+def test_cada_ocasiao_termina_e_fala(falas, oc):
+    c = ator(falas)
+    c.ocasiao = oc
+    assert c.livre and c.encenar(Evento.OCASIAO)
+    fala = None
+    for _ in range(round(45 / DT)):
+        c.tick(DT, None)
+        if c.ultima_fala is not None and c.ultima_fala.gatilho == oc.gatilho:
+            fala = c.ultima_fala
+        if c.diretora.ativa is None:
+            break
+    assert fala is not None, "a ocasião tem que falar"
+    assert c.diretora.ativa is None
+    rodar(c, 2.5)
+    assert c.livre and c._mao is None
+    assert c.animador.gesto_ativo == Gesto.NENHUM
+    assert c.animador.humor_alvo == Humor.NORMAL
+
+
+@pytest.mark.parametrize("ev", sorted((e for e in CENAS if e != Evento.OCASIAO), key=lambda e: e.name),
+                         ids=lambda e: e.name)
 def test_cada_cena_termina(falas, ev):
     c = ator(falas)
     assert c.livre and c.encenar(ev)
