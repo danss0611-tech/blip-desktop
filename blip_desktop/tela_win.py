@@ -69,8 +69,9 @@ def elegivel(info: InfoJanela | None, monitor, area, lado: float) -> Superficie 
 
 
 def tela_cheia(info: InfoJanela | None, monitor) -> bool:
-    """A janela cobre o monitor inteiro (jogo, vídeo, apresentação)."""
-    if not _comum(info) or info.minimizada:
+    """A janela cobre o monitor inteiro (jogo, vídeo, apresentação). Maximizada não
+    conta: com a barra em ocultar automaticamente, ela também cobre o monitor."""
+    if not _comum(info) or info.minimizada or info.maximizada:
         return False
     x, y, w, h = info.rect
     mx, my, mw, mh = monitor

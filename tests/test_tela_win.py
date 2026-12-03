@@ -77,3 +77,10 @@ def test_tela_falsa():
 def test_camadas_do_shell_do_windows_11_nao_sao_tela_cheia(classe):
     assert not tela_cheia(janela(rect=MONITOR, classe=classe), MONITOR)
     assert elegivel(janela(classe=classe), MONITOR, AREA, LADO) is None
+
+
+def test_maximizada_nao_e_tela_cheia_com_a_barra_escondida():
+    """Barra de tarefas em ocultar automaticamente: a área de trabalho é o monitor
+    inteiro e qualquer janela maximizada o cobre. Isso não é jogo nem vídeo."""
+    maximizada = InfoJanela(5, (0.0, 0.0, 1920.0, 1080.0), True, False, "Notepad")
+    assert not tela_cheia(maximizada, (0, 0, 1920, 1080))

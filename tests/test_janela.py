@@ -144,16 +144,52 @@ def test_janela_de_adereco_solto_segue_e_repassa_clique():
     assert w.size() == tam and abs(w.geometry().center().x() - 620) <= 1.5
 
 
-def test_escondido_o_relogio_cai_para_o_ritmo_da_leitura_da_tela():
+
+def _motor_em_tela_cheia():
+    from blip_desktop import app as A
+    from blip_desktop.tela_win import InfoJanela, TelaFalsa
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.quadro()                                   # área e monitor da tela de verdade
+    for _ in range(400):
+        comp.tick(1 / 60, None)
+    jogo = InfoJanela(9, tuple(float(v) for v in comp.monitor), False, False, "Jogo")
+    motor.tela = TelaFalsa(ativa=jogo)
+    motor.ler_tela()
+    for _ in range(120):
+        comp.tick(1 / 60, None)
+    motor.quadro()
+    assert comp.tela_cheia and comp.mundo.sumido
+    return A, comp, motor
+
+
+def test_escondido_em_tela_cheia_o_relogio_cai_para_o_ritmo_da_leitura_da_tela():
     """Tela cheia: nada aparece, então nada de 60 quadros/s (só o que basta para notar a volta)."""
+    A, comp, motor = _motor_em_tela_cheia()
+    assert motor._timer.interval() == A.ESCONDIDO_MS == A.LER_TELA_MS
+
+
+def test_saindo_da_tela_cheia_o_primeiro_quadro_nao_salta():
+    """O tempo que o relógio lento deixou passar não pode virar um salto na subida."""
+    A, comp, motor = _motor_em_tela_cheia()
+    QTest.qWait(150)
+    motor.tela.ativa = None
+    motor.ler_tela()
+    motor.quadro()
+    assert comp.mundo.sumir_valor > 0.9
+    assert motor._timer.interval() == A.QUADRO_MS
+
+
+def test_escondido_numa_cena_o_relogio_nao_cai():
+    """Espiar pela borda, esconder na barra, chegada: a volta nasce dentro de um tick,
+    então o tick precisa ser curto (senão o primeiro quadro da volta salta)."""
     from blip_desktop import app as A
     comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
     motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
-    real = comp.tick
-    escondido = [True]
-    comp.tick = lambda *a, **k: dataclasses.replace(real(*a, **k), escondido=escondido[0], repouso=False)
     motor.quadro()
-    assert motor._timer.interval() == A.ESCONDIDO_MS == A.LER_TELA_MS
-    escondido[0] = False
+    for _ in range(400):
+        comp.tick(1 / 60, None)
+    comp.mundo.sumir(1.0, "baixo", ja=True)
     motor.quadro()
+    assert comp.mundo.sumido and not comp.tela_cheia
     assert motor._timer.interval() == A.QUADRO_MS

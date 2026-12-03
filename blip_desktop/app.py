@@ -21,7 +21,7 @@ from .tela_win import TelaWin
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
 QUADRO_MS, REPOUSO_MS = 16, 33
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
-ESCONDIDO_MS = LER_TELA_MS            # escondido (tela cheia): nada a desenhar, só notar a volta
+ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
 MAX_DT = 0.1
 
 
@@ -32,7 +32,7 @@ def _tupla(r: QRect) -> tuple[int, int, int, int]:
 class Motor(QObject):
     """Relógio do app: a cada quadro lê o cursor, roda o comportamento e
     entrega a saída às janelas. dt real (QElapsedTimer), 30 q/s em repouso,
-    10 q/s escondido."""
+    10 q/s escondido pela tela cheia."""
 
     def __init__(self, comp: Comportamento, janela: JanelaBlip, balao: JanelaBalao):
         super().__init__()
@@ -75,7 +75,12 @@ class Motor(QObject):
             self._balao.mostrar(s.balao, cab, area, dt)
         else:
             self._balao.esconder()
-        intervalo = ESCONDIDO_MS if s.escondido else REPOUSO_MS if s.repouso else QUADRO_MS
+        # só a tela cheia baixa o relógio: a volta dela vem de ler_tela, que zera o relógio;
+        # nas outras (cenas, chegada) a volta nasce num tick e um dt longo viraria salto
+        if s.escondido and comp.tela_cheia:
+            intervalo = ESCONDIDO_MS
+        else:
+            intervalo = REPOUSO_MS if s.repouso else QUADRO_MS
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
 
@@ -91,6 +96,7 @@ class Motor(QObject):
         g = q.geometry()
         escala, origem = q.devicePixelRatio(), (float(g.x()), float(g.y()))
         comp = self._comp
+        estava = comp.tela_cheia
         try:
             ativa = self.tela.janela_ativa(escala, origem)
             comp.definir_janela_ativa(ativa)
@@ -99,6 +105,9 @@ class Motor(QObject):
                 comp.definir_janela_apoio(self.tela.janela(apoio, escala, origem))
         except OSError:
             pass
+        if estava and not comp.tela_cheia:   # voltou: o tempo do relógio lento não vira salto
+            self._relogio.restart()
+            self._timer.start(QUADRO_MS)
 
     def _aplicar_soltos(self, s) -> None:
         """Uma janelinha por adereço solto: nasce quando ele sai da mão e
