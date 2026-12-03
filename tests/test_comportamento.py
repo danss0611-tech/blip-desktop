@@ -10,7 +10,7 @@ AREA = (0, 0, 1920, 1040)
 DT = 1 / 60
 LONGE = (100.0, 100.0)
 GATILHOS = ("easter carinho arrastado jogado tonto pousou_longe dormir sonho acordou "
-            "abrir chamado hover").split()
+            "abrir chamado hover noite").split()
 
 
 def banco():
@@ -36,7 +36,7 @@ def rodar(c, segundos, mouse=LONGE):
 
 def novo():
     c = criar()
-    rodar(c, 12)        # abertura: sobe, pula, diz oi e a fala some
+    rodar(c, 12)        # abertura: sobe, pula, diz oi (gatilho abrir) e a fala some
     return c
 
 
@@ -311,3 +311,12 @@ def test_balao_so_aparece_com_a_primeira_letra():
     assert s.balao is None                         # 300 ms antes da 1ª letra
     s = rodar(c, 0.35)
     assert s.balao is not None and texto(s.balao).startswith("N")
+
+
+def test_a_noite_parte_das_falas_espontaneas_e_de_noite():
+    c = novo()
+    c.hora = 23
+    vistos = [c.gatilho_espontaneo() for _ in range(200)]
+    assert 40 < vistos.count("noite") < 120 and "papo" in vistos
+    c.hora = 12
+    assert {c.gatilho_espontaneo() for _ in range(200)} == {"papo"}

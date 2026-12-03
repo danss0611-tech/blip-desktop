@@ -34,7 +34,7 @@ def test_todo_gatilho_do_codigo_tem_fala(falas):
     usados = set(re.findall(r'(?:dizer|em_ordem|tem)\("(\w+)"', fonte))
     for args in re.findall(r'_talvez_falar\(\w+, ([^\n]+?), \w+\)', fonte):
         usados |= set(re.findall(r'"(\w+)"', args))       # pega os dois de "a" if x else "b"
-    assert {"papo", "abrir", "insistente"} <= usados     # o Task 4 acrescenta "noite"
+    assert {"papo", "abrir", "insistente", "noite"} <= usados
     for g in usados:
         assert por(falas, g), g
 

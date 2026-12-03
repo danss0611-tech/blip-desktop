@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from .aderecos import Aviao, Bola, Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
-from .diretor import Contexto, Diretor, Evento
+from .diretor import Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
@@ -45,6 +45,7 @@ SONHO_S, ACORDAR_S = 40.0, 2.0
 # fala sozinho
 INTERVALO_FALA = {"pouco": 900.0, "normal": 240.0, "muito": 90.0}
 RECUO_MAX = 4
+NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banco `noite`
 QUIETO_PRA_FALAR_S = 5.0
 PENSAMENTOS = ("sonho", "pensamento")
 # adereços
@@ -744,6 +745,11 @@ class Comportamento:
     def _intervalo(self) -> float:
         return INTERVALO_FALA.get(self._freq, INTERVALO_FALA["normal"])
 
+    def gatilho_espontaneo(self) -> str:
+        if noite(self.hora) and self.banco.tem("noite") and self._rng.random() < NOITE_CHANCE:
+            return "noite"
+        return "papo"
+
     def _espontanea_passo(self, dt: float) -> None:
         if self._sono != "acordado" or self._chegada is not None:
             return
@@ -754,7 +760,7 @@ class Comportamento:
                 or self.diretora.ativa is not None
                 or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo):
             return
-        if self.dizer("papo"):
+        if self.dizer(self.gatilho_espontaneo()):
             self._mult = min(RECUO_MAX, self._mult * 2)
         self._falta = self._intervalo() * self._mult
 
