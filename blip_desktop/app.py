@@ -16,9 +16,11 @@ from .falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
 from .janela import JanelaBlip
 from .janela_adereco import JanelaAdereco
 from .ponte import PonteNula
+from .tela_win import TelaWin
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
 QUADRO_MS, REPOUSO_MS = 16, 33
+LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 MAX_DT = 0.1
 
 
@@ -35,6 +37,11 @@ class Motor(QObject):
         self._comp, self._janela, self._balao = comp, janela, balao
         self._area: QRect | None = None
         self._soltos: dict[int, JanelaAdereco] = {}
+        self._qtela = None
+        self.tela = None                     # TelaWin (ou falsa); None = não lê a tela
+        self._timer_tela = QTimer(self)
+        self._timer_tela.timeout.connect(self.ler_tela)
+        self._timer_tela.start(LER_TELA_MS)
         self._relogio = QElapsedTimer()
         self._relogio.start()
         self._timer = QTimer(self)
@@ -52,6 +59,7 @@ class Motor(QObject):
         comp = self._comp
         c = QCursor.pos()
         tela = self._tela(c)
+        self._qtela = tela
         area = tela.availableGeometry()
         if area != self._area:
             self._area = area
@@ -68,6 +76,27 @@ class Motor(QObject):
         intervalo = REPOUSO_MS if s.repouso else QUADRO_MS
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
+
+    def proprias(self) -> set[int]:
+        """As janelas do próprio Blip (nunca são "a janela ativa" dele)."""
+        ws = [self._janela, self._balao, *self._soltos.values()]
+        return {int(w.winId()) for w in ws}
+
+    def ler_tela(self) -> None:
+        if self.tela is None:
+            return
+        q = self._qtela or QGuiApplication.primaryScreen()
+        g = q.geometry()
+        escala, origem = q.devicePixelRatio(), (float(g.x()), float(g.y()))
+        comp = self._comp
+        try:
+            ativa = self.tela.janela_ativa(escala, origem)
+            comp.definir_janela_ativa(ativa)
+            apoio = comp.mundo.apoio
+            if apoio is not None and (ativa is None or ativa.hwnd != apoio):
+                comp.definir_janela_apoio(self.tela.janela(apoio, escala, origem))
+        except OSError:
+            pass
 
     def _aplicar_soltos(self, s) -> None:
         """Uma janelinha por adereço solto: nasce quando ele sai da mão e
@@ -103,6 +132,8 @@ def main() -> int:
     bandeja = Bandeja(comp, cfg, caminho)
     bandeja.show()
     motor = Motor(comp, janela, balao)
+    if sys.platform == "win32":
+        motor.tela = TelaWin(motor.proprias)
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor

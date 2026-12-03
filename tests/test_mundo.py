@@ -228,3 +228,23 @@ def test_correr_chega_bem_mais_rapido_e_freia():
     assert t < 4.5                      # andando levaria ~10 s
     assert max(vs) <= 130 * 1.05
     assert m.andando == 0.0
+
+
+def test_descer_da_janela_vai_pro_chao_sem_pousar_nela_de_novo():
+    m = novo()
+    sup = Superficie(500, 1100, 800, "A")
+    sentar(m, sup)
+    assert m.estado == "janela"
+    m.descer()
+    ev = rodar(m, 2.0)
+    m.definir_janela(sup)                 # a janela continua lá (ativa ou não)
+    ev += rodar(m, 1.0)
+    assert m.estado == "chao" and m.y == pytest.approx(1040)
+    assert ("caiu_janela", 0) not in ev
+
+
+def test_apoio_e_a_janela_em_que_esta_sentado():
+    m = novo()
+    assert m.apoio is None
+    sentar(m, Superficie(500, 1100, 800, "A"))
+    assert m.apoio == "A"

@@ -9,6 +9,7 @@ from blip_desktop.comportamento import Comportamento
 from blip_desktop.diretor import Evento
 from blip_desktop.falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
 from blip_desktop.rosto import Humor
+from blip_desktop.tela_win import InfoJanela
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DT = 1 / 60
@@ -45,7 +46,7 @@ def tocar(c):
 def test_cada_cena_termina(falas, ev):
     c = ator(falas)
     assert c.livre and c.encenar(ev)
-    for _ in range(round(15 / DT)):
+    for _ in range(round(45 / DT)):                      # esconder/espiar ficam até 30 s fora
         c.tick(DT, None)
         if c.diretora.ativa is None:
             break
@@ -205,3 +206,192 @@ def test_cenas_de_adereco_duram_de_4_a_15_s(falas, ev):
             c.tick(DT, None)
             t += DT
         assert 4.0 <= t <= 15.0, (seed, round(t, 1))
+
+
+
+# ------------------------------------------------------------------ tela
+def win(hwnd=11, rect=(400.0, 500.0, 900.0, 400.0), classe="Notepad"):
+    return InfoJanela(hwnd, rect, False, False, classe)
+
+
+def rodar_tela(c, s, ativa, apoio=None, mouse=None, ver=None):
+    """Como o app: lê a tela a cada 100 ms e roda os quadros."""
+    for i in range(round(s / DT)):
+        if i % 6 == 0:
+            c.definir_janela_ativa(ativa)
+            if c.mundo.apoio is not None and (ativa is None or ativa.hwnd != c.mundo.apoio):
+                c.definir_janela_apoio(apoio)
+        c.tick(DT, mouse)
+        if ver is not None:
+            ver(c)
+
+
+def sentar(c, w):
+    c.definir_janela_ativa(w)
+    assert c._contexto().tem_janela
+    assert c.encenar(Evento.SENTAR_JANELA)
+    for _ in range(round(20 / DT)):
+        rodar_tela(c, DT, w)
+        if c.mundo.estado == "janela":
+            return
+    raise AssertionError(c.mundo.estado)
+
+
+def test_sentar_e_descer_ao_trocar_de_janela(falas):
+    c = ator(falas)
+    w = win()
+    sentar(c, w)
+    assert c.mundo.y == pytest.approx(500) and c.mundo.apoio == 11
+    assert not c._contexto().tem_janela                  # já está nela
+    rodar_tela(c, 2.0, w)
+    assert c.mundo.estado == "janela"
+    outra = win(12, (100.0, 100.0, 600.0, 300.0))
+    rodar_tela(c, 2.5, outra, apoio=w)
+    assert c.mundo.estado == "janela"                    # menos de 3 s: fica
+    rodar_tela(c, 3.0, outra, apoio=w)
+    assert c.mundo.estado == "chao" and c.mundo.y == pytest.approx(1040)
+
+
+def test_janela_se_move_e_ele_vai_junto(falas):
+    c = ator(falas)
+    w = win()
+    sentar(c, w)
+    x = c.mundo.x
+    rodar_tela(c, 0.5, win(rect=(450.0, 480.0, 900.0, 400.0)))
+    assert c.mundo.estado == "janela"
+    assert c.mundo.y == pytest.approx(480) and c.mundo.x == pytest.approx(x + 50, abs=2)
+
+
+def test_janela_fecha_ele_cai(falas):
+    c = ator(falas)
+    w = win()
+    sentar(c, w)
+    c.locutor.calar()
+    vistos = set()
+    rodar_tela(c, 3.0, None, apoio=None, ver=lambda c: vistos.add(c.animador.humor_alvo))
+    assert c.mundo.estado == "chao"
+    assert c.ultima_fala is not None and c.ultima_fala.gatilho == "janela_sumiu"
+    assert Humor.SURPRESO in vistos
+
+
+def test_maximizar_a_janela_derruba(falas):
+    c = ator(falas)
+    w = win()
+    sentar(c, w)
+    rodar_tela(c, 3.0, InfoJanela(11, (0.0, 0.0, 1920.0, 1040.0), True, False, "Notepad"))
+    assert c.mundo.estado == "chao"
+
+
+def _cacar(falas, seed, mexer_em=None):
+    c = ator(falas, seed=seed)
+    alvo = (c.mundo.x + 150.0, 1040.0 - 60.0)
+    rodar(c, 3.5, alvo)
+    assert c._contexto().cursor_cacavel
+    assert c.encenar(Evento.CACAR_CURSOR)
+    vistos, t, mouse = set(), 0.0, alvo
+    while c.diretora.ativa is not None and t < 25:
+        if mexer_em is not None and t >= mexer_em:
+            mouse = (alvo[0] + 90.0, alvo[1] - 50.0)
+        c.tick(DT, mouse)
+        vistos.add(c.animador.humor_alvo)
+        t += DT
+    return c, vistos, t
+
+
+def test_cacar_cursor_pega_e_escapa(falas):
+    c, vistos, t = _cacar(falas, 1)
+    assert c.diretora.ativa is None and t < 25
+    assert c.ultima_fala.gatilho == "cursor_pegou" and Humor.ORGULHOSO in vistos
+    assert Humor.TRAMANDO in vistos
+    c, vistos, t = _cacar(falas, 2, mexer_em=1.0)
+    assert c.diretora.ativa is None
+    assert c.ultima_fala.gatilho == "cursor_escapou" and Humor.PEGO in vistos
+
+
+def test_cursor_cacavel_so_parado_perto_e_embaixo(falas):
+    c = ator(falas)
+    perto = (c.mundo.x + 150.0, 1000.0)
+    rodar(c, 0.2, (100.0, 100.0))
+    rodar(c, 1.0, perto)
+    assert not c._contexto().cursor_cacavel               # parado há pouco
+    rodar(c, 3.0, perto)
+    assert c._contexto().cursor_cacavel
+    rodar(c, 3.5, (c.mundo.x + 600.0, 1000.0))
+    assert not c._contexto().cursor_cacavel               # longe
+    rodar(c, 3.5, (c.mundo.x + 100.0, 200.0))
+    assert not c._contexto().cursor_cacavel               # lá em cima
+
+
+def test_espiar_e_chamar_de_volta(falas):
+    c = ator(falas)
+    assert c.encenar(Evento.ESPIAR_BORDA)
+    rodar(c, 0.5)
+    for _ in range(round(15 / DT)):
+        if c.mundo.sumido:
+            break
+        c.tick(DT, None)
+    assert c.mundo.sumido and c.tick(DT, None).escondido
+    for _ in range(round(35 / DT)):
+        c.tick(DT, None)
+        if 0.4 < c.mundo.sumir_valor < 0.6 and abs(c.mundo.sumir_valor - 0.5) < 0.02:
+            break
+    assert c.diretora.ativa == Evento.ESPIAR_BORDA and not c.mundo.sumido
+    x, y, w, h = c.cabeca()
+    borda_dir = c.mundo.x > 960
+    px = x + w * (0.25 if borda_dir else 0.75)
+    assert c.acerta(px, y + h / 2)
+    c.apertar(px, y + h / 2)
+    c.soltar_botao(px, y + h / 2)
+    assert c.diretora.ativa is None
+    assert c.ultima_fala.gatilho == "chamado"
+    rodar(c, 1.5)
+    assert c.mundo.sumir_valor < 0.05 and not c.tick(DT, None).escondido
+
+
+def test_esconder_na_barra_e_voltar(falas):
+    c = ator(falas)
+    assert c.encenar(Evento.ESCONDER_BARRA)
+    sumiu = False
+    for _ in range(round(30 / DT)):
+        s = c.tick(DT, None)
+        sumiu |= s.escondido
+        if c.diretora.ativa is None:
+            break
+    assert sumiu and c.diretora.ativa is None
+    assert c.mundo.sumir_valor < 0.08 and not s.escondido
+
+
+def test_tela_cheia_esconde_e_pausa_diretor(falas):
+    c = ator(falas, quieto=False)
+    chamadas = []
+    original = c.diretor.tick
+    c.diretor.tick = lambda agora, ctx: chamadas.append(agora) or original(agora, ctx)
+    cheia = InfoJanela(20, c.monitor, False, False, "UnityWndClass")
+    rodar_tela(c, 2.0, cheia)
+    assert c.tick(DT, None).escondido
+    n = len(chamadas)
+    rodar_tela(c, 30.0, cheia)
+    assert len(chamadas) == n and c.diretora.ativa is None
+    assert not c.dizer("papo") and not c.locutor.ativo
+    rodar_tela(c, 4.0, win())
+    s = c.tick(DT, None)
+    assert not s.escondido and c.mundo.sumir_valor < 0.05
+    rodar_tela(c, 25.0, None)
+    assert len(chamadas) > n                              # o diretor voltou
+
+
+def test_voa_de_helice_ate_janela_alta(falas):
+    c = ator(falas)
+    w = win()                                            # topo a 540 px do chão: hélice
+    c.definir_janela_ativa(w)
+    assert c.encenar(Evento.SENTAR_JANELA)
+    helice = False
+    for _ in range(round(20 / DT)):
+        c.definir_janela_ativa(w)
+        s = c.tick(DT, None)
+        helice |= s.quadro.helice > 0
+        if c.mundo.estado == "janela":
+            break
+    assert helice and c.mundo.estado == "janela"
+    s = c.tick(DT, None)
+    assert s.quadro.helice == 0

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from typing import Callable, Generator, Protocol
 
 from .aderecos import BOLA_R, Aviao, Bola
+from .mundo import MARGEM
 from .animacao import Gesto
 from .diretor import Evento
 from .rosto import Efeito, Humor
@@ -547,3 +548,161 @@ def _bola(ator):
         yield segundos(0.4)
     finally:
         m.parar()
+
+
+# ------------------------------------------------------------------ tela
+def _ate(ator, cond, limite: float):
+    """Quadro a quadro até `cond()` ou o limite."""
+    t0 = ator.agora
+    while not cond() and ator.agora - t0 < limite:
+        yield quadro()
+
+
+@cena(Evento.SENTAR_JANELA)
+def _sentar_janela(ator):
+    a, m, lado, rng = ator.animador, ator.mundo, ator.lado, ator.rng
+    sup = ator.superficie
+    if sup is None or m.estado != "chao":
+        return
+    try:
+        meio = (sup.x0 + sup.x1) / 2
+        ator.olhar_ponto(meio, sup.y, 1.2)
+        yield segundos(0.7)
+        tx = min(max(m.x, sup.x0 + 0.2 * lado), sup.x1 - 0.2 * lado) if sup.x1 - sup.x0 > 0.4 * lado else meio
+        if abs(tx - m.x) > 0.15 * lado:
+            m.andar_para(tx)
+            yield ate_chegar(12.0)
+        sup = ator.superficie
+        if sup is None or m.estado != "chao":
+            return
+        m.pular_para(min(max(m.x, sup.x0), sup.x1), sup.y)
+        yield ate_pousar(12.0)
+        if m.estado != "janela":
+            return
+        if rng.randrange(2) == 0 and ator.dizer("janela_sentou"):
+            yield ate_parar_de_falar(8.0)
+        fim = ator.agora + rng.uniform(20.0, 60.0)
+        while ator.agora < fim and m.estado == "janela":
+            d = ator.direcao_cursor()
+            if d is not None and rng.randrange(3):
+                a.olhar_para(d[0], d[1], 3.0)
+            else:
+                a.olhar_para(rng.uniform(-1, 1), rng.uniform(0.2, 0.9), 3.0)   # olha lá embaixo
+            espera = rng.uniform(1.5, 4.0)
+            yield from _ate(ator, lambda: m.estado != "janela", espera)
+        if m.estado == "janela":
+            m.descer()
+            yield ate_pousar(6.0)
+    finally:
+        m.parar()
+
+
+@cena(Evento.CACAR_CURSOR)
+def _cacar_cursor(ator):
+    a, m, lado = ator.animador, ator.mundo, ator.lado
+    c0 = ator.cursor
+    if c0 is None or m.estado != "chao":
+        return
+    chao = ator.area[1] + ator.area[3]
+
+    def mexeu() -> bool:
+        c = ator.cursor
+        return c is None or math.hypot(c[0] - c0[0], c[1] - c0[1]) > 6.0
+
+    def maos_no_cursor(abertas: float) -> None:
+        px, py = ator.ponto_u(*c0)
+        px, py = max(-12.0, min(38.0, px)), max(-18.0, min(26.0, py))
+        a.maos_cena((px - abertas, py), (px + abertas, py))
+
+    lado_c = 1.0 if c0[0] >= m.x else -1.0
+    escapou = False
+    try:
+        ator.expressao("tramando", 30000)
+        m.andar_para(c0[0] - lado_c * 1.6 * lado, devagar=True)     # de fininho
+        t0 = ator.agora
+        while not m.chegou and ator.agora - t0 < 12.0 and not escapou:
+            escapou = mexeu()
+            ator.olhar_ponto(*c0, 0.3)
+            yield quadro()
+        if not escapou:
+            m.parar()
+            a.gesto(Gesto.NENHUM, 0.0)
+            ator.reagir(Humor.TRAMANDO, 3.0)
+            yield segundos(0.25)
+            escapou = mexeu()
+        if not escapou:                                              # o bote
+            m.pular_para(c0[0] - lado_c * 0.3 * lado, min(chao, c0[1] + 0.45 * lado))
+            t0 = ator.agora
+            while (m.no_ar or ator.agora - t0 < 0.1) and ator.agora - t0 < 3.0 and not escapou:
+                escapou = mexeu()
+                maos_no_cursor(2.0)
+                yield quadro()
+        if escapou:
+            m.parar()
+            a.maos_cena(None, None)
+            ator.expressao("pego")
+            if ator.dizer("cursor_escapou"):
+                yield ate_parar_de_falar(8.0)
+            yield segundos(0.6)
+            return
+        a.maos_cena((12.0, 18.0), (14.0, 18.0))                     # pegou: segura na frente
+        yield segundos(0.6)
+        a.maos_cena(None, None)
+        ator.expressao("orgulhoso")
+        if ator.dizer("cursor_pegou"):
+            yield ate_parar_de_falar(8.0)
+        yield segundos(0.6)
+    finally:
+        m.parar()
+        a.maos_cena(None, None)
+
+
+@cena(Evento.ESPIAR_BORDA)
+def _espiar_borda(ator):
+    a, m, lado, rng = ator.animador, ator.mundo, ator.lado, ator.rng
+    if m.estado != "chao":
+        return
+    x0, larg = ator.area[0], ator.area[2]
+    sentido = -1.0 if m.x - x0 <= x0 + larg - m.x else 1.0
+    lado_nome = "esquerda" if sentido < 0 else "direita"
+    borda = x0 + MARGEM * lado if sentido < 0 else x0 + larg - MARGEM * lado
+    try:
+        a.olhar_para(sentido, 0.0, 4.0)
+        m.andar_para(borda, rapido=abs(borda - m.x) > 4 * lado)
+        yield ate_chegar(15.0)
+        m.sumir(1.0, lado_nome)
+        yield from _ate(ator, lambda: m.sumido, 3.0)
+        yield segundos(rng.uniform(10.0, 30.0))
+        m.sumir(0.5, lado_nome)                                      # volta espiando
+        a.olhar_para(-sentido * 0.8, 0.1, 5.0)
+        yield segundos(rng.uniform(2.5, 4.0))
+        m.sumir(0.0)
+        yield from _ate(ator, lambda: m.sumir_valor < 0.08, 2.0)
+        m.andar_para(m.x - sentido * lado)
+        yield ate_chegar(5.0)
+    finally:
+        m.sumir(0.0)
+        m.parar()
+
+
+@cena(Evento.ESCONDER_BARRA)
+def _esconder_barra(ator):
+    a, m, rng = ator.animador, ator.mundo, ator.rng
+    if m.estado != "chao":
+        return
+    try:
+        a.olhar_para(0.0, 0.9, 1.0)
+        yield segundos(0.4)
+        m.sumir(1.0, "baixo")
+        yield from _ate(ator, lambda: m.sumido, 3.0)
+        yield segundos(rng.uniform(8.0, 20.0))
+        m.sumir(0.62, "baixo")                                       # espia
+        a.olhar_para(rng.choice((-0.7, 0.7)), -0.3, 1.5)
+        yield segundos(1.4)
+        m.sumir(0.0)
+        yield from _ate(ator, lambda: m.sumir_valor < 0.08, 2.0)
+        a.pular()
+        if ator.dizer("voltou"):
+            yield ate_parar_de_falar(8.0)
+    finally:
+        m.sumir(0.0)

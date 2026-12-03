@@ -51,6 +51,7 @@ class Mundo:
         self._alvo_x: float | None = None
         self._devagar = False
         self._rapido = False
+        self._ignorar = None              # dono da janela de onde ele acabou de descer
         self._antecipa: float | None = None
         self._salto: tuple[float, float] | None = None
         self._helice_alvo: tuple[float, float] | None = None
@@ -98,6 +99,11 @@ class Mundo:
     @property
     def chegou(self) -> bool:
         return self._alvo_x is None and abs(self.vx) < 2 and self.estado in ("chao", "janela")
+
+    @property
+    def apoio(self):
+        """Dono da janela em que está sentado (ou None)."""
+        return self._sobre.dono if self.estado == "janela" and self._sobre is not None else None
 
     @property
     def no_ar(self) -> bool:
@@ -148,6 +154,13 @@ class Mundo:
 
     def parar(self) -> None:
         self._alvo_x = None
+
+    def descer(self) -> None:
+        """Pula da janela para o chão (sem pousar nela de novo no caminho)."""
+        if self.estado != "janela" or self._sobre is None:
+            return
+        self._ignorar = self._sobre.dono
+        self.pular_para(self.x, self._chao_y())
 
     def colocar(self, x: float) -> None:
         """Põe no chão em x, parado (abrir o app, "Chamar o Blip")."""
@@ -299,7 +312,7 @@ class Mundo:
     def _superficies(self):
         lo, hi = self._limites_x()
         yield Superficie(lo, hi, self._chao_y(), "chao")
-        if self._janela is not None:
+        if self._janela is not None and (self._ignorar is None or self._janela.dono != self._ignorar):
             yield self._janela
 
     def _sub(self, h: float) -> None:
@@ -343,6 +356,7 @@ class Mundo:
     def _pousar(self, s: Superficie) -> None:
         k = self.k
         self.y = s.y
+        self._ignorar = None
         self._eventos.append(("pousou", self.vy))
         if self.vy > QUIQUE_MIN * k:
             self.vy = -self.vy * (1 - QUIQUE_PERDA)

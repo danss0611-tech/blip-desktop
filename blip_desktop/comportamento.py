@@ -19,6 +19,7 @@ from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
 from .reacoes import Reacao, reacao
 from .rosto import BASE_U, CAB_L, CAB_Y, CENTRO_X, EFEITO_DURACAO, OLHO_Y, QUADRO_U, Efeito, Humor
+from .tela_win import InfoJanela, elegivel, tela_cheia
 
 # mouse por perto (px × k, segundos)
 RAIO_ATENTO, FOLGA_ATENTO = 150.0, 1.0
@@ -49,6 +50,13 @@ PENSAMENTOS = ("sonho", "pensamento")
 # adereços
 ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
 SUMIR_SOLTO_S = 0.25        # o solto some com fade
+# tela
+FORA_DA_JANELA_S = 3.0      # outra janela na frente por mais que isso: ele desce
+CACAR_PARADO_S = 3.0        # cursor parado há pelo menos isso
+CACAR_RAIO = 300.0          # × k, do Blip ao cursor
+CACAR_ALTURA = 200.0        # × k acima do chão: o pulo alcança
+ESPIADA_S = 1.2             # voltando da tela cheia: espia antes de subir
+SO_NO_CHAO_TELA = frozenset({Evento.ESPIAR_BORDA, Evento.ESCONDER_BARRA, Evento.CACAR_CURSOR})
 
 
 @dataclass
@@ -175,6 +183,11 @@ class Comportamento:
         self._soltos: dict[int, _Solto] = {}
         self._id_solto = 0
         self._quadro: Quadro | None = None
+        self.superficie = None                    # topo da janela ativa, se dá para sentar
+        self._ativa: InfoJanela | None = None
+        self._fora_desde: float | None = None
+        self._tela_cheia = False
+        self._espiada = 0.0
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -212,7 +225,7 @@ class Comportamento:
     def livre(self) -> bool:
         """Acordado, sem cena, sem fala, sem reação, sem botão e com os pés no chão."""
         return (self._botao is None and self._chegada is None and self._sono == "acordado"
-                and self.diretora.ativa is None and not self.locutor.ativo
+                and not self._tela_cheia                and self.diretora.ativa is None and not self.locutor.ativo
                 and self._reacao_humor is None and self._hover < HOVER_S
                 and self.mundo.estado in ("chao", "janela") and not self.mundo.no_ar)
 
@@ -228,6 +241,17 @@ class Comportamento:
     @property
     def agora(self) -> float:
         return self._t
+
+    def ponto_u(self, gx: float, gy: float) -> tuple[float, float]:
+        """Ponto da tela no quadro do Blip (u), como as mãos usam."""
+        u = self._u()
+        qx, qy = self._canto()
+        bob = self._quadro.bob if self._quadro is not None else 0.0
+        return (gx - qx) / u, (gy - qy) / u - bob
+
+    @property
+    def tela_cheia(self) -> bool:
+        return self._tela_cheia
 
     def olhar_ponto(self, gx: float, gy: float, segurar: float) -> None:
         ox, oy = self._olhos()
@@ -261,11 +285,86 @@ class Comportamento:
 
     def _contexto(self) -> Contexto:
         permitidos = frozenset(CENAS)
-        if self.mundo.estado != "chao":
-            permitidos -= SO_NO_CHAO
+        no_chao = self.mundo.estado == "chao"
+        if not no_chao:
+            permitidos -= SO_NO_CHAO | SO_NO_CHAO_TELA
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
-                        tem_janela=False, cursor_cacavel=False, dia=self.dia, hora=self.hora)
+                        tem_janela=no_chao and self.superficie is not None,
+                        cursor_cacavel=no_chao and self._cursor_cacavel(),
+                        dia=self.dia, hora=self.hora)
+
+    def _cursor_cacavel(self) -> bool:
+        """Cursor parado há 3 s, perto (< 300·k), embaixo do meio da tela e ao
+        alcance de um pulo."""
+        c = self.cursor
+        if c is None or self._parado < CACAR_PARADO_S:
+            return False
+        k, m = self.k, self.mundo
+        ax, ay, aw, ah = self.area
+        chao = ay + ah
+        if not (ax <= c[0] <= ax + aw) or c[1] < ay + ah / 2 or c[1] < chao - CACAR_ALTURA * k:
+            return False
+        return math.hypot(c[0] - m.x, c[1] - (m.y - 0.4 * self.lado)) < CACAR_RAIO * k
+
+    # ------------------------------------------------------------ tela
+    def definir_janela_ativa(self, info: InfoJanela | None) -> None:
+        """O app chama a cada 100 ms com a janela em primeiro plano."""
+        self._ativa = info
+        cheia = tela_cheia(info, self.monitor)
+        if cheia != self._tela_cheia:
+            self._tela_cheia = cheia
+            if cheia:
+                self._esconder_tela_cheia()
+            else:
+                self._voltar_espiando("tela_cheia")
+        self.superficie = None if cheia else elegivel(info, self.monitor, self.area, self.lado)
+        m = self.mundo
+        apoio = m.apoio
+        if apoio is None:
+            m.definir_janela(self.superficie)
+            self._fora_desde = None
+        elif info is not None and info.hwnd == apoio:
+            m.definir_janela(self.superficie)        # vai junto; maximizou/sumiu: cai
+            self._fora_desde = None
+        elif self._fora_desde is None:
+            self._fora_desde = self._t
+
+    def definir_janela_apoio(self, info: InfoJanela | None) -> None:
+        """A janela em que ele está sentado, quando ela não é a ativa."""
+        m = self.mundo
+        if m.apoio is None:
+            return
+        if info is None or info.hwnd != m.apoio:
+            m.definir_janela(None)                   # fechou ou sumiu: cai
+            return
+        m.definir_janela(elegivel(info, self.monitor, self.area, self.lado))
+
+    def _esconder_tela_cheia(self) -> None:
+        self.diretora.cancelar("tela_cheia")
+        self.locutor.calar()
+        self._botao = None
+        self._chegada = None
+        m = self.mundo
+        if m.estado != "chao":
+            m.colocar(m.x)
+            m.sumir(1.0, "baixo", ja=True)
+        else:
+            m.sumir(1.0, "baixo")
+
+    def _voltar_espiando(self, motivo: str) -> None:
+        self.mundo.sumir(0.62, "baixo")
+        self._chegada = motivo
+        self._chegada_espera = 0.0
+        self._espiada = ESPIADA_S
+
+    def _janela_passo(self) -> None:
+        m = self.mundo
+        if m.apoio is None:
+            self._fora_desde = None
+        elif self._fora_desde is not None and self._t - self._fora_desde > FORA_DA_JANELA_S:
+            self._fora_desde = None
+            m.descer()
 
     # ------------------------------------------------------------ adereços
     def segurar(self, nome: str, qual: str = "dir", desloc=(0.0, 0.0), ja: bool = False,
@@ -408,9 +507,10 @@ class Comportamento:
         self.mundo.sumir(1.0, "baixo", ja=True)
         self._chegada = motivo
         self._chegada_espera = CHEGADA_ESPERA_S
+        self._espiada = 0.0
 
     def dizer(self, gatilho: str) -> bool:
-        if self.silenciado:
+        if self.silenciado or self._tela_cheia:
             return False
         f = self.banco.sortear(gatilho)
         if f is None:
@@ -469,6 +569,10 @@ class Comportamento:
             self.diretora.cancelar("flagra")
             self.expressao("pego")
             self.dizer("flagra")
+            flagra = True
+        elif ativa == Evento.ESPIAR_BORDA and self.mundo.sumir_valor > 0.2:
+            self.diretora.cancelar("chamado")    # espiando: o clique chama de volta
+            self.dizer("chamado")
             flagra = True
         elif ativa is not None:
             self.diretora.cancelar("clique")
@@ -668,7 +772,11 @@ class Comportamento:
 
     def _evento(self, nome: str, v: float) -> None:
         k = self.k
-        if nome == "tonto":
+        if nome == "caiu_janela":
+            self._reagir(Humor.SURPRESO, SUSTO_S)
+            self.animador.efeito(Efeito.SUSTO)
+            self.dizer("janela_sumiu")
+        elif nome == "tonto":
             self._reagir(Humor.CONFUSO, TONTO_S)
             self.animador.efeito(Efeito.REVIRAR)
             self.dizer("tonto")
@@ -693,6 +801,11 @@ class Comportamento:
             if self._chegada_espera <= 0:
                 self.mundo.sumir(0.0)
             return
+        if self._espiada > 0:                    # espiando antes de subir
+            self._espiada -= dt
+            if self._espiada <= 0:
+                self.mundo.sumir(0.0)
+            return
         if self.mundo.sumir_valor >= 0.08:
             return
         motivo, self._chegada = self._chegada, None
@@ -701,7 +814,7 @@ class Comportamento:
             opcoes = [g for g in ("oi", "abrir") if self.banco.tem(g)]
             if opcoes:
                 self.dizer(self._rng.choice(opcoes))
-        else:
+        elif motivo == "chamado":
             self.dizer("chamado")
 
     def _humor_base(self) -> Humor:
@@ -740,7 +853,9 @@ class Comportamento:
         self._botao_passo()
         self._sono_passo(mexeu)
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
-        self._espontanea_passo(dt)
+        if not self._tela_cheia:
+            self._espontanea_passo(dt)
+        self._janela_passo()
         if self.diretora.ativa is not None:
             self.diretora.passo(dt)
         elif self.livre:
@@ -754,6 +869,7 @@ class Comportamento:
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
         self._aderecos_passo(dt)
+        self.animador.helice = self.mundo.estado == "helice"
         self._chegada_passo(dt)
         self._humor_passo()
         u = self._u()
