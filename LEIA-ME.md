@@ -6,6 +6,10 @@ O clique nos pixels transparentes passa para o que estiver embaixo; só a cabeç
 **Abrir:** dê dois cliques em `abrir_blip_desktop.bat` (instala o PySide6 na primeira vez).
 Ou, nesta pasta: `python -m blip_desktop`.
 
+**Executável (sem precisar de Python):** `python ferramentas/empacotar.py` gera `dist/Blip/`
+com o `Blip.exe`. Leve a pasta `Blip` inteira (o .exe precisa da `_internal` ao lado). As falas
+ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
+
 ## O que ele faz sozinho
 
 - Mora na borda de baixo da tela (64 px no tamanho Médio). Respira, pisca, olha em volta,

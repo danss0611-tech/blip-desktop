@@ -19,6 +19,7 @@ from .ponte import PonteNula
 from .tela_win import TelaWin
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
+ARQUIVO_FALAS = "falas_desktop.md"
 QUADRO_MS, REPOUSO_MS = 16, 33
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
@@ -27,6 +28,17 @@ MAX_DT = 0.1
 
 def _tupla(r: QRect) -> tuple[int, int, int, int]:
     return r.x(), r.y(), r.width(), r.height()
+
+
+def caminho_falas() -> str:
+    """Onde está o banco de falas. Pelo Python: na pasta do projeto. Empacotado (.exe):
+    ao lado do executável, para o dono editar; se não tiver um lá, a cópia embutida."""
+    if getattr(sys, "frozen", False):
+        ao_lado = os.path.join(os.path.dirname(sys.executable), ARQUIVO_FALAS)
+        if os.path.exists(ao_lado):
+            return ao_lado
+        return os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable)), ARQUIVO_FALAS)
+    return os.path.join(RAIZ, ARQUIVO_FALAS)
 
 
 def intervalo_relogio(escondido_tela_cheia: bool, repouso: bool, balao_saindo: bool) -> int:
@@ -134,7 +146,7 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     caminho = caminho_padrao()
     cfg = carregar_config(caminho)
-    falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
+    falas = carregar_falas(caminho_falas())
     tela = app.primaryScreen()
     comp = Comportamento(_tupla(tela.availableGeometry()), TAMANHOS[cfg.tamanho], Banco(falas),
                          monitor=_tupla(tela.geometry()))
