@@ -1,0 +1,195 @@
+import pytest
+
+from blip_desktop.mundo import Mundo, Superficie
+
+AREA = (0, 0, 1920, 1040)
+DT = 1 / 60
+
+
+def novo(area=AREA, lado=64):
+    return Mundo(area, lado)
+
+
+def rodar(m, segundos):
+    eventos = []
+    for _ in range(round(segundos / DT)):
+        eventos += m.passo(DT)
+    return eventos
+
+
+def levantar(m, x, y, t=0.0):
+    m.pegar(m.x, m.y, t)
+    m.arrastar(x, y, t + DT)
+    m.arrastar(x, y, t + 0.2)
+    m.soltar(t + 0.2)
+
+
+def test_comeca_no_chao():
+    m = novo()
+    assert m.y == 1040 and m.estado == "chao"
+    assert m.x == pytest.approx(960)
+
+
+def test_anda_acelera_e_freia():
+    m = novo()
+    alvo = m.x + 300
+    m.andar_para(alvo)
+    vs = []
+    for _ in range(round(12 / DT)):
+        m.passo(DT)
+        vs.append(m.vel[0])
+    assert vs[6] < vs[30]
+    assert max(vs) <= 45 * 1.05
+    assert m.chegou and abs(m.vel[0]) < 2 and m.x == pytest.approx(alvo, abs=1)
+    assert 0 < max(abs(v) for v in vs) / 45 <= 1.05
+
+
+def test_andando_normalizado():
+    m = novo()
+    m.andar_para(m.x - 400)
+    rodar(m, 2)
+    assert m.andando == pytest.approx(-1, abs=0.05)
+
+
+def test_cai_com_gravidade_e_quica():
+    m = novo()
+    levantar(m, 960, 540)
+    ev = rodar(m, 3)
+    pousos = [v for nome, v in ev if nome == "pousou"]
+    assert pousos[0] > 1000
+    assert len(pousos) >= 2
+    assert m.estado == "chao" and m.y == 1040
+
+
+def test_jogar_usa_velocidade_do_arrasto():
+    m = novo()
+    m.pegar(m.x, m.y, 0.0)
+    m.arrastar(960, 500, 0.5)                    # levanta e segura parado
+    for i in range(1, 7):
+        m.arrastar(960 + i * 200 / 6, 500, 0.5 + i * 0.1 / 6)
+    m.soltar(0.6)
+    assert m.vel[0] == pytest.approx(2000, rel=0.15)
+
+
+def test_jogar_tem_teto():
+    m = novo()
+    m.pegar(m.x, m.y, 0.0)
+    m.arrastar(960, 500, 0.01)
+    m.arrastar(1500, 500, 0.02)
+    m.soltar(0.02)
+    assert abs(m.vel[0]) <= 2500 * 1.001
+
+
+def test_parede():
+    m = novo()
+    m.pegar(m.x, m.y, 0.0)
+    for i in range(1, 7):
+        m.arrastar(400 - i * 50, 500, i * DT)
+    m.soltar(6 * DT)
+    ev = rodar(m, 2)
+    assert any(nome == "parede" for nome, _ in ev)
+    assert m.x >= 0.45 * 64 - 0.01
+
+
+def test_chacoalhar_deixa_tonto():
+    m = novo()
+    m.pegar(m.x, m.y, 0.0)
+    t, ev = 0.0, []
+    for i in range(14):
+        t += 1 / 30
+        m.arrastar(900 + (60 if i % 2 else -60), 500, t)
+        ev += m.passo(1 / 30)
+    assert ("tonto", 0) in ev
+    ev2 = []
+    for i in range(14):
+        t += 1 / 30
+        m.arrastar(900 + (60 if i % 2 else -60), 500, t)
+        ev2 += m.passo(1 / 30)
+    assert ("tonto", 0) not in ev2
+
+
+def sentar(m, sup):
+    m.definir_janela(sup)
+    m.pular_para((sup.x0 + sup.x1) / 2, sup.y)
+    for _ in range(round(6 / DT)):
+        m.passo(DT)
+        if m.estado == "janela":
+            return
+    raise AssertionError(m.estado)
+
+
+def test_senta_e_cai_da_janela():
+    m = novo()
+    sentar(m, Superficie(500, 1100, 800, "A"))
+    assert m.y == pytest.approx(800)
+    m.definir_janela(None)
+    ev = rodar(m, 3)
+    assert ("caiu_janela", 0) in ev
+    assert m.estado == "chao" and m.y == 1040
+
+
+def test_janela_se_move_e_ele_vai_junto():
+    m = novo()
+    sentar(m, Superficie(500, 1100, 800, "A"))
+    x = m.x
+    m.definir_janela(Superficie(550, 1150, 820, "A"))
+    m.passo(DT)
+    assert m.y == pytest.approx(820) and m.x == pytest.approx(x + 50)
+
+
+def test_pulo_alto_vira_helice():
+    m = novo()
+    m.definir_janela(Superficie(500, 1100, 200, "A"))
+    m.pular_para(800, 200)
+    rodar(m, 0.3)
+    assert m.estado == "helice"
+    for _ in range(round(15 / DT)):
+        m.passo(DT)
+        if m.estado == "janela":
+            break
+    assert m.estado == "janela" and m.y == pytest.approx(200)
+
+
+def test_sumir_e_voltar():
+    m = novo()
+    m.sumir(1.0)
+    rodar(m, 3)
+    assert m.sumido
+    rec = m.recorte()
+    assert rec is not None and rec[3] == 1040
+    m.sumir(0.0)
+    rodar(m, 3)
+    assert not m.sumido and m.recorte() is None
+
+
+def test_area_encolhe_traz_para_dentro():
+    m = novo()
+    m.andar_para(1850)
+    rodar(m, 30)
+    m.definir_area((0, 0, 1280, 720))
+    m.passo(DT)
+    assert m.x <= 1280 - 0.45 * 64 + 0.01
+    assert m.y == 720
+
+
+def test_dt_grande_nao_atravessa_chao():
+    m = novo()
+    levantar(m, 960, 200)
+    m.passo(5.0)
+    assert m.y == pytest.approx(1040) and m.estado == "chao"
+
+
+def test_agarrado_no_meio_do_pulo_e_jogado_desliza():
+    m = novo()
+    m.pular_para(m.x + 100, m.y)
+    rodar(m, 0.2)
+    m.pegar(m.x, m.y, 0.0)
+    m.arrastar(m.x, 900, 0.5)
+    for i in range(1, 7):
+        m.arrastar(m.x + 15, 900, 0.5 + i * 0.1 / 6)
+    m.soltar(0.6)
+    for _ in range(round(3 / DT)):
+        m.passo(DT)
+        if m.estado == "chao":
+            break
+    assert m.estado == "chao" and abs(m.vel[0]) > 50
