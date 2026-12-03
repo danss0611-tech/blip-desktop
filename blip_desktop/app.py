@@ -54,7 +54,8 @@ class Motor(QObject):
         if area != self._area:
             self._area = area
             comp.definir_area(_tupla(area), _tupla(tela.geometry()))
-        s = comp.tick(dt, (c.x(), c.y()), datetime.now().hour)
+        agora = datetime.now()
+        s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         self._janela.aplicar(s)
         if s.balao is not None and not s.escondido:
             cab = QRect(*(round(v) for v in comp.cabeca()))

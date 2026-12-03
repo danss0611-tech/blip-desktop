@@ -1,0 +1,253 @@
+"""Diretor de eventos (porte do diretor.cpp do aparelho).
+
+Escolhe o que o Blip faz sozinho: categorias com intervalos próprios (micro,
+atos, pensamentos), pesos, anti-repetição (fora dos últimos 6 e de grupo
+diferente do último da categoria; senão, só "não repetir o último"), cota de
+atos por hora e eventos raros com bilhete diário. Só decide; quem executa é
+`cenas.py`. Quem chama garante que o Blip está livre.
+"""
+from __future__ import annotations
+
+import random
+from collections import deque
+from dataclasses import dataclass
+from enum import Enum, auto
+
+
+class Evento(Enum):
+    # micro (6–20 s)
+    OLHAR_EM_VOLTA = auto()
+    PISCADELA = auto()
+    ANTENA_TREME = auto()
+    BOCEJO = auto()
+    ESPREGUICAR = auto()
+    COCAR = auto()
+    TIQUE = auto()
+    PASSEAR = auto()
+    # atos (30–120 s, contam na cota)
+    ACENAR = auto()
+    DANCAR = auto()
+    ASSOBIAR = auto()
+    CANTAROLAR = auto()
+    TRAMAR = auto()
+    BOLA = auto()
+    CAFE = auto()
+    LIVRO = auto()
+    VASSOURA = auto()
+    LUPA = auto()
+    AVIAO = auto()
+    SENTAR_JANELA = auto()
+    CACAR_CURSOR = auto()
+    ESPIAR_BORDA = auto()
+    ESCONDER_BARRA = auto()
+    GLITCH = auto()
+    FALSO_ERRO = auto()
+    HAL = auto()
+    # pensamento solto (40–150 s, balão sem voz)
+    PENSAMENTO = auto()
+
+
+class Categoria(Enum):
+    MICRO = auto()
+    ATO = auto()
+    PENSAMENTO = auto()
+
+
+@dataclass(frozen=True)
+class Entrada:
+    ev: Evento
+    cat: Categoria
+    grupo: str
+    peso: int
+    um_em_dia: int = 0          # > 0: bilhete diário de 1 em N
+    uma_por_dia: bool = False
+
+
+M, A, P = Categoria.MICRO, Categoria.ATO, Categoria.PENSAMENTO
+E = Evento
+CATALOGO: tuple[Entrada, ...] = (
+    Entrada(E.OLHAR_EM_VOLTA, M, "olhar", 30),
+    Entrada(E.PISCADELA, M, "rosto", 12),
+    Entrada(E.ANTENA_TREME, M, "corpo", 10),
+    Entrada(E.BOCEJO, M, "rosto", 8),
+    Entrada(E.ESPREGUICAR, M, "corpo", 8),
+    Entrada(E.COCAR, M, "gesto", 10),
+    Entrada(E.TIQUE, M, "glitch", 4),
+    Entrada(E.PASSEAR, M, "corpo", 12),
+    Entrada(E.ACENAR, A, "gesto", 8),
+    Entrada(E.DANCAR, A, "corpo", 6),
+    Entrada(E.ASSOBIAR, A, "som", 6),
+    Entrada(E.CANTAROLAR, A, "som", 6),
+    Entrada(E.TRAMAR, A, "travessura", 8),
+    Entrada(E.BOLA, A, "adereco", 10),
+    Entrada(E.CAFE, A, "adereco", 8),
+    Entrada(E.LIVRO, A, "adereco", 8),
+    Entrada(E.VASSOURA, A, "adereco", 6),
+    Entrada(E.LUPA, A, "adereco", 6),
+    Entrada(E.AVIAO, A, "adereco", 6),
+    Entrada(E.SENTAR_JANELA, A, "tela", 8),
+    Entrada(E.CACAR_CURSOR, A, "tela", 6),
+    Entrada(E.ESPIAR_BORDA, A, "tela", 5),
+    Entrada(E.ESCONDER_BARRA, A, "tela", 5),
+    Entrada(E.GLITCH, A, "glitch", 60, 200, True),
+    Entrada(E.FALSO_ERRO, A, "glitch", 60, 200, True),
+    Entrada(E.HAL, A, "glitch", 60, 500, True),
+    Entrada(E.PENSAMENTO, P, "pensa", 1),
+)
+_ENTRADA = {e.ev: e for e in CATALOGO}
+
+HISTORICO = 6
+COTA_HORA = {"calmo": 6, "normal": 12, "agitado": 20}
+RITMO_ATOS = {"calmo": 1.5, "normal": 1.0, "agitado": 0.6}
+MEXENDO_S, OLHANDO_S = 5.0, 20.0     # mouse parado: < 5 só micro; ≥ 20 tudo
+CLIQUE_SEGURA_S = 10.0
+FOLGA_MICRO_S = 6.0                  # o micro não emenda no ato
+HORA_S = 3600.0
+FICHAS_MAX, FICHAS_INICIO = 2.0, 1.0  # atos espalhados pela hora (balde enche no ritmo da cota)
+
+
+def categoria(ev: Evento) -> Categoria:
+    return _ENTRADA[ev].cat
+
+
+def noite(hora: int) -> bool:
+    return hora >= 22 or hora < 4
+
+
+@dataclass(frozen=True)
+class Contexto:
+    agitacao: str
+    pode_falar: bool
+    mouse_parado_s: float
+    permitidos: frozenset
+    tem_janela: bool
+    cursor_cacavel: bool
+    dia: int
+    hora: int
+
+
+class Diretor:
+    def __init__(self, rng: random.Random | None = None, agora: float = 0.0):
+        self._rng = rng or random.Random()
+        self._hist: deque[Evento] = deque(maxlen=HISTORICO)
+        self._ultimo_grupo: dict[Categoria, str] = {}
+        self._atos: deque[float] = deque()
+        self._dia: int | None = None
+        self._liberados: set[Evento] = set()
+        self._usados_hoje: set[Evento] = set()
+        self._fichas, self._t_fichas = FICHAS_INICIO, agora
+        self._iv_ato = self._intervalo(A, "normal", 12)
+        self._prox = {M: agora + self._intervalo(M, "normal", 12),
+                      A: agora + self._iv_ato,
+                      P: agora + self._intervalo(P, "normal", 12)}
+
+    # ------------------------------------------------------------ regras
+    def _intervalo(self, cat: Categoria, agitacao: str, hora: int) -> float:
+        u = self._rng.uniform
+        if cat == M:
+            return u(6.0, 20.0)
+        if cat == A:
+            return u(30.0, 120.0) * RITMO_ATOS.get(agitacao, 1.0)
+        return u(40.0, 150.0) * (0.7 if noite(hora) else 1.0)
+
+    def _conferir_dia(self, dia: int) -> None:
+        if dia == self._dia:
+            return
+        self._dia = dia
+        self._usados_hoje.clear()
+        self._liberados = {e.ev for e in CATALOGO
+                           if e.um_em_dia > 0 and self._rng.randrange(e.um_em_dia) == 0}
+
+    def _pode(self, e: Entrada, ctx: Contexto) -> bool:
+        if e.ev not in ctx.permitidos:
+            return False
+        if e.cat == P and not ctx.pode_falar:
+            return False
+        if e.um_em_dia > 0 and e.ev not in self._liberados:
+            return False
+        if e.uma_por_dia and e.ev in self._usados_hoje:
+            return False
+        if e.ev == E.SENTAR_JANELA and not ctx.tem_janela:
+            return False
+        if e.ev == E.CACAR_CURSOR and not ctx.cursor_cacavel:
+            return False
+        return True
+
+    def _escolher(self, cat: Categoria, ctx: Contexto) -> Evento | None:
+        for tentativa in (0, 1):
+            pesos: list[tuple[Evento, float]] = []
+            for e in CATALOGO:
+                if e.cat != cat or not self._pode(e, ctx):
+                    continue
+                bocejo_noturno = e.ev == E.BOCEJO and noite(ctx.hora)
+                if tentativa == 0 and ((e.ev in self._hist and not bocejo_noturno)
+                                       or e.grupo == self._ultimo_grupo.get(cat)):
+                    continue
+                if tentativa == 1 and self._hist and self._hist[-1] == e.ev:
+                    continue
+                peso = e.peso * (3 if e.ev == E.BOCEJO and noite(ctx.hora) else 1)
+                pesos.append((e.ev, float(peso)))
+            total = sum(p for _, p in pesos)
+            if total <= 0:
+                continue
+            r = self._rng.random() * total
+            for ev, p in pesos:
+                if r < p:
+                    return ev
+                r -= p
+            return pesos[-1][0]
+        return None
+
+    def _registrar(self, ev: Evento, agora: float) -> None:
+        e = _ENTRADA[ev]
+        self._hist.append(ev)
+        self._ultimo_grupo[e.cat] = e.grupo
+        if e.uma_por_dia or e.um_em_dia > 0:
+            self._usados_hoje.add(ev)
+        if e.cat == A:
+            self._atos.append(agora)
+
+    def atos_na_hora(self, agora: float) -> int:
+        while self._atos and agora - self._atos[0] >= HORA_S:
+            self._atos.popleft()
+        return len(self._atos)
+
+    # ------------------------------------------------------------ uso
+    def tick(self, agora: float, ctx: Contexto) -> Evento | None:
+        """Chame com o Blip livre. Devolve o evento a fazer agora (ou None)."""
+        self._conferir_dia(ctx.dia)
+        parado = ctx.mouse_parado_s
+        if parado >= MEXENDO_S and agora >= self._prox[P]:
+            self._prox[P] = agora + self._intervalo(P, ctx.agitacao, ctx.hora)
+            ev = self._escolher(P, ctx)
+            if ev is not None:
+                self._registrar(ev, agora)
+                return ev
+        meia_atencao = parado < OLHANDO_S
+        cota = COTA_HORA.get(ctx.agitacao, 12)
+        ritmo = cota / HORA_S * (0.5 if meia_atencao and parado >= MEXENDO_S else 1.0)
+        self._fichas = min(FICHAS_MAX, self._fichas + max(0.0, agora - self._t_fichas) * ritmo)
+        self._t_fichas = agora
+        if parado >= MEXENDO_S and agora >= self._prox[A] + (self._iv_ato if meia_atencao else 0.0):
+            self._iv_ato = self._intervalo(A, ctx.agitacao, ctx.hora)
+            self._prox[A] = agora + self._iv_ato
+            if self._fichas >= 1.0 and self.atos_na_hora(agora) < cota:
+                ev = self._escolher(A, ctx)
+                if ev is not None:
+                    self._registrar(ev, agora)
+                    self._fichas -= 1.0
+                    self._prox[M] = max(self._prox[M], agora + FOLGA_MICRO_S)
+                    return ev
+        if agora >= self._prox[M]:
+            self._prox[M] = agora + self._intervalo(M, ctx.agitacao, ctx.hora)
+            ev = self._escolher(M, ctx)
+            if ev is not None:
+                self._registrar(ev, agora)
+                return ev
+        return None
+
+    def clique(self, agora: float) -> None:
+        """Clicaram nele: o próximo ato (e pensamento) espera pelo menos 10 s."""
+        minimo = agora + CLIQUE_SEGURA_S
+        self._prox[A] = max(self._prox[A], minimo)
+        self._prox[P] = max(self._prox[P], minimo)

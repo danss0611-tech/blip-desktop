@@ -32,8 +32,10 @@ FALAS_EMBUTIDAS: list[Fala] = [
 BLOQUEADAS = frozenset({"OI-07", "HUM-03", "PENSA-07", "SONO-01"})
 
 _RARIDADES = ("ÚNICA", "EASTER_EGG", "RARA", "COMUM")
-_ID_CAB = re.compile(r"^### ([A-Z]+-\d+) — (\S+)")
-_ID_NEGRITO = re.compile(r"^\*\*([A-Z]+-\d+)\*\*(.*)")
+_ID_CAB = re.compile(r"^### ([A-Z]+(?:-[A-Z]+)*-\d+) — (\S+)")
+_ID_NEGRITO = re.compile(r"^\*\*([A-Z]+(?:-[A-Z]+)*-\d+)\*\*(.*)")
+# travessuras do aparelho que servem no PC (eventos raros do diretor)
+_TRAVESSURAS = {"TRV-PIX": "glitch", "TRV-ERR": "falso_erro", "TRV-HAL": "hal"}
 
 
 def _raridade(texto: str) -> str:
@@ -92,6 +94,8 @@ def _gatilho(secao: str, sub: str, ident: str | None) -> str | None:
             return "acordou"
     if secao.startswith("Pensamentos soltos") and ident and ident.startswith("PENSA-"):
         return "pensamento"
+    if secao.startswith("Travessura") and ident:
+        return _TRAVESSURAS.get(ident.rsplit("-", 1)[0])
     return None
 
 

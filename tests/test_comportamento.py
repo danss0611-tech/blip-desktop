@@ -22,7 +22,9 @@ def banco():
 
 
 def criar():
-    return Comportamento(AREA, 64, banco(), random.Random(1))
+    c = Comportamento(AREA, 64, banco(), random.Random(1))
+    c.diretor.tick = lambda agora, ctx: None      # reações isoladas (diretor tem testes próprios)
+    return c
 
 
 def rodar(c, segundos, mouse=LONGE):

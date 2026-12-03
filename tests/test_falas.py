@@ -39,6 +39,9 @@ def test_banco_real_tem_gatilhos(aparelho):
     assert len(por(aparelho, "acordou")) >= 1
     assert len(por(aparelho, "pensamento")) >= 8
     assert len(por(aparelho, "noite")) == 1
+    assert len(por(aparelho, "hal")) == 1 and "[hal]" in por(aparelho, "hal")[0].texto
+    assert len(por(aparelho, "glitch")) == 1
+    assert por(aparelho, "falso_erro")[0].texto.startswith("Brincadeira.")
 
 
 def test_bloqueadas_ficam_fora(aparelho):

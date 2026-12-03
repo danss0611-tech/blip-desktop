@@ -11,6 +11,8 @@ import random
 from dataclasses import dataclass, field
 
 from .animacao import Animador, Gesto, Quadro
+from .cenas import CENAS, TRAVESSURAS, Diretora
+from .diretor import Contexto, Diretor, Evento
 from .fala import Locutor, Marca, preparar
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
@@ -138,6 +140,9 @@ class Comportamento:
         self._falta = INTERVALO_FALA["normal"]
         self._chegada: str | None = None
         self._chegada_espera = 0.0
+        self.dia = 0
+        self.diretor = Diretor(self._rng, 0.0)
+        self.diretora = Diretora()
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -173,8 +178,49 @@ class Comportamento:
 
     @property
     def livre(self) -> bool:
+        """Acordado, sem cena, sem fala, sem reação, sem botão e com os pés no chão."""
         return (self._botao is None and self._chegada is None and self._sono == "acordado"
-                and self.mundo.estado in ("chao", "janela"))
+                and self.diretora.ativa is None and not self.locutor.ativo
+                and self._reacao_humor is None and self._hover < HOVER_S
+                and self.mundo.estado in ("chao", "janela") and not self.mundo.no_ar)
+
+    # ------------------------------------------------------------ para as cenas
+    @property
+    def rng(self) -> random.Random:
+        return self._rng
+
+    @property
+    def falando(self) -> bool:
+        return self.locutor.ativo
+
+    def direcao_cursor(self) -> tuple[float, float] | None:
+        if self.cursor is None:
+            return None
+        ox, oy = self._olhos()
+        alcance = ALCANCE_OLHAR * self.k
+        return _lim((self.cursor[0] - ox) / alcance), _lim((self.cursor[1] - oy) / alcance)
+
+    def reagir(self, humor: Humor, segundos: float) -> None:
+        self._reagir(humor, segundos)
+
+    def encenar(self, evento: Evento) -> bool:
+        if not self.livre or evento not in CENAS:
+            return False
+        return self.diretora.iniciar(evento, self)
+
+    def fim_de_cena(self, motivo: str) -> None:
+        a = self.animador
+        a.maos_cena(None, None)
+        a.ajuste = None
+        self.mundo.parar()
+        if motivo != "fim":
+            a.gesto(Gesto.NENHUM, 0.0)
+            self._reacao_humor, self._reacao_ate = None, 0.0
+
+    def _contexto(self) -> Contexto:
+        return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
+                        mouse_parado_s=self._parado, permitidos=frozenset(CENAS),
+                        tem_janela=False, cursor_cacavel=False, dia=self.dia, hora=self.hora)
 
     # ------------------------------------------------------------ comandos
     def silenciar(self, sim: bool) -> None:
@@ -199,6 +245,7 @@ class Comportamento:
         self.mundo.definir_lado(self.lado)
 
     def chamar(self) -> None:
+        self.diretora.cancelar("chamar")
         self._botao = None
         self._sono = "acordado"
         self._parado = 0.0
@@ -262,14 +309,24 @@ class Comportamento:
 
     def apertar(self, gx: float, gy: float) -> None:
         self._interagiu()
+        self.diretor.clique(self._t)
         self._hover, self._dist_ant = 0.0, None
+        flagra = False
+        ativa = self.diretora.ativa
+        if ativa in TRAVESSURAS:                 # pego no flagra: a cena acaba e o clique é isso
+            self.diretora.cancelar("flagra")
+            self.expressao("pego")
+            self.dizer("flagra")
+            flagra = True
+        elif ativa is not None:
+            self.diretora.cancelar("clique")
         acordou = self._sono in ("dormindo", "acordando")
         if acordou:
             self._sono = "acordado"
             self._reagir(Humor.SURPRESO, SUSTO_S)
             self.animador.efeito(Efeito.SUSTO)
             self.dizer("acordou")
-        self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=acordou)
+        self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=acordou or flagra)
 
     def mover(self, gx: float, gy: float) -> None:
         b = self._botao
@@ -405,6 +462,7 @@ class Comportamento:
         t, s = self._t, self._sono
         if s == "acordado":
             if (self._parado >= SONOLENTO_S and self._botao is None and self._chegada is None
+                    and self.diretora.ativa is None
                     and not self.mundo.no_ar and self.mundo.estado != "arrastado"):
                 self._sono = "sonolento"
         elif s == "sonolento":
@@ -438,6 +496,7 @@ class Comportamento:
         if self._falta > 0:
             return
         if (self.silenciado or self._parado < QUIETO_PRA_FALAR_S or self._botao is not None
+                or self.diretora.ativa is not None
                 or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo):
             return
         if self.dizer("papo"):
@@ -521,15 +580,21 @@ class Comportamento:
             a.definir(alvo)
 
     # ------------------------------------------------------------ quadro
-    def tick(self, dt: float, mouse=None, hora: int = 12) -> Saida:
+    def tick(self, dt: float, mouse=None, hora: int = 12, dia: int = 0) -> Saida:
         dt = max(0.0, min(float(dt), 0.1))
         self._t += dt
-        self.hora = hora
+        self.hora, self.dia = hora, dia
         mexeu = self._ler_mouse(dt, mouse)
         self._botao_passo()
         self._sono_passo(mexeu)
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
         self._espontanea_passo(dt)
+        if self.diretora.ativa is not None:
+            self.diretora.passo(dt)
+        elif self.livre:
+            ev = self.diretor.tick(self._t, self._contexto())
+            if ev is not None:
+                self.diretora.iniciar(ev, self)
         for m in self.locutor.passo(dt):
             self._marca(m)
         if self.locutor.silaba and not self._fala_pensa and self._sono != "dormindo":
