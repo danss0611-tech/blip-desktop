@@ -404,6 +404,7 @@ def _vassoura(ator):
 
 
 OLHO_LUPA = 1.45
+LUPA_FIM_S = 1.3          # guardar e a cara do fim (1,8 s) menos a folga de 0,5 s de _talvez_falar
 
 
 def _olho_grande(r) -> None:
@@ -414,7 +415,8 @@ def _olho_grande(r) -> None:
 
 @cena(Evento.LUPA)
 def _lupa(ator):
-    a, m, lado, inicio = ator.animador, ator.mundo, ator.lado, ator.agora
+    a, m, lado = ator.animador, ator.mundo, ator.lado
+    inicio = ator.agora - LUPA_FIM_S             # o fim vem depois da fala: o prazo dela encolhe
     x0, larg = ator.area[0], ator.area[2]
     alvo = None
     if ator.cursor is not None and x0 <= ator.cursor[0] <= x0 + larg:
