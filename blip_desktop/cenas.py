@@ -7,9 +7,12 @@ Diretora roda uma cena por vez, quadro a quadro; cancelar fecha o gerador
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Callable, Generator, Protocol
 
+from .aderecos import BOLA_R, Aviao, Bola
+from .animacao import Gesto
 from .diretor import Evento
 from .rosto import Efeito, Humor
 
@@ -54,10 +57,17 @@ def ate_pousar(limite: float = 8.0) -> Espera:
     return Espera("pousar", limite=limite)
 
 
+def quadro() -> Espera:
+    """Espera um quadro só (para animar algo a cada quadro)."""
+    return Espera("segundos", 0.0, 1.0)
+
+
 Cena = Callable[[Ator], Generator[Espera, None, None]]
 CENAS: dict[Evento, Cena] = {}
 # clicar no meio delas é "pego no flagra"
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
+# precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
+SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO})
 
 
 def cena(ev: Evento):
@@ -268,3 +278,272 @@ def _hal(ator):
 def _pensamento(ator):
     if ator.dizer("pensamento"):
         yield ate_parar_de_falar()
+
+
+# ------------------------------------------------------------------ adereços
+CENA_MAX_S = 14.5         # cena de adereço: de 4 a 15 s
+FALA_FOLGA_S = 6.0        # uma fala precisa de pelo menos isso para caber
+
+
+def _talvez_falar(ator, gatilho: str, inicio: float):
+    """1 em cada 2 vezes, a fala do adereço (se ainda couber na cena)."""
+    resta = CENA_MAX_S - (ator.agora - inicio)
+    if resta >= FALA_FOLGA_S and ator.rng.randrange(2) == 0 and ator.dizer(gatilho):
+        yield ate_parar_de_falar(resta - 0.5)
+
+
+def _sentido_livre(ator, x: float, precisa: float) -> float:
+    """Para que lado tem mais chão (e pelo menos `precisa` px, se der)."""
+    x0, larg = ator.area[0], ator.area[2]
+    esq, dir_ = x - x0, x0 + larg - x
+    if min(esq, dir_) >= precisa:
+        return ator.rng.choice((-1.0, 1.0))
+    return 1.0 if dir_ >= esq else -1.0
+
+
+def _mao_do_lado(sentido: float) -> str:
+    return "dir" if sentido > 0 else "esq"
+
+
+def _segurando(sentido: float, x: float, y: float):
+    """Posição de uma mão só (a do lado), para `maos_cena`."""
+    p = (13.0 + sentido * (x - 13.0), y)
+    return (None, p) if sentido > 0 else (p, None)
+
+
+@cena(Evento.CAFE)
+def _cafe(ator):
+    a, inicio = ator.animador, ator.agora
+    est = ator.segurar("cafe", "dir")
+    a.maos_cena(None, (25.0, 20.5))
+    a.olhar_para(0.5, 0.6, 1.5)
+    yield segundos(1.5)
+    a.maos_cena(None, (20.5, 19.0))                 # leva à "boca" e inclina
+    t0 = ator.agora
+    while ator.agora - t0 < 0.35:
+        est["inclina"] = -0.45 * (ator.agora - t0) / 0.35
+        yield quadro()
+    est["vapor"] = 0.2
+    ator.reagir(Humor.FELIZ, 1.5)
+    yield segundos(1.3)
+    est["inclina"] = 0.0
+    a.maos_cena(None, (25.0, 20.5))
+    est["vapor"] = 1.0
+    ator.expressao("alivio")
+    yield segundos(1.2)
+    yield from _talvez_falar(ator, "cafe", inicio)
+    ator.guardar()
+    yield segundos(0.4)
+
+
+@cena(Evento.LIVRO)
+def _livro(ator):
+    a, rng, inicio = ator.animador, ator.rng, ator.agora
+    maos = ((6.6, 21.4), (19.4, 21.4))
+    est = ator.segurar("livro", "ambas", desloc=(0.0, 2.6), pagina=0.0)
+    a.maos_cena(*maos)
+    yield segundos(0.5)
+    cochila = rng.randrange(3) == 0
+    for pagina in range(1 if cochila else rng.choice((1, 2))):
+        for linha in range(3):
+            a.olhar_para(-0.55, 0.5 + 0.12 * linha, 0.3)
+            yield segundos(0.2)
+            a.olhar_para(0.55, 0.5 + 0.12 * linha, 1.0)
+            yield segundos(0.8)
+        t0 = ator.agora
+        while ator.agora - t0 < 0.45:              # vira a página
+            est["pagina"] = (ator.agora - t0) / 0.45
+            yield quadro()
+        est["pagina"] = 0.0
+    if cochila:
+        ator.reagir(Humor.SONOLENTO, 3.0)
+        a.olhar_para(0.0, 0.6, 3.0)
+        yield segundos(1.8)
+        a.maos_cena((7.4, 23.8), (18.6, 23.8))      # o livro escorrega
+        yield segundos(0.5)
+        ator.reagir(Humor.SURPRESO, 1.0)
+        a.efeito(Efeito.SUSTO)
+        a.maos_cena(*maos)
+        yield segundos(0.6)
+        resta = CENA_MAX_S - (ator.agora - inicio)
+        if resta >= FALA_FOLGA_S and ator.dizer("livro_cochilo"):
+            yield ate_parar_de_falar(resta - 0.5)
+    else:
+        yield from _talvez_falar(ator, "livro", inicio)
+    est["aberto"] = False
+    yield segundos(0.3)
+    ator.guardar()
+    yield segundos(0.3)
+
+
+@cena(Evento.VASSOURA)
+def _vassoura(ator):
+    a, m, lado, inicio = ator.animador, ator.mundo, ator.lado, ator.agora
+    est = ator.segurar("vassoura", "dir", po=0.0, varre=0.0)
+    a.maos_cena(None, (22.0, 16.2))
+    yield segundos(0.5)
+    sentido = _sentido_livre(ator, m.x, 3 * lado)
+    try:
+        m.andar_para(m.x + sentido * ator.rng.uniform(1.2, 2.4) * lado)
+        a.olhar_para(sentido * 0.3, 0.7, 8.0)
+        est["po"] = 1.0
+        t0 = ator.agora
+        while not m.chegou and ator.agora - t0 < 7.0:
+            est["varre"] = 0.32 * math.sin((ator.agora - t0) * 8.0)
+            yield quadro()
+        est["po"], est["varre"] = 0.0, 0.0
+        m.parar()
+        ator.expressao("orgulhoso")
+        yield segundos(1.2)
+        yield from _talvez_falar(ator, "vassoura", inicio)
+        ator.guardar()
+        yield segundos(0.4)
+    finally:
+        m.parar()
+
+
+OLHO_LUPA = 1.45
+
+
+def _olho_grande(r) -> None:
+    o = r.olhos[1]                 # o direito fica atrás da lente
+    o.w *= OLHO_LUPA
+    o.h *= OLHO_LUPA
+
+
+@cena(Evento.LUPA)
+def _lupa(ator):
+    a, m, lado, inicio = ator.animador, ator.mundo, ator.lado, ator.agora
+    x0, larg = ator.area[0], ator.area[2]
+    alvo = None
+    if ator.cursor is not None and x0 <= ator.cursor[0] <= x0 + larg:
+        cx = ator.cursor[0]
+        alvo = cx - math.copysign(0.7 * lado, cx - m.x)
+    if alvo is None or abs(alvo - m.x) > 6 * lado:
+        alvo = m.x + _sentido_livre(ator, m.x, 3 * lado) * ator.rng.uniform(1.0, 2.5) * lado
+    try:
+        if abs(alvo - m.x) > 0.3 * lado:
+            m.andar_para(alvo)
+            yield ate_chegar(6.0)
+        m.parar()
+        ator.segurar("lupa", "dir")
+        a.maos_cena(None, (23.4, 21.3))
+        a.ajuste = _olho_grande
+        for _ in range(3):                         # o olho passeia pouco: fica na lente
+            d = ator.direcao_cursor()
+            if d is not None and ator.rng.randrange(2) == 0:
+                a.olhar_para(d[0] * 0.3, d[1] * 0.3, 1.0)
+            else:
+                a.olhar_para(ator.rng.uniform(-0.3, 0.3), ator.rng.uniform(-0.2, 0.3), 1.0)
+            yield segundos(0.9)
+        yield from _talvez_falar(ator, "lupa", inicio)
+        a.ajuste = None
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.3)
+        ator.expressao(ator.rng.choice(("pergunta", "achei")))
+        yield segundos(1.5)
+    finally:
+        m.parar()
+
+
+@cena(Evento.AVIAO)
+def _aviao(ator):
+    a, m, lado, k, inicio = ator.animador, ator.mundo, ator.lado, ator.k, ator.agora
+    sentido = _sentido_livre(ator, m.x, 6 * lado)
+    qual = _mao_do_lado(sentido)
+    a.gesto(Gesto.ESFREGAR, 1.2)                   # dobra o papel
+    yield segundos(1.2)
+    ator.segurar("aviao", qual, lado=sentido)
+    a.maos_cena(*_segurando(sentido, 25.5, 16.0))
+    a.olhar_para(sentido * 0.6, -0.3, 1.0)
+    yield segundos(0.7)
+    a.maos_cena(*_segurando(sentido, 21.0, 4.5))   # prepara (por cima da cabeça)...
+    yield segundos(0.4)
+    a.maos_cena(*_segurando(sentido, 27.5, 9.0))   # ...e joga
+    yield segundos(0.12)
+    gx, gy = ator.ponto_da_mao(qual)
+    ator.largar()
+    av = Aviao(gx, gy, sentido, k, ator.area)
+    ident = ator.soltar(av)
+    a.maos_cena(None, None)
+    t0 = ator.agora
+    while not av.pousou and ator.agora - t0 < 7.0:
+        ator.olhar_ponto(av.x, av.y, 0.3)
+        yield quadro()
+    longe = abs(av.x - gx) > 5 * lado
+    yield segundos(0.3)
+    ator.expressao("comemorando" if longe else "murchou")
+    yield segundos(0.8)
+    yield from _talvez_falar(ator, "aviao_longe" if longe else "aviao_perto", inicio)
+    ator.sumir_solto(ident)
+    yield segundos(0.5)
+
+
+@cena(Evento.BOLA)
+def _bola(ator):
+    a, m, lado, k, rng = ator.animador, ator.mundo, ator.lado, ator.k, ator.rng
+    inicio = ator.agora
+    r = BOLA_R * lado / 26.0
+    chao = ator.area[1] + ator.area[3]
+    x0, larg = ator.area[0], ator.area[2]
+    perto = 0.42 * lado + r                        # bola encostada no pé
+    sentido = _sentido_livre(ator, m.x, 6 * lado)
+    try:
+        ator.segurar("bola", _mao_do_lado(sentido))
+        a.maos_cena(*_segurando(sentido, 21.5, 19.5))
+        ator.reagir(Humor.ANIMADO, 0.8)
+        a.olhar_para(sentido * 0.5, 0.5, 0.8)
+        yield segundos(0.7)
+        ator.largar()
+        a.maos_cena(None, None)
+        bola = Bola(m.x + sentido * perto, chao - r, r, k)
+        bola.chutar(sentido * rng.uniform(260, 360) * k, -rng.uniform(160, 280) * k)
+        ident = ator.soltar(bola)
+        a.pular()
+        yield segundos(0.3)
+        empurroes = 2 if rng.randrange(4) == 0 else 1
+        chutes = 0
+        while True:
+            t0 = ator.agora
+            while ator.agora - t0 < 3.5:           # corre atrás
+                b = ator.solto(ident)
+                if b is None:
+                    return
+                lado_b = 1.0 if b.x >= m.x else -1.0
+                alvo = b.x - lado_b * perto
+                ator.olhar_ponto(b.x, b.y, 0.3)
+                if abs(b.vx) < 40 * k and (abs(alvo - m.x) < 0.12 * lado or m.chegou):
+                    break
+                m.andar_para(alvo, rapido=True)
+                yield quadro()
+            m.parar()
+            b = ator.solto(ident)
+            if b is None:
+                return
+            if chutes >= empurroes or ator.agora - inicio > 7.0:
+                break
+            chutes += 1                             # mais um chute
+            lado_b = 1.0 if b.x >= m.x else -1.0
+            espaco = (x0 + larg - b.x) if lado_b > 0 else (b.x - x0)
+            chute = lado_b if espaco > 3 * lado else -lado_b
+            b.chutar(chute * rng.uniform(180, 260) * k, -rng.uniform(80, 200) * k)
+            a.pular()
+            yield segundos(0.35)
+        lado_b = 1.0 if b.x >= m.x else -1.0
+        if abs(b.x - m.x) > perto + 0.4 * lado:     # não alcançou: deixa pra lá
+            ator.sumir_solto(ident)
+            ator.expressao("cocando")
+            yield segundos(1.5)
+            return
+        ator.recolher(ident)                        # pega
+        ator.segurar("bola", _mao_do_lado(lado_b), ja=True)
+        a.maos_cena(*_segurando(lado_b, 21.5, 19.5))
+        ator.reagir(Humor.FELIZ, 1.0)
+        yield segundos(0.6)
+        yield from _talvez_falar(ator, "bola", inicio)
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.4)
+    finally:
+        m.parar()

@@ -14,6 +14,7 @@ from .mola import Mola, mola_parada, mola_passo
 GRAVIDADE = 2600.0
 VEL_ANDAR, VEL_DEVAGAR = 45.0, 18.0
 ACEL_ANDAR, FREIO_ANDAR = 110.0, 90.0
+VEL_CORRER, ACEL_CORRER, FREIO_CORRER = 125.0, 320.0, 260.0   # correr atrás da bola
 QUIQUE_PERDA = 0.65          # perde 65% da velocidade vertical ao quicar
 QUIQUE_MIN = 120.0           # abaixo disso, para de quicar
 PAREDE_PERDA = 0.5
@@ -49,6 +50,7 @@ class Mundo:
         self._sobre: Superficie | None = None      # superfície onde está (janela)
         self._alvo_x: float | None = None
         self._devagar = False
+        self._rapido = False
         self._antecipa: float | None = None
         self._salto: tuple[float, float] | None = None
         self._helice_alvo: tuple[float, float] | None = None
@@ -138,11 +140,11 @@ class Mundo:
         self.vy = 0.0
         self._eventos.append(("caiu_janela", 0))
 
-    def andar_para(self, x: float, devagar: bool = False) -> None:
+    def andar_para(self, x: float, devagar: bool = False, rapido: bool = False) -> None:
         if self.estado not in ("chao", "janela"):
             return
         self._alvo_x = self._limita_x(x)
-        self._devagar = devagar
+        self._devagar, self._rapido = devagar, rapido and not devagar
 
     def parar(self) -> None:
         self._alvo_x = None
@@ -366,10 +368,13 @@ class Mundo:
                 self.vx = 0.0
         else:
             falta = self._alvo_x - self.x
-            vmax = (VEL_DEVAGAR if self._devagar else VEL_ANDAR) * k
-            desejada = math.copysign(min(vmax, math.sqrt(2 * FREIO_ANDAR * k * abs(falta))), falta)
+            if self._rapido:
+                vmax, freio, acel = VEL_CORRER, FREIO_CORRER, ACEL_CORRER
+            else:
+                vmax, freio, acel = (VEL_DEVAGAR if self._devagar else VEL_ANDAR), FREIO_ANDAR, ACEL_ANDAR
+            desejada = math.copysign(min(vmax * k, math.sqrt(2 * freio * k * abs(falta))), falta)
             dv = desejada - self.vx
-            amax = ACEL_ANDAR * k * h
+            amax = acel * k * h
             self.vx += max(-amax, min(amax, dv))
             if abs(falta) < 0.5 and abs(self.vx) < 3 * k:
                 self.x, self.vx, self._alvo_x = self._alvo_x, 0.0, None

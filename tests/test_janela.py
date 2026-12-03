@@ -107,3 +107,38 @@ def test_balao_tamanho_fixo_durante_a_fala():
     assert not caixa.adjusted(10, 10, -10, -10).intersects(blip)
     b.esconder()
     assert not b.isVisible()
+
+
+def _pintados(w):
+    img = w.grab().toImage()
+    return sum(1 for x in range(0, img.width(), 2) for y in range(0, img.height(), 2)
+               if img.pixelColor(x, y).alpha() > 0)
+
+
+def test_adereco_na_mao_aparece_no_desenho():
+    comp, j, s = preparar()
+    sem = j.grab().toImage()
+    j.aplicar(dataclasses.replace(s, mao=("cafe", {"t": 0.5}, (22.0, 21.0))))
+    com = j.grab().toImage()
+    mudou = sum(1 for x in range(0, sem.width(), 2) for y in range(0, sem.height(), 2)
+                if sem.pixelColor(x, y) != com.pixelColor(x, y))
+    assert mudou > 40
+
+
+def test_janela_de_adereco_solto_segue_e_repassa_clique():
+    from blip_desktop.aderecos import Solto
+    from blip_desktop.janela_adereco import JanelaAdereco
+    comp, j, s = preparar()
+    cliques = []
+    comp.clicar_solto = lambda ident, gx, gy: cliques.append((ident, gx, gy))
+    w = JanelaAdereco(comp, 7, "bola", 64)
+    w.aplicar(Solto(7, "bola", 500.4, 1000.7, 0.3, {"alfa": 1.0, "angulo": 0.3}))
+    assert w.isVisible()
+    c = w.geometry().center()
+    assert abs(c.x() - 500.4) <= 1.5 and abs(c.y() - 1000.7) <= 1.5
+    assert _pintados(w) > 5
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=QPoint(w.width() // 2, w.height() // 2))
+    assert len(cliques) == 1 and cliques[0][0] == 7
+    tam = w.size()
+    w.aplicar(Solto(7, "bola", 620.0, 990.0, 0.9, {"alfa": 0.5, "angulo": 0.9}))
+    assert w.size() == tam and abs(w.geometry().center().x() - 620) <= 1.5

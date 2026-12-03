@@ -14,6 +14,7 @@ from .comportamento import Comportamento
 from .config import TAMANHOS, caminho_padrao, carregar_config
 from .falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
 from .janela import JanelaBlip
+from .janela_adereco import JanelaAdereco
 from .ponte import PonteNula
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
@@ -33,6 +34,7 @@ class Motor(QObject):
         super().__init__()
         self._comp, self._janela, self._balao = comp, janela, balao
         self._area: QRect | None = None
+        self._soltos: dict[int, JanelaAdereco] = {}
         self._relogio = QElapsedTimer()
         self._relogio.start()
         self._timer = QTimer(self)
@@ -57,6 +59,7 @@ class Motor(QObject):
         agora = datetime.now()
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         self._janela.aplicar(s)
+        self._aplicar_soltos(s)
         if s.balao is not None and not s.escondido:
             cab = QRect(*(round(v) for v in comp.cabeca()))
             self._balao.mostrar(s.balao, cab, area, dt)
@@ -65,6 +68,21 @@ class Motor(QObject):
         intervalo = REPOUSO_MS if s.repouso else QUADRO_MS
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
+
+    def _aplicar_soltos(self, s) -> None:
+        """Uma janelinha por adereço solto: nasce quando ele sai da mão e
+        fecha quando ele some."""
+        vivos = set()
+        for solto in s.soltos:
+            vivos.add(solto.id)
+            j = self._soltos.get(solto.id)
+            if j is None:
+                j = self._soltos[solto.id] = JanelaAdereco(self._comp, solto.id, solto.nome, s.lado)
+            j.aplicar(solto)
+        for ident in [i for i in self._soltos if i not in vivos]:
+            j = self._soltos.pop(ident)
+            j.close()
+            j.deleteLater()
 
 
 def main() -> int:

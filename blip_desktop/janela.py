@@ -13,6 +13,7 @@ from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
 
 from .corpo import desenhar_blip
+from .desenho_aderecos import desenhar_adereco
 
 LARGURA, ALTURA = 2.2, 2.0           # em lados
 CANTO_X, CANTO_Y = 0.6, 0.9          # canto do quadro dentro da janela, em lados
@@ -41,6 +42,7 @@ class JanelaBlip(QWidget):
         self._dentro = QPointF()
         self._lado = 64.0
         self._recorte = None
+        self._mao = None
         self._apertado = False
 
     def aplicar(self, saida) -> None:
@@ -51,6 +53,7 @@ class JanelaBlip(QWidget):
             self.move(r.topLeft())
         self._quadro, self._dentro, self._lado = saida.quadro, dentro, saida.lado
         self._recorte = saida.recorte
+        self._mao = saida.mao
         if saida.escondido:
             if self.isVisible():
                 self.hide()
@@ -66,8 +69,13 @@ class JanelaBlip(QWidget):
             x0, y0, x1, y1 = self._recorte
             p.setClipRect(QRectF(x0 - self.x(), y0 - self.y(), x1 - x0, y1 - y0))
         p.translate(self._dentro)
-        desenhar_blip(p, self._quadro, self._lado)
+        desenhar_blip(p, self._quadro, self._lado, self._na_mao if self._mao else None)
         p.end()
+
+    def _na_mao(self, p: QPainter) -> None:
+        nome, estado, (x, y) = self._mao
+        p.translate(QPointF(x, y))
+        desenhar_adereco(p, nome, 1.0, estado)
 
     # ------------------------------------------------------------ mouse
     def mousePressEvent(self, ev) -> None:

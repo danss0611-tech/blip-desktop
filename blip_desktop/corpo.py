@@ -85,7 +85,9 @@ def ponta_antena(q: Quadro, s: int) -> QPointF:
 
 
 # ---------------------------------------------------------------- desenho
-def desenhar_blip(p: QPainter, q: Quadro, lado: float) -> None:
+def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
+    """`na_mao(p)` desenha o adereço segurado, em u, por cima do rosto e por
+    baixo das mãos que agem (a mão fica por cima do que segura)."""
     u = lado / 26.0
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -133,6 +135,11 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float) -> None:
         _ret(p, vx + 1.1, by, 3.2, 1.1, 0.5)
         _ret(p, vx + vl - 4.3, by, 3.2, 1.1, 0.5)
     p.restore()
+
+    if na_mao is not None:
+        p.save()
+        na_mao(p)
+        p.restore()
 
     # mãos agindo (na frente da cabeça)
     _cheio(p, COR_MEMBROS)

@@ -2,6 +2,7 @@
 
   python ferramentas/folha.py caras SAIDA.png       todas as caras, em 64 e 128 px
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
+  python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
 Roteiros: troca (passa por vários humores), efeitos, sono.
 """
 from __future__ import annotations
@@ -19,6 +20,7 @@ from PySide6.QtGui import QColor, QFont, QGuiApplication, QImage, QPainter  # no
 
 from blip_desktop.animacao import Animador, Gesto  # noqa: E402
 from blip_desktop.corpo import desenhar_blip  # noqa: E402
+from blip_desktop.desenho_aderecos import desenhar_adereco  # noqa: E402
 from blip_desktop.rosto import Efeito, Humor  # noqa: E402
 
 FUNDO = QColor(34, 38, 46)
@@ -105,10 +107,64 @@ def tira(saida: str, nome: str, de: float, ate: float, lado: int = 96) -> None:
     folha.save(saida)
 
 
+def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 30) -> None:
+    """GIF de uma cena do diretor: o Blip num pedaço do chão, com os adereços
+    (na mão e soltos) e a fala escrita em cima."""
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.diretor import Evento
+    from blip_desktop.falas import Banco, carregar_banco_aparelho, carregar_banco_desktop
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = (carregar_banco_aparelho(os.path.join(raiz, "blip_banco_de_falas.md"))
+             + carregar_banco_desktop(os.path.join(raiz, "falas_desktop.md")))
+    area = (0, 0, 1920, 1040)
+    comp = Comportamento(area, lado, Banco(falas, random.Random(semente)), random.Random(semente))
+    comp.diretor.tick = lambda agora, ctx: None
+    for _ in range(600):                       # abertura e o oi passam
+        comp.tick(1 / 60, None)
+    comp.locutor.calar()
+    assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
+    larg, alt = 1000, 300
+    x0, y0 = comp.mundo.x - larg / 2, area[3] - alt + 20
+    quadros, depois = [], None
+    while depois is None or depois > 0:
+        for _ in range(60 // fps):
+            s = comp.tick(1 / 60, None)
+        if comp.diretora.ativa is None:
+            depois = (fps // 2) if depois is None else depois - 1
+        img = QImage(larg, alt, QImage.Format.Format_ARGB32)
+        img.fill(FUNDO)
+        p = QPainter(img)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.fillRect(QRectF(0, area[3] - y0, larg, alt), QColor(24, 27, 33))     # barra de tarefas
+        for so in s.soltos:
+            p.save(); p.translate(so.x - x0, so.y - y0)
+            desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
+        p.save(); p.translate(s.x - x0, s.y - y0)
+        na_mao = None
+        if s.mao is not None:
+            nome, est, (mx, my) = s.mao
+            def na_mao(pp, nome=nome, est=est, mx=mx, my=my):
+                pp.translate(mx, my); desenhar_adereco(pp, nome, 1.0, est)
+        desenhar_blip(p, s.quadro, lado, na_mao)
+        p.restore()
+        p.setPen(QColor(220, 224, 232)); p.setFont(QFont("Segoe UI", 10))
+        if s.balao is not None:
+            p.drawText(QRectF(10, 6, larg - 20, 60), Qt.AlignmentFlag.AlignLeft,
+                       "".join(t for t, _ in s.balao.trechos))
+        p.setPen(QColor(255, 220, 120)); p.setFont(QFont("Segoe UI", 9))
+        p.drawText(QRectF(larg - 160, 6, 150, 16), Qt.AlignmentFlag.AlignRight,
+                   f"{evento.upper()}  {comp.agora:5.1f}s")
+        p.end()
+        quadros.append(_pil(img))
+    quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
+
+
 if __name__ == "__main__":
     _app = QGuiApplication(sys.argv)
     if sys.argv[1] == "caras":
         caras(sys.argv[2])
+    elif sys.argv[1] == "cena":
+        cena(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "tira":
         tira(sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5]))
     else:

@@ -10,8 +10,9 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from .aderecos import Aviao, Bola, Solto
 from .animacao import Animador, Gesto, Quadro
-from .cenas import CENAS, TRAVESSURAS, Diretora
+from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento
 from .fala import Locutor, Marca, preparar
 from .falas import Banco, Fala
@@ -45,6 +46,9 @@ INTERVALO_FALA = {"pouco": 900.0, "normal": 240.0, "muito": 90.0}
 RECUO_MAX = 4
 QUIETO_PRA_FALAR_S = 5.0
 PENSAMENTOS = ("sonho", "pensamento")
+# adereços
+ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
+SUMIR_SOLTO_S = 0.25        # o solto some com fade
 
 
 @dataclass
@@ -82,8 +86,32 @@ class _Botao:
     ignorar: bool = False                    # clique que acordou: não é cutucada
 
 
+@dataclass
+class _NaMao:
+    nome: str
+    qual: str                                # "esq" | "dir" | "ambas"
+    desloc: tuple[float, float]
+    estado: dict
+    f: float = 0.0                           # 0..1: aparecendo / sumindo
+    sumindo: bool = False
+
+
+@dataclass
+class _Solto:
+    obj: object                              # Bola | Aviao
+    alfa: float = 1.0
+    sumindo: bool = False
+
+
 def _lim(v: float) -> float:
     return max(-1.0, min(1.0, v))
+
+
+def _volta(x: float) -> float:
+    """Sai de 0, passa um pouco de 1 e volta (pop de mola)."""
+    c = 1.70158
+    x -= 1.0
+    return 1 + (c + 1) * x ** 3 + c * x ** 2
 
 
 def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
@@ -143,6 +171,10 @@ class Comportamento:
         self.dia = 0
         self.diretor = Diretor(self._rng, 0.0)
         self.diretora = Diretora()
+        self._mao: _NaMao | None = None
+        self._soltos: dict[int, _Solto] = {}
+        self._id_solto = 0
+        self._quadro: Quadro | None = None
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -193,6 +225,15 @@ class Comportamento:
     def falando(self) -> bool:
         return self.locutor.ativo
 
+    @property
+    def agora(self) -> float:
+        return self._t
+
+    def olhar_ponto(self, gx: float, gy: float, segurar: float) -> None:
+        ox, oy = self._olhos()
+        alcance = ALCANCE_OLHAR * self.k
+        self.animador.olhar_para(_lim((gx - ox) / alcance), _lim((gy - oy) / alcance), segurar)
+
     def direcao_cursor(self) -> tuple[float, float] | None:
         if self.cursor is None:
             return None
@@ -213,14 +254,125 @@ class Comportamento:
         a.maos_cena(None, None)
         a.ajuste = None
         self.mundo.parar()
+        self._limpar_aderecos()
         if motivo != "fim":
             a.gesto(Gesto.NENHUM, 0.0)
             self._reacao_humor, self._reacao_ate = None, 0.0
 
     def _contexto(self) -> Contexto:
+        permitidos = frozenset(CENAS)
+        if self.mundo.estado != "chao":
+            permitidos -= SO_NO_CHAO
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
-                        mouse_parado_s=self._parado, permitidos=frozenset(CENAS),
+                        mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=False, cursor_cacavel=False, dia=self.dia, hora=self.hora)
+
+    # ------------------------------------------------------------ adereços
+    def segurar(self, nome: str, qual: str = "dir", desloc=(0.0, 0.0), ja: bool = False,
+                **estado) -> dict:
+        """Põe um adereço na mão (aparece com um pop). Devolve o estado dele,
+        que a cena pode mexer (página, vapor...)."""
+        est = {"t": 0.0, **estado}
+        self._mao = _NaMao(nome, qual, (float(desloc[0]), float(desloc[1])), est, 1.0 if ja else 0.0)
+        est["escala"] = 1.0 if ja else 0.0
+        return est
+
+    def guardar(self) -> None:
+        """O adereço da mão some encolhendo."""
+        if self._mao is not None:
+            self._mao.sumindo = True
+
+    def largar(self) -> None:
+        """Tira da mão na hora (jogou, chutou)."""
+        self._mao = None
+
+    def ponto_da_mao(self, qual: str = "dir") -> tuple[float, float]:
+        u = self._u()
+        qx, qy = self._canto()
+        q = self._quadro
+        if q is None:
+            return qx + CENTRO_X * u, qy + CAB_Y * u
+        (ex, ey), (dx, dy) = q.maos
+        mx, my = {"esq": (ex, ey), "dir": (dx, dy)}.get(qual, ((ex + dx) / 2, (ey + dy) / 2))
+        return qx + mx * u, qy + (my + q.bob) * u
+
+    def soltar(self, obj) -> int:
+        self._id_solto += 1
+        self._soltos[self._id_solto] = _Solto(obj)
+        return self._id_solto
+
+    def solto(self, ident: int):
+        s = self._soltos.get(ident)
+        return None if s is None else s.obj
+
+    def recolher(self, ident: int) -> None:
+        self._soltos.pop(ident, None)
+
+    def sumir_solto(self, ident: int) -> None:
+        s = self._soltos.get(ident)
+        if s is not None:
+            s.sumindo = True
+
+    def clicar_solto(self, ident: int, gx: float, gy: float) -> None:
+        """Clicaram num adereço solto: a bola leva peteleco, o avião cai."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo:
+            return
+        self._interagiu()
+        o = s.obj
+        if isinstance(o, Bola):
+            o.peteleco(gx, gy)
+        elif isinstance(o, Aviao):
+            o.derrubar()
+        self.olhar_ponto(o.x, o.y, 1.2)
+        if self._reacao_humor is None and self._sono == "acordado":
+            self._reagir(Humor.SURPRESO, 0.6)
+
+    def _limpar_aderecos(self) -> None:
+        self.guardar()
+        for s in self._soltos.values():
+            s.sumindo = True
+
+    def _aderecos_passo(self, dt: float) -> None:
+        m = self._mao
+        if m is not None:
+            m.estado["t"] = m.estado.get("t", 0.0) + dt
+            if m.sumindo:
+                m.f -= dt / ADERECO_S
+                if m.f <= 0:
+                    self._mao = None
+                else:
+                    m.estado["escala"] = m.f * m.f
+            else:
+                m.f = min(1.0, m.f + dt / ADERECO_S)
+                m.estado["escala"] = _volta(m.f)
+        for ident in list(self._soltos):
+            s = self._soltos[ident]
+            o = s.obj
+            if isinstance(o, Bola):
+                o.passo(dt, self.area)
+            else:
+                o.passo(dt)
+            if s.sumindo:
+                s.alfa -= dt / SUMIR_SOLTO_S
+                if s.alfa <= 0:
+                    del self._soltos[ident]
+
+    def _saida_aderecos(self, q: Quadro) -> tuple[tuple | None, list[Solto]]:
+        mao = None
+        m = self._mao
+        if m is not None:
+            (ex, ey), (dx, dy) = q.maos
+            px, py = {"esq": (ex, ey), "dir": (dx, dy)}.get(m.qual, ((ex + dx) / 2, (ey + dy) / 2))
+            mao = (m.nome, m.estado, (px + m.desloc[0], py + m.desloc[1]))
+        soltos = []
+        for ident, s in self._soltos.items():
+            o = s.obj
+            est = {"alfa": max(0.0, s.alfa), "angulo": o.angulo}
+            if isinstance(o, Aviao):
+                est["lado"] = o.dir
+            soltos.append(Solto(ident, o.nome, o.x, o.y, o.angulo, est))
+        return mao, soltos
 
     # ------------------------------------------------------------ comandos
     def silenciar(self, sim: bool) -> None:
@@ -601,11 +753,13 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
+        self._aderecos_passo(dt)
         self._chegada_passo(dt)
         self._humor_passo()
         u = self._u()
         ax, ay = self.mundo.acel
         quadro = self.animador.passo(dt if dt > 0 else 1e-4, self.mundo.andando, (ax / u, ay / u))
+        self._quadro = quadro
         return self._saida(quadro)
 
     def _saida(self, quadro: Quadro) -> Saida:
@@ -615,8 +769,9 @@ class Comportamento:
             balao = Balao(self.locutor.visivel(), self._fala_pensa, self.locutor.opacidade(),
                           self._fala_id, self._completo)
         m = self.mundo
+        mao, soltos = self._saida_aderecos(quadro)
         repouso = (self.animador.em_repouso and balao is None and self._botao is None
                    and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
-                   and m.recorte() is None)
+                   and m.recorte() is None and mao is None and not soltos)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
-                     escondido=m.sumido, repouso=repouso)
+                     soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso)

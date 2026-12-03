@@ -1,0 +1,218 @@
+"""Desenho dos adereços em Qt.
+
+`desenhar_adereco(p, nome, u, estado)` desenha com a origem no ponto de pega
+(a mão) ou, nos soltos, no centro. Medidas em u (u = lado / 26); passe u = 1
+quando o pintor já estiver em u (dentro de `desenhar_blip`).
+
+Chaves de `estado` (todas opcionais): t (tempo, s), escala (0..1, aparece e
+some), alfa (0..1), lado (+1/-1, espelha), angulo (rad), pagina (0..1, folha
+virando), aberto (livro), varre (rad, inclinação da vassoura), po (0..1),
+vapor (0..1).
+"""
+from __future__ import annotations
+
+import math
+
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
+
+from .aderecos import BOLA_R
+
+COR_CONTORNO = (52, 58, 74)
+COR_BOLA, COR_FAIXA = (236, 98, 84), (250, 246, 240)
+COR_CANECA, COR_CAFE = (244, 176, 82), (92, 58, 40)
+COR_VAPOR = (225, 230, 240)
+COR_CAPA, COR_PAPEL, COR_LINHA = (84, 118, 196), (246, 240, 224), (170, 168, 160)
+COR_CABO, COR_PALHA, COR_PO = (150, 104, 66), (226, 196, 110), (205, 200, 188)
+COR_ARO, COR_VIDRO = (78, 84, 100), (150, 220, 255)
+COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
+
+
+def _cor(rgb, alfa: float = 1.0) -> QColor:
+    c = QColor(*rgb)
+    c.setAlphaF(max(0.0, min(1.0, alfa)))
+    return c
+
+
+def _cheio(p: QPainter, rgb, alfa: float = 1.0) -> None:
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QBrush(_cor(rgb, alfa)))
+
+
+def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -> None:
+    p.setPen(QPen(_cor(rgb, alfa), largura, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                  Qt.PenJoinStyle.RoundJoin))
+    p.setBrush(QBrush(_cor(fundo)) if fundo is not None else Qt.BrushStyle.NoBrush)
+
+
+# tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
+TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4}
+
+
+def caixa(nome: str) -> float:
+    """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
+    return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"]}.get(nome, 6.0)
+
+
+def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
+    e = estado or {}
+    esc = max(0.0, min(1.2, e.get("escala", 1.0)))
+    alfa = max(0.0, min(1.0, e.get("alfa", 1.0)))
+    if esc <= 0.01 or alfa <= 0.01:
+        return
+    f = _DESENHOS.get(nome)
+    if f is None:
+        return
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    p.setOpacity(p.opacity() * alfa)
+    t = esc * TAMANHO.get(nome, 1.0)
+    p.scale(u * t * (-1 if e.get("lado", 1) < 0 else 1), u * t)
+    p.rotate(math.degrees(e.get("inclina", 0.0)))
+    f(p, e)
+    p.restore()
+
+
+# ------------------------------------------------------------------ cada um
+def _bola(p: QPainter, e: dict) -> None:
+    r = BOLA_R
+    _cheio(p, COR_BOLA)
+    p.drawEllipse(QPointF(0, 0), r, r)
+    p.save()
+    caminho = QPainterPath()
+    caminho.addEllipse(QPointF(0, 0), r, r)
+    p.setClipPath(caminho)
+    p.rotate(math.degrees(e.get("angulo", 0.0)))
+    _cheio(p, COR_FAIXA)
+    p.drawRect(QRectF(-r, -0.55, 2 * r, 1.1))
+    p.drawEllipse(QPointF(0, -r * 0.95), 0.9, 0.9)
+    p.restore()
+    _contorno(p, COR_CONTORNO, 0.35)
+    p.drawEllipse(QPointF(0, 0), r, r)
+    _cheio(p, (255, 255, 255), 0.5)
+    p.drawEllipse(QPointF(-r * 0.4, -r * 0.45), 0.6, 0.45)
+
+
+def _cafe(p: QPainter, e: dict) -> None:
+    # pega na alça: o corpo da caneca fica à esquerda do ponto de pega
+    w, h = 4.4, 4.8
+    x0, y0 = -w - 1.2, -h / 2
+    _contorno(p, COR_CONTORNO, 0.35)
+    p.drawEllipse(QRectF(-2.0, -1.6, 2.4, 3.2))                 # alça
+    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CANECA)
+    p.drawRoundedRect(QRectF(x0, y0, w, h), 0.9, 0.9)
+    _cheio(p, COR_CAFE)
+    p.drawRoundedRect(QRectF(x0 + 0.45, y0 + 0.4, w - 0.9, 0.9), 0.4, 0.4)
+    _cheio(p, (255, 255, 255), 0.35)
+    p.drawRoundedRect(QRectF(x0 + 0.7, y0 + 1.7, 0.7, h - 2.4), 0.3, 0.3)
+    vapor = e.get("vapor", 1.0)
+    if vapor <= 0.01:
+        return
+    t = e.get("t", 0.0)
+    for i in range(3):
+        f = math.fmod(t / 1.6 + i / 3.0, 1.0)
+        a = (f / 0.2 if f < 0.2 else 1 - (f - 0.2) / 0.8) * 0.75 * vapor
+        cx = x0 + w / 2 + (i - 1) * 1.2
+        ytopo = y0 - 0.6 - 4.0 * f
+        _contorno(p, COR_VAPOR, 0.5, min(1.0, a * 1.2))
+        c = QPainterPath(QPointF(cx, ytopo + 1.6))
+        c.cubicTo(QPointF(cx + 0.7 * math.sin(t * 3 + i), ytopo + 1.0),
+                  QPointF(cx - 0.7 * math.sin(t * 3 + i), ytopo + 0.5), QPointF(cx, ytopo))
+        p.drawPath(c)
+
+
+def _livro(p: QPainter, e: dict) -> None:
+    # pega no meio da borda de baixo; aberto, visto um pouco de cima
+    w, h = 13.0, 5.6
+    if not e.get("aberto", True):
+        _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CAPA)
+        p.drawRoundedRect(QRectF(-4.0, -h, 8.0, h), 0.6, 0.6)
+        _cheio(p, COR_PAPEL)
+        p.drawRect(QRectF(3.2, -h + 0.5, 0.5, h - 1.0))
+        return
+    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CAPA)
+    p.drawRoundedRect(QRectF(-w / 2 - 0.4, -h - 0.2, w + 0.8, h + 0.6), 0.6, 0.6)
+    for s in (-1, 1):
+        _contorno(p, COR_CONTORNO, 0.25, fundo=COR_PAPEL)
+        x = -w / 2 if s < 0 else 0.0
+        caminho = QPainterPath(QPointF(x, -h + 0.4))
+        caminho.quadTo(QPointF(x + w / 4, -h - 0.4), QPointF(x + w / 2, -h + 0.4))
+        caminho.lineTo(QPointF(x + w / 2, 0))
+        caminho.quadTo(QPointF(x + w / 4, -0.6), QPointF(x, 0))
+        caminho.closeSubpath()
+        p.drawPath(caminho)
+        _contorno(p, COR_LINHA, 0.3)
+        for i in range(4):
+            yl = -h + 1.5 + i * 1.0
+            p.drawLine(QPointF(x + 0.9, yl), QPointF(x + w / 2 - 0.9 - (1.2 if i == 3 else 0), yl))
+    pag = e.get("pagina", 0.0)
+    if 0.0 < pag < 1.0:
+        larg = math.cos(math.pi * pag) * w / 2        # folha virando: direita -> esquerda
+        _contorno(p, COR_CONTORNO, 0.25, fundo=COR_PAPEL)
+        sobe = math.sin(math.pi * pag) * 1.2
+        p.drawPolygon(QPolygonF([QPointF(0, -h + 0.4), QPointF(larg, -h + 0.4 - sobe),
+                                 QPointF(larg, -sobe * 0.6), QPointF(0, 0)]))
+
+
+def _vassoura(p: QPainter, e: dict) -> None:
+    p.save()
+    p.rotate(math.degrees(e.get("varre", 0.0)))
+    topo, base = QPointF(2.2, -7.5), QPointF(-2.6, 5.2)
+    _contorno(p, COR_CONTORNO, 1.25)
+    p.drawLine(topo, base)
+    _contorno(p, COR_CABO, 0.8)
+    p.drawLine(topo, base)
+    p.translate(base)
+    p.rotate(-20)
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PALHA)
+    p.drawPolygon(QPolygonF([QPointF(-1.0, -0.3), QPointF(1.0, -0.3), QPointF(2.4, 3.2),
+                             QPointF(-2.4, 3.2)]))
+    _contorno(p, (180, 150, 70), 0.25)
+    for i in range(-2, 3):
+        p.drawLine(QPointF(i * 0.35, 0.3), QPointF(i * 0.9, 3.0))
+    _cheio(p, (196, 70, 60))
+    p.drawRect(QRectF(-1.1, -0.6, 2.2, 0.6))
+    p.restore()
+    po = e.get("po", 0.0)
+    if po > 0.01:
+        t = e.get("t", 0.0)
+        for i in range(6):
+            f = math.fmod(t * 1.4 + i / 6.0, 1.0)
+            x = -3.5 + (i - 2.5) * 1.1 - 2.5 * f
+            y = 8.2 - 3.0 * f + 0.4 * math.sin(i * 2.1 + t * 5)
+            _cheio(p, COR_PO, po * (1 - f) * 0.8)
+            p.drawEllipse(QPointF(x, y), 0.35 + 0.4 * f, 0.35 + 0.4 * f)
+
+
+def _lupa(p: QPainter, e: dict) -> None:
+    dx, dy = e.get("lente", (-5.6 / 1.1, -5.8 / 1.1))
+    r = 5.2
+    d = math.hypot(dx, dy) or 1.0
+    borda = QPointF(dx - dx / d * r, dy - dy / d * r)
+    _contorno(p, COR_CONTORNO, 1.5)
+    p.drawLine(QPointF(0.6, 0.6), borda)
+    _contorno(p, COR_CABO, 1.0)
+    p.drawLine(QPointF(0.6, 0.6), borda)
+    _cheio(p, COR_VIDRO, 0.16)
+    p.drawEllipse(QPointF(dx, dy), r, r)
+    _contorno(p, COR_ARO, 0.9)
+    p.drawEllipse(QPointF(dx, dy), r, r)
+    _contorno(p, (255, 255, 255), 0.45, 0.6)
+    p.drawArc(QRectF(dx - r + 1.0, dy - r + 1.0, 2 * r - 2.0, 2 * r - 2.0), 100 * 16, 60 * 16)
+
+
+def _aviao(p: QPainter, e: dict) -> None:
+    p.save()
+    p.rotate(math.degrees(e.get("angulo", 0.0)))
+    nariz, cauda_alta, cauda_baixa = QPointF(3.8, 0.3), QPointF(-3.6, -1.9), QPointF(-3.2, 0.5)
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_DOBRA)
+    p.drawPolygon(QPolygonF([nariz, QPointF(-2.8, 0.5), QPointF(-2.4, 1.7)]))     # quilha
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PAPEL_AVIAO)
+    p.drawPolygon(QPolygonF([nariz, cauda_alta, cauda_baixa]))                     # asa
+    _contorno(p, COR_DOBRA, 0.25)
+    p.drawLine(nariz, QPointF(-3.4, -0.7))
+    p.restore()
+
+
+_DESENHOS = {"bola": _bola, "cafe": _cafe, "livro": _livro, "vassoura": _vassoura,
+             "lupa": _lupa, "aviao": _aviao}

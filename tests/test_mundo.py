@@ -212,3 +212,19 @@ def test_colocar_poe_no_chao_parado():
     assert m.vel == (0.0, 0.0)
     rodar(m, 1)
     assert m.x == pytest.approx(1500) and m.y == 1040
+
+
+def test_correr_chega_bem_mais_rapido_e_freia():
+    m = novo()
+    alvo = m.x + 400
+    m.andar_para(alvo, rapido=True)
+    vs = []
+    t = 0.0
+    while not m.chegou and t < 10:
+        m.passo(DT)
+        vs.append(m.vel[0])
+        t += DT
+    assert m.chegou and m.x == pytest.approx(alvo, abs=1)
+    assert t < 4.5                      # andando levaria ~10 s
+    assert max(vs) <= 130 * 1.05
+    assert m.andando == 0.0

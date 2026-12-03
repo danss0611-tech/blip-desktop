@@ -106,3 +106,102 @@ def test_diretor_liga_cenas_sozinho(falas):
         if c.diretora.ativa is not None:
             vistas.add(c.diretora.ativa)
     assert len(vistas) >= 3
+
+
+ADERECOS = [Evento.BOLA, Evento.CAFE, Evento.LIVRO, Evento.VASSOURA, Evento.LUPA, Evento.AVIAO]
+
+
+@pytest.mark.parametrize("ev", ADERECOS, ids=lambda e: e.name)
+def test_cada_cena_de_adereco_termina_sem_sobras(falas, ev):
+    c = ator(falas)
+    assert c.encenar(ev)
+    usou = False
+    for _ in range(round(16 / DT)):
+        s = c.tick(DT, None)
+        usou |= s.mao is not None or bool(s.soltos)
+        if c.diretora.ativa is None:
+            break
+    assert c.diretora.ativa is None and usou
+    for _ in range(round(0.5 / DT)):
+        s = c.tick(DT, None)
+    assert s.mao is None and s.soltos == []
+    assert c.animador.ajuste is None
+
+
+def _ate(c, cond, limite=6.0):
+    for _ in range(round(limite / DT)):
+        s = c.tick(DT, None)
+        if cond(s):
+            return s
+    raise AssertionError("não aconteceu")
+
+
+@pytest.mark.parametrize("ev, como", [(Evento.BOLA, "clique"), (Evento.BOLA, "arrasto"),
+                                      (Evento.LIVRO, "clique"), (Evento.LIVRO, "arrasto")],
+                         ids=lambda v: getattr(v, "name", v))
+def test_interromper_limpa_aderecos(falas, ev, como):
+    c = ator(falas)
+    assert c.encenar(ev)
+    if ev == Evento.BOLA:
+        _ate(c, lambda s: s.soltos)                 # já chutou: a bola está solta
+    else:
+        _ate(c, lambda s: s.mao is not None)
+    x, y, w, h = c.cabeca()
+    c.apertar(x + w / 2, y + h / 2)
+    if como == "arrasto":
+        c.mover(x + w / 2 + 40, y - 60)
+    for _ in range(round(0.3 / DT)):
+        s = c.tick(DT, None)
+    assert c.diretora.ativa is None
+    assert s.mao is None and s.soltos == []
+    c.soltar_botao(x + w / 2, y)
+
+
+def test_livro_as_vezes_cochila(falas):
+    gatilhos = set()
+    for seed in range(12):
+        c = ator(falas, seed=seed)
+        assert c.encenar(Evento.LIVRO)
+        vistos = set()
+        for _ in range(round(16 / DT)):
+            c.tick(DT, None)
+            vistos.add(c.animador.humor_alvo)
+            if c.diretora.ativa is None:
+                break
+        if c.ultima_fala and c.ultima_fala.gatilho == "livro_cochilo":
+            assert Humor.SONOLENTO in vistos and Humor.SURPRESO in vistos
+        gatilhos.add(c.ultima_fala.gatilho if c.ultima_fala else None)
+    assert "livro_cochilo" in gatilhos
+
+
+def test_lupa_aumenta_um_olho(falas):
+    c = ator(falas)
+    assert c.encenar(Evento.LUPA)
+    s = _ate(c, lambda s: s.mao is not None and s.mao[0] == "lupa", 8)
+    for _ in range(round(0.8 / DT)):
+        s = c.tick(DT, None)
+    esq, dir_ = s.quadro.rosto.olhos
+    assert dir_.w > esq.w * 1.4 and dir_.h > esq.h * 1.4
+
+
+def test_clicar_bola_solta_da_peteleco(falas):
+    c = ator(falas)
+    assert c.encenar(Evento.BOLA)
+    s = _ate(c, lambda s: s.soltos)
+    b = s.soltos[0]
+    vx = c.solto(b.id).vx
+    c.clicar_solto(b.id, b.x + (5 if vx > 0 else -5), b.y)
+    assert c.solto(b.id).vy < 0
+    assert (c.solto(b.id).vx > 0) != (vx > 0) or abs(c.solto(b.id).vx) < abs(vx)
+
+
+@pytest.mark.parametrize("ev", ADERECOS, ids=lambda e: e.name)
+def test_cenas_de_adereco_duram_de_4_a_15_s(falas, ev):
+    for seed in range(6):
+        c = ator(falas, seed=seed)
+        assert c.encenar(ev)
+        t = 0.0
+        while c.diretora.ativa is not None and t < 20:
+            c.tick(DT, None)
+            t += DT
+        assert 4.0 <= t <= 15.0, (seed, round(t, 1))
