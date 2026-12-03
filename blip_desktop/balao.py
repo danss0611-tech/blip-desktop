@@ -14,7 +14,7 @@ from typing import Callable
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QLinearGradient, QPainter,
-                           QPainterPath, QPen, QPixmap)
+                           QPainterPath, QPen, QPixmap, QTextLayout)
 from PySide6.QtWidgets import QWidget
 
 from .balao_anim import ATRASO_MAX, AnimBalao, lado
@@ -256,10 +256,9 @@ class JanelaBalao(QWidget):
                 while k < len(ln) and ln[k][1] == ln[j][1]:
                     k += 1
                 texto = "".join(c for c, _, _ in ln[j:k])
-                fmt = self._fm[ln[j][1]]
-                xs = [x + fmt.horizontalAdvance(texto[:m]) for m in range(len(texto))]
-                self._trechos.append(_Trecho(ln[j][2], texto, ln[j][1], xs, y))
-                x += fmt.horizontalAdvance(texto)
+                pz = ln[j][1]
+                self._trechos.append(_Trecho(ln[j][2], texto, pz, self._xs(texto, pz, x), y))
+                x += self._fm[pz].horizontalAdvance(texto)
                 j = k
             y += passo
 
@@ -273,6 +272,17 @@ class JanelaBalao(QWidget):
             self._forma = QPainterPath()
             self._forma.addRoundedRect(self._corpo, RAIO, RAIO)
         self._fundo, self._fundo_em = self._pintar_fundo(self._forma, pensa)
+
+    def _xs(self, texto: str, pensa: bool, x: float) -> list[float]:
+        """x de cada letra como o drawText do trecho inteiro põe, com o kerning (a largura
+        do começo do texto não serve: deixa de fora o par com a letra anterior, e a letra
+        pularia de lado ao acabar de entrar)."""
+        lay = QTextLayout(texto, self._fonte[pensa])
+        lay.beginLayout()
+        linha = lay.createLine()
+        linha.setLineWidth(1e6)
+        lay.endLayout()
+        return [x + linha.cursorToX(m)[0] for m in range(len(texto))]
 
     def _pintar_fundo(self, forma: QPainterPath, com_corpo: bool) -> tuple[QPixmap, QPointF]:
         """Sombra suave do corpo (traços largos e fracos uns por cima dos outros), pintada
