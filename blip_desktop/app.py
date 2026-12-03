@@ -107,7 +107,7 @@ class Motor(QObject):
             if s.escondido:
                 inv.fechar(ja=True)
             else:
-                inv.passo(dt, cab, area, comp.nomes_fora(), QPointF(c), comp.segurando)
+                inv.passo(dt, cab, area, comp.nomes_fora(), QPointF(c), comp.segurando, comp.k)
         if s.balao is not None and not s.escondido and not inv.aberto:
             self._balao.mostrar(s.balao, cab, area, dt)
         else:

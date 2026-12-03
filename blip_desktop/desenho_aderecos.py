@@ -84,7 +84,7 @@ def _bola(p: QPainter, e: dict) -> None:
     p.save()
     caminho = QPainterPath()
     caminho.addEllipse(QPointF(0, 0), r, r)
-    p.setClipPath(caminho)
+    p.setClipPath(caminho, Qt.ClipOperation.IntersectClip)
     p.rotate(math.degrees(e.get("angulo", 0.0)))
     _cheio(p, COR_FAIXA)
     p.drawRect(QRectF(-r, -0.55, 2 * r, 1.1))

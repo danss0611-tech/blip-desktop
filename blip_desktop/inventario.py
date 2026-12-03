@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QWidget
 
 from .balao import (BORDA_ALFA, BORDA_LARG, COR_BASE, COR_TEXTO, COR_TEXTO_PENSA, COR_TOPO, MARGEM,
                     RAIO, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala, posicao_balao)
+from .carrossel import Carrossel, longe_demais
 from .balao_anim import ENTRADA_S, ESCALA_INICIO, POP_MOLA, SAIDA_ESCALA, SAIDA_S, lado
 from .corpo import COR_CABECA
 from .aderecos import FABRICAS
@@ -27,6 +28,8 @@ ENTRE = 4
 FOLGA = (10, 8)                      # lados, cima/embaixo
 U_ICONE = 3.0
 FECHA_S = 5.0                        # sem o mouse por perto, fecha
+SETA = 14                            # largura da área de cada seta
+VISIVEIS = 3
 
 
 def _cor(rgb, alfa: float = 1.0) -> QColor:
@@ -51,8 +54,9 @@ class JanelaInventario(QWidget):
         fonte.setPointSizeF(8)
         self._fonte = fonte
         self._pena = QPen(_cor(COR_CABECA, BORDA_ALFA), BORDA_LARG)
-        n = len(ITENS)
-        w = 2 * FOLGA[0] + n * CELULA.width() + (n - 1) * ENTRE
+        self.carrossel = Carrossel(len(ITENS), VISIVEIS)        # fica entre aberturas
+        n = self.carrossel.visiveis
+        w = 2 * (FOLGA[0] + SETA) + n * CELULA.width() + (n - 1) * ENTRE
         h = 2 * FOLGA[1] + CELULA.height()
         self._tam = QSize(w, h)                                  # a caixa (o que posicao_balao posiciona)
         self._corpo = QRectF(0, 0, w, h)
@@ -81,14 +85,38 @@ class JanelaInventario(QWidget):
         return self._aberto and self._pegado is None
 
     def _celula(self, i: int) -> QRectF:
-        x = FOLGA[0] + i * (CELULA.width() + ENTRE)
+        """A célula na posição i (0..2; fora disso, as que entram e saem deslizando)."""
+        x = FOLGA[0] + SETA + i * (CELULA.width() + ENTRE)
         return QRectF(MARGEM + x, MARGEM + FOLGA[1], CELULA.width(), CELULA.height())
 
+    def _seta(self, lado: int) -> QRectF:
+        x = FOLGA[0] - 4 if lado < 0 else self._tam.width() - FOLGA[0] - SETA + 4
+        return QRectF(MARGEM + x, MARGEM + FOLGA[1], SETA, CELULA.height())
+
+    def item_na_celula(self, i: int) -> str:
+        return ITENS[self.carrossel.indices()[i]][0]
+
+    def _dentro(self, r: QRectF, pos: QPointF) -> bool:
+        return r.translated(self._pos.x() % 1, self._pos.y() % 1).contains(pos)
+
     def _qual(self, pos: QPointF) -> int:
-        for i in range(len(ITENS)):
-            if self._celula(i).translated(self._pos.x() % 1, self._pos.y() % 1).contains(pos):
+        for i in range(self.carrossel.visiveis):
+            if self._dentro(self._celula(i), pos):
                 return i
         return -1
+
+    def _qual_seta(self, pos: QPointF) -> int:
+        if self.carrossel.n <= self.carrossel.visiveis:
+            return 0
+        for lado in (-1, 1):
+            if self._dentro(self._seta(lado), pos):
+                return lado
+        return 0
+
+    def _andar(self, passo: int) -> None:
+        self.carrossel.andar(passo)
+        self._ocioso = 0.0
+        self.update()
 
     def contem(self, gx: float, gy: float) -> bool:
         """O ponto (da tela) está em cima da caixa: soltar um objeto ali guarda ele."""
@@ -122,7 +150,7 @@ class JanelaInventario(QWidget):
         self.hide()
 
     def passo(self, dt: float, blip: QRect, tela: QRect, fora: set[str], cursor: QPointF,
-              segurando: bool = False) -> None:
+              segurando: bool = False, k: float = 1.0) -> None:
         """A cada quadro, enquanto aberta: segue o Blip, pop, e fecha se ninguém usa."""
         if not self._aberto or self._pegado is not None:
             return
@@ -131,6 +159,7 @@ class JanelaInventario(QWidget):
         self._pos = QPointF(alvo)
         self._recebe = segurando and self.contem(cursor.x(), cursor.y())
         mola_passo(self._pop, 1.0, dt, *POP_MOLA)
+        self.carrossel.passo(dt)
         if self._saindo:
             self._t_saida += dt
             f = min(1.0, self._t_saida / SAIDA_S)
@@ -142,7 +171,8 @@ class JanelaInventario(QWidget):
             self._opac = min(1.0, self._opac + dt / ENTRADA_S)
             dentro = self.geometry().adjusted(-24, -24, 24, 24).contains(int(cursor.x()), int(cursor.y()))
             self._ocioso = 0.0 if dentro or segurando else self._ocioso + dt
-            if self._ocioso >= FECHA_S:
+            caixa = (self._pos.x(), self._pos.y(), self._tam.width(), self._tam.height())
+            if self._ocioso >= FECHA_S or (not segurando and longe_demais(caixa, cursor.x(), cursor.y(), k)):
                 self.fechar()
         self._aplicar()
         self.update()
@@ -175,14 +205,23 @@ class JanelaInventario(QWidget):
             return
         if ev.button() != Qt.MouseButton.LeftButton or self._saindo:
             return
+        seta = self._qual_seta(ev.position())
+        if seta:
+            self._andar(seta)
+            return
         i = self._qual(ev.position())
-        if i < 0 or ITENS[i][0] in self._fora:
+        if i < 0 or self.item_na_celula(i) in self._fora:
             return
         g = ev.globalPosition()
-        ident = self._comp.pegar_do_menu(ITENS[i][0], g.x(), g.y())
+        ident = self._comp.pegar_do_menu(self.item_na_celula(i), g.x(), g.y())
         if ident is not None:
             self._pegado = ident
             self.update()
+
+    def wheelEvent(self, ev) -> None:
+        d = ev.angleDelta().y() or ev.angleDelta().x()
+        if self._aberto and not self._saindo and self._pegado is None and d:
+            self._andar(1 if d < 0 else -1)
 
     def mouseReleaseEvent(self, ev) -> None:
         if self._pegado is None or ev.button() != Qt.MouseButton.LeftButton:
@@ -238,16 +277,40 @@ class JanelaInventario(QWidget):
             p.setBrush(_cor(COR_CABECA, 0.14))
             p.drawPath(forma)
         p.translate(-MARGEM, -MARGEM)                           # as células já vêm com a margem
-        for i, (nome, rotulo) in enumerate(ITENS):
+        car = self.carrossel
+        if car.n > car.visiveis:
+            for sentido in (-1, 1):
+                self._seta_desenho(p, sentido)
+        p.save()
+        faixa = self._celula(0).united(self._celula(car.visiveis - 1))
+        p.setClipRect(faixa.adjusted(-1, -2, 1, 2))
+        passo = CELULA.width() + ENTRE
+        extra = 1 if car.animando else 0
+        for i in range(-extra, car.visiveis + extra):
+            nome, rotulo = ITENS[(car.inicio + i) % car.n]
             p.save()
-            self._celula_desenho(p, i, nome, rotulo)
+            p.translate(car.desliza * passo, 0)
+            self._celula_desenho(p, i, nome, rotulo, sobre=(i == self._sobre and not car.animando))
             p.restore()
+        p.restore()
         p.end()
 
-    def _celula_desenho(self, p: QPainter, i: int, nome: str, rotulo: str) -> None:
+    def _seta_desenho(self, p: QPainter, lado: int) -> None:
+        r = self._seta(lado)
+        c = r.center()
+        p.setPen(QPen(_cor(COR_TEXTO, 0.75), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                      Qt.PenJoinStyle.RoundJoin))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        d = 3.5 * lado
+        caminho = QPainterPath(QPointF(c.x() - d / 2, c.y() - 6))
+        caminho.lineTo(QPointF(c.x() + d / 2, c.y()))
+        caminho.lineTo(QPointF(c.x() - d / 2, c.y() + 6))
+        p.drawPath(caminho)
+
+    def _celula_desenho(self, p: QPainter, i: int, nome: str, rotulo: str, sobre: bool = False) -> None:
         c = self._celula(i)
         fora = nome in self._fora
-        if i == self._sobre and not fora:
+        if sobre and not fora:
             p.setPen(QPen(_cor(COR_CABECA, 0.55), 1.0))
             p.setBrush(_cor(COR_CABECA, 0.16))
             p.drawRoundedRect(c, 8, 8)

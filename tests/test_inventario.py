@@ -245,3 +245,75 @@ def test_objeto_de_cena_nao_fala(comp):
     comp.clicar_solto(ident, 890, 500)
     comp.tick(DT, None)
     assert comp._fala_id == antes
+
+
+# ------------------------------------------------------------------ carrossel
+from PySide6.QtCore import QPoint as _P  # noqa: E402
+from PySide6.QtGui import QWheelEvent  # noqa: E402
+from PySide6.QtWidgets import QApplication  # noqa: E402
+
+BLIP = QRect(900, 900, 104, 104)
+
+
+@pytest.fixture
+def muitos(monkeypatch):
+    """Mais itens que células (até os itens novos chegarem, com adereços de cena)."""
+    import blip_desktop.inventario as inv
+    monkeypatch.setattr(inv, "ITENS", inv.ITENS + (("cafe", "Café"), ("lupa", "Lupa")))
+
+
+def test_seta_mostra_o_proximo_item(comp, muitos):
+    w = _inv(comp)
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._seta(+1).center().toPoint())
+    assert w.carrossel.indices()[0] == 1
+    assert w.item_na_celula(0) == "livro"
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._seta(-1).center().toPoint())
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._seta(-1).center().toPoint())
+    import blip_desktop.inventario as inv
+    assert w.item_na_celula(0) == inv.ITENS[-1][0] == "lupa"
+
+
+def test_clicar_na_seta_nao_pega_objeto(comp, muitos):
+    w = _inv(comp)
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._seta(+1).center().toPoint())
+    assert comp.nomes_fora() == set() and w.aberto
+
+
+def test_rodinha_anda_o_carrossel(comp, muitos):
+    w = _inv(comp)
+    pos = w._celula(1).center()
+    ev = QWheelEvent(pos, w.mapToGlobal(pos), _P(0, 0), _P(0, -120), Qt.MouseButton.NoButton,
+                     Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+    QApplication.sendEvent(w, ev)
+    assert w.carrossel.indices()[0] == 1
+
+
+def test_inventario_fecha_com_mouse_longe(comp):
+    w = _inv(comp)
+    w.passo(DT, BLIP, QRect(*AREA), set(), QPointF(w.geometry().center()))
+    longe = QPointF(w.geometry().right() + 400, w.geometry().center().y())
+    w.passo(DT, BLIP, QRect(*AREA), set(), longe)
+    assert w._saindo
+
+
+def test_inventario_nao_fecha_longe_se_segurando(comp):
+    w = _inv(comp)
+    longe = QPointF(w.geometry().right() + 400, w.geometry().center().y())
+    w.passo(DT, BLIP, QRect(*AREA), set(), longe, True)
+    assert not w._saindo
+
+
+def test_carrossel_lembra_entre_aberturas(comp, muitos):
+    w = _inv(comp)
+    w.carrossel.andar(+1)
+    w.fechar(ja=True)
+    w.abrir(BLIP, QRect(*AREA), set())
+    assert w.carrossel.indices()[0] == 1
+
+
+def test_pegar_pela_celula_depois_de_andar(comp, muitos):
+    w = _inv(comp)
+    w.carrossel.andar(+1)
+    w.carrossel.passo(1.0)
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=w._celula(0).center().toPoint())
+    assert comp.nomes_fora() == {"livro"}
