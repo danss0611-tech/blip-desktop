@@ -142,3 +142,18 @@ def test_janela_de_adereco_solto_segue_e_repassa_clique():
     tam = w.size()
     w.aplicar(Solto(7, "bola", 620.0, 990.0, 0.9, {"alfa": 0.5, "angulo": 0.9}))
     assert w.size() == tam and abs(w.geometry().center().x() - 620) <= 1.5
+
+
+def test_escondido_o_relogio_cai_para_o_ritmo_da_leitura_da_tela():
+    """Tela cheia: nada aparece, então nada de 60 quadros/s (só o que basta para notar a volta)."""
+    from blip_desktop import app as A
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    real = comp.tick
+    escondido = [True]
+    comp.tick = lambda *a, **k: dataclasses.replace(real(*a, **k), escondido=escondido[0], repouso=False)
+    motor.quadro()
+    assert motor._timer.interval() == A.ESCONDIDO_MS == A.LER_TELA_MS
+    escondido[0] = False
+    motor.quadro()
+    assert motor._timer.interval() == A.QUADRO_MS
