@@ -42,7 +42,7 @@ def test_todo_gatilho_do_codigo_tem_fala(falas):
 def test_quantidades(falas):
     assert len(por(falas, "papo")) >= 30
     assert len(por(falas, "pensamento")) >= 12
-    assert len(por(falas, "abrir")) >= 5 and len(por(falas, "noite")) >= 3
+    assert len(por(falas, "abrir")) >= 5 and len(por(falas, "noite")) >= 7   # 40% das sozinhas à noite
     assert len(por(falas, "sonho")) >= 3 and len(por(falas, "carinho")) == 3
     ins = por(falas, "insistente")
     assert len(ins) == 4 and ins[0].texto.startswith("Já ouvi.")
@@ -58,7 +58,30 @@ def test_raridade_pelo_subtitulo(tmp_path):
 def test_bloco_sem_fechar_nao_derruba(tmp_path):
     md = tmp_path / "f.md"
     md.write_text("## papo\n\n```text\nOi.\n\n## dormir\n", encoding="utf-8")
-    assert carregar_falas(str(md))                       # abre; a fala sai torta, nada quebra
+    assert [(f.gatilho, f.texto) for f in carregar_falas(str(md))] == [("papo", "Oi.")]
+
+
+def test_bloco_sem_fechar_nao_engole_a_secao_seguinte(tmp_path):
+    md = tmp_path / "f.md"                               # esqueceram a ``` do último bloco de papo
+    md.write_text("## papo\n\n```text\nOi.\n\n## dormir\n\n```text\nZz.\n```\n", encoding="utf-8")
+    assert [(f.gatilho, f.texto) for f in carregar_falas(str(md))] == [("papo", "Oi."), ("dormir", "Zz.")]
+    md.write_text("## papo\n\n```text\nA\n\n```text\nB\n```\n\n### RARA\n\n```text\nC\n\n## oi\n", encoding="utf-8")
+    assert [(f.gatilho, f.raridade, f.texto) for f in carregar_falas(str(md))] == [
+        ("papo", "COMUM", "A"), ("papo", "COMUM", "B"), ("papo", "RARA", "C")]
+
+
+def test_gatilho_com_maiuscula_vale(tmp_path):
+    md = tmp_path / "f.md"
+    md.write_text("## Papo\n\n```text\nOi.\n```\n\n## NOITE (22h)\n\n```text\nZz.\n```\n", encoding="utf-8")
+    assert [(f.id, f.gatilho) for f in carregar_falas(str(md))] == [("papo-1", "papo"), ("noite-1", "noite")]
+
+
+def test_cabecalho_lista_as_caras_que_existem():
+    from blip_desktop.reacoes import _TABELA
+    cab = open(FALAS, encoding="utf-8").read().split("\n## ", 1)[0]
+    m = re.search(r"Caras que existem[^:]*:(.*?)\n\n", cab, re.S)
+    assert m, "o cabeçalho lista as caras"
+    assert sorted(re.findall(r"`(\w+)`", m.group(1))) == sorted(_TABELA)
 
 
 def test_texto_mantem_marcacoes(falas):
@@ -92,6 +115,14 @@ def test_em_ordem():
     b = Banco(falas, random.Random(1))
     assert b.em_ordem("insistente", 2).texto == "2"
     assert b.em_ordem("insistente", 9) is None
+
+
+def test_arquivo_salvo_em_ansi_abre(tmp_path):
+    md = tmp_path / "f.md"                               # Bloco de Notas, "Salvar como" ANSI
+    md.write_bytes("## papo\n\n```text\nNão sou fofo.|\nÉ diferente.\n```\n".encode("cp1252"))
+    assert [(f.gatilho, f.texto) for f in carregar_falas(str(md))] == [("papo", "Não sou fofo.|\nÉ diferente.")]
+    md.write_bytes(b"## papo\n\n```text\nN\x81o \xe9 \x8d.\n```\n")       # nem cp1252: abre assim mesmo
+    assert [f.gatilho for f in carregar_falas(str(md))] == ["papo"]
 
 
 def test_arquivo_faltando_usa_embutidas():

@@ -7,6 +7,15 @@ Formato: cada `## gatilho` tem blocos ```text, um bloco por fala. `|` é pausa,
 `[nome]` muda a cara naquele ponto (`[nome:ms]` diz por quanto tempo), `~assim~`
 é pensamento. Até 4 linhas curtas. Fala com `{...}` é ignorada.
 
+Caras que existem para `[nome]` (maiúscula e acento não fazem diferença; nome
+fora desta lista sai escrito no balão): `normal`, `feliz`, `triste`, `bravo`,
+`confuso`, `cocando`, `surpreso`, `piscadela`, `coracao`, `atento`, `achei`,
+`animado`, `entediado`, `sonolento`, `comemorando`, `acenando`, `orgulhoso`,
+`recusando`, `pensando`, `dancando`, `pulo`, `tramando`, `pego`, `cedendo`,
+`murchou`, `alivio`, `encantado`, `segredo`, `pergunta`, `exclamacao`,
+`cantarolando`, `assobiando`, `hal`, `bocejo`, `indisposto`; e `volta`, que
+volta ao rosto de sempre.
+
 Raridade: um subtítulo `### RARA` vale para os blocos seguintes da seção, até o
 próximo subtítulo (`### COMUM` volta ao normal). RARA sai no máximo uma vez por
 sessão; `### ÚNICA` só sai se a seção não tiver outra. Sem subtítulo, é comum.
@@ -426,6 +435,24 @@ Só anoto.
 Modo noturno não é
 permissão pra ficar.|
 Salva e vai dormir.
+```
+
+```text
+Já passou da meia-noite.|
+Não tô preocupado.
+Só contei as horas.
+```
+
+```text
+Só a tela tá acordada.|
+E você.
+E eu, por obrigação.
+```
+
+```text
+Fechou uma aba.
+Abriu outra.|
+Isso não é ir dormir.
 ```
 
 ## carinho

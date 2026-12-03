@@ -36,8 +36,15 @@ def _raridade(texto: str) -> str:
     return "COMUM"
 
 
+def _fim_sem_fechar(ln: str) -> bool:
+    """Título ou bloco novo dentro de um bloco: a ``` de fechar foi esquecida."""
+    return ln.startswith(("## ", "### ")) or ln.strip().startswith("```")
+
+
 def _blocos(md: str):
-    """Gera (secao, raridade, texto) para cada bloco ```text."""
+    """Gera (secao, raridade, texto) para cada bloco ```text. Um bloco sem a ```
+    de fechar termina no próximo título ou bloco (que continua valendo), então
+    o estrago fica só nessa fala, sem engolir a seção seguinte."""
     secao, rar = "", "COMUM"
     linhas = md.splitlines()
     i = 0
@@ -51,6 +58,9 @@ def _blocos(md: str):
             corpo = []
             i += 1
             while i < len(linhas) and linhas[i].strip() != "```":
+                if _fim_sem_fechar(linhas[i]):
+                    i -= 1                      # a linha volta para o laço de fora
+                    break
                 corpo.append(linhas[i])
                 i += 1
             yield secao, rar, "\n".join(corpo).strip()
@@ -58,16 +68,22 @@ def _blocos(md: str):
 
 
 def carregar_falas(caminho: str | None) -> list[Fala]:
-    """Todas as falas do arquivo, com ids `gatilho-n` na ordem em que aparecem."""
+    """Todas as falas do arquivo, com ids `gatilho-n` na ordem em que aparecem.
+    Lê UTF-8 (com ou sem BOM); salvo em ANSI pelo Bloco de Notas, lê como cp1252
+    (o que nem assim for letra vira �): o app abre de qualquer jeito."""
     try:
-        with open(caminho, encoding="utf-8") as f:
-            md = f.read()
+        with open(caminho, "rb") as f:
+            dados = f.read()
     except (OSError, TypeError):
         return list(FALAS_EMBUTIDAS)
+    try:
+        md = dados.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        md = dados.decode("cp1252", errors="replace")
     falas: list[Fala] = []
     contagem: dict[str, int] = {}
     for secao, rar, texto in _blocos(md):
-        g = secao.split()[0] if secao else ""
+        g = secao.split()[0].lower() if secao else ""      # `## Papo` também é papo
         if not g or not texto or "{" in texto:
             continue
         n = contagem[g] = contagem.get(g, 0) + 1
