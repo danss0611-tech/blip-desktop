@@ -41,6 +41,7 @@ class AnimBalao:
         self._t_saida = 0.0
         self._saindo = False
         self._desliza = _NORMAL
+        self._raio = math.inf              # atraso máximo durante o deslize (só encolhe)
         self._letras: list[float] = []     # instante em que cada letra apareceu
 
     def comecar(self, alvo: tuple[float, float]) -> None:
@@ -55,6 +56,7 @@ class AnimBalao:
 
     def deslizar(self) -> None:
         self._desliza = _ARMADO
+        self._raio = math.inf
 
     def sair(self) -> None:
         if not self._saindo:
@@ -74,18 +76,24 @@ class AnimBalao:
             self._letras.append(self._t)
 
     def _limitar_atraso(self, alvo: tuple[float, float]) -> None:
+        """Atraso até ATRASO_MAX. Deslizando (trocou de lado), o limite é o raio, que
+        começa no salto e só encolhe: o balão vai pela mola, mas, se o alvo segue
+        correndo (arrasto, jogada), o atraso não passa do salto. Chegando a
+        ATRASO_MAX, o deslize acaba."""
         dx, dy = alvo[0] - self._x.x, alvo[1] - self._y.x
         dist = math.hypot(dx, dy)
+        limite = ATRASO_MAX
         if self._desliza != _NORMAL:
             if dist > ATRASO_MAX:
                 self._desliza = _DESLIZANDO
+                self._raio = limite = max(ATRASO_MAX, min(self._raio, dist))
             elif self._desliza == _DESLIZANDO:
                 self._desliza = _NORMAL
-        if self._desliza != _NORMAL or dist <= ATRASO_MAX:
+        if dist <= limite:
             return
         ux, uy = dx / dist, dy / dist              # de pos para o alvo
-        self._x.x = alvo[0] - ux * ATRASO_MAX
-        self._y.x = alvo[1] - uy * ATRASO_MAX
+        self._x.x = alvo[0] - ux * limite
+        self._y.x = alvo[1] - uy * limite
         vproj = self._x.v * ux + self._y.v * uy    # tira a velocidade rumo ao alvo
         if vproj > 0:
             self._x.v -= vproj * ux

@@ -42,23 +42,28 @@ COR_TEXTO_PENSA = (150, 160, 182)
 _BORDA = {"baixo": 0, "esquerda": 1, "cima": 2, "direita": 3}
 
 
-def posicao_balao(blip: QRect, balao: QSize, tela: QRect) -> QPoint:
+def posicao_balao(blip: QRect, balao: QSize, tela: QRect, preferido: str | None = None) -> QPoint:
     """Canto superior esquerdo do balão (coordenadas de tela), sempre dentro da
-    tela: em cima, senão embaixo, senão à direita, senão à esquerda."""
+    tela: em cima, senão embaixo, senão à direita, senão à esquerda. `preferido`
+    (o lado em que o balão já está) vale primeiro enquanto couber: sem isso, a
+    cabeça tremendo 1 px no limite de caber faria o balão ir e voltar."""
     w, h = balao.width(), balao.height()
     x_c = min(max(blip.center().x() - w // 2, tela.left()), tela.right() - w + 1)
     y_c = min(max(blip.center().y() - h // 2, tela.top()), tela.bottom() - h + 1)
-    candidatos = [
-        QPoint(x_c, blip.top() - GAP - h),
-        QPoint(x_c, blip.bottom() + GAP + 1),
-        QPoint(blip.right() + GAP + 1, y_c),
-        QPoint(blip.left() - GAP - w, y_c),
-    ]
-    for pt in candidatos:
+    candidatos = {
+        "cima": QPoint(x_c, blip.top() - GAP - h),
+        "baixo": QPoint(x_c, blip.bottom() + GAP + 1),
+        "direita": QPoint(blip.right() + GAP + 1, y_c),
+        "esquerda": QPoint(blip.left() - GAP - w, y_c),
+    }
+    ordem = list(candidatos.values())
+    if preferido in candidatos:
+        ordem.insert(0, candidatos[preferido])
+    for pt in ordem:
         r = QRect(pt, balao)
         if tela.contains(r) and not r.intersects(blip):
             return pt
-    return QPoint(x_c, min(max(candidatos[0].y(), tela.top()), tela.bottom() - h + 1))
+    return QPoint(x_c, min(max(candidatos["cima"].y(), tela.top()), tela.bottom() - h + 1))
 
 
 Letra = tuple[str, bool, int]            # caractere, é pensamento, posição no texto
@@ -320,7 +325,8 @@ class JanelaBalao(QWidget):
         if novo:
             self._id = balao.id
             self._montar(balao)
-        p = posicao_balao(blip, self._tam, tela)
+        # na mesma fala, fica do lado em que está enquanto couber; fala nova: em cima primeiro
+        p = posicao_balao(blip, self._tam, tela, None if novo else self._lado_alvo)
         alvo = (float(p.x()), float(p.y()))
         lado_alvo = lado((alvo[0], alvo[1], self._tam.width(), self._tam.height()),
                          (blip.x(), blip.y(), blip.width(), blip.height()))

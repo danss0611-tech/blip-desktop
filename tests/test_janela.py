@@ -6,7 +6,7 @@ from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from blip_desktop.balao import MARGEM, JanelaBalao, posicao_balao
+from blip_desktop.balao import GAP, MARGEM, JanelaBalao, posicao_balao
 from blip_desktop.comportamento import Balao, Comportamento
 from blip_desktop.falas import Banco
 from blip_desktop.janela import JanelaBlip, geometria
@@ -39,6 +39,14 @@ def test_balao_de_4_linhas_cabe_na_tela_pequena():
 def test_balao_prefere_ficar_em_cima():
     pos = posicao_balao(QRect(900, 900, 104, 104), BALAO, TELA)
     assert pos.y() + BALAO.height() <= 900
+
+
+def test_balao_fica_no_lado_preferido_enquanto_cabe():
+    blip = QRect(900, 500, 104, 104)                    # cabe em cima e embaixo
+    assert posicao_balao(blip, BALAO, TELA).y() + BALAO.height() <= blip.top()
+    assert posicao_balao(blip, BALAO, TELA, "baixo").y() > blip.bottom()
+    no_chao = QRect(900, 950, 104, 104)                 # embaixo não cabe: volta para cima
+    assert posicao_balao(no_chao, BALAO, TELA, "baixo").y() + BALAO.height() <= no_chao.top()
 
 
 def test_geometria_fixa():
@@ -162,6 +170,24 @@ def test_trocar_de_lado_desliza_sem_salto():
         _fala(b, "Oi.", QRect(380, y, 54, 44), tela)
         maior, antes = max(maior, abs(b.caixa.top() - antes)), b.caixa.top()
     assert b.caixa.top() > 44 and maior < 40
+
+
+def test_cabeca_tremendo_no_limite_nao_faz_vaivem():
+    """A cabeça treme 1 px em volta do limite de caber em cima (mão no mouse): depois
+    da primeira troca o balão fica do lado em que está, sem ir e voltar pela cara."""
+    tela = QRect(0, 0, 1920, 1040)
+    texto = "Isso é sequestro.\nAnotado."
+    b = JanelaBalao(); _fala(b, texto, QRect(900, 600, 54, 44), tela, quadros=30)
+    lim = GAP + b._tam.height()                         # cabeça em y >= lim: cabe em cima
+    lados = []
+    for k in range(60):
+        _fala(b, texto, QRect(900, lim + (0, -1, 0, 1)[k % 4], 54, 44), tela)
+        lados.append(b._lado_alvo)
+    trocas = sum(1 for k in range(1, 60) if lados[k] != lados[k - 1])
+    assert trocas <= 1, lados
+    assert b.caixa.top() > lim + 44                     # e chegou lá: embaixo da cabeça
+    _fala(b, texto, QRect(900, 600, 54, 44), tela, ident=2)
+    assert b._lado_alvo == "cima"                       # fala nova: volta a preferir em cima
 
 
 def test_linha_mista_cabe_na_caixa():

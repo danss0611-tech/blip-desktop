@@ -1,3 +1,5 @@
+import math
+
 from blip_desktop import balao_anim as A
 from blip_desktop.balao_anim import AnimBalao, lado
 
@@ -28,6 +30,24 @@ def test_troca_de_lado_desliza_sem_limite_e_o_limite_volta():
     assert abs(a.pos[1] - 120) < 0.5
     a.passo(DT, (0.0, 620.0), 0)
     assert 620 - a.pos[1] <= A.ATRASO_MAX + 1e-6
+
+def test_troca_de_lado_arrastando_rapido_o_atraso_nao_cresce():
+    """Troca de lado e o alvo segue correndo (arrasto/jogada a 2000 px/s): durante o
+    deslize o atraso só encolhe, nunca passa do salto inicial."""
+    a = AnimBalao(); a.comecar((0.0, 0.0)); rodar(a, 0.5, (0.0, 0.0))
+    a.deslizar(); x = 0.0
+    a.passo(DT, (x, 60.0), 0)                              # o lado trocou: o alvo saltou 60 px
+    salto = math.dist(a.pos, (x, 60.0))
+    assert A.ATRASO_MAX < salto < 60                       # deslizando, não arrastado
+    maior = 0.0
+    for _ in range(30):                                    # 0,5 s
+        x += 2000 * DT
+        a.passo(DT, (x, 60.0), 0)
+        maior = max(maior, math.dist(a.pos, (x, 60.0)))
+    assert maior <= salto + 1e-6                           # sem o raio que encolhe: ~81 px
+    rodar(a, 1.0, (x, 60.0))                               # parou: chega e o limite normal volta
+    a.passo(DT, (x + 500, 60.0), 0)
+    assert math.dist(a.pos, (x + 500, 60.0)) <= A.ATRASO_MAX + 1e-6
 
 def test_pop_passa_um_pouco_e_volta():
     a = AnimBalao(); a.comecar((0.0, 0.0))
