@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import Callable
 
 GRAVIDADE = 2600.0
 BOLA_R = 2.8                          # raio da bola, em u (u = lado / 26)
@@ -37,6 +38,7 @@ LIVRO_ATRITO = 0.55
 LIVRO_DORME_S = 0.25
 LIVRO_PULO = 90.0                     # o pulinho de abrir/fechar (× k)
 LIVRO_PAGINA_S = 0.45
+BATIDA_FORTE = 900.0                  # × k: livro que bate forte no chão (ele comenta)
 
 
 def _sinal(v: float) -> float:
@@ -56,8 +58,27 @@ class Solto:
 
 class _Pegavel:
     """Pegar com o mouse: enquanto está na mão o objeto segue o ponto de pega e estima a
-    velocidade (suavizada), que é a do arremesso quando solta."""
+    velocidade (suavizada), que é a do arremesso quando solta.
+
+    Cada objeto também responde ao clique (`clicar`), diz como se desenha
+    (`estado_desenho`) e junta avisos para o cérebro (`avisos`):
+    ("fala", gatilho, chance), ("mancha", x, y, cor) e ("acabou",)."""
     pego = False
+    surpreende = True                 # o clique nele dá a cara de surpresa no Blip
+
+    def clicar(self, gx: float, gy: float) -> None:
+        pass
+
+    def estado_desenho(self) -> dict:
+        return {}
+
+    def avisar(self, *aviso) -> None:
+        self.__dict__.setdefault("_avisos", []).append(tuple(aviso))
+
+    def avisos(self) -> list[tuple]:
+        a = self.__dict__.get("_avisos", [])
+        self._avisos = []
+        return a
 
     def pegar(self, gx: float, gy: float) -> None:
         self.pego = True
@@ -105,6 +126,10 @@ class Bola(_Pegavel):
         """Clicaram na bola: ela pula para longe do ponto do clique."""
         lado = _sinal(self.x - gx) if abs(self.x - gx) > 1e-6 else -_sinal(self.vx)
         self.chutar(lado * PETELECO_VX * self.k, -PETELECO_VY * self.k)
+
+    def clicar(self, gx: float, gy: float) -> None:
+        self.peteleco(gx, gy)
+        self.avisar("fala", "bola_peteleco", 0.5)
 
     @property
     def parada(self) -> bool:
@@ -190,6 +215,16 @@ class Aviao(_Pegavel):
         self.vx = self.dir * min(max(abs(self.vx), 0.7 * AVIAO_VX * k), 1.5 * AVIAO_VX * k)
         self.impulso = min(max(-self.vy, 0.0), AVIAO_IMPULSO_MAX * k)
         self.caindo = False
+        self.avisar("fala", "aviao_voou", 0.7)
+
+    def clicar(self, gx: float, gy: float) -> None:
+        voava = not self.pousou and not self.caindo
+        self.derrubar()
+        if voava:
+            self.avisar("fala", "aviao_caiu", 0.6)
+
+    def estado_desenho(self) -> dict:
+        return {"lado": self.dir}
 
     def derrubar(self) -> None:
         if not self.pousou:
@@ -247,6 +282,7 @@ class Livro(_Pegavel):
     """Livro como corpo rígido: uma caixa que cai, gira, bate no chão e nas paredes e
     pára deitada ou em pé. Clique abre/fecha (a caixa muda de tamanho)."""
     nome = "livro"
+    surpreende = False
 
     def __init__(self, x: float, y: float, u: float, k: float = 1.0, aberto: bool = False):
         self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
@@ -278,6 +314,13 @@ class Livro(_Pegavel):
         self._dorme = 0.0
         self.vy = min(self.vy, -LIVRO_PULO * self.k)
 
+    def clicar(self, gx: float, gy: float) -> None:
+        self.alternar()
+        self.avisar("fala", "livro_abriu" if self.aberto else "livro_fechou", 0.6)
+
+    def estado_desenho(self) -> dict:
+        return {"aberto": self.aberto, "pagina": self.pagina, "inclina": self.angulo, "solto": True}
+
     def pegar(self, gx: float, gy: float) -> None:
         super().pegar(gx, gy)
         self.giro = 0.0
@@ -305,10 +348,13 @@ class Livro(_Pegavel):
             return
         if self.parada:
             return
+        antes = math.hypot(self.vx, self.vy)
         while dt > 1e-9:
             h = min(dt, SUBPASSO)
             self._passo(h, area)
             dt -= h
+        if antes > BATIDA_FORTE * self.k and math.hypot(self.vx, self.vy) < 0.4 * antes:
+            self.avisar("fala", "livro_bateu", 0.5)
 
     def _passo(self, h: float, area) -> None:
         k = self.k
@@ -385,3 +431,11 @@ class Livro(_Pegavel):
                 self.vy += dt_ * ty
                 self.giro += rt * dt_ / inercia
         return True
+
+
+# o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
+FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
+    "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
+    "livro": ("Livro", lambda gx, gy, u, k, area: Livro(gx, gy, u, k)),
+    "aviao": ("Avião", lambda gx, gy, u, k, area: Aviao(gx, gy, 1.0, k, area)),
+}

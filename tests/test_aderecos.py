@@ -190,3 +190,42 @@ def test_aviao_pousado_pode_ser_pego_de_novo():
     rodar_ate(a, lambda: a.pousou, 10)
     a.pegar(a.x, a.y)
     assert a.pego and not a.pousou and not a.em_repouso
+
+
+# ------------------------------------------------------------------ objetos que respondem e avisam
+from blip_desktop.aderecos import FABRICAS  # noqa: E402
+
+
+def test_fabricas_na_ordem_do_menu():
+    assert list(FABRICAS)[:3] == ["bola", "livro", "aviao"]
+    assert FABRICAS["aviao"][0] == "Avião"
+
+
+@pytest.mark.parametrize("nome", ["bola", "livro", "aviao"])
+def test_fabrica_cria_objeto_com_nome(nome):
+    o = FABRICAS[nome][1](500, 500, U, 1.0, AREA)
+    assert o.nome == nome and o.avisos() == []
+
+
+def test_clicar_bola_avisa_fala_e_esvazia():
+    b = Bola(500, 500, 7, 1.0)
+    b.clicar(490, 500)
+    assert b.vx > 0
+    assert ("fala", "bola_peteleco", 0.5) in b.avisos()
+    assert b.avisos() == []
+
+
+def test_livro_clicar_abre_e_nao_surpreende():
+    lv = Livro(500, 500, U)
+    lv.clicar(500, 500)
+    assert lv.aberto and not lv.surpreende
+    assert ("fala", "livro_abriu", 0.6) in lv.avisos()
+    assert lv.estado_desenho()["aberto"] is True
+
+
+def test_aviao_voando_clicado_cai_e_avisa():
+    a = Aviao(500, 300, 1, 1.0, AREA)
+    a.passo(0.2)
+    a.clicar(500, 300)
+    assert a.caindo and ("fala", "aviao_caiu", 0.6) in a.avisos()
+    assert a.estado_desenho()["lado"] == 1

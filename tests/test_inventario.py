@@ -234,3 +234,14 @@ def test_botao_direito_no_inventario_fecha(comp):
     for _ in range(round(0.5 / DT)):
         w.passo(DT, QRect(900, 900, 104, 104), QRect(*AREA), set(), QPointF(950, 950))
     assert not w.isVisible()
+
+
+def test_objeto_de_cena_nao_fala(comp):
+    b = Bola(900, 500, 7, 1.0)
+    ident = comp.soltar(b)                  # sem do_menu
+    comp.locutor.calar()
+    comp._fala_solto_em = -1e9
+    antes = comp._fala_id
+    comp.clicar_solto(ident, 890, 500)
+    comp.tick(DT, None)
+    assert comp._fala_id == antes

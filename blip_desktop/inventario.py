@@ -17,10 +17,11 @@ from .balao import (BORDA_ALFA, BORDA_LARG, COR_BASE, COR_TEXTO, COR_TEXTO_PENSA
                     RAIO, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala, posicao_balao)
 from .balao_anim import ENTRADA_S, ESCALA_INICIO, POP_MOLA, SAIDA_ESCALA, SAIDA_S, lado
 from .corpo import COR_CABECA
+from .aderecos import FABRICAS
 from .desenho_aderecos import desenhar_adereco
 from .mola import Mola, mola_passo
 
-ITENS = (("bola", "Bola"), ("livro", "Livro"), ("aviao", "Avião"))
+ITENS = tuple((nome, rotulo) for nome, (rotulo, _) in FABRICAS.items())
 CELULA = QSize(52, 58)
 ENTRE = 4
 FOLGA = (10, 8)                      # lados, cima/embaixo
