@@ -1,19 +1,75 @@
 # Blip Desktop
 
-O Blip na tela do PC: sem moldura, sempre por cima, e sem ronco.
+O Blip na tela do PC: pequeno, sempre por cima, sem moldura e sem atrapalhar.
+O clique nos pixels transparentes passa para o que estiver embaixo; só a cabeça dele é clicável.
 
 **Abrir:** dê dois cliques em `abrir_blip_desktop.bat` (instala o PySide6 na primeira vez).
 Ou, nesta pasta: `python -m blip_desktop`.
 
-**O que ele faz**
-- Os olhos seguem o mouse; chegou perto, ele fica atento.
-- Clique nele: carinho com corações. Arraste: ele vai para onde você quiser e cai na borda de baixo.
-- Passeia pela borda de baixo, pisca e dorme depois de 2 minutos com o mouse parado.
-- De vez em quando fala, com as falas de `blip_banco_de_falas.md` (cópia do banco do aparelho).
-- Ícone na bandeja: Silenciar, frequência da fala (pouco/normal/muito) e Sair.
+## O que ele faz sozinho
 
-**Config:** `%APPDATA%\BlipDesktop\config.json`.
+- Mora na borda de baixo da tela (64 px no tamanho Médio). Respira, pisca, olha em volta,
+  passeia de vez em quando e reage com a cara certa (molas e transições como no aparelho).
+- Os olhos seguem o mouse; chegou perto, ele fica atento. Passou rápido rente a ele: susto.
+- Mouse parado por 1,5 min: fica sonolento; 3 min: dorme (com bolhinhas). Mexeu, acorda.
+- **Eventos aleatórios**, um de cada vez e nunca no seu caminho:
+  - pequenos: olhar em volta, bocejo, espreguiçar, coçar, antena tremendo;
+  - atos: acenar, dançar, assobiar, tramar, falso erro, glitch;
+  - com adereços: chutar e correr atrás da **bola**, tomar **café**, ler um **livro** (e cochilar),
+    **varrer** o chão, procurar algo com a **lupa**, jogar um **aviãozinho** de papel;
+  - com a tela: **sentar em cima da janela ativa** (e descer quando você troca de janela ou
+    ela fecha), **caçar o cursor** parado, **espiar pela borda** da tela, **se esconder na barra**
+    de tarefas.
+- **Tela cheia** (jogo, vídeo, F11): ele some pela borda de baixo, para de falar e quase não gasta
+  CPU; quando a tela cheia acaba, volta espiando.
+- Fala de vez em quando, letra a letra, num balão acima da cabeça.
 
-**Testes:** `python -m pytest tests -v`
+## Com o mouse
 
-**Futuro:** `blip_desktop/ponte.py` é a interface vazia para falar com o Blip dispositivo.
+| Você faz | Ele |
+|---|---|
+| Clique na cabeça | dá um pulinho e responde |
+| Vários cliques seguidos | fica bravo; insistindo muito, tem surpresa |
+| Clique enquanto ele fala | completa a frase de uma vez |
+| Segurar o clique | carinho: corações (e nega que gostou) |
+| Arrastar | leva ele; soltando, ele cai e quica no chão (ou na janela) |
+| Arrastar e jogar | voa e quica; de muito alto, leva um susto |
+| Sacudir enquanto arrasta | fica tonto |
+| Deixar o mouse parado em cima | fica curioso |
+| Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
+| Clicar enquanto ele espia da borda | ele volta |
+| Clicar enquanto ele dorme | acorda assustado |
+| Clicar nele durante uma cena | a cena acaba na hora e os adereços somem; se era travessura (tramar, caçar o cursor, varrer), ele é pego no flagra |
+
+## Ícone na bandeja
+
+- **Silenciar**: sem balões.
+- **Fala**: pouco, normal ou muito.
+- **Agitação**: calmo, normal ou agitado (quantas cenas por hora).
+- **Tamanho**: pequeno (48 px), médio (64 px) ou grande (88 px).
+- **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
+- **Sair**.
+
+As escolhas ficam em `%APPDATA%\BlipDesktop\config.json`.
+
+## Falas
+
+- `falas_desktop.md`: falas que só existem no PC (abrir, arrastado, bola, café, janela, cursor...).
+  **Pode editar à vontade**; o Blip lê o arquivo ao abrir. O formato está no topo do arquivo.
+- `blip_banco_de_falas.md`: cópia do banco do aparelho (não edite aqui, edite no aparelho e copie).
+
+## Peso
+
+Medido neste PC (Python + Qt, 60 quadros/s animando, 30 parado, 10 escondido), em % de **um**
+núcleo: ~5% parado, ~9% com o mouse em uso, ~12% durante cenas, 0,7% escondido em tela cheia.
+Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a 1%.
+
+## Para quem mexe no código
+
+- **Testes:** `python -m pytest tests -q`
+- **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
+  `... gif SAIDA.gif troca` (troca de humor) e `... cena SAIDA.gif BOLA` (uma cena do diretor).
+- Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
+  `aderecos`, `tela_win`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
+  `janela_adereco`, `bandeja`, `app`). A leitura do Windows é só leitura (janela ativa, a cada 100 ms).
+- **Futuro:** `blip_desktop/ponte.py` é a interface vazia para falar com o Blip dispositivo.
