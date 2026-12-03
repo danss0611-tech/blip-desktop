@@ -63,6 +63,7 @@ class Motor(QObject):
         self._soltos: dict[int, JanelaAdereco] = {}
         self._inventario = JanelaInventario(comp)
         janela.menu_pedido.connect(self.abrir_inventario)
+        comp.zona_guardar = self._inventario.contem
         self._qtela = None
         self.tela = None                     # TelaWin (ou falsa); None = não lê a tela
         self._timer_tela = QTimer(self)
@@ -100,7 +101,7 @@ class Motor(QObject):
             if s.escondido:
                 inv.fechar(ja=True)
             else:
-                inv.passo(dt, cab, area, comp.nomes_fora(), QPointF(c))
+                inv.passo(dt, cab, area, comp.nomes_fora(), QPointF(c), comp.segurando)
         if s.balao is not None and not s.escondido and not inv.aberto:
             self._balao.mostrar(s.balao, cab, area, dt)
         else:
@@ -112,6 +113,9 @@ class Motor(QObject):
     def abrir_inventario(self) -> None:
         """Botão direito na cabeça: abre o inventário (no lugar do balão) ao lado dele."""
         comp = self._comp
+        if self._inventario.aberto:                  # botão direito de novo: fecha
+            self._inventario.fechar()
+            return
         if comp.mundo.sumido:
             return
         comp.menu_aberto()

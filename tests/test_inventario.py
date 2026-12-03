@@ -161,8 +161,8 @@ def test_inventario_arrastar_do_icone_cria_o_objeto(comp):
     assert comp.nomes_fora() == {"livro"} and not w.aberto
     ident = next(iter(comp._soltos))
     assert comp.solto(ident).pego
-    QTest.mouseMove(w, centro + QPoint(30, -20))
-    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=centro + QPoint(30, -20))
+    QTest.mouseMove(w, centro + QPoint(0, -300))
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=centro + QPoint(0, -300))
     assert not comp.solto(ident).pego and not w.isVisible()
 
 
@@ -195,3 +195,42 @@ def test_botao_direito_na_cabeca_pede_o_inventario(comp):
     assert pedidos == [1]
     QTest.mouseClick(j, Qt.MouseButton.RightButton, pos=QPoint(1, 1))
     assert pedidos == [1]
+
+
+def test_soltar_em_cima_do_inventario_aberto_guarda(comp):
+    w = _inv(comp)
+    comp.zona_guardar = w.contem
+    ident = comp.pegar_do_menu("livro", 1500, 300)      # tirou do menu e levou para longe
+    comp.mover_solto(ident, 1500, 300)
+    assert comp.segurando
+    centro = w.geometry().center()
+    comp.mover_solto(ident, centro.x(), centro.y())
+    w.passo(DT, QRect(900, 900, 104, 104), QRect(*AREA), comp.nomes_fora(), QPointF(centro), True)
+    assert w._recebe
+    comp.soltar_solto(ident, centro.x(), centro.y())
+    assert "livro" not in comp.nomes_fora()
+
+
+def test_soltar_fora_do_inventario_nao_guarda(comp):
+    w = _inv(comp)
+    comp.zona_guardar = w.contem
+    ident = comp.pegar_do_menu("livro", 1500, 300)
+    comp.soltar_solto(ident, 1500, 300)
+    assert "livro" in comp.nomes_fora()
+
+
+def test_desistir_soltando_no_proprio_inventario_guarda(comp):
+    w = _inv(comp)
+    comp.zona_guardar = w.contem
+    centro = w._celula(1).center().toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=centro)
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=centro)
+    assert comp.nomes_fora() == set()
+
+
+def test_botao_direito_no_inventario_fecha(comp):
+    w = _inv(comp)
+    QTest.mouseClick(w, Qt.MouseButton.RightButton, pos=QPoint(60, 60))
+    for _ in range(round(0.5 / DT)):
+        w.passo(DT, QRect(900, 900, 104, 104), QRect(*AREA), set(), QPointF(950, 950))
+    assert not w.isVisible()

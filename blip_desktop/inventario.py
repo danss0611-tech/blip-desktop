@@ -21,10 +21,10 @@ from .desenho_aderecos import desenhar_adereco
 from .mola import Mola, mola_passo
 
 ITENS = (("bola", "Bola"), ("livro", "Livro"), ("aviao", "Avião"))
-CELULA = QSize(64, 72)
-ENTRE = 6
-FOLGA = (12, 10)                     # lados, cima/embaixo
-U_ICONE = 3.8
+CELULA = QSize(52, 58)
+ENTRE = 4
+FOLGA = (10, 8)                      # lados, cima/embaixo
+U_ICONE = 3.0
 FECHA_S = 5.0                        # sem o mouse por perto, fecha
 
 
@@ -47,7 +47,7 @@ class JanelaInventario(QWidget):
         self._comp = comportamento
         fonte = QFont()
         fonte.setFamilies(["Segoe UI Variable Text", "Segoe UI"])
-        fonte.setPointSizeF(8.5)
+        fonte.setPointSizeF(8)
         self._fonte = fonte
         self._pena = QPen(_cor(COR_CABECA, BORDA_ALFA), BORDA_LARG)
         n = len(ITENS)
@@ -70,6 +70,7 @@ class JanelaInventario(QWidget):
         self._ocioso = 0.0
         self._sobre = -1
         self._pegado: int | None = None                          # id do objeto que está na mão
+        self._recebe = False                                     # um objeto vindo da mão está em cima
         self._aberto = False
 
     # ------------------------------------------------------------ estado
@@ -88,12 +89,19 @@ class JanelaInventario(QWidget):
                 return i
         return -1
 
+    def contem(self, gx: float, gy: float) -> bool:
+        """O ponto (da tela) está em cima da caixa: soltar um objeto ali guarda ele."""
+        if not self._aberto or self._saindo:
+            return False
+        return QRectF(self._pos, QSize(self._tam)).adjusted(-4, -4, 4, 4).contains(gx, gy)
+
     def abrir(self, blip: QRect, tela: QRect, fora: set[str]) -> None:
         p = posicao_balao(blip, self._tam, tela)
         self._pos = QPointF(p)
         self._cab, self._fora = QRectF(blip), set(fora)
         self._pop = Mola(ESCALA_INICIO)
         self._opac, self._saindo, self._ocioso, self._sobre = 0.0, False, 0.0, -1
+        self._recebe = False
         self._aberto = True
         self._pegado = None
         self._aplicar()
@@ -109,16 +117,18 @@ class JanelaInventario(QWidget):
             self._saindo, self._t_saida = True, 0.0
 
     def _esconder(self) -> None:
-        self._aberto, self._saindo, self._pegado = False, False, None
+        self._aberto, self._saindo, self._pegado, self._recebe = False, False, None, False
         self.hide()
 
-    def passo(self, dt: float, blip: QRect, tela: QRect, fora: set[str], cursor: QPointF) -> None:
+    def passo(self, dt: float, blip: QRect, tela: QRect, fora: set[str], cursor: QPointF,
+              segurando: bool = False) -> None:
         """A cada quadro, enquanto aberta: segue o Blip, pop, e fecha se ninguém usa."""
         if not self._aberto or self._pegado is not None:
             return
         self._cab, self._fora = QRectF(blip), set(fora)
         alvo = posicao_balao(blip, self._tam, tela)
         self._pos = QPointF(alvo)
+        self._recebe = segurando and self.contem(cursor.x(), cursor.y())
         mola_passo(self._pop, 1.0, dt, *POP_MOLA)
         if self._saindo:
             self._t_saida += dt
@@ -130,7 +140,7 @@ class JanelaInventario(QWidget):
         else:
             self._opac = min(1.0, self._opac + dt / ENTRADA_S)
             dentro = self.geometry().adjusted(-24, -24, 24, 24).contains(int(cursor.x()), int(cursor.y()))
-            self._ocioso = 0.0 if dentro else self._ocioso + dt
+            self._ocioso = 0.0 if dentro or segurando else self._ocioso + dt
             if self._ocioso >= FECHA_S:
                 self.fechar()
         self._aplicar()
@@ -159,6 +169,9 @@ class JanelaInventario(QWidget):
             self.update()
 
     def mousePressEvent(self, ev) -> None:
+        if ev.button() == Qt.MouseButton.RightButton:
+            self.fechar()
+            return
         if ev.button() != Qt.MouseButton.LeftButton or self._saindo:
             return
         i = self._qual(ev.position())
@@ -175,7 +188,10 @@ class JanelaInventario(QWidget):
             return
         g = ev.globalPosition()
         ident, self._pegado = self._pegado, None
-        self._comp.soltar_solto(ident, g.x(), g.y())
+        if self.contem(g.x(), g.y()):                 # soltou de volta em cima da caixa: desistiu
+            self._comp.guardar_solto(ident)
+        else:
+            self._comp.soltar_solto(ident, g.x(), g.y())
         self._esconder()
 
     # ------------------------------------------------------------ desenho
@@ -213,9 +229,13 @@ class JanelaInventario(QWidget):
         corpo = QPainterPath()
         corpo.addRoundedRect(self._corpo, RAIO, RAIO)
         self._sombra(p, corpo)
-        p.setPen(self._pena)
+        p.setPen(QPen(_cor(COR_CABECA, 0.9), 1.8) if self._recebe else self._pena)
         p.setBrush(self._degrade)
         p.drawPath(forma)
+        if self._recebe:
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(_cor(COR_CABECA, 0.14))
+            p.drawPath(forma)
         p.translate(-MARGEM, -MARGEM)                           # as células já vêm com a margem
         for i, (nome, rotulo) in enumerate(ITENS):
             p.save()
@@ -241,4 +261,4 @@ class JanelaInventario(QWidget):
         p.setFont(self._fonte)
         p.setPen(_cor(COR_TEXTO_PENSA if fora else COR_TEXTO, 1.0))
         p.setOpacity(p.opacity() * (0.5 if fora else 1.0))
-        p.drawText(QRectF(c.left(), c.bottom() - 22, c.width(), 18), Qt.AlignmentFlag.AlignCenter, rotulo)
+        p.drawText(QRectF(c.left(), c.bottom() - 18, c.width(), 16), Qt.AlignmentFlag.AlignCenter, rotulo)

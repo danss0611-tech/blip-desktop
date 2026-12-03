@@ -198,6 +198,7 @@ class Comportamento:
         self._soltos: dict[int, _Solto] = {}
         self._id_solto = 0
         self._arrasto: _Arrasto | None = None
+        self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self._quadro: Quadro | None = None
         self.superficie = None                    # topo da janela ativa, se dá para sentar
@@ -462,6 +463,11 @@ class Comportamento:
         if self.diretora.ativa is not None:
             self.diretora.cancelar("clique")
 
+    @property
+    def segurando(self) -> bool:
+        """Há um objeto do inventário na mão do mouse."""
+        return self._arrasto is not None and self._arrasto.arrastando
+
     def nomes_fora(self) -> set[str]:
         """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
         return {s.obj.nome for s in self._soltos.values() if s.do_menu and not s.sumindo}
@@ -515,6 +521,9 @@ class Comportamento:
             self.clicar_solto(ident, gx, gy)
             return
         o = s.obj
+        if s.do_menu and self.zona_guardar is not None and self.zona_guardar(gx, gy):
+            self.guardar_solto(ident)                # soltou em cima do inventário aberto
+            return
         o.soltar()
         if isinstance(o, Aviao) and not o.caindo:
             self._falar_solto("aviao_voou", 0.7)
