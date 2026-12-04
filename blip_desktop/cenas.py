@@ -1109,5 +1109,11 @@ def _atualizar(ator):
         if not ator.saiu_topo and m.estado == "helice":
             m.encerrar_voo()                    # empacou no ar: desce e tenta de novo
     ator.pedir_instalacao()
-    while True:                                 # parado lá em cima até o app fechar
-        yield segundos(5.0)
+    while ator.fase_atualizacao != "falhou":     # parado lá em cima até o app fechar
+        yield segundos(0.5)
+    m.encerrar_voo()                            # o instalador não abriu: ele volta para a tela
+    while m.estado not in ("chao", "janela") or m.no_ar:
+        yield quadro()
+    ator.expressao("volta")
+    if ator.dizer("atualizacao_falhou"):
+        yield ate_parar_de_falar()

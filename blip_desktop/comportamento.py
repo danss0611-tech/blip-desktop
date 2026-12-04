@@ -352,6 +352,7 @@ class Comportamento:
                 self._atualizar_pendente = True
         else:                                       # se a cena roda, ela lê a fase e termina
             self._atualizar_pendente = self.retomando_atualizacao = False
+            self.pedido_instalar = False
 
     def travar_para_sair(self) -> None:
         self._preso_para_sair = True

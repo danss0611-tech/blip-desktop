@@ -161,3 +161,41 @@ def test_com_thread_termina_pronto():
             break
         time.sleep(0.01)
     assert a.fase == "pronto"
+
+
+def test_reiniciar_depois_de_pronto_volta_a_procurar():
+    rel = Release("1.1.0", "https://x/s.exe", 1, "x")
+    chamadas = []
+    a = Atualizador("1.0.0", "p", procurar=lambda v: chamadas.append(v) or rel,
+                    baixar=lambda r, p, progresso: "s.exe", iniciar_thread=False)
+    a.procurar_agora()
+    assert a.fase == "pronto"
+    a.reiniciar()
+    assert a.fase == "ociosa" and a.caminho is None and a.consumir_fim() == "falhou"
+    a.procurar_agora()
+    assert len(chamadas) == 2
+
+
+def test_procura_manual_sem_rede_fica_quieta():
+    def sem_rede(v):
+        raise OSError("sem rede")
+    a = Atualizador("1.0.0", "p", procurar=sem_rede, iniciar_thread=False)
+    a.procurar_agora()
+    assert a.consumir_fim() is None and a.fase == "ociosa"
+
+
+def test_consultar_distingue_erro_de_nada():
+    from blip_desktop.atualizacao import consultar
+    import pytest
+    with pytest.raises(OSError):
+        consultar("1.0.0", abrir=lambda req, timeout: (_ for _ in ()).throw(OSError("x")))
+    assert consultar("1.0.0", abrir=lambda req, timeout: io.BytesIO(json.dumps(_json(tag="v1.0.0")).encode())) is None
+
+
+def test_baixar_apaga_instaladores_velhos(tmp_path):
+    (tmp_path / "BlipSetup-1.0.5.exe").write_bytes(b"velho")
+    (tmp_path / "outra.txt").write_bytes(b"fica")
+    dados = b"novo"
+    rel = Release("1.1.0", "https://x/s.exe", len(dados), hashlib.sha256(dados).hexdigest())
+    baixar(rel, str(tmp_path), abrir=lambda req, timeout: io.BytesIO(dados))
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["BlipSetup-1.1.0.exe", "outra.txt"]

@@ -1,4 +1,4 @@
-; Instalador do Blip Desktop (Inno Setup 6), por usuário, sem administrador.
+﻿; Instalador do Blip Desktop (Inno Setup 6), por usuário, sem administrador.
 ;
 ;   ISCC.exe /DVersao=1.0.0 /DRaiz=C:\dev\blip-desktop ferramentas\blip.iss
 ;
@@ -57,6 +57,9 @@ Filename: "{app}\Blip.exe"; Flags: nowait; Check: WizardSilent
 const
   MUTEX = 'BlipDesktop';
 
+var
+  Instalou: Boolean;               { chegou ao fim da cópia (ssPostInstall) }
+
 function BlipAberto(): Boolean;
 begin
   Result := CheckForMutexes(MUTEX);
@@ -81,11 +84,13 @@ end;
 
 function InitializeSetup(): Boolean;
 begin
-  Result := EsperarFechar(30);
-  if Result then
-    Exit;
+  Instalou := False;
   if WizardSilent then
-    Exit;                                  { silencioso: desiste sem mexer em nada }
+  begin
+    Result := EsperarFechar(30);           { atualização: o Blip está fechando sozinho }
+    Exit;                                  { não fechou: desiste sem mexer em nada }
+  end;
+  Result := not BlipAberto();
   while not Result do
   begin
     if MsgBox('O Blip está aberto. Feche pelo ícone da bandeja (Sair) e clique em Repetir.',
@@ -99,12 +104,29 @@ end;
   (atualização) não mexe, para não desfazer o que a pessoa escolheu na bandeja. }
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if CurStep = ssPostInstall then
+    Instalou := True;
   if (CurStep = ssPostInstall) and not WizardSilent then
   begin
     if WizardIsTaskSelected('iniciar') then
       RegWriteStringValue(HKCU, '{#Run}', 'Blip', '"' + ExpandConstant('{app}\Blip.exe') + '"')
     else
       RegDeleteValue(HKCU, '{#Run}', 'Blip');
+  end;
+end;
+
+{ Atualização silenciosa que não chegou ao fim (Blip não fechou, cópia desfeita): o Blip
+  velho já tinha saído, então abre ele de novo. Se ainda estiver aberto, o novo só sai. }
+procedure DeinitializeSetup();
+var
+  Exe: String;
+  Codigo: Integer;
+begin
+  if WizardSilent and not Instalou then
+  begin
+    Exe := ExpandConstant('{localappdata}\Programs\Blip\Blip.exe');
+    if FileExists(Exe) then
+      Exec(Exe, '', '', SW_SHOWNORMAL, ewNoWait, Codigo);
   end;
 end;
 

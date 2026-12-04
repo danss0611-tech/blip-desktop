@@ -233,3 +233,15 @@ def test_janela_some_antes_de_decolar_ele_tenta_de_novo(falas):
         if c.pedido_instalar:
             break
     assert fechou and c.pedido_instalar and c.mundo.fora_do_topo
+
+
+def test_instalador_nao_abriu_ele_volta(falas):
+    c = ator(falas)
+    ditos = espiar_gatilhos(c)
+    c.definir_atualizacao("pronto", "1.1.0")
+    assert ate_pedir(c)
+    c.definir_atualizacao("falhou")             # o app não conseguiu rodar o instalador
+    rodar(c, 15)
+    assert not c.pedido_instalar and not c.mundo.fora_do_topo
+    assert c.diretora.ativa is None and not c.atualizando
+    assert "atualizacao_falhou" in ditos

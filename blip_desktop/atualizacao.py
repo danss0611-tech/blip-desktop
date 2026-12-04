@@ -67,17 +67,23 @@ def _pedido(url: str, atual: str) -> urllib.request.Request:
     return urllib.request.Request(url, headers={"User-Agent": f"BlipDesktop/{atual}"})
 
 
-def procurar(atual: str, abrir=urllib.request.urlopen) -> Release | None:
-    """Pergunta ao GitHub. Qualquer problema (rede, JSON, release incompleto): None, quieto."""
+def consultar(atual: str, abrir=urllib.request.urlopen) -> Release | None:
+    """Pergunta ao GitHub. Sem versão nova (ou release incompleto): None. Sem resposta
+    (rede, bloqueio, JSON quebrado): levanta a exceção, para quem chama saber a diferença."""
+    resp = abrir(_pedido(URL_RELEASE, atual), timeout=TIMEOUT_S)
     try:
-        resp = abrir(_pedido(URL_RELEASE, atual), timeout=TIMEOUT_S)
-        try:
-            dados = json.loads(resp.read().decode("utf-8"))
-        finally:
-            fechar = getattr(resp, "close", None)
-            if fechar:
-                fechar()
-        return ler_release(dados, atual)
+        dados = json.loads(resp.read().decode("utf-8"))
+    finally:
+        fechar = getattr(resp, "close", None)
+        if fechar:
+            fechar()
+    return ler_release(dados, atual)
+
+
+def procurar(atual: str, abrir=urllib.request.urlopen) -> Release | None:
+    """Como consultar, mas qualquer problema vira None, quieto."""
+    try:
+        return consultar(atual, abrir)
     except Exception:
         return None
 
@@ -87,6 +93,12 @@ def baixar(rel: Release, pasta: str, abrir=urllib.request.urlopen, progresso=lam
     destino = os.path.join(pasta, f"BlipSetup-{rel.versao}.exe")
     try:
         os.makedirs(pasta, exist_ok=True)
+        for velho in os.listdir(pasta):               # instaladores de vezes anteriores
+            if _ASSET.match(velho):
+                try:
+                    os.remove(os.path.join(pasta, velho))
+                except OSError:
+                    pass
         h, feito = hashlib.sha256(), 0
         resp = abrir(_pedido(rel.url, rel.versao), timeout=TIMEOUT_S)
         try:
@@ -120,7 +132,7 @@ class Atualizador:
     """Quando procurar, e o andamento: ociosa / procurando / baixando / pronto (e os fins
     falhou / nada, entregues uma vez por consumir_fim). O trabalho de rede roda numa thread."""
 
-    def __init__(self, atual: str, pasta: str, procurar=procurar, baixar=baixar, iniciar_thread: bool = True):
+    def __init__(self, atual: str, pasta: str, procurar=consultar, baixar=baixar, iniciar_thread: bool = True):
         self.atual, self.pasta = atual, pasta
         self._procurar, self._baixar, self._thread = procurar, baixar, iniciar_thread
         self.fase = "ociosa"
@@ -147,6 +159,11 @@ class Atualizador:
         if not self.ocupado:
             self._comecar(manual=True)
 
+    def reiniciar(self) -> None:
+        """O instalador baixado não pôde rodar: esquece ele, avisa "falhou" e volta a procurar."""
+        self.caminho, self.fracao = None, 0.0
+        self._acabar("falhou")
+
     def consumir_fim(self) -> str | None:
         with self._trava:
             fim, self._fim = self._fim, None
@@ -167,8 +184,9 @@ class Atualizador:
     def _trabalho(self, manual: bool) -> None:
         try:
             rel = self._procurar(self.atual)
-        except Exception:
-            rel = None
+        except Exception:                               # sem resposta: não dá para dizer "nada novo"
+            self._acabar(None)
+            return
         if rel is None:
             self._acabar("nada" if manual else None)
             return

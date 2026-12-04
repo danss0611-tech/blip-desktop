@@ -50,3 +50,26 @@ def test_instancia_unica():
     nome = f"BlipTeste-{os.getpid()}"
     assert A.instancia_unica(nome) is True
     assert A.instancia_unica(nome) is False
+
+
+def test_instalar_que_nao_abre_devolve_false(monkeypatch, tmp_path):
+    from blip_desktop.config import Config
+    def explode(*a, **k):
+        raise OSError("sem permissão")
+    monkeypatch.setattr(A.subprocess, "Popen", explode)
+    saiu = []
+    monkeypatch.setattr(A.QApplication, "quit", lambda: saiu.append(1))
+    cfg = Config()
+    assert A._instalar(cfg, str(tmp_path / "c.json"), "1.1.0", "s.exe") is False
+    assert cfg.atualizando_para == "" and saiu == []
+
+
+def test_instalar_grava_e_fecha(monkeypatch, tmp_path):
+    from blip_desktop.config import Config, carregar_config
+    rodou, saiu = [], []
+    monkeypatch.setattr(A.subprocess, "Popen", lambda cmd, **k: rodou.append(cmd))
+    monkeypatch.setattr(A.QApplication, "quit", lambda: saiu.append(1))
+    cam = str(tmp_path / "c.json")
+    assert A._instalar(Config(), cam, "1.1.0", "s.exe") is True
+    assert rodou == [A.comando_instalar("s.exe")] and saiu == [1]
+    assert carregar_config(cam).atualizando_para == "1.1.0"

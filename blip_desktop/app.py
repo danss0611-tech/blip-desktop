@@ -150,7 +150,9 @@ class Motor(QObject):
             comp.dizer_nada_novo()
         if comp.pedido_instalar and at.caminho and not self._instalando and self.ao_instalar:
             self._instalando = True
-            self.ao_instalar(at.versao, at.caminho)
+            if not self.ao_instalar(at.versao, at.caminho):
+                self._instalando = False
+                at.reiniciar()                          # no próximo quadro vira "falhou" na cena
 
     def _tela(self, cursor: QPoint):
         m = self._comp.mundo
@@ -301,8 +303,9 @@ def _guardar_rotina(caminho: str, cfg, comp: Comportamento) -> None:
         pass                                            # sem permissão: ele só repete amanhã
 
 
-def _instalar(cfg, caminho: str, comp: Comportamento, versao: str, setup: str) -> None:
-    """Ele já saiu pela borda de cima: grava para onde foi, roda o instalador e fecha."""
+def _instalar(cfg, caminho: str, versao: str, setup: str) -> bool:
+    """Ele já saiu pela borda de cima: grava para onde foi, roda o instalador e fecha.
+    Se o instalador nem abre, desfaz e devolve False (quem chamou avisa a falha)."""
     cfg.atualizando_para = versao
     try:
         salvar_config(caminho, cfg)
@@ -317,11 +320,9 @@ def _instalar(cfg, caminho: str, comp: Comportamento, versao: str, setup: str) -
             salvar_config(caminho, cfg)
         except OSError:
             pass
-        comp.definir_atualizacao("falhou")
-        comp.pedido_instalar = False
-        comp.diretora.cancelar("falhou")
-        return
+        return False
     QApplication.quit()
+    return True
 
 
 def main() -> int:
@@ -361,7 +362,7 @@ def main() -> int:
         motor.tela = TelaWin(motor.proprias)
         motor.sinais = SinaisWin()
     motor.atualizador = atualizador
-    motor.ao_instalar = lambda versao, setup: _instalar(cfg, caminho, comp, versao, setup)
+    motor.ao_instalar = lambda versao, setup: _instalar(cfg, caminho, versao, setup)
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor
