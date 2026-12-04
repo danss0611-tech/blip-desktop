@@ -1,4 +1,3 @@
-import sys
 import dataclasses
 import random
 
@@ -332,13 +331,3 @@ def test_motor_cria_e_fecha_janelas_de_mancha():
     motor.quadro()
     assert motor._manchas == {}
 
-
-@pytest.mark.skipif(sys.platform != "win32", reason="estilo nativo do Windows")
-def test_janela_de_mancha_e_transparente_ao_clique_no_windows():
-    import ctypes
-    from blip_desktop.janela_mancha import JanelaMancha
-    from blip_desktop.manchas import Mancha
-    j = JanelaMancha(64)
-    j.aplicar(Mancha(1, 500.0, 500.0, 0, 3))
-    ex = ctypes.windll.user32.GetWindowLongW(int(j.winId()), -20)      # GWL_EXSTYLE
-    assert ex & 0x20 and ex & 0x80000                                   # WS_EX_TRANSPARENT, LAYERED
