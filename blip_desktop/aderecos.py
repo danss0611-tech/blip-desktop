@@ -670,21 +670,23 @@ class Skate(_Pegavel):
 
 # pipa (u = lado / 26; o resto × k)
 PIPA_ALTO, PIPA_LARGO = 3.5, 2.6      # meia altura e meia largura do losango, em u
-PIPA_G = 300.0                        # px/s²
-PIPA_ARRASTO_Y = 4.3                  # 1/s: com a gravidade, desce a ~70 px/s
-PIPA_ARRASTO_X = 0.8                  # 1/s: plana para o lado
-PIPA_BALANCO, PIPA_BALANCO_HZ = 90.0, 0.22
-PIPA_ATRASO_S = 0.25                  # arrastada, vem atrás do cursor
-PIPA_PUXAO, PIPA_PULINHO = 380.0, 200.0
-PIPA_VOOU = 140.0                     # solta mais rápido que isso: "voou"
+PIPA_LINHA = 3.25                     # comprimento da linha, em lados (26 u)
+PIPA_G, PIPA_ARRASTO = 700.0, 1.6     # sem linha cai: px/s² e 1/s (chega a ~440 px/s)
+PIPA_BALANCO, PIPA_BALANCO_HZ = 30.0, 0.22   # px × k: o vento empurra de lado
+PIPA_ATRASO_S = 0.25                  # a mola que leva a pipa até o lugar dela na linha
+PIPA_SOBE = 300.0                     # px/s × k: quem segura andando assim faz ela subir tudo
+PIPA_PULINHO = 200.0                  # clique na pipa caída
+PIPA_DEITA_S = 0.2                    # tombando de lado ao pousar
 CAUDA_N, CAUDA_SEG = 6, 1.6           # pontos da cauda e distância entre eles (u)
 CAUDA_QUIETA = 0.02                   # u por passo: abaixo disso a cauda está parada
 CAUDA_PESO = 260.0                    # px/s × k: a cauda pende (mais que a pipa desce)
 
 
 class Pipa(_Pegavel):
-    """Leve: desce flutuando com balanço; arremessada, plana para o lado. Arrastada, vem atrás do
-    cursor com atraso. Clique: puxão para cima. A cauda segue o corpo e assenta no chão."""
+    """Sem ninguém segurando a linha, cai e fica deitada de lado no chão, como o avião que
+    pousou. Com a linha na mão de alguém (o cursor ou o Blip), voa acima e atrás de quem segura,
+    balançando com o vento; parado, ela baixa um pouco. A linha nunca estica além do comprimento.
+    Clique na pipa caída: pulinho."""
     nome = "pipa"
 
     def __init__(self, x: float, y: float, u: float, k: float = 1.0):
@@ -692,86 +694,141 @@ class Pipa(_Pegavel):
         self.vx = self.vy = 0.0
         self.angulo = 0.0
         self.no_chao = False
+        self.segura: tuple[float, float] | None = None
+        self.comprimento = PIPA_LINHA * 26.0 * u
+        self._sentido = 1.0
+        self._mao_v = 0.0                     # velocidade (suavizada) de quem segura
         self._t = 0.0
         self._quieta = 0.0
         self._lado_cauda = -1.0
         self._cauda = [(self.x, self.y + (PIPA_ALTO + CAUDA_SEG * (i + 1)) * u) for i in range(CAUDA_N)]
 
+    # ---------------------------------------------------------- estado
+    @property
+    def deitada(self) -> bool:
+        return self.no_chao and self.segura is None
+
     @property
     def parada(self) -> bool:
-        return self.no_chao and self.vx == 0.0 and self.vy == 0.0 and self._quieta >= 0.5
-
-    def pegar(self, gx: float, gy: float) -> None:
-        super().pegar(gx, gy)
-        self.no_chao = False
-        self._quieta = 0.0
-
-    def _seguir(self, dt: float) -> None:
-        """Mola amortecida até o ponto de pega: a pipa fica atrás do cursor."""
-        nx, ny = self._alvo[0] + self._dx, self._alvo[1] + self._dy
-        w = 2.0 / PIPA_ATRASO_S
-        n = max(1, math.ceil(dt / SUBPASSO))
-        h = dt / n
-        for _ in range(n):
-            self.vx += (w * w * (nx - self.x) - 2 * w * self.vx) * h
-            self.vy += (w * w * (ny - self.y) - 2 * w * self.vy) * h
-            self.x += self.vx * h
-            self.y += self.vy * h
-
-    def soltar(self) -> None:
-        super().soltar()
-        if math.hypot(self.vx, self.vy) > PIPA_VOOU * self.k:
-            self.avisar("fala", "pipa_voou", 0.6)
-
-    def clicar(self, gx: float, gy: float) -> None:
-        self.vy = -(PIPA_PULINHO if self.no_chao else PIPA_PUXAO) * self.k
-        self.no_chao = False
-        self._quieta = 0.0
-        self.avisar("fala", "pipa_puxao", 0.5)
+        return self.deitada and self.vx == 0.0 and self.vy == 0.0 and self._quieta >= 0.5
 
     def estado_desenho(self) -> dict:
         u = self.u
-        return {"inclina": self.angulo, "t": self._t,
+        return {"inclina": self.angulo, "t": self._t, "deitada": self.deitada,
                 "cauda": tuple(((cx - self.x) / u, (cy - self.y) / u) for cx, cy in self._cauda)}
 
+    # ---------------------------------------------------------- linha
+    def segurar_linha(self, px: float, py: float) -> None:
+        """Quem segura a linha diz, a cada quadro, onde está a mão."""
+        if self.segura is not None:
+            dx = px - self.segura[0]
+            self._mao_v += (dx * 60.0 - self._mao_v) * 0.1
+            if abs(dx) > 0.3:
+                self._sentido = _sinal(dx)
+        else:
+            self._mao_v = 0.0
+        self.segura = (float(px), float(py))
+        if self.no_chao:
+            self.no_chao = False
+            self.vy = -PIPA_PULINHO * self.k          # desgruda do chão
+        self._quieta = 0.0
+
+    def soltar_linha(self) -> None:
+        self.segura = None
+
+    def pegar(self, gx: float, gy: float) -> None:
+        self.pego = True
+        self.segura = None
+        self.segurar_linha(gx, gy)
+
+    def arrastar(self, gx: float, gy: float) -> None:
+        self.segurar_linha(gx, gy)
+
+    def soltar(self) -> None:
+        self.pego = False
+        self.soltar_linha()
+        self.avisar("fala", "pipa_caiu", 0.3)
+
+    def clicar(self, gx: float, gy: float) -> None:
+        if self.deitada:
+            self.vy = -PIPA_PULINHO * self.k
+            self.no_chao = False
+            self._quieta = 0.0
+
+    # ---------------------------------------------------------- física
     def passo(self, dt: float, area) -> None:
         dt = max(0.0, min(float(dt), MAX_DT))
         self._t += dt
-        if self.pego:
-            self._seguir(dt)
-        elif not self.parada:
+        if not self.parada:
             n = max(1, math.ceil(dt / SUBPASSO))
             for _ in range(n):
                 self._passo(dt / n, area)
-        if not self.parada:
             self._mover_cauda(dt, area)
-        alvo = max(-0.6, min(0.6, self.vx / (500.0 * self.k)))
-        if self.no_chao:
-            alvo = 0.0
-        self.angulo += (alvo - self.angulo) * (1 - math.exp(-max(dt, 1e-6) / 0.2))
+        if self.deitada:
+            alvo = -self._lado_cauda * math.pi / 2          # tomba com a ponta para o lado da cauda
+            a = 1 - math.exp(-max(dt, 1e-6) / (PIPA_DEITA_S / 3))
+        elif self.segura is not None:
+            dx, dy = self.segura[0] - self.x, self.segura[1] - self.y
+            alvo = max(-0.6, min(0.6, math.atan2(dx, dy) * 0.5))   # puxada pela linha
+            a = 1 - math.exp(-max(dt, 1e-6) / 0.2)
+        else:
+            alvo = max(-0.5, min(0.5, self.vx / (500.0 * self.k)))
+            a = 1 - math.exp(-max(dt, 1e-6) / 0.2)
+        self.angulo += (alvo - self.angulo) * a
 
     def _passo(self, h: float, area) -> None:
         k, u = self.k, self.u
-        if self.no_chao:
+        x0, x1 = area[0] + PIPA_LARGO * u, area[0] + area[2] - PIPA_LARGO * u
+        teto = area[1] + PIPA_ALTO * u
+        chao_em_pe, chao_deitada = area[1] + area[3] - PIPA_ALTO * u, area[1] + area[3] - PIPA_LARGO * u
+        if self.segura is not None:
+            px, py = self.segura
+            L = self.comprimento
+            sobe = min(1.0, abs(self._mao_v) / (PIPA_SOBE * k))
+            ax = px - self._sentido * 0.35 * L + PIPA_BALANCO * k * math.sin(2 * math.pi * PIPA_BALANCO_HZ * self._t)
+            ay = py - L * (0.7 + 0.25 * sobe)
+            w = 2.0 / PIPA_ATRASO_S
+            self.vx += (w * w * (ax - self.x) - 2 * w * self.vx) * h
+            self.vy += (w * w * (ay - self.y) - 2 * w * self.vy) * h
+            self.x += self.vx * h
+            self.y += self.vy * h
+            dx, dy = self.x - px, self.y - py
+            d = math.hypot(dx, dy)
+            if d > L:                                    # a linha é corda: não estica
+                nx, ny = dx / d, dy / d
+                self.x, self.y = px + nx * L, py + ny * L
+                vr = self.vx * nx + self.vy * ny
+                if vr > 0:
+                    self.vx -= vr * nx
+                    self.vy -= vr * ny
+            if abs(self.vx) > 20.0 * k:
+                self._lado_cauda = -_sinal(self.vx)
+        elif self.no_chao:
             self.vx *= math.exp(-6.0 * h)
             if abs(self.vx) < 3.0 * k:
                 self.vx = 0.0
+            self.x += self.vx * h
+            self.y += (chao_deitada - self.y) * (1 - math.exp(-h / (PIPA_DEITA_S / 3)))
+            if abs(self.y - chao_deitada) < 0.05:
+                self.y = chao_deitada
         else:
-            self.vy += (PIPA_G * k - PIPA_ARRASTO_Y * self.vy) * h
-            self.vx += (-PIPA_ARRASTO_X * self.vx
-                        + PIPA_BALANCO * k * math.sin(2 * math.pi * PIPA_BALANCO_HZ * self._t)) * h
-        self.x += self.vx * h
-        self.y += self.vy * h
-        x0, x1 = area[0] + PIPA_LARGO * u, area[0] + area[2] - PIPA_LARGO * u
-        teto, chao = area[1] + PIPA_ALTO * u, area[1] + area[3] - PIPA_ALTO * u
+            self.vy += (PIPA_G * k - PIPA_ARRASTO * self.vy) * h
+            self.vx += (-PIPA_ARRASTO * self.vx
+                        + PIPA_BALANCO * k * math.cos(2 * math.pi * PIPA_BALANCO_HZ * self._t)) * h
+            self.x += self.vx * h
+            self.y += self.vy * h
         if self.x < x0 or self.x > x1:
             self.x = min(max(self.x, x0), x1)
             self.vx = -self.vx * 0.3
         if self.y < teto:
             self.y, self.vy = teto, max(self.vy, 0.0)
-        if self.y >= chao:
+        chao = chao_deitada if self.no_chao else chao_em_pe
+        if self.y >= chao and (self.no_chao or self.vy >= 0):     # subindo do chão (pulinho) passa
             self.y, self.vy = chao, 0.0
-            self.no_chao = True
+            if self.segura is None and not self.no_chao:
+                self.no_chao = True
+                if abs(self.vx) > 20.0 * k:
+                    self._lado_cauda = -_sinal(self.vx)
 
     def _mover_cauda(self, dt: float, area) -> None:
         """Segue-o-líder com um pouco de peso: cada ponto cai e é puxado a CAUDA_SEG do anterior."""
@@ -791,7 +848,7 @@ class Pipa(_Pegavel):
             nx, ny = px + dx / d * seg, py + dy / d * seg
             if ny >= chao:
                 # no chão o pedaço deita para o lado em vez de afundar: guarda o comprimento
-                if abs(qx - px) > 0.05 * u:
+                if abs(qx - px) > 0.05 * u and not self.deitada:
                     self._lado_cauda = _sinal(qx - px)
                 ny = chao
                 nx = px + self._lado_cauda * math.sqrt(max(seg * seg - (chao - py) ** 2, 0.0))

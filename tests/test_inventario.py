@@ -575,6 +575,39 @@ def test_blip_solto_em_skate_rolando_nao_monta(comp):
     assert not _subiu(comp, 1.0)
 
 
+# ------------------------------------------------------------------ pipa com linha
+def test_saida_tem_linha_so_enquanto_seguram(comp):
+    ident = comp.pegar_do_menu("pipa", 900, 800)
+    s = comp.tick(DT, None)
+    assert [l.dono for l in s.linhas] == ["cursor"] and not s.repouso
+    assert (s.linhas[0].x0, s.linhas[0].y0) == (900, 800)
+    comp.mover_solto(ident, 950, 800)
+    comp.soltar_solto(ident, 1300, 800)
+    assert [l.dono for l in comp.tick(DT, None).linhas] == ["fade"]
+    rodar(comp, 1.0)
+    assert comp.tick(DT, None).linhas == []
+
+
+def test_pegar_a_pipa_caida_cria_a_linha_de_novo(comp):
+    ident = comp.pegar_do_menu("pipa", 1300, 800)
+    comp.mover_solto(ident, 1310, 800)
+    comp.soltar_solto(ident, 1310, 800)
+    rodar(comp, 6.0)
+    p = comp.solto(ident)
+    assert p.deitada
+    comp.apertar_solto(ident, p.x, p.y)
+    comp.mover_solto(ident, p.x + 30, p.y - 30)
+    assert [l.dono for l in comp.tick(DT, None).linhas] == ["cursor"]
+
+
+def test_guardar_a_pipa_voando_some_com_a_linha(comp):
+    ident = comp.pegar_do_menu("pipa", 900, 800)
+    comp.tick(DT, None)
+    comp.guardar_solto(ident)
+    rodar(comp, 1.5)
+    assert comp.tick(DT, None).linhas == [] and "pipa" not in comp.nomes_fora()
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500

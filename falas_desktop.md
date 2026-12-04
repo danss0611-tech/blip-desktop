@@ -80,6 +80,7 @@ bateria, bolso ou botão de aparelho.
 | `inv_pipa` | tirou a pipa do inventário |
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
 | `pipa_puxao` | clicou na pipa e deu um puxão |
+| `pipa_caiu` | soltaram a linha e a pipa caiu |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
@@ -1381,6 +1382,23 @@ não é carretel.
 Calma com ela.
 ```
 
+
+## pipa_caiu
+
+```text
+Caiu.|
+Previsível.
+```
+
+```text
+É assim que se empina?|
+Não.[recusando]
+```
+
+```text
+A pipa desistiu.|
+Entendo ela.
+```
 
 ## inv_tinta
 

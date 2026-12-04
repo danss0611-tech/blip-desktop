@@ -409,17 +409,31 @@ def test_skate_dt_grande_nao_atravessa():
 
 
 # ------------------------------------------------------------------ pipa
-from blip_desktop.aderecos import Pipa  # noqa: E402
+from blip_desktop.aderecos import PIPA_ALTO, PIPA_LINHA, Pipa  # noqa: E402
 
 
 def test_pipa_no_menu_depois_do_skate():
     assert list(FABRICAS)[5] == "pipa" and FABRICAS["pipa"][0] == "Pipa"
 
 
-def test_pipa_desce_bem_mais_devagar_que_cair():
-    p = Pipa(900, 300, U, 1.0)
-    passar(p, 1.0)
-    assert 0 < p.y - 300 < 120
+def _ancora(p):
+    a = p.estado_desenho()["inclina"]
+    return -math.sin(a) * PIPA_ALTO, math.cos(a) * PIPA_ALTO
+
+
+def test_pipa_solta_no_ar_cai_e_fica_deitada():
+    p = Pipa(900, 600, U, 1.0)
+    passar(p, 2.5)
+    assert p.deitada and p.estado_desenho()["deitada"]
+    passar(p, 3.0)
+    assert abs(abs(p.estado_desenho()["inclina"]) - math.pi / 2) < 0.05     # de lado no chão
+    assert p.em_repouso
+
+
+def test_pipa_cai_bem_mais_rapido_que_antes():
+    p = Pipa(900, AREA[3] - 300, U, 1.0)
+    passar(p, 2.5)
+    assert p.no_chao
 
 
 @pytest.mark.parametrize("lado", [48, 88])
@@ -439,42 +453,77 @@ def test_cauda_da_pipa_fica_estendida_no_chao(vx):
     assert p.em_repouso
     xs = [dx for dx, _ in p.estado_desenho()["cauda"]]
     assert max(xs) - min(xs) > 4.0          # em u: deitada, não amontoada num ponto
-    pts = [(0.0, 3.5)] + list(p.estado_desenho()["cauda"])
+    pts = [_ancora(p)] + list(p.estado_desenho()["cauda"])
     for (ax, ay), (bx, by) in zip(pts, pts[1:]):
         assert math.hypot(bx - ax, by - ay) > 1.0
 
 
-def test_pipa_arremessada_vai_para_o_lado():
-    p = Pipa(900, 500, U, 1.0)
-    p.pegar(900, 500)
-    for i in range(12):
-        p.arrastar(900 - i * 30, 500)
+def _empinar(p, x0, y0, passos=120, dx=2.0):
+    p.pegar(x0, y0)
+    for i in range(passos):
+        p.arrastar(x0 + i * dx, y0)
         p.passo(DT, AREA)
+
+
+def test_pipa_com_linha_voa_acima_da_mao():
+    p = Pipa(900, 900, U, 1.0)
+    _empinar(p, 900, 900)
+    L = PIPA_LINHA * 26 * U
+    assert p.segura is not None and not p.deitada
+    assert p.y < 900 - 0.6 * L
+    assert math.hypot(p.x - p.segura[0], p.y - p.segura[1]) <= L + 1
+
+
+def test_pipa_fica_atras_de_quem_anda():
+    p = Pipa(900, 900, U, 1.0)
+    _empinar(p, 900, 900, dx=4.0)                         # andando para a direita
+    assert p.x < p.segura[0]
+
+
+def test_parado_a_pipa_baixa_um_pouco_mas_nao_cai():
+    p = Pipa(900, 900, U, 1.0)
+    _empinar(p, 900, 900, dx=4.0)
+    y_andando = p.y
+    for _ in range(240):
+        p.arrastar(*p.segura)
+        p.passo(DT, AREA)
+    L = PIPA_LINHA * 26 * U
+    assert y_andando < p.y < p.segura[1] - 0.5 * L
+
+
+def test_soltar_a_linha_derruba_a_pipa():
+    p = Pipa(900, 900, U, 1.0)
+    _empinar(p, 900, 900)
+    p.avisos()
     p.soltar()
-    assert ("fala", "pipa_voou", 0.6) in p.avisos()
-    x0 = p.x
-    passar(p, 2.0)
-    assert p.x < x0 - 150
+    assert ("fala", "pipa_caiu", 0.3) in p.avisos() and p.segura is None
+    passar(p, 5.0)
+    assert p.deitada and p.em_repouso
 
 
-def test_pipa_arrastada_fica_atras_do_cursor():
-    p = Pipa(500, 500, U, 1.0)
-    p.pegar(500, 500)
-    p.arrastar(800, 500)
-    p.passo(DT, AREA)
-    assert 800 - p.x > 100
-    passar(p, 1.5)
-    assert abs(800 - p.x) < 5 and abs(500 - p.y) < 5
+@pytest.mark.parametrize("cx,cy", [(5, 5), (1915, 30), (960, -200), (1919, 1039)])
+def test_pipa_empinada_no_canto_fica_dentro(cx, cy):
+    p = Pipa(900, 900, U, 1.0)
+    p.pegar(900, 900)
+    for i in range(1, 61):
+        p.arrastar(900 + (cx - 900) * i / 60, 900 + (cy - 900) * i / 60)
+        p.passo(DT, AREA)
+    for _ in range(120):
+        p.arrastar(cx, cy)
+        p.passo(DT, AREA)
+    assert AREA[0] <= p.x <= AREA[2] and AREA[1] <= p.y <= AREA[3]
+    assert math.hypot(p.x - cx, p.y - cy) > 0
 
 
-def test_puxao_sobe():
-    p = Pipa(900, 500, U, 1.0)
-    passar(p, 0.5)
+def test_clique_na_pipa_caida_da_pulinho():
+    p = Pipa(900, 600, U, 1.0)
+    passar(p, 5.0)
     y0 = p.y
     p.clicar(p.x, p.y)
-    assert ("fala", "pipa_puxao", 0.5) in p.avisos()
-    passar(p, 0.4)
-    assert p.y < y0 - 40
+    passar(p, 0.15)
+    assert p.y < y0 - 5
+    passar(p, 4.0)
+    assert p.deitada
 
 
 def test_pipa_dt_grande_nao_atravessa():

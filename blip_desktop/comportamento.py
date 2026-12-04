@@ -10,7 +10,8 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .aderecos import FABRICAS, SKATE_ALTO, SKATE_MEIO, Skate, Solto
+from .aderecos import FABRICAS, SKATE_ALTO, SKATE_MEIO, Pipa, Skate, Solto
+from .linhas import LINHA_FADE_S, Linha
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
@@ -38,7 +39,7 @@ JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 ENTREGA_MAX = 300.0                            # × k: mais rápido que isso é arremesso, não entrega
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
-                   "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao",
+                   "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao", "pipa_caiu",
                    "inv_tinta", "tinta_estourou", "tinta_quase",
                    "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
@@ -91,6 +92,7 @@ class Saida:
     soltos: list = field(default_factory=list)
     mao: tuple | None = None
     manchas: list = field(default_factory=list)          # Mancha (manchas.py)
+    linhas: list = field(default_factory=list)           # Linha (linhas.py): a linha da pipa
     escondido: bool = False
     repouso: bool = False
 
@@ -213,6 +215,10 @@ class Comportamento:
         self._skate_entregue: int | None = None
         self._skate_ja_em_cima = False             # largado em cima do skate: pula a caminhada
         self._pouso_skate = False                  # solto pelo dono: confere o skate ao assentar
+        self._linhas: dict[int, Linha] = {}         # pipa (id do solto) -> a linha que alguém segura
+        self._linhas_fade: list[Linha] = []         # largadas ou cortadas, sumindo
+        self._id_linha = 0
+        self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
         self.manchas = Manchas()
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
@@ -734,6 +740,36 @@ class Comportamento:
                 if s.alfa <= 0:
                     del self._soltos[ident]
 
+    # ------------------------------------------------------------ linha da pipa
+    def _linhas_passo(self, dt: float) -> None:
+        """Uma linha para cada pipa com a linha na mão de alguém; a largada vira fade."""
+        for l in self._linhas_fade:
+            l.alfa -= dt / LINHA_FADE_S
+        self._linhas_fade = [l for l in self._linhas_fade if l.alfa > 0]
+        for ident in list(self._linhas):
+            s = self._soltos.get(ident)
+            o = None if s is None else s.obj
+            if o is not None and s.sumindo and o.segura is not None:
+                o.soltar_linha()                        # guardaram voando: a linha some junto
+            if o is None or o.segura is None:
+                l = self._linhas.pop(ident)
+                l.dono = "fade"
+                self._linhas_fade.append(l)
+        for ident, s in self._soltos.items():
+            o = s.obj
+            if not isinstance(o, Pipa) or o.segura is None or s.sumindo:
+                continue
+            l = self._linhas.get(ident)
+            if l is None:
+                self._id_linha += 1
+                l = self._linhas[ident] = Linha(self._id_linha, 0, 0, 0, 0, 1.0, "cursor")
+            l.x0, l.y0 = o.segura
+            l.x1, l.y1 = o.x, o.y
+            l.dono = "blip" if ident == self.pipa_do_blip else "cursor"
+
+    def linhas(self) -> list[Linha]:
+        return [Linha(**vars(l)) for l in (*self._linhas.values(), *self._linhas_fade)]
+
     def _saida_aderecos(self, q: Quadro) -> tuple[tuple | None, list[Solto]]:
         mao = None
         m = self._mao
@@ -1173,6 +1209,7 @@ class Comportamento:
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
         self._aderecos_passo(dt)
+        self._linhas_passo(dt)
         self.manchas.passo(dt)
         self.animador.helice = self.mundo.estado == "helice"
         self._chegada_passo(dt)
@@ -1194,7 +1231,7 @@ class Comportamento:
                    and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
                    and m.recorte() is None and mao is None
                    and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
-                   and self.manchas.repouso)
+                   and self.manchas.repouso and not self._linhas and not self._linhas_fade)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
-                     manchas=self.manchas.lista())
+                     manchas=self.manchas.lista(), linhas=self.linhas())

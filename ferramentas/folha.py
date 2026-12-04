@@ -12,6 +12,7 @@ Roteiros: troca (passa por vários humores), efeitos, sono.
 """
 from __future__ import annotations
 
+import math
 import os
 import random
 import sys
@@ -20,8 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 if sys.platform != "win32":
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QRect, QRectF, Qt  # noqa: E402
-from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter  # noqa: E402
+from PySide6.QtCore import QPointF, QRect, QRectF, Qt  # noqa: E402
+from PySide6.QtGui import QColor, QFont, QImage, QLinearGradient, QPainter, QPainterPath, QPen  # noqa: E402
 from PySide6.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from blip_desktop.animacao import Animador, Gesto  # noqa: E402
@@ -189,6 +190,14 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
         from blip_desktop.desenho_aderecos import desenhar_mancha
         p.save(); p.translate(m.x, m.y); p.setOpacity(m.alfa)
         desenhar_mancha(p, 1.1 * lado, m.cor, m.semente); p.restore()
+    for l in getattr(s, "linhas", []):
+        from blip_desktop.desenho_aderecos import COR_FIO
+        from blip_desktop.linhas import curva
+        cor = QColor(*COR_FIO); cor.setAlphaF(max(0.0, min(1.0, l.alfa)))
+        p.setPen(QPen(cor, 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
+        cx, cy = curva(l)
+        c = QPainterPath(QPointF(l.x0, l.y0)); c.quadTo(QPointF(cx, cy), QPointF(l.x1, l.y1))
+        p.drawPath(c)
     for so in s.soltos:
         p.save(); p.translate(so.x, so.y)
         desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
@@ -214,7 +223,8 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
 def solto(saida: str, nome: str, roteiro: str = "jogar", segundos: float = 6.0, lado: int = 64,
           fps: int = 15, esc: float = 0.5) -> None:
     """GIF de um objeto do inventário: tirado do menu no meio da tela e solto parado (cair),
-    arremessado para a direita (jogar) ou solto e clicado 1,5 s depois (clicar)."""
+    arremessado para a direita (jogar), solto e clicado 1,5 s depois (clicar) ou levado
+    pelo cursor num vaivém por 5 s antes de soltar (empinar: a pipa na linha)."""
     from blip_desktop.comportamento import Comportamento
     from blip_desktop.falas import Banco, carregar_falas
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -226,8 +236,17 @@ def solto(saida: str, nome: str, roteiro: str = "jogar", segundos: float = 6.0, 
         comp.tick(1 / 60, None)
     comp.locutor.calar()
     x, y = 1100.0, 520.0
+    quadros_antes = []
     ident = comp.pegar_do_menu(nome, x, y)
     assert ident is not None, nome
+    if roteiro == "empinar":
+        x0, y = x, 900.0
+        for i in range(300):
+            x = x0 + 450 * math.sin(i / 60 * 0.9)
+            comp.mover_solto(ident, x, y)
+            s = comp.tick(1 / 60, None)
+            if i % (60 // fps) == 0:
+                quadros_antes.append(_pil(_quadro_tela(comp, s, lado, esc, f"{nome} empinar  {i / 60:5.1f}s")))
     if roteiro == "jogar":
         for i in range(8):
             x += 40
@@ -246,6 +265,7 @@ def solto(saida: str, nome: str, roteiro: str = "jogar", segundos: float = 6.0, 
                 comp.soltar_solto(ident, o.x, o.y)
             clicou = True
         quadros.append(_pil(_quadro_tela(comp, s, lado, esc, f"{nome} {roteiro}  {t:5.1f}s")))
+    quadros = quadros_antes + quadros
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
 
 

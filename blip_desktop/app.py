@@ -16,6 +16,7 @@ from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
 from .inventario import JanelaInventario
 from .janela_adereco import JanelaAdereco
+from .janela_linha import JanelaLinha
 from .janela_mancha import JanelaMancha
 from .ponte import PonteNula
 from .sinais_win import SinaisWin
@@ -65,6 +66,7 @@ class Motor(QObject):
         self._area: QRect | None = None
         self._soltos: dict[int, JanelaAdereco] = {}
         self._manchas: dict[int, JanelaMancha] = {}
+        self._linhas: dict[int, JanelaLinha] = {}
         self._inventario = JanelaInventario(comp)
         janela.menu_pedido.connect(self.abrir_inventario)
         comp.zona_guardar = self._inventario.contem
@@ -104,6 +106,7 @@ class Motor(QObject):
         self._janela.aplicar(s)
         self._aplicar_soltos(s)
         self._aplicar_manchas(s)
+        self._aplicar_linhas(s)
         cab = QRect(*(round(v) for v in comp.cabeca()))
         inv = self._inventario
         if inv.aberto:
@@ -134,7 +137,8 @@ class Motor(QObject):
 
     def proprias(self) -> set[int]:
         """As janelas do próprio Blip (nunca são "a janela ativa" dele)."""
-        ws = [self._janela, self._balao, self._inventario, *self._soltos.values(), *self._manchas.values()]
+        ws = [self._janela, self._balao, self._inventario, *self._soltos.values(), *self._manchas.values(),
+              *self._linhas.values()]
         return {int(w.winId()) for w in ws}
 
     def ler_tela(self) -> None:
@@ -177,6 +181,20 @@ class Motor(QObject):
             j.aplicar(m)
         for ident in [i for i in self._manchas if i not in vivas]:
             j = self._manchas.pop(ident)
+            j.close()
+            j.deleteLater()
+
+    def _aplicar_linhas(self, s) -> None:
+        """Uma janelinha por linha de pipa (viva ou sumindo); em tela cheia, nenhuma."""
+        vivas = set()
+        for l in ([] if s.escondido else s.linhas):
+            vivas.add(l.id)
+            j = self._linhas.get(l.id)
+            if j is None:
+                j = self._linhas[l.id] = JanelaLinha(self._comp, s.lado)
+            j.aplicar(l)
+        for ident in [i for i in self._linhas if i not in vivas]:
+            j = self._linhas.pop(ident)
             j.close()
             j.deleteLater()
 

@@ -292,6 +292,20 @@ def test_escondido_numa_cena_o_relogio_nao_cai():
     assert motor._timer.interval() == A.QUADRO_MS
 
 
+# ------------------------------------------------------------------ linha da pipa
+def test_janela_linha_so_repinta_quando_muda():
+    from blip_desktop.janela_linha import JanelaLinha
+    from blip_desktop.linhas import Linha
+    j = JanelaLinha(None, 64)
+    l = Linha(1, 500.0, 900.0, 600.0, 700.0, 1.0, "cursor")
+    assert j.aplicar(l)
+    assert not j.aplicar(Linha(1, 500.0, 900.0, 600.0, 700.0, 1.0, "cursor"))
+    assert j.aplicar(Linha(1, 520.0, 900.0, 600.0, 700.0, 1.0, "cursor"))
+    g = j.geometry()
+    assert g.contains(520, 900) and g.contains(600, 700)
+    j.close()
+
+
 # ------------------------------------------------------------------ manchas de tinta
 def test_janela_de_mancha_deixa_o_clique_passar():
     from blip_desktop.janela_mancha import JanelaMancha
