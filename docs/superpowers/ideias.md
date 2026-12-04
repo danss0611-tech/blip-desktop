@@ -12,13 +12,13 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Volume no máximo: ele tapa os ouvidos | `sinais_win.py` (lê o volume), `ocasioes.py` |
 | Passeio voando com a hélice (ato comum, peso 16 de ~118 entre os atos) | `mundo.voar_para`, cena `PASSEIO_VOANDO` em `cenas.py`, falas `voo` |
 | Interações comuns do sistema: troca de janela em rajada, Caps Lock esquecido, muito copiar e colar | `ocasioes.py` |
+| Inventário em carrossel: 3 à vista, setas e rodinha, a lista dá a volta; fecha ao afastar o mouse | `carrossel.py`, `inventario.py` |
+| Itens novos: balão (sobe, murcha, estoura), skate (rola, kickflip; o Blip anda nele quando recebe ou acha um no chão), pipa (flutua, cauda, puxão), bomba de tinta (manchas que somem, transparentes ao mouse) | `aderecos.py` (`FABRICAS`), `desenho_aderecos.py`, `manchas.py`, `janela_mancha.py`, cena `SKATE` em `cenas.py` |
 
 ## Próximo: itens, conquistas e chapéus (pedido em 2026-12-03)
-Ordem combinada: voo (feito) → itens novos → conquistas (com itens raros e temporários) → chapéus.
-- **Menu do inventário**: continua com **3 itens visíveis**, ganha uma **seta para alternar** entre
-  os itens (páginas), sempre 3 na tela. Hoje `inventario.py` tem a lista fixa `ITENS`.
-- **Itens novos**: skate, pipa, balão, bomba de tinta (a mesma estrutura de bola, livro e avião:
-  física em `aderecos.py`, desenho em `desenho_aderecos.py`, falas, cena opcional).
+Ordem combinada: voo (feito) → itens novos (feito) → conquistas (com itens raros e temporários) →
+chapéus.
+- **Skate, a parte que ficou para depois**: andar rápido e dar um pulo em cima dele.
 - **Conquistas** liberam itens raros, itens temporários e chapéus.
 - **Chapéus** são o prêmio das conquistas.
 - Falta responder: como a coleção é vivida (descobrir aos poucos, coleção para completar, ou só
@@ -74,7 +74,7 @@ falas em `falas_desktop.md`.
 
 ## Ideias da primeira rodada (ainda não pedidas)
 
-5. **Mais itens no inventário**: skate, pipa, balão de festa que estoura, bomba de tinta,
+5. **Mais itens no inventário** (skate, pipa, balão e bomba de tinta já feitos):
    bichinho do Blip que o segue.
 6. **Brinquedos que interagem**: a bola derruba o livro, o avião bate no balão.
 7. **Mini-jogos de 30 s**: pega-pega com o cursor, jogar a bola no cesto, "quente ou frio".
