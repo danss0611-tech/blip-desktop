@@ -150,6 +150,8 @@ class Mundo:
                 self._sobre = sup
                 if not (sup.x0 - 1 <= self.x <= sup.x1 + 1):
                     self._cair_da_janela()
+        elif self._sair_topo:
+            pass                                          # saindo pela borda de cima: janela não importa
         elif self._helice_alvo is not None and (sup is None or (antes and sup.dono != antes.dono)):
             self._helice_alvo = None if sup is None else self._helice_alvo
             if sup is None:

@@ -412,3 +412,16 @@ def test_encerrar_voo_cancela_a_saida():
     m.encerrar_voo()
     assert ("saiu_topo", 0.0) not in rodar(m, 10)
     assert not m.fora_do_topo
+
+
+def test_sair_pelo_topo_ignora_a_leitura_de_janela():
+    m = novo()
+    m.subir_e_sair()
+    eventos = []
+    for i in range(60 * 20):
+        if i % 6 == 0:
+            m.definir_janela(None)              # o app lê a tela a cada 100 ms: sem janela
+        eventos += m.passo(DT)
+        if ("saiu_topo", 0.0) in eventos:
+            break
+    assert ("saiu_topo", 0.0) in eventos and m.fora_do_topo

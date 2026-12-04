@@ -1048,6 +1048,7 @@ def _guardar(ator):
 # ------------------------------------------------------------------ atualização
 RODINHA_MS = 3000                 # a cara "carregando" renovada antes de vencer
 ATUALIZANDO_ENTRE = (6.0, 9.0)    # s entre as falas de "atualizando"
+SUBIDA_MAX_S = 15.0               # a subida até sair pela borda nunca leva tanto; passou, tenta de novo
 
 
 @cena(Evento.ATUALIZAR)
@@ -1089,15 +1090,24 @@ def _atualizar(ator):
     a = ator.animador
     a.pular()
     yield segundos(0.3)
-    m.subir_e_sair()
-    ator.dizer("atualizacao_subindo")
-    decolou, segunda = ator.agora, False
+    falou, segunda = False, False
     while not ator.saiu_topo:
-        rodinha()
-        if not segunda and not ator.falando and ator.agora - decolou > 1.5:
-            segunda = True
-            ator.dizer("atualizacao_subindo")
-        yield quadro()
+        # decola; se não pegou (caiu da janela no pulinho) espera assentar e tenta de novo
+        while m.estado not in ("chao", "janela") or m.no_ar:
+            rodinha()
+            yield quadro()
+        m.subir_e_sair()
+        if not falou:
+            falou = ator.dizer("atualizacao_subindo") or True
+        decolou = ator.agora
+        while not ator.saiu_topo and m.estado == "helice" and ator.agora - decolou < SUBIDA_MAX_S:
+            rodinha()
+            if not segunda and not ator.falando and ator.agora - decolou > 1.5:
+                segunda = True
+                ator.dizer("atualizacao_subindo")
+            yield quadro()
+        if not ator.saiu_topo and m.estado == "helice":
+            m.encerrar_voo()                    # empacou no ar: desce e tenta de novo
     ator.pedir_instalacao()
     while True:                                 # parado lá em cima até o app fechar
         yield segundos(5.0)

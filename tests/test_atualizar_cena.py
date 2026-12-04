@@ -194,3 +194,42 @@ def test_config_atualizando_para(tmp_path):
     with open(cam, "w", encoding="utf-8") as f:
         f.write('{"atualizando_para": 5}')
     assert carregar_config(cam).atualizando_para == ""
+
+
+def test_sai_mesmo_com_a_leitura_de_tela_sem_janela(falas):
+    c = ator(falas)
+    c.definir_atualizacao("pronto", "1.1.0")
+    for i in range(round(40 / DT)):
+        if i % 6 == 0:
+            c.definir_janela_ativa(None)        # área de trabalho em foco: nada para sentar
+        c.tick(DT, None)
+        if c.pedido_instalar:
+            break
+    assert c.pedido_instalar and c.mundo.fora_do_topo
+
+
+def test_janela_some_antes_de_decolar_ele_tenta_de_novo(falas):
+    c = ator(falas)
+    w = win()
+    c.definir_janela_ativa(w)
+    assert c.encenar(Evento.SENTAR_JANELA)
+    for _ in range(round(20 / DT)):
+        c.definir_janela_ativa(w)
+        c.tick(DT, None)
+        if c.mundo.estado == "janela" and c.diretora.ativa is None:
+            break
+    assert c.mundo.estado == "janela"
+    c.silenciar(True)                           # sem fala de saída: a queda cai no pulinho de 0,3 s
+    c.definir_atualizacao("pronto", "1.1.0")
+    rodar_tela(c, 0.5, w)                       # começou a cena em cima da janela
+    fechou = False
+    for _ in range(round(40 / DT)):
+        if c._preso_para_sair and not fechou:
+            fechou = True
+            c.definir_janela_ativa(None)        # a janela fechou na fala de saída: ele cai
+        elif not fechou:
+            c.definir_janela_ativa(w)
+        c.tick(DT, None)
+        if c.pedido_instalar:
+            break
+    assert fechou and c.pedido_instalar and c.mundo.fora_do_topo
