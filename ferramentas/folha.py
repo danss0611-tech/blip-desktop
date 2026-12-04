@@ -5,7 +5,7 @@
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
                                                     ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
   python ferramentas/folha.py balao SAIDA.png       o balão em todas as posições, entrada e saída
-  python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS]
+  python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]
                                                     um objeto do inventário: solto parado, jogado
                                                     ou clicado (a tela inteira, reduzida)
 Roteiros: troca (passa por vários humores), efeitos, sono.
@@ -361,7 +361,8 @@ if __name__ == "__main__":
         balao(sys.argv[2])
     elif sys.argv[1] == "solto":
         solto(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "jogar",
-              float(sys.argv[5]) if len(sys.argv) > 5 else 6.0)
+              float(sys.argv[5]) if len(sys.argv) > 5 else 6.0,
+              esc=float(sys.argv[6]) if len(sys.argv) > 6 else 0.5)
     elif sys.argv[1] == "cena":
         cena(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "tira":

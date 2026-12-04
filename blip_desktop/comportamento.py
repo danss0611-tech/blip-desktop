@@ -35,7 +35,7 @@ NOMES_MENU = tuple(FABRICAS)                 # o que o inventário do botão dir
 SOLTO_FALA_GAP_S = 3.0                         # entre duas falas sobre os objetos
 JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
-                   "inv_balao", "balao_estourou",
+                   "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip",
                    "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
 CUTUCADA_SEGUIDA_S = 8.0

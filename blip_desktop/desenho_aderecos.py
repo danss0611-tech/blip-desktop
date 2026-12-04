@@ -29,6 +29,7 @@ COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
 COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190, 96)
 COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
+COR_TABUA, COR_LIXA, COR_RODA, COR_EIXO = (92, 196, 170), (58, 64, 78), (250, 232, 190), (170, 176, 190)
 CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
 
@@ -51,13 +52,13 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
-            "lanche": 1.35, "balao": 1.0}
+            "lanche": 1.35, "balao": 1.0, "skate": 1.0}
 
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
-            "balao": 10.5}.get(nome, 6.0)
+            "balao": 10.5, "skate": 7.0}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -301,6 +302,39 @@ def _balao(p: QPainter, e: dict) -> None:
     p.drawEllipse(QPointF(-rx * 0.4, -ry * 0.45), rx * 0.22, ry * 0.3)
 
 
+def _skate(p: QPainter, e: dict) -> None:
+    # origem no meio da tábua; as rodinhas tocam o chão 1,6 u abaixo
+    giro, flip = e.get("giro"), e.get("flip")
+    if giro is not None:                       # bateu na parede: uma volta em torno do eixo de pé
+        p.scale(max(0.08, abs(math.cos(math.pi * 2 * giro))) * (1 if math.cos(math.pi * 2 * giro) >= 0 else -1), 1)
+    if flip is not None:                       # kickflip: gira no eixo comprido
+        c = math.cos(math.pi * 2 * flip)
+        p.scale(1, c if abs(c) > 0.08 else math.copysign(0.08, c))
+    rodas = e.get("rodas", 0.0)
+    for wx in (-3.6, 3.6):
+        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_EIXO)
+        p.drawRect(QRectF(wx - 0.9, 0.1, 1.8, 0.45))                  # eixo
+        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_RODA)
+        p.drawEllipse(QPointF(wx, 0.9), 0.7, 0.7)
+        _contorno(p, COR_CONTORNO, 0.2, 0.6)
+        p.drawLine(QPointF(wx, 0.9), QPointF(wx + 0.55 * math.cos(rodas), 0.9 + 0.55 * math.sin(rodas)))
+    tabua = QPainterPath(QPointF(-4.6, -0.55))
+    tabua.lineTo(QPointF(4.6, -0.55))
+    tabua.quadTo(QPointF(5.4, -0.55), QPointF(5.6, -1.3))               # bico levantado
+    tabua.lineTo(QPointF(5.9, -1.15))
+    tabua.quadTo(QPointF(5.6, 0.15), QPointF(4.6, 0.15))
+    tabua.lineTo(QPointF(-4.6, 0.15))
+    tabua.quadTo(QPointF(-5.6, 0.15), QPointF(-5.9, -1.15))             # rabeta
+    tabua.lineTo(QPointF(-5.6, -1.3))
+    tabua.quadTo(QPointF(-5.4, -0.55), QPointF(-4.6, -0.55))
+    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_TABUA)
+    p.drawPath(tabua)
+    _contorno(p, COR_LIXA, 0.35)
+    p.drawLine(QPointF(-4.4, -0.45), QPointF(4.4, -0.45))               # a lixa em cima
+    _cheio(p, (255, 255, 255), 0.35)
+    p.drawRoundedRect(QRectF(-1.6, -0.25, 3.2, 0.25), 0.1, 0.1)
+
+
 def _confete(p: QPainter, f: float) -> None:
     a = max(0.0, 1.0 - f)
     for i in range(14):
@@ -320,4 +354,4 @@ def _confete(p: QPainter, f: float) -> None:
 
 
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
-             "lupa": _lupa, "aviao": _aviao, "balao": _balao}
+             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate}

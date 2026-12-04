@@ -69,7 +69,7 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao"])
+@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao", "skate"])
 def test_desenho_aderecos_sem_erro(qapp, nome):
     img = QImage(120, 120, QImage.Format.Format_ARGB32_Premultiplied)
     img.fill(0)
@@ -315,3 +315,76 @@ def test_desenho_balao_em_cada_estado(qapp, estado):
     desenhar_adereco(p, "balao", 64 / 26, estado)
     p.end()
     assert any(img.pixelColor(x, y).alpha() > 0 for x in range(0, 120, 2) for y in range(0, 120, 2))
+
+
+# ------------------------------------------------------------------ skate
+from blip_desktop.aderecos import Skate  # noqa: E402
+
+
+def _skate_no_chao(x=300.0, lado=64):
+    u, k = lado / 26, lado / 64
+    s = Skate(x, AREA[3] - 40, u, k)
+    passar(s, 1.0)
+    assert s.no_chao and s.em_repouso
+    return s
+
+
+def test_skate_no_menu_depois_do_balao():
+    assert list(FABRICAS)[4] == "skate" and FABRICAS["skate"][0] == "Skate"
+
+
+def test_skate_rola_mais_longe_que_a_bola():
+    s = _skate_no_chao()
+    b = Bola(300, AREA[3] - 7, 7, 1.0)
+    passar(b, 1.0)
+    s.vx = b.vx = 900
+    passar(s, 2.0)
+    passar(b, 2.0)
+    assert s.x > b.x + 300
+
+
+@pytest.mark.parametrize("lado", [48, 88])
+def test_skate_bate_na_parede_volta_gira_e_fica_dentro(lado):
+    s = _skate_no_chao(AREA[2] - 200, lado)
+    s.vx = 1500 * lado / 64
+    giros = []
+    for _ in range(60):
+        s.passo(DT, AREA)
+        giros.append(s.estado_desenho().get("giro", 0.0))
+    assert s.vx < 0 and AREA[0] < s.x < AREA[2]
+    assert max(giros) > 0
+
+
+def test_kickflip_pula_e_volta_parado_de_rodas_para_baixo():
+    s = _skate_no_chao()
+    y0 = s.y
+    s.clicar(s.x, s.y)
+    assert ("fala", "skate_kickflip", 0.5) in s.avisos()
+    passar(s, 0.15)
+    assert s.y < y0 - 10 and 0 < s.estado_desenho()["flip"] < 1
+    passar(s, 3.0)
+    assert s.em_repouso and s.estado_desenho().get("flip", 0.0) == 0.0 and abs(s.y - y0) < 1
+
+
+def test_clique_no_ar_nao_faz_kickflip():
+    s = Skate(300, 300, U, 1.0)
+    s.clicar(300, 300)
+    assert s.avisos() == [] and "flip" not in s.estado_desenho()
+
+
+def test_skate_arremessado_chega_a_repouso():
+    s = Skate(900, 500, U, 1.0)
+    s.pegar(900, 500)
+    for i in range(10):
+        s.arrastar(900 + i * 40, 480)
+        s.passo(DT, AREA)
+    s.soltar()
+    passar(s, 15.0)
+    assert s.em_repouso and AREA[0] < s.x < AREA[2]
+
+
+def test_skate_dt_grande_nao_atravessa():
+    s = Skate(900, 300, U, 1.0)
+    s.vx, s.vy = 4000, 3000
+    passar(s, 5.0, dt=0.1)
+    assert AREA[0] < s.x < AREA[2] and s.y <= AREA[3]

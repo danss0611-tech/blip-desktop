@@ -557,10 +557,120 @@ class BalaoFesta(_Pegavel):
             self._quieto = 0.0
 
 
+# skate (u = lado / 26; o resto × k)
+SKATE_MEIO = 5.5                      # meio comprimento, em u
+SKATE_ALTO = 1.6                      # da tábua ao chão (rodas), em u: o centro fica nessa altura
+SKATE_ATRITO = 0.25                   # 1/s, rolando: pouco
+SKATE_PARA = 4.0                      # abaixo disso (× k) para
+SKATE_FREIO = 45.0                    # px/s² × k: resistência das rodinhas (para não rolar para sempre)
+SKATE_QUIQUE, SKATE_QUIQUE_MIN = 0.2, 260.0
+SKATE_PAREDE = 0.5                    # o que sobra do vx ao bater na parede
+SKATE_PULO = 520.0                    # kickflip
+SKATE_FLIP_S = 0.45
+SKATE_GIRO_S = 0.4                    # bateu na parede: a tábua dá uma volta
+
+
+class Skate(_Pegavel):
+    """Tábua com rodinhas: rola longe no chão, bate na parede e volta dando uma volta.
+    Clique no chão: kickflip (pulinho com a tábua girando no eixo comprido)."""
+    nome = "skate"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.rodas = 0.0
+        self._flip: float | None = None      # 0..1 durante o kickflip
+        self._giro: float | None = None      # 0..1 durante a volta da parede
+
+    @property
+    def parada(self) -> bool:
+        return (self.no_chao and self.vx == 0.0 and self.vy == 0.0 and self._flip is None
+                and self._giro is None)
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self.no_chao = False
+        self._flip = None
+
+    def clicar(self, gx: float, gy: float) -> None:
+        if not self.no_chao or self._flip is not None:
+            return
+        self.vy = -SKATE_PULO * self.k
+        self.no_chao = False
+        self._flip = 0.0
+        self.avisar("fala", "skate_kickflip", 0.5)
+
+    def estado_desenho(self) -> dict:
+        e = {"rodas": self.rodas, "inclina": self.angulo}
+        if self._flip is not None:
+            e["flip"] = self._flip
+        if self._giro is not None:
+            e["giro"] = self._giro
+        return e
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self._flip is not None:
+            self._flip += dt / SKATE_FLIP_S
+            if self._flip >= 1.0 and self.no_chao:
+                self._flip = None
+            else:
+                self._flip = min(self._flip, 0.999)
+        if self._giro is not None:
+            self._giro += dt / SKATE_GIRO_S
+            if self._giro >= 1.0:
+                self._giro = None
+        if self.pego:
+            self._seguir(dt)
+            alvo = max(-0.4, min(0.4, self.vx / (1500.0 * self.k)))
+            self.angulo += (alvo - self.angulo) * (1 - math.exp(-dt / 0.08))
+            return
+        if self.parada:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            self._passo(h, area)
+            dt -= h
+
+    def _passo(self, h: float, area) -> None:
+        k, u = self.k, self.u
+        x0, x1 = area[0] + SKATE_MEIO * u, area[0] + area[2] - SKATE_MEIO * u
+        chao = area[1] + area[3] - SKATE_ALTO * u
+        if self.no_chao:
+            self.vx *= math.exp(-SKATE_ATRITO * h)
+            self.vx -= _sinal(self.vx) * min(abs(self.vx), SKATE_FREIO * k * h)
+            if abs(self.vx) < SKATE_PARA * k:
+                self.vx = 0.0
+        else:
+            self.vy += GRAVIDADE * k * h
+        self.x += self.vx * h
+        self.y += self.vy * h
+        if self.x < x0 or self.x > x1:
+            self.x = min(max(self.x, x0), x1)
+            if abs(self.vx) > 60 * k:
+                self._giro = 0.0
+            self.vx = -self.vx * SKATE_PAREDE
+        if self.y >= chao:
+            self.y = chao
+            if self.vy > SKATE_QUIQUE_MIN * k:
+                self.vy = -self.vy * SKATE_QUIQUE
+            else:
+                self.vy = 0.0
+                self.no_chao = True
+        alvo = 0.0 if self.no_chao else max(-0.5, min(0.5, self.vy / (2400.0 * k))) * _sinal(self.vx)
+        self.angulo += (alvo - self.angulo) * (1 - math.exp(-h / 0.06))
+        if self.no_chao and abs(self.angulo) < 1e-3:
+            self.angulo = 0.0
+        self.rodas += self.vx * h / (0.9 * u)
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
     "livro": ("Livro", lambda gx, gy, u, k, area: Livro(gx, gy, u, k)),
     "aviao": ("Avião", lambda gx, gy, u, k, area: Aviao(gx, gy, 1.0, k, area)),
     "balao": ("Balão", lambda gx, gy, u, k, area: BalaoFesta(gx, gy, u, k)),
+    "skate": ("Skate", lambda gx, gy, u, k, area: Skate(gx, gy, u, k)),
 }

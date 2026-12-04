@@ -71,6 +71,8 @@ bateria, bolso ou botão de aparelho.
 | `aviao_caiu` | clicou no aviãozinho em pleno voo |
 | `inv_balao` | tirou o balão do inventário |
 | `balao_estourou` | clicou no balão e ele estourou |
+| `inv_skate` | tirou o skate do inventário |
+| `skate_kickflip` | clicou no skate parado e ele deu um kickflip |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
@@ -1148,6 +1150,59 @@ Eu é que limpo.
 [surpreso]Que susto.|
 Não foi susto.
 Foi reflexo.
+```
+
+
+## inv_skate
+
+```text
+Um skate.|
+Eu tenho rodas
+emocionais. Chega.
+```
+
+```text
+Skate entregue.|
+Capacete é
+por sua conta.
+```
+
+```text
+Rola bem.|
+Não que eu
+tenha testado.[recusando]
+```
+
+```text
+Skate.|
+Se quebrar a tela,
+foi o skate.
+```
+
+
+## skate_kickflip
+
+```text
+Kickflip.|
+Sem plateia.|
+Típico.
+```
+
+```text
+[surpreso]Ele girou.|
+Eu não ensinei isso.
+```
+
+```text
+Nota sete.|
+A aterrissagem
+foi preguiçosa.
+```
+
+```text
+Bonito.|
+Para um pedaço
+de madeira.
 ```
 
 
