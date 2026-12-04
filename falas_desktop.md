@@ -85,6 +85,7 @@ bateria, bolso ou botão de aparelho.
 | `pipa_puxao_blip` | deu um puxão na linha |
 | `pipa_recolhe` | recolhendo a linha para guardar |
 | `pipa_cortou` | cortaram a linha da pipa dele |
+| `guarda_item` | recolhendo um item esquecido no chão |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
@@ -1470,6 +1471,28 @@ Vou lembrar disso.
 Ah, ótimo.|
 Agora ela é livre.|
 Eu não.
+```
+
+## guarda_item
+
+```text
+Quem deixou isso aqui?|
+Eu sei quem.
+```
+
+```text
+Organizado.|
+Sem ajuda.|
+Como sempre.
+```
+
+```text
+Isso tem lugar.|
+O lugar não é o chão.
+```
+
+```text
+De nada.[recusando]
 ```
 
 ## inv_tinta

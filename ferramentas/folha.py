@@ -140,6 +140,19 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
             comp.tick(1 / 60, None)
         comp.locutor.calar()
         comp.tick(1 / 60, None)
+    if evento.upper().startswith("GUARDAR"):           # GUARDAR:nome — um item esquecido ao lado
+        nome = evento.split(":", 1)[1] if ":" in evento else "bola"
+        x = comp.mundo.x + 160
+        ident = comp.pegar_do_menu(nome, x, area[3] - 30)
+        comp.mover_solto(ident, x, area[3] - 30)
+        comp.soltar_solto(ident, x, area[3] - 30)
+        for _ in range(240):
+            comp.tick(1 / 60, None)
+        comp.locutor.calar()
+        comp.tick(1 / 60, None)
+        comp._guardar_alvo = ident
+        comp._soltos[ident].parado_s = 41.0
+        evento = "GUARDAR"
     if evento.upper() == "PIPA":                       # entregue na mão: a cena começa sozinha
         x, y = comp.mundo.x, comp.mundo.y - 20
         ident = comp.pegar_do_menu("pipa", x, y)

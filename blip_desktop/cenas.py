@@ -73,7 +73,8 @@ CENAS: dict[Evento, Cena] = {}
 # clicar no meio delas é "pego no flagra"
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
 # precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
-SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE, Evento.PIPA})
+SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE, Evento.PIPA,
+                        Evento.GUARDAR})
 
 
 def cena(ev: Evento):
@@ -1004,3 +1005,41 @@ def _pipa(ator):
         m.parar()
         if ator.pipa_do_blip == ident:
             ator.largar_pipa()
+
+
+@cena(Evento.GUARDAR)
+def _guardar(ator):
+    """Um item esquecido no chão: anda até ele, pega, reclama às vezes e guarda. Desiste se
+    o dono mexer no item no caminho; cancelado, o item fica e a contagem recomeça."""
+    m, lado = ator.mundo, ator.lado
+    ident = ator.consumir_guardar_alvo()
+    if ident is None:
+        return
+    feito = False
+    try:
+        o = ator.solto(ident)
+        if o is None:
+            return
+        limite = 3.0 + abs(o.x - m.x) / (40.0 * ator.k)
+        t0 = ator.agora
+        while True:
+            o = ator.solto(ident)
+            if o is None or o.pego or not ator.ainda_esquecido(ident) or ator.agora - t0 > limite:
+                return
+            ator.olhar_ponto(o.x, o.y, 0.3)
+            if abs(m._limita_x(o.x) - m.x) < 0.5 * lado:
+                break
+            m.andar_para(o.x)
+            yield quadro()
+        m.parar()
+        yield segundos(0.3)
+        if not ator.ainda_esquecido(ident) or not ator.recolher_item(ident):
+            return
+        feito = True
+        yield segundos(0.6)
+        ator.guardar()
+        yield segundos(0.4)
+    finally:
+        m.parar()
+        if not feito:
+            ator.zerar_esquecido(ident)

@@ -10,7 +10,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .aderecos import FABRICAS, PIPA_LINHA, SKATE_ALTO, SKATE_MEIO, Pipa, Skate, Solto
+from .aderecos import FABRICAS, PIPA_LINHA, SKATE_ALTO, SKATE_MEIO, BombaTinta, Pipa, Skate, Solto
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -37,6 +37,9 @@ NOMES_MENU = tuple(FABRICAS)                 # o que o inventário do botão dir
 SOLTO_FALA_GAP_S = 3.0                         # entre duas falas sobre os objetos
 JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 ENTREGA_MAX = 300.0                            # × k: mais rápido que isso é arremesso, não entrega
+RECOLHE_S = 40.0                               # parado no chão esse tempo: ele recolhe
+RECOLHE_PAUSA = (3.0, 12.0)                    # entre um recolhimento e o próximo (sorteado)
+SKATE_ANTES = 0.4                              # chance de dar uma volta no skate antes de guardar
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
                    "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao", "pipa_caiu",
@@ -126,6 +129,8 @@ class _Solto:
     sumindo: bool = False
     do_menu: bool = False                    # veio do inventário: o dono pega, arrasta e guarda
     passou: bool = False                     # skate cruzando o Blip: já levou o susto desta passagem
+    parado_s: float = 0.0                    # há quanto tempo está esquecido no chão
+    ja_andou: bool = False                   # skate: já deu a volta antes de ser guardado
 
 
 @dataclass
@@ -220,6 +225,10 @@ class Comportamento:
         self._id_linha = 0
         self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
         self._pipa_entregue: int | None = None
+        self._recolher_em = 0.0                    # antes disso não recolhe (a pausa entre itens)
+        self._guardar_alvo: int | None = None
+        self._recolhendo = False                   # a cena em curso veio do recolhimento
+        self._skate_para_guardar = False           # a volta de skate é antes de guardá-lo
         self.manchas = Manchas()
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
@@ -314,6 +323,9 @@ class Comportamento:
         return self.diretora.iniciar(evento, self)
 
     def fim_de_cena(self, motivo: str) -> None:
+        if self._recolhendo:                     # pausa sorteada até o próximo item
+            self._recolhendo = False
+            self._recolher_em = self._t + self._rng.uniform(*RECOLHE_PAUSA)
         a = self.animador
         a.maos_cena(None, None)
         a.ajuste = None
@@ -509,6 +521,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo:
             return
+        s.parado_s = 0.0
         if ident == self.pipa_do_blip:               # clicou na pipa dele: a brincadeira acaba
             self._interagiu()
             if self.diretora.ativa is not None:
@@ -709,6 +722,9 @@ class Comportamento:
         sk.no_chao = True
         ident = self.soltar(sk)
         self._soltos[ident].do_menu = True
+        if self._skate_para_guardar:             # a volta antes de guardar: guarda já em seguida
+            self._skate_para_guardar = False
+            self._soltos[ident].parado_s, self._soltos[ident].ja_andou = RECOLHE_S, True
         return ident
 
     def _skate_passando(self, s: _Solto) -> None:
@@ -783,6 +799,75 @@ class Comportamento:
             if not s.do_menu:                  # os do inventário só somem quando o dono guarda
                 s.sumindo = True
 
+    # ------------------------------------------------------------ recolher o que ficou no chão
+    def _esquecido(self, ident: int, s: _Solto) -> bool:
+        """Conta para o recolhimento: do inventário, parado no chão, sem ninguém usando."""
+        o = s.obj
+        return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso
+                and not isinstance(o, BombaTinta) and ident not in self._linhas
+                and ident != self.pipa_do_blip
+                and o.y >= self.area[1] + self.area[3] - 0.5 * self.lado)
+
+    def _contar_esquecidos(self, dt: float) -> None:
+        for ident, s in self._soltos.items():
+            s.parado_s = s.parado_s + dt if self._esquecido(ident, s) else 0.0
+
+    def item_esquecido(self) -> int | None:
+        """O item há mais tempo esquecido, se já passou de RECOLHE_S."""
+        cands = [(s.parado_s, i) for i, s in self._soltos.items() if s.parado_s >= RECOLHE_S]
+        return max(cands)[1] if cands else None
+
+    def ainda_esquecido(self, ident: int) -> bool:
+        s = self._soltos.get(ident)
+        return s is not None and s.parado_s > 0.0
+
+    def zerar_esquecido(self, ident: int) -> None:
+        s = self._soltos.get(ident)
+        if s is not None:
+            s.parado_s = 0.0
+
+    def consumir_guardar_alvo(self) -> int | None:
+        ident, self._guardar_alvo = self._guardar_alvo, None
+        return ident
+
+    def _recolher_passo(self) -> bool:
+        """Livre e com algo esquecido há 40 s: vai recolher (às vezes anda no skate antes)."""
+        if (not self.livre or self.mundo.estado != "chao" or self._arrasto is not None
+                or self._t < self._recolher_em):
+            return False
+        ident = self.item_esquecido()
+        if ident is None:
+            return False
+        s = self._soltos[ident]
+        if isinstance(s.obj, Skate) and not s.ja_andou and self._rng.random() < SKATE_ANTES:
+            self._skate_entregue, self._skate_para_guardar = ident, True
+            if self.diretora.iniciar(Evento.SKATE, self):
+                self._recolhendo = True
+                return True
+            self._skate_entregue, self._skate_para_guardar = None, False
+            return False
+        self._guardar_alvo = ident
+        if self.diretora.iniciar(Evento.GUARDAR, self):
+            self._recolhendo = True
+            return True
+        self._guardar_alvo = None
+        return False
+
+    def recolher_item(self, ident: int) -> bool:
+        """Pega o item do chão: some da tela, aparece um instante na mão e volta ao inventário
+        (a cena chama guardar() depois)."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or s.obj.pego:
+            return False
+        nome = s.obj.nome
+        del self._soltos[ident]
+        if self._arrasto is not None and self._arrasto.ident == ident:
+            self._arrasto = None
+        self.segurar(nome, "dir")
+        if self._rng.random() < 0.5:
+            self.dizer("guarda_item")
+        return True
+
     def _aderecos_passo(self, dt: float) -> None:
         m = self._mao
         if m is not None:
@@ -796,6 +881,7 @@ class Comportamento:
             else:
                 m.f = min(1.0, m.f + dt / ADERECO_S)
                 m.estado["escala"] = _volta(m.f)
+        self._contar_esquecidos(dt)
         for ident in list(self._soltos):
             s = self._soltos[ident]
             s.obj.passo(dt, self.area)
@@ -1302,6 +1388,8 @@ class Comportamento:
         self._janela_passo()
         if self.diretora.ativa is not None:
             self.diretora.passo(dt)
+        elif self._recolher_passo():
+            pass
         elif self.livre:
             oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao)
             if oc is not None:

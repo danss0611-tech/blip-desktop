@@ -718,6 +718,130 @@ def test_clicar_no_pedaco_em_fade_nao_faz_nada(comp):
     assert sum(1 for x in comp.tick(DT, None).linhas if x.dono != "fade") == 1
 
 
+# ------------------------------------------------------------------ recolher o que ficou no chão
+def _largar(comp, nome, x, y=900):
+    ident = comp.pegar_do_menu(nome, x, y)
+    comp.mover_solto(ident, x, y)
+    comp.soltar_solto(ident, x, y)
+    return ident
+
+
+def test_item_esquecido_40s_ele_recolhe(comp):
+    x = comp.mundo.x + 300
+    _largar(comp, "bola", x)
+    rodar(comp, 38.0)
+    assert "bola" in comp.nomes_fora() and comp.diretora.ativa != Evento.GUARDAR
+    rodar(comp, 20.0)
+    assert "bola" not in comp.nomes_fora()
+
+
+def test_mexer_no_item_zera_a_contagem(comp):
+    x = comp.mundo.x + 300
+    ident = _largar(comp, "livro", x)
+    rodar(comp, 30.0)
+    o = comp.solto(ident)
+    comp.apertar_solto(ident, o.x, o.y)
+    comp.mover_solto(ident, o.x + 20, o.y - 20)
+    comp.soltar_solto(ident, o.x + 20, o.y - 20)
+    rodar(comp, 20.0)
+    assert "livro" in comp.nomes_fora()
+
+
+def test_nao_recolhe_enquanto_o_dono_segura_algo(comp):
+    x = comp.mundo.x + 300
+    _largar(comp, "bola", x)
+    rodar(comp, 30.0)
+    outro = comp.pegar_do_menu("livro", 200, 300)
+    for i in range(round(25.0 / DT)):
+        comp.mover_solto(outro, 200 + (i % 2), 300)
+        comp.tick(DT, None)
+        assert comp.diretora.ativa != Evento.GUARDAR
+    assert "bola" in comp.nomes_fora()
+
+
+def test_dono_pega_o_item_no_caminho_a_cena_desiste(comp):
+    x = comp.mundo.x + 700
+    ident = _largar(comp, "bola", x)
+    for _ in range(round(70.0 / DT)):
+        comp.tick(DT, None)
+        if comp.diretora.ativa == Evento.GUARDAR:
+            break
+    assert comp.diretora.ativa == Evento.GUARDAR
+    rodar(comp, 0.5)
+    o = comp.solto(ident)
+    comp.apertar_solto(ident, o.x, o.y)
+    comp.mover_solto(ident, o.x - 300, o.y - 200)
+    rodar(comp, 0.5)
+    assert comp.diretora.ativa != Evento.GUARDAR and "bola" in comp.nomes_fora()
+    comp.soltar_solto(ident, o.x - 300, o.y - 200)
+
+
+def test_varios_itens_pausas_diferentes(comp):
+    for i, nome in enumerate(("bola", "livro", "aviao")):
+        _largar(comp, nome, 300 + i * 150)
+    pausas = []
+    antes = comp.diretora.ativa
+    for _ in range(round(200.0 / DT)):
+        comp.tick(DT, None)
+        if antes == Evento.GUARDAR and comp.diretora.ativa != Evento.GUARDAR:
+            pausas.append(comp._recolher_em - comp.agora)
+        antes = comp.diretora.ativa
+        if not ({"bola", "livro", "aviao"} & comp.nomes_fora()):
+            break
+    assert not ({"bola", "livro", "aviao"} & comp.nomes_fora())
+    assert len(pausas) >= 2 and all(2.9 <= p <= 12.1 for p in pausas) and len(set(pausas)) == len(pausas)
+
+
+def test_balao_no_teto_nao_conta(comp):
+    ident = _largar(comp, "balao", comp.mundo.x + 300, 600)
+    rodar(comp, 25.0)
+    assert comp._soltos[ident].parado_s == 0.0
+
+
+def test_bomba_nao_entra(comp):
+    x = comp.mundo.x + 300
+    ident = comp.pegar_do_menu("tinta", x, comp.area[3] - 10)
+    comp.soltar_solto(ident, x, comp.area[3] - 10)
+    rodar(comp, 3.0)
+    s = comp._soltos.get(ident)
+    if s is not None:
+        rodar(comp, 45.0)
+        assert comp._soltos[ident].parado_s == 0.0
+
+
+def test_skate_as_vezes_da_uma_volta_antes(comp, monkeypatch):
+    x = comp.mundo.x + 300
+    _largar(comp, "skate", x)
+    monkeypatch.setattr(comp._rng, "random", lambda: 0.1)
+    vistos = []
+    for _ in range(round(120.0 / DT)):
+        comp.tick(DT, None)
+        if comp.diretora.ativa is not None and (not vistos or vistos[-1] != comp.diretora.ativa):
+            vistos.append(comp.diretora.ativa)
+        if "skate" not in comp.nomes_fora():
+            break
+    assert "skate" not in comp.nomes_fora()
+    i = vistos.index(Evento.SKATE)
+    assert Evento.GUARDAR in vistos[i + 1:]
+
+
+def test_clique_cancela_o_recolhimento(comp):
+    x = comp.mundo.x + 700
+    ident = _largar(comp, "bola", x)
+    for _ in range(round(70.0 / DT)):
+        comp.tick(DT, None)
+        if comp.diretora.ativa == Evento.GUARDAR:
+            break
+    assert comp.diretora.ativa == Evento.GUARDAR
+    x, y, w, h = comp.cabeca()
+    comp.apertar(x + w / 2, y + h / 2)
+    comp.tick(DT, None)
+    comp.soltar_botao(x + w / 2, y + h / 2)
+    comp.tick(DT, None)
+    assert comp.diretora.ativa != Evento.GUARDAR and "bola" in comp.nomes_fora()
+    assert comp._soltos[ident].parado_s < 1.0
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500
