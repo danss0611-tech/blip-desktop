@@ -51,6 +51,8 @@ class Evento(Enum):
     PENSAMENTO = auto()
     # reação ao PC (app em uso, hora, sinais): não sai do catálogo, é pedida por `ocasioes`
     OCASIAO = auto()
+    # sair para se atualizar: fora do catálogo, pedida pelo comportamento
+    ATUALIZAR = auto()
 
 
 class Categoria(Enum):

@@ -1043,3 +1043,61 @@ def _guardar(ator):
         m.parar()
         if not feito:
             ator.zerar_esquecido(ident)
+
+
+# ------------------------------------------------------------------ atualização
+RODINHA_MS = 3000                 # a cara "carregando" renovada antes de vencer
+ATUALIZANDO_ENTRE = (6.0, 9.0)    # s entre as falas de "atualizando"
+
+
+@cena(Evento.ATUALIZAR)
+def _atualizar(ator):
+    """Achou versão nova: olhos em rodinha enquanto baixa, falando de vez em quando; pronta,
+    avisa, liga a hélice e sai pela borda de cima. Lá em cima pede para o app instalar.
+    Falhou: o rosto volta e ele diz. Pedida pelo comportamento (não está no sorteio)."""
+    m, rng = ator.mundo, ator.rng
+
+    def rodinha():
+        ator.expressao("carregando", RODINHA_MS)
+
+    rodinha()
+    prox = ator.agora + rng.uniform(*ATUALIZANDO_ENTRE)
+    if not ator.retomando_atualizacao:
+        ator.dizer("atualizacao_achou")
+    while ator.fase_atualizacao != "pronto":
+        if ator.fase_atualizacao == "falhou":
+            ator.expressao("volta")
+            if ator.dizer("atualizacao_falhou"):
+                yield ate_parar_de_falar()
+            return
+        rodinha()
+        if ator.falando:
+            prox = ator.agora + rng.uniform(*ATUALIZANDO_ENTRE)
+        elif ator.agora >= prox:
+            ator.dizer("atualizando")
+            prox = ator.agora + rng.uniform(*ATUALIZANDO_ENTRE)
+        yield segundos(0.5)
+    while ator.falando or m.estado not in ("chao", "janela") or m.no_ar:
+        rodinha()
+        yield segundos(0.25)
+    ator.travar_para_sair()                     # daqui em diante não dá mais para arrastar
+    rodinha()
+    if ator.dizer("atualizacao_saindo"):
+        while ator.falando:
+            rodinha()
+            yield segundos(0.25)
+    a = ator.animador
+    a.pular()
+    yield segundos(0.3)
+    m.subir_e_sair()
+    ator.dizer("atualizacao_subindo")
+    decolou, segunda = ator.agora, False
+    while not ator.saiu_topo:
+        rodinha()
+        if not segunda and not ator.falando and ator.agora - decolou > 1.5:
+            segunda = True
+            ator.dizer("atualizacao_subindo")
+        yield quadro()
+    ator.pedir_instalacao()
+    while True:                                 # parado lá em cima até o app fechar
+        yield segundos(5.0)

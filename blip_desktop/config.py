@@ -20,6 +20,7 @@ class Config:
     tamanho: str = "medio"
     agitacao: str = "normal"
     rotina: dict = field(default_factory=dict)      # faixa do dia -> dia em que já aconteceu
+    atualizando_para: str = ""                      # saiu para instalar esta versão ("" = não)
 
 
 def caminho_padrao() -> str:
@@ -47,12 +48,14 @@ def carregar_config(caminho: str) -> Config:
     rotina = {k: v for k, v in rotina.items()
               if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)}
     sil = d.get("silenciado")
+    para = d.get("atualizando_para")
     return Config(
         silenciado=sil if isinstance(sil, bool) else padrao.silenciado,
         frequencia=escolha("frequencia", FREQUENCIAS),
         tamanho=escolha("tamanho", TAMANHOS),
         agitacao=escolha("agitacao", AGITACOES),
         rotina=rotina,
+        atualizando_para=para if isinstance(para, str) else padrao.atualizando_para,
     )
 
 

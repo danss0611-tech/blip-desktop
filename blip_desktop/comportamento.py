@@ -242,6 +242,16 @@ class Comportamento:
         self._tela_cheia = False
         self._espiada = 0.0
         self.caixa: Caixa | None = None
+        # atualização (o app informa a fase; a cena ATUALIZAR encena)
+        self.fase_atualizacao = "ociosa"            # baixando / pronto / falhou / ociosa
+        self.versao_nova: str | None = None
+        self._atualizar_pendente = False            # tem versão nova esperando a hora da cena
+        self._em_atualizacao = False                # a cena ATUALIZAR está rodando
+        self.retomando_atualizacao = False          # a cena foi interrompida e vai recomeçar
+        self._preso_para_sair = False               # já decolando: não dá mais para arrastar
+        self.saiu_topo = False
+        self.pedido_instalar = False                # saiu pela borda de cima: o app instala e fecha
+        self._anuncio: str | None = None            # o que dizer ao sair da caixa (versão nova)
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -327,7 +337,63 @@ class Comportamento:
             return False
         return self.diretora.iniciar(evento, self)
 
+    # ------------------------------------------------------------ atualização
+    @property
+    def atualizando(self) -> bool:
+        return self._atualizar_pendente or self._em_atualizacao
+
+    def definir_atualizacao(self, fase: str, versao: str | None = None) -> None:
+        """O app avisa a fase do download (baixando / pronto / falhou / ociosa)."""
+        self.fase_atualizacao = fase
+        if versao is not None:
+            self.versao_nova = versao
+        if fase in ("baixando", "pronto"):
+            if not self._em_atualizacao:
+                self._atualizar_pendente = True
+        else:                                       # se a cena roda, ela lê a fase e termina
+            self._atualizar_pendente = self.retomando_atualizacao = False
+
+    def travar_para_sair(self) -> None:
+        self._preso_para_sair = True
+        if self._botao is not None:
+            self._botao.ignorar = True
+
+    def pedir_instalacao(self) -> None:
+        self.pedido_instalar = True
+
+    def anunciar_versao(self, nova: str | None, falhou: bool) -> None:
+        """Antes de abrir: ao sair da caixa diz que atualizou (ou que a atualização falhou)."""
+        self._anuncio = "atualizou" if nova else ("atualizacao_falhou" if falhou else None)
+
+    def dizer_nada_novo(self) -> None:
+        self.dizer("atualizacao_nada")
+
+    def _atualizar_passo(self) -> None:
+        """Começa a cena quando dá: fora da tela cheia, sem caixa nem chegada, pés no chão,
+        ninguém segurando. Dormindo, acorda (sem a fala); outra cena, acaba."""
+        if not self._atualizar_pendente or self._em_atualizacao:
+            return
+        m = self.mundo
+        if (self._tela_cheia or self.caixa is not None or self._chegada is not None or m.sumido
+                or m.estado not in ("chao", "janela") or m.no_ar or self._botao is not None):
+            return
+        if self._sono != "acordado":
+            self._sono, self._parado = "acordado", 0.0
+        if self.diretora.ativa is not None:
+            self.diretora.cancelar("atualizar")
+        self.locutor.calar()
+        self._atualizar_pendente, self._em_atualizacao = False, True
+        self.saiu_topo = self.pedido_instalar = False
+        if not self.diretora.iniciar(Evento.ATUALIZAR, self):
+            self._atualizar_pendente, self._em_atualizacao = True, False
+
     def fim_de_cena(self, motivo: str) -> None:
+        if self._em_atualizacao:
+            self._em_atualizacao = self._preso_para_sair = False
+            if motivo != "fim" and self.fase_atualizacao in ("baixando", "pronto") and not self.pedido_instalar:
+                self._atualizar_pendente = self.retomando_atualizacao = True
+            else:
+                self.retomando_atualizacao = False
         self._skate_para_guardar = self._skate_ja_em_cima = False   # valiam só para esta cena
         if self._recolhendo:                     # pausa sorteada até o próximo item
             self._recolhendo = False
@@ -493,6 +559,8 @@ class Comportamento:
     # ------------------------------------------------------------ inventário
     def menu_aberto(self) -> None:
         """Abriram o inventário (botão direito): conta como mexer nele; cena em curso acaba."""
+        if self.atualizando:                     # o app não abre o inventário agora
+            return
         self._interagiu()
         self.locutor.calar()
         if self.diretora.ativa is not None:
@@ -1020,6 +1088,8 @@ class Comportamento:
         self.mundo.definir_lado(self.lado)
 
     def chamar(self) -> None:
+        if self.atualizando:
+            return
         self.caixa = None
         self.diretora.cancelar("chamar")
         self._botao = None
@@ -1062,7 +1132,10 @@ class Comportamento:
             self._chegada = None
             self.animador.pular()
             self._reagir(Humor.SURPRESO, 0.6)
-            if not self.dizer("caixa"):
+            anuncio, self._anuncio = self._anuncio, None
+            if anuncio is not None:
+                self.dizer(anuncio)
+            elif not self.dizer("caixa"):
                 self.dizer("abrir")
         if cx.acabou:
             self.caixa = None
@@ -1124,6 +1197,11 @@ class Comportamento:
         self._pouso_skate = False
         flagra = False
         ativa = self.diretora.ativa
+        if self._em_atualizacao:                 # atualizando: o clique não interrompe
+            self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=True)
+            if not self._preso_para_sair:
+                self.animador.pular()
+            return
         if ativa in TRAVESSURAS:                 # pego no flagra: a cena acaba e o clique é isso
             self.diretora.cancelar("flagra")
             self.expressao("pego")
@@ -1148,6 +1226,8 @@ class Comportamento:
         if b is None:
             return
         b.x, b.y = gx, gy
+        if self._preso_para_sair:                # decolando para se atualizar: não arrasta
+            return
         if not b.arrastando and math.hypot(gx - b.x0, gy - b.y0) > ARRASTO_PX:
             b.arrastando = True
             self._reacao_humor, self._reacao_ate, self._corar_ate = None, 0.0, 0.0
@@ -1336,7 +1416,7 @@ class Comportamento:
         if self._falta > 0:
             return
         if (self.silenciado or self._parado < QUIETO_PRA_FALAR_S or self._botao is not None
-                or self.diretora.ativa is not None
+                or self.diretora.ativa is not None or self.atualizando
                 or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo):
             return
         if self.dizer(self.gatilho_espontaneo()):
@@ -1356,6 +1436,9 @@ class Comportamento:
 
     def _evento(self, nome: str, v: float) -> None:
         k = self.k
+        if nome == "saiu_topo":
+            self.saiu_topo = True
+            return
         if nome == "pousou":
             if self._voo is not None:            # o dono acabou de soltar
                 self._pouso_skate = True
@@ -1446,8 +1529,11 @@ class Comportamento:
         if not self._tela_cheia:
             self._espontanea_passo(dt)
         self._janela_passo()
+        self._atualizar_passo()
         if self.diretora.ativa is not None:
             self.diretora.passo(dt)
+        elif self.atualizando:                   # esperando a hora da cena: nada de novo
+            pass
         elif self._recolher_passo():
             pass
         elif self.livre:

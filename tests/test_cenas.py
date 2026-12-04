@@ -82,7 +82,8 @@ def test_cada_ocasiao_termina_e_fala(falas, oc):
     assert c.animador.humor_alvo == Humor.NORMAL
 
 
-@pytest.mark.parametrize("ev", sorted((e for e in CENAS if e != Evento.OCASIAO), key=lambda e: e.name),
+@pytest.mark.parametrize("ev", sorted((e for e in CENAS if e not in (Evento.OCASIAO, Evento.ATUALIZAR)),
+                                key=lambda e: e.name),
                          ids=lambda e: e.name)
 def test_cada_cena_termina(falas, ev):
     c = ator(falas)

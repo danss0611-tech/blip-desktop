@@ -121,6 +121,13 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `troca_rapida` | 6 trocas de janela em 8 s: ele fica tonto |
 | `caps_lock` | Caps Lock ligado por 20 s seguidos |
 | `copiou_muito` | 8 cópias em 1 min |
+| `atualizacao_achou` | achou uma versão nova dele (os olhos viram rodinha) |
+| `atualizando` | de tempos em tempos, enquanto baixa a versão nova |
+| `atualizacao_saindo` | baixou; antes de ligar a hélice para sair |
+| `atualizacao_subindo` | subindo de hélice para fora da tela (até duas) |
+| `atualizou` | voltou na caixa com a versão nova |
+| `atualizacao_falhou` | a atualização deu errado (no download, ou voltou na versão velha) |
+| `atualizacao_nada` | "Procurar atualização" na bandeja e não tem nada novo |
 
 ## abrir
 
@@ -199,6 +206,251 @@ Não joga fora.
 Tinha fita demais.|
 Parece que alguém
 tinha medo de mim.[tramando]
+```
+
+## atualizacao_achou
+
+```text
+Achei uma atualização.|
+Espera um pouco.
+```
+
+```text
+Versão nova de mim.|
+Já volto melhor.
+```
+
+```text
+Saiu atualização.|
+Minha, não sua.[orgulhoso]
+```
+
+```text
+Opa. Versão nova.|
+Não desliga nada.
+```
+
+```text
+Tem coisa nova
+pra mim.|
+Fica quieto aí.
+```
+
+```text
+Me chamaram
+pra atualizar.|
+Importante, eu.
+```
+
+```text
+Atualização.|
+Finalmente alguém
+cuida de mim.
+```
+
+## atualizando
+
+```text
+Atualizando...|
+Calma aí.
+```
+
+```text
+Baixando...|
+Não olha.
+```
+
+```text
+Tá indo.|
+Devagar, mas tá.
+```
+
+```text
+Quase.|
+Mentira, falta bastante.
+```
+
+```text
+~Será que a nova
+tem chapéu?~
+```
+
+```text
+Sua internet|
+é de pedal?[entediado]
+```
+
+## atualizacao_saindo
+
+```text
+Pronto. Baixei.|
+Vou ali trocar de versão.
+```
+
+```text
+Agora a parte chata.|
+Me troca e me devolve.
+```
+
+```text
+Segura as janelas.|
+Já volto.
+```
+
+```text
+Vou instalar.|
+Não mexe em nada.
+```
+
+```text
+Terminou.|
+Agora eu sumo um pouquinho.
+```
+
+```text
+Hora de ir.|
+Cuida do PC.
+```
+
+```text
+Baixou tudo.|
+Fui.[acenando]
+```
+
+## atualizacao_subindo
+
+```text
+Vou ali trocar de versão.|
+Não mexe em nada.
+```
+
+```text
+Se eu não voltar,|
+a culpa é do Windows.
+```
+
+```text
+Desligando o Blip velho...
+```
+
+```text
+Tchau, versão velha.
+```
+
+```text
+Volto em caixa nova.
+```
+
+```text
+Ninguém mexe
+nos meus arquivos.
+```
+
+## atualizou
+
+```text
+Pronto.|
+Igualzinho, só que melhor.
+```
+
+```text
+Versão nova.|
+Notou? Não, né.[recusando]
+```
+
+```text
+Atualizei.|
+De nada.
+```
+
+```text
+Voltei.|
+Mais rápido e mais chato.
+```
+
+```text
+Cheguei de novo.|
+Versão nova, mesma cara.
+```
+
+```text
+Tô novo.|
+Você continua igual.
+```
+
+```text
+Atualizado.|
+Pode me elogiar.|
+Não, sério.
+```
+
+## atualizacao_falhou
+
+```text
+Não deu.|
+Tento depois.
+```
+
+```text
+Atualização falhou.|
+Fico assim mesmo.[murchou]
+```
+
+```text
+Deu ruim.|
+A culpa é da internet.
+```
+
+```text
+Não atualizei.|
+Gostei de mim assim.
+```
+
+```text
+Não rolou.|
+Fica pra próxima.
+```
+
+```text
+Tentei.|
+O Windows não deixou.
+```
+
+```text
+Errei a porta.|
+Volto a tentar mais tarde.
+```
+
+## atualizacao_nada
+
+```text
+Nada novo.|
+Sou a última versão.
+```
+
+```text
+Procurei.|
+Não tem. Sou perfeito.
+```
+
+```text
+Nenhuma atualização.|
+Pode parar de pedir.
+```
+
+```text
+Tô em dia.|
+Diferente de você.
+```
+
+```text
+Última versão.|
+Igual sempre.
+```
+
+```text
+Nada pra baixar.|
+Volta outro dia.
 ```
 
 ## papo

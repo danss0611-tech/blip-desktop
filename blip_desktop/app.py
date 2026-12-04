@@ -131,7 +131,7 @@ class Motor(QObject):
         if self._inventario.aberto:                  # botão direito de novo: fecha
             self._inventario.fechar()
             return
-        if comp.mundo.sumido:
+        if comp.mundo.sumido or comp.atualizando:   # atualizando: nada de inventário
             return
         comp.menu_aberto()
         area = self._area or QGuiApplication.primaryScreen().availableGeometry()
