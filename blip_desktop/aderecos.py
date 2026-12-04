@@ -702,6 +702,8 @@ class Pipa(_Pegavel):
         self._t = 0.0
         self._quieta = 0.0
         self._lado_cauda = -1.0
+        self._pedaco: float | None = None     # linha cortada: o comprimento que ficou pendurado
+        self._ponta = (self.x, self.y)
         self._cauda = [(self.x, self.y + (PIPA_ALTO + CAUDA_SEG * (i + 1)) * u) for i in range(CAUDA_N)]
 
     # ---------------------------------------------------------- estado
@@ -742,6 +744,16 @@ class Pipa(_Pegavel):
     def soltar_linha(self) -> None:
         self.segura = None
 
+    def cortar(self, ponta: tuple[float, float]) -> None:
+        """Cortaram a linha em `ponta`: a pipa cai arrastando o pedaço que ficou preso nela."""
+        self.segura = None
+        self._ponta = (float(ponta[0]), float(ponta[1]))
+        self._pedaco = max(1.0, math.hypot(self._ponta[0] - self.x, self._ponta[1] - self.y))
+
+    @property
+    def ponta_solta(self) -> tuple[float, float] | None:
+        return self._ponta if self._pedaco is not None else None
+
     def puxar(self) -> None:
         """Puxão na linha: a pipa dá um tranco para cima."""
         if self.segura is not None:
@@ -750,6 +762,7 @@ class Pipa(_Pegavel):
     def pegar(self, gx: float, gy: float) -> None:
         self.pego = True
         self.segura = None
+        self._pedaco = None
         self.comprimento = PIPA_LINHA * 26.0 * self.u
         self.segurar_linha(gx, gy)
 
@@ -776,6 +789,8 @@ class Pipa(_Pegavel):
             for _ in range(n):
                 self._passo(dt / n, area)
             self._mover_cauda(dt, area)
+        if self._pedaco is not None:
+            self._mover_ponta(dt, area)
         if self.deitada:
             alvo = -self._lado_cauda * math.pi / 2          # tomba com a ponta para o lado da cauda
             a = 1 - math.exp(-max(dt, 1e-6) / (PIPA_DEITA_S / 3))
@@ -841,6 +856,18 @@ class Pipa(_Pegavel):
                 self.no_chao = True
                 if abs(self.vx) > 20.0 * k:
                     self._lado_cauda = -_sinal(self.vx)
+
+    def _mover_ponta(self, dt: float, area) -> None:
+        """O pedaço de linha cortado pende da pipa (com peso, sem esticar); some ao pousar."""
+        if self.no_chao:
+            self._pedaco = None
+            return
+        qx, qy = self._ponta[0], min(self._ponta[1] + CAUDA_PESO * self.k * dt, area[1] + area[3])
+        dx, dy = qx - self.x, qy - self.y
+        d = math.hypot(dx, dy)
+        if d > self._pedaco:
+            qx, qy = self.x + dx / d * self._pedaco, self.y + dy / d * self._pedaco
+        self._ponta = (qx, qy)
 
     def _mover_cauda(self, dt: float, area) -> None:
         """Segue-o-líder com um pouco de peso: cada ponto cai e é puxado a CAUDA_SEG do anterior."""

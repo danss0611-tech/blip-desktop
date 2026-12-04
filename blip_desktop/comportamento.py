@@ -11,7 +11,7 @@ import random
 from dataclasses import dataclass, field
 
 from .aderecos import FABRICAS, PIPA_LINHA, SKATE_ALTO, SKATE_MEIO, Pipa, Skate, Solto
-from .linhas import LINHA_FADE_S, Linha
+from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
@@ -818,21 +818,64 @@ class Comportamento:
             o = None if s is None else s.obj
             if o is not None and s.sumindo and o.segura is not None:
                 o.soltar_linha()                        # guardaram voando: a linha some junto
-            if o is None or o.segura is None:
+            if o is None or (o.segura is None and (s.sumindo or o.ponta_solta is None)):
                 l = self._linhas.pop(ident)
                 l.dono = "fade"
                 self._linhas_fade.append(l)
         for ident, s in self._soltos.items():
             o = s.obj
-            if not isinstance(o, Pipa) or o.segura is None or s.sumindo:
+            if not isinstance(o, Pipa) or s.sumindo:
+                continue
+            mao = o.segura if o.segura is not None else o.ponta_solta
+            if mao is None:
                 continue
             l = self._linhas.get(ident)
             if l is None:
                 self._id_linha += 1
                 l = self._linhas[ident] = Linha(self._id_linha, 0, 0, 0, 0, 1.0, "cursor")
-            l.x0, l.y0 = o.segura
+            l.x0, l.y0 = mao
             l.x1, l.y1 = o.x, o.y
-            l.dono = "blip" if ident == self.pipa_do_blip else "cursor"
+            if o.segura is None:
+                l.dono = "solta"
+            else:
+                l.dono = "blip" if ident == self.pipa_do_blip else "cursor"
+
+    def pipa_da_linha(self, lid: int) -> int | None:
+        """A pipa (id do solto) presa à linha viva `lid`."""
+        return next((i for i, l in self._linhas.items() if l.id == lid), None)
+
+    def clicar_linha(self, lid: int, gx: float, gy: float) -> str:
+        """Clique na linha: corta a do Blip, agarra a solta. Devolve "cortou", "agarrou" ou ""."""
+        ident = self.pipa_da_linha(lid)
+        if ident is None:
+            return ""
+        l, s = self._linhas[ident], self._soltos.get(ident)
+        if s is None or s.sumindo:
+            return ""
+        o = s.obj
+        self._interagiu()
+        if l.dono == "blip":
+            _, t = dist_param(l, gx, gy)
+            cx, cy = ponto(l, t)
+            self._id_linha += 1
+            self._linhas_fade.append(Linha(self._id_linha, l.x0, l.y0, cx, cy, 1.0, "fade"))
+            o.cortar((cx, cy))
+            self.pipa_do_blip = None
+            l.x0, l.y0, l.dono = cx, cy, "solta"
+            if self.diretora.ativa is not None:
+                self.diretora.cancelar("corte")
+            if self._sono == "acordado":
+                self.locutor.calar()
+                self._reacao_humor = None
+                self._reagir(Humor.SURPRESO, 0.8)
+                self.dizer("pipa_cortou")
+            return "cortou"
+        if l.dono == "solta" and s.do_menu:
+            self._arrasto = _Arrasto(ident, gx, gy, True)
+            o.pegar(gx, gy)
+            l.x0, l.y0, l.dono = gx, gy, "cursor"
+            return "agarrou"
+        return ""
 
     def linhas(self) -> list[Linha]:
         return [Linha(**vars(l)) for l in (*self._linhas.values(), *self._linhas_fade)]

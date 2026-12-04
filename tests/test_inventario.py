@@ -672,6 +672,52 @@ def test_pipa_entregue_dormindo_so_cai(comp):
     assert comp.solto(ident).deitada
 
 
+def _cortar_no_meio(comp):
+    ident = _entregar_pipa(comp)
+    rodar(comp, 8.0)
+    l = comp.tick(DT, None).linhas[0]
+    from blip_desktop.linhas import ponto
+    mx, my = ponto(l, 0.5)
+    return ident, l, comp.clicar_linha(l.id, mx, my)
+
+
+def test_cortar_a_linha_do_blip(comp):
+    ident, l, r = _cortar_no_meio(comp)
+    assert r == "cortou"
+    linhas = comp.tick(DT, None).linhas
+    assert sorted(x.dono for x in linhas) == ["fade", "solta"] and comp.diretora.ativa is None
+    assert comp.pipa_do_blip is None
+    assert comp.ultima_fala is not None and comp.ultima_fala.gatilho == "pipa_cortou"
+    solta = next(x for x in linhas if x.dono == "solta")
+    assert solta.id == l.id and comp.solto(ident).ponta_solta is not None
+
+
+def test_agarrar_a_linha_solta_volta_a_empinar(comp):
+    ident, l, _ = _cortar_no_meio(comp)
+    rodar(comp, 0.2)
+    sol = next(x for x in comp.tick(DT, None).linhas if x.dono == "solta")
+    assert comp.clicar_linha(sol.id, sol.x0, sol.y0) == "agarrou"
+    comp.mover_solto(ident, sol.x0 + 40, sol.y0)
+    donos = [x.dono for x in comp.tick(DT, None).linhas if x.id == sol.id]
+    assert donos == ["cursor"] and comp.segurando
+    comp.soltar_solto(ident, sol.x0 + 40, sol.y0)
+    rodar(comp, 6.0)
+    assert comp.solto(ident).deitada
+
+
+def test_linha_solta_some_quando_a_pipa_pousa(comp):
+    ident, _, _ = _cortar_no_meio(comp)
+    rodar(comp, 8.0)
+    assert comp.tick(DT, None).linhas == [] and comp.solto(ident).deitada
+
+
+def test_clicar_no_pedaco_em_fade_nao_faz_nada(comp):
+    ident, _, _ = _cortar_no_meio(comp)
+    fade = next(x for x in comp.tick(DT, None).linhas if x.dono == "fade")
+    assert comp.clicar_linha(fade.id, fade.x0, fade.y0) == ""
+    assert sum(1 for x in comp.tick(DT, None).linhas if x.dono != "fade") == 1
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500

@@ -306,6 +306,32 @@ def test_janela_linha_so_repinta_quando_muda():
     j.close()
 
 
+def test_janela_linha_clique_na_faixa_corta():
+    import os
+    import random as _r
+    from blip_desktop.falas import Banco, carregar_falas
+    from blip_desktop.janela_linha import JanelaLinha
+    from blip_desktop.linhas import ponto
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco(carregar_falas(os.path.join(raiz, "falas_desktop.md"))),
+                         _r.Random(3))
+    for _ in range(300):
+        comp.tick(1 / 60, None)
+    x, y = comp.mundo.x, comp.mundo.y - 20
+    ident = comp.pegar_do_menu("pipa", x, y)
+    comp.mover_solto(ident, x, y)
+    comp.soltar_solto(ident, x, y)
+    for _ in range(480):
+        comp.tick(1 / 60, None)
+    l = comp.tick(1 / 60, None).linhas[0]
+    j = JanelaLinha(comp, 64)
+    j.aplicar(l)
+    mx, my = ponto(l, 0.5)
+    QTest.mouseClick(j, Qt.MouseButton.LeftButton, pos=QPoint(round(mx - j.x()), round(my - j.y())))
+    assert comp.pipa_do_blip is None and comp.solto(ident).ponta_solta is not None
+    j.close()
+
+
 # ------------------------------------------------------------------ manchas de tinta
 def test_janela_de_mancha_deixa_o_clique_passar():
     from blip_desktop.janela_mancha import JanelaMancha

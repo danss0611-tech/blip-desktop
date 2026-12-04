@@ -32,6 +32,7 @@ class JanelaLinha(QWidget):
         self._linha = None
         self._chave = None
         self._origem = QPointF()
+        self._pipa: int | None = None            # agarrou a linha solta: o arrasto é desta pipa
 
     def aplicar(self, l) -> bool:
         """Põe a linha no lugar; devolve se precisou repintar."""
@@ -79,4 +80,24 @@ class JanelaLinha(QWidget):
         p.end()
 
     def mousePressEvent(self, ev) -> None:
-        ev.ignore()                               # cortar/agarrar: tarefa seguinte
+        l, comp = self._linha, self._comp
+        if l is None or comp is None or ev.button() != Qt.MouseButton.LeftButton:
+            ev.ignore()
+            return
+        g = ev.globalPosition()
+        ident = comp.pipa_da_linha(l.id)
+        r = comp.clicar_linha(l.id, g.x(), g.y())
+        self._pipa = ident if r == "agarrou" else None
+        if not r:
+            ev.ignore()
+
+    def mouseMoveEvent(self, ev) -> None:
+        if self._pipa is not None:
+            g = ev.globalPosition()
+            self._comp.mover_solto(self._pipa, g.x(), g.y())
+
+    def mouseReleaseEvent(self, ev) -> None:
+        if self._pipa is not None and ev.button() == Qt.MouseButton.LeftButton:
+            ident, self._pipa = self._pipa, None
+            g = ev.globalPosition()
+            self._comp.soltar_solto(ident, g.x(), g.y())

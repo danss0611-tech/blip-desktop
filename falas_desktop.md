@@ -84,6 +84,7 @@ bateria, bolso ou botão de aparelho.
 | `pipa_sobe` | começou a empinar a pipa que recebeu |
 | `pipa_puxao_blip` | deu um puxão na linha |
 | `pipa_recolhe` | recolhendo a linha para guardar |
+| `pipa_cortou` | cortaram a linha da pipa dele |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
@@ -1450,6 +1451,25 @@ Tem gaveta te esperando.
 Pronto.|
 Gostei zero.|
 Talvez um.
+```
+
+## pipa_cortou
+
+```text
+Ei.|
+Isso era meu.[recusando]
+```
+
+```text
+Cortou.|
+Sério.|
+Vou lembrar disso.
+```
+
+```text
+Ah, ótimo.|
+Agora ela é livre.|
+Eu não.
 ```
 
 ## inv_tinta
