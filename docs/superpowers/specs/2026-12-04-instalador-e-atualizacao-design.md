@@ -66,8 +66,16 @@ O dono escolheu **A**.
 - `PrivilegesRequired=lowest`; pasta `{localappdata}\Programs\Blip`; `AppId` fixo (GUID) para
   que cada versão nova substitua a anterior.
 - Copia todo o `dist/Blip/` (o `Blip.exe`, a `_internal/` e o `falas_desktop.md`).
-- Atalho no menu Iniciar; abrir com o Windows por um atalho em `{userstartup}` (tarefa marcada por
-  padrão, que a pessoa pode desmarcar na instalação).
+- Atalho no menu Iniciar.
+- **Abrir com o Windows** (pedido do dono): valor `Blip` em
+  `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` apontando para o `Blip.exe` instalado.
+  - No instalador: tarefa "Abrir o Blip junto com o Windows", marcada por padrão. Só a instalação
+    **interativa** grava ou apaga o valor; a **silenciosa** (atualização) não mexe nele, para não
+    desfazer o que a pessoa escolheu depois pela bandeja.
+  - Na **bandeja**: item marcável "Abrir com o Windows", que lê o valor ao abrir o menu e grava ou
+    apaga ao clicar (`winreg`, num módulo pequeno `inicio_win.py`). Só aparece na versão instalada
+    (`sys.frozen`); rodando pelo Python, some.
+  - Desinstalar apaga o valor.
 - Desinstalador padrão em "Aplicativos instalados". Desinstalar **não** apaga
   `%APPDATA%\BlipDesktop` (config), *chamada minha*: é pequeno e reinstalar mantém as escolhas.
 - Em português (`Languages: brazilianportuguese`).
@@ -183,6 +191,8 @@ Executar assim mesmo") e "Publicar uma versão" (instalar o Inno Setup uma vez, 
 - `mundo`: subir para fora do topo termina com o Blip inteiro acima da área.
 - `rosto`: `Forma.CARREGANDO` existe, cara `carregando` resolve.
 - Config: `atualizando_para` lido/gravado e tolerante a lixo.
+- `inicio_win.py`: ligar/desligar/consultar o valor do Run (com um registro falso nos testes; a
+  chave de verdade só à mão).
 - Folha de conferência: `python ferramentas/folha.py cena SAIDA.gif ATUALIZAR` para ver a rodinha
   e a subida.
 - Instalador e `publicar.py`: conferidos à mão (instalar, abrir com o Windows, atualizar de 1.0.0
