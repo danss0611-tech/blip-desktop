@@ -10,11 +10,11 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
-from .balao import (BORDA_ALFA, BORDA_LARG, COR_BASE, COR_TEXTO, COR_TEXTO_PENSA, COR_TOPO, MARGEM,
-                    RAIO, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala, posicao_balao)
+from .balao import (COR_TEXTO, COR_TEXTO_PENSA, MARGEM, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala,
+                    pintar_vidro, posicao_balao)
 from .carrossel import Carrossel, longe_demais
 from .balao_anim import ENTRADA_S, ESCALA_INICIO, POP_MOLA, SAIDA_ESCALA, SAIDA_S, lado
 from .corpo import COR_CABECA
@@ -54,7 +54,6 @@ class JanelaInventario(QWidget):
         fonte.setFamilies(["Segoe UI Variable Text", "Segoe UI"])
         fonte.setPointSizeF(8)
         self._fonte = fonte
-        self._pena = QPen(_cor(COR_CABECA, BORDA_ALFA), BORDA_LARG)
         self.carrossel = Carrossel(len(ITENS), VISIVEIS)        # fica entre aberturas
         n = self.carrossel.visiveis
         w = 2 * (FOLGA[0] + SETA) + n * CELULA.width() + (n - 1) * ENTRE
@@ -62,10 +61,6 @@ class JanelaInventario(QWidget):
         self._tam = QSize(w, h)                                  # a caixa (o que posicao_balao posiciona)
         self._corpo = QRectF(0, 0, w, h)
         self.resize(w + 2 * MARGEM, h + 2 * MARGEM)
-        g = QLinearGradient(0, 0, 0, h)
-        g.setColorAt(0, QColor(*COR_TOPO))
-        g.setColorAt(1, QColor(*COR_BASE))
-        self._degrade = QBrush(g)
         self._pos = QPointF()
         self._cab = QRectF()
         self._fora: set[str] = set()
@@ -260,9 +255,6 @@ class JanelaInventario(QWidget):
             p.setPen(QPen(_cor((0, 0, 0), SOMBRA_ALFA / 7), i * 2.2, Qt.PenStyle.SolidLine,
                           Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             p.drawPath(forma)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(_cor((0, 0, 0), SOMBRA_ALFA / 2))
-        p.drawPath(forma)
         p.restore()
 
     def paintEvent(self, _ev) -> None:
@@ -283,14 +275,10 @@ class JanelaInventario(QWidget):
         p.translate(ponta)
         p.scale(s, s)
         p.translate(-ponta)
-        corpo = QPainterPath()
-        corpo.addRoundedRect(self._corpo, RAIO, RAIO)
-        self._sombra(p, corpo)
-        p.setPen(QPen(_cor(COR_CABECA, 0.9), 1.8) if self._recebe else self._pena)
-        p.setBrush(self._degrade)
-        p.drawPath(forma)
-        if self._recebe:
-            p.setPen(Qt.PenStyle.NoPen)
+        self._sombra(p, forma)
+        pintar_vidro(p, forma, self._corpo)                     # mesma estética do balão de fala
+        if self._recebe:                                        # objeto em cima: acende por dentro
+            p.setPen(QPen(_cor(COR_CABECA, 0.9), 1.8))
             p.setBrush(_cor(COR_CABECA, 0.14))
             p.drawPath(forma)
         p.translate(-MARGEM, -MARGEM)                           # as células já vêm com a margem

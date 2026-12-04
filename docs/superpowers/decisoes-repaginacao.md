@@ -87,3 +87,7 @@ Plano `docs/superpowers/plans/2026-12-03-balao-e-falas.md`, branch `balao-e-fala
 - **Revisão final:** deslizando, o limite do atraso é um raio que começa no salto e só encolhe (acaba ao chegar a 28 px) — sem ele, arrastando ou jogando a mais de ~700 px/s logo depois de trocar de lado o limite nunca voltava (atraso de ~80 px a 2000 px/s) — custo se errado: nesse caso o atraso fica entre 28 px e o salto até o alvo desacelerar.
 - **Revisão final:** na mesma fala o balão fica do lado em que está enquanto couber (fala nova volta a preferir em cima) — com a cabeça tremendo 1 px no limite de caber em cima, o balão ia e voltava pela cara do Blip a cada quadro — custo se errado: arrastando o Blip do topo para o meio durante uma fala, o balão fica embaixo até a próxima fala.
 - **Revisão final:** 3 falas de `noite` a mais (7 no total) — com 40% das falas sozinhas saindo de `noite` entre 22h e 4h, as 4 se repetiam a cada ~40 min — custo se errado: nenhum.
+
+## Regras de estética
+
+- **Estética do balão de fala = estética do inventário.** O balão do inventário (`inventario.py`) é pintado com o mesmo `pintar_vidro` do balão de fala (`balao.py`): vidro líquido, aro de luz, sombra em traços, mesmo bico. Mudou o visual de um, muda o do outro — nunca dois estilos de balão.

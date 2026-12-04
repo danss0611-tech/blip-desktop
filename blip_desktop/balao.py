@@ -3,8 +3,9 @@
 O tamanho é calculado uma vez por fala (pelo texto inteiro) e fica fixo
 enquanto ela dura; o texto vai aparecendo dentro do lugar já reservado, sem
 pular de linha. O movimento (pop, seguir, letras, saída) vem do AnimBalao;
-aqui só se desenha: corpo escuro em degradê com bico curvo apontando para a
-cabeça; pensamento é nuvem com bolinhas e texto em itálico.
+aqui só se desenha: corpo de vidro líquido (tinta escura translúcida por igual,
+borda acesa por dentro e aro de luz) com bico curvo apontando para a cabeça;
+pensamento é nuvem com bolinhas e texto em itálico.
 """
 from __future__ import annotations
 
@@ -18,7 +19,6 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QLinearGradient
 from PySide6.QtWidgets import QWidget
 
 from .balao_anim import ATRASO_MAX, AnimBalao, lado
-from .corpo import COR_CABECA
 
 GAP = 10                 # entre o balão e a cabeça (cabe o bico)
 MARGEM = 26              # folga da janela em volta da caixa: bico, pop e sombra
@@ -32,11 +32,19 @@ NUVEM_FOLGA = (18, 14)
 NUVEM_ANEL = 26          # em volta da nuvem, dentro da caixa: os calombos e as bolinhas
 CALOMBO = 8.0            # quanto os calombos passam do corpo da nuvem
 BOLINHAS = ((5.0, 0.25), (3.4, 0.62), (2.2, 0.9))   # raio, onde (dos calombos 0 até a cabeça 1)
-COR_TOPO, COR_BASE = (30, 37, 56), (14, 18, 30)
+# vidro líquido: tinta uniforme (o fundo aparece por igual, sem faixa de degradê); a luz
+# fica nas bordas, como numa lente: aro fino forte em cima e um eco mais fraco embaixo
+VIDRO_COR, VIDRO_ALFA = (20, 25, 40), 0.72
+LENTE_LARG = 9.0           # brilho que entra pela borda, por dentro (traço largo cortado pela forma)
+LENTE_ALFA = (0.12, 0.02, 0.06)           # em cima, no meio, embaixo
+ARO_ALFA = (0.60, 0.10, 0.05, 0.26)       # aro de luz: em cima, 30%, 70%, embaixo
+ARO_LARG = 1.0
+CONTORNO_ALFA = 0.30       # traço escuro fino por fora: separa o vidro de um fundo claro
+REFLEXO_ALFA = 0.06        # véu branco no alto, sumindo até 40% da altura
 BORDA_ALFA, BORDA_LARG = 0.30, 1.2
 SOMBRA_ALFA, SOMBRA_DY = 0.35, 3.0
 COR_TEXTO = (234, 238, 248)
-COR_TEXTO_PENSA = (150, 160, 182)
+COR_TEXTO_PENSA = (168, 178, 200)
 
 # borda voltada para a cabeça, na volta horária (0 em cima, 1 direita, 2 embaixo, 3 esquerda)
 _BORDA = {"baixo": 0, "esquerda": 1, "cima": 2, "direita": 3}
@@ -186,6 +194,43 @@ def _cor(rgb, alfa: float = 1.0) -> QColor:
     return c
 
 
+def _faixa(r: QRectF, paradas) -> QBrush:
+    """Branco em degradê vertical na altura de r: paradas = ((onde 0..1, alfa), ...)."""
+    g = QLinearGradient(0, r.top(), 0, r.bottom())
+    for onde, alfa in paradas:
+        g.setColorAt(onde, _cor((255, 255, 255), alfa))
+    return QBrush(g)
+
+
+# regra do projeto: estética do balão de fala = estética do inventário (os dois usam isto)
+def pintar_vidro(p: QPainter, forma: QPainterPath, r: QRectF, lente: bool = True) -> None:
+    """Vidro líquido: contorno escuro fino por fora, tinta translúcida uniforme, brilho
+    de lente entrando pelas bordas, véu claro no alto e aro de luz (forte em cima, eco
+    embaixo). `r` é o retângulo de referência da luz (o corpo, sem o bico)."""
+    p.save()
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(_cor((0, 0, 0), CONTORNO_ALFA), ARO_LARG + 1.2))
+    p.drawPath(forma)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(_cor(VIDRO_COR, VIDRO_ALFA))
+    p.drawPath(forma)
+    if lente:
+        p.setBrush(_faixa(r, ((0.0, REFLEXO_ALFA), (0.4, 0.0))))
+        p.drawPath(forma)
+        p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        top, meio, base = LENTE_ALFA
+        p.setPen(QPen(_faixa(r, ((0.0, top), (0.5, meio), (1.0, base))), LENTE_LARG,
+                      Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.drawPath(forma)
+        p.setClipping(False)
+    a0, a1, a2, a3 = ARO_ALFA
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(QPen(_faixa(r, ((0.0, a0), (0.3, a1), (0.7, a2), (1.0, a3))), ARO_LARG))
+    p.drawPath(forma)
+    p.restore()
+
+
 class JanelaBalao(QWidget):
     def __init__(self):
         super().__init__(None, Qt.WindowType.FramelessWindowHint
@@ -204,7 +249,6 @@ class JanelaBalao(QWidget):
         self._fonte = {False: fonte, True: italico}
         self._fm = {False: QFontMetricsF(fonte), True: QFontMetricsF(italico)}
         self._cor_texto = {False: QColor(*COR_TEXTO), True: QColor(*COR_TEXTO_PENSA)}
-        self._pena = QPen(_cor(COR_CABECA, BORDA_ALFA), BORDA_LARG)
         self._anim = AnimBalao()
         self._id: int | None = None
         self._balao = None
@@ -212,7 +256,6 @@ class JanelaBalao(QWidget):
         self._trechos: list[_Trecho] = []
         self._tam = QSize()                  # a caixa (o que posicao_balao posiciona)
         self._corpo = QRectF()               # o corpo dentro da caixa
-        self._degrade = QBrush()
         self._forma = QPainterPath()         # corpo sem bico, ou a nuvem
         self._fundo = QPixmap()              # sombra (e, no pensamento, a nuvem inteira)
         self._fundo_em = QPointF()
@@ -267,10 +310,6 @@ class JanelaBalao(QWidget):
                 j = k
             y += passo
 
-        g = QLinearGradient(0, self._corpo.top(), 0, self._corpo.bottom())
-        g.setColorAt(0, QColor(*COR_TOPO))
-        g.setColorAt(1, QColor(*COR_BASE))
-        self._degrade = QBrush(g)
         if pensa:
             self._forma = _forma_nuvem(self._corpo)
         else:
@@ -308,14 +347,9 @@ class JanelaBalao(QWidget):
             p.setPen(QPen(_cor((0, 0, 0), SOMBRA_ALFA / 7), i * 2.2, Qt.PenStyle.SolidLine,
                           Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
             p.drawPath(forma)
-        p.setPen(Qt.PenStyle.NoPen)
-        p.setBrush(_cor((0, 0, 0), SOMBRA_ALFA / 2))
-        p.drawPath(forma)
         p.restore()
         if com_corpo:
-            p.setPen(self._pena)
-            p.setBrush(self._degrade)
-            p.drawPath(forma)
+            pintar_vidro(p, forma, self._corpo)
         p.end()
         return pm, QPointF(ret.topLeft())
 
@@ -414,9 +448,7 @@ class JanelaBalao(QWidget):
             p.translate(-pivo)
         p.drawPixmap(self._fundo_em, self._fundo)
         if forma is not None:
-            p.setPen(self._pena)
-            p.setBrush(self._degrade)
-            p.drawPath(forma)
+            pintar_vidro(p, forma, self._corpo)
         self._texto(p, op)
         p.restore()
         if b.pensamento:
@@ -452,12 +484,12 @@ class JanelaBalao(QWidget):
         b, (ex, ey), (nx, ny), incl = _base(r, NUVEM_RAIO, ld, cab.center(), 0.0)
         longe = {"cima": cab.top() - r.bottom(), "baixo": r.top() - cab.bottom(),
                  "direita": r.left() - cab.right(), "esquerda": cab.left() - r.right()}[ld]
-        p.setPen(self._pena)
-        p.setBrush(QColor(*COR_BASE))
         for k, (raio, onde) in enumerate(BOLINHAS):
             s = self._anim.bolinha(k)
             if s <= 0.0:
                 continue
             v = CALOMBO + (longe - CALOMBO) * onde
-            p.drawEllipse(QPointF(b.x() + (ex * incl + nx) * v, b.y() + (ey * incl + ny) * v),
-                          raio * s, raio * s)
+            c = QPointF(b.x() + (ex * incl + nx) * v, b.y() + (ey * incl + ny) * v)
+            gota = QPainterPath()
+            gota.addEllipse(c, raio * s, raio * s)
+            pintar_vidro(p, gota, gota.boundingRect(), lente=False)
