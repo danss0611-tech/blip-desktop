@@ -30,6 +30,7 @@ COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190,
 COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
 COR_TABUA, COR_LIXA, COR_RODA, COR_EIXO = (92, 196, 170), (58, 64, 78), (250, 232, 190), (170, 176, 190)
+COR_PIPA_A, COR_PIPA_B, COR_VARETA, COR_LACO = (250, 208, 76), (84, 160, 236), (150, 104, 66), (240, 82, 120)
 CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
 
@@ -52,13 +53,13 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
-            "lanche": 1.35, "balao": 1.0, "skate": 1.0}
+            "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0}
 
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
-            "balao": 10.5, "skate": 7.0}.get(nome, 6.0)
+            "balao": 10.5, "skate": 7.0, "pipa": 13.5}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -335,6 +336,41 @@ def _skate(p: QPainter, e: dict) -> None:
     p.drawRoundedRect(QRectF(-1.6, -0.25, 3.2, 0.25), 0.1, 0.1)
 
 
+def _pipa(p: QPainter, e: dict) -> None:
+    # origem no meio do losango; a cauda vem em u relativos ao centro, sem a inclinação
+    from .aderecos import CAUDA_SEG, PIPA_ALTO, PIPA_LARGO
+    inclina = e.get("inclina", 0.0)
+    cauda = e.get("cauda")
+    if cauda is None or e.get("icone"):
+        t = e.get("t", 0.0)
+        cauda = tuple((0.5 * math.sin(t * 3 + i), PIPA_ALTO + CAUDA_SEG * (i + 1) * 0.6)
+                      for i in range(3 if e.get("icone") else 6))
+    p.save()
+    p.rotate(-math.degrees(inclina))
+    c, s_ = math.cos(inclina), math.sin(inclina)
+    ini = QPointF(-s_ * PIPA_ALTO, c * PIPA_ALTO)
+    _contorno(p, COR_FIO, 0.3, 0.9)
+    linha = QPainterPath(ini)
+    for dx, dy in cauda:
+        linha.lineTo(QPointF(dx, dy))
+    p.drawPath(linha)
+    for i, (dx, dy) in enumerate(cauda):
+        if i % 2 == 0:                         # lacinhos
+            _contorno(p, COR_CONTORNO, 0.2, fundo=COR_LACO)
+            p.drawPolygon(QPolygonF([QPointF(dx, dy), QPointF(dx - 0.8, dy - 0.45), QPointF(dx - 0.8, dy + 0.45)]))
+            p.drawPolygon(QPolygonF([QPointF(dx, dy), QPointF(dx + 0.8, dy - 0.45), QPointF(dx + 0.8, dy + 0.45)]))
+    p.restore()
+    topo, dir_, base, esq = (QPointF(0, -PIPA_ALTO), QPointF(PIPA_LARGO, -0.6), QPointF(0, PIPA_ALTO),
+                             QPointF(-PIPA_LARGO, -0.6))
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PIPA_A)
+    p.drawPolygon(QPolygonF([topo, dir_, base]))
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PIPA_B)
+    p.drawPolygon(QPolygonF([topo, base, esq]))
+    _contorno(p, COR_VARETA, 0.3, 0.9)
+    p.drawLine(topo, base)
+    p.drawLine(esq, dir_)
+
+
 def _confete(p: QPainter, f: float) -> None:
     a = max(0.0, 1.0 - f)
     for i in range(14):
@@ -354,4 +390,4 @@ def _confete(p: QPainter, f: float) -> None:
 
 
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
-             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate}
+             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa}

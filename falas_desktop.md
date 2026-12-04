@@ -76,6 +76,9 @@ bateria, bolso ou botão de aparelho.
 | `skate_sobe` | subiu no skate (você entregou, ou ele achou um largado no chão) |
 | `skate_desce` | desceu do skate depois da volta |
 | `skate_depois` | soltou o skate nele, mas ele estava ocupado (dormindo, numa cena, fora do chão) |
+| `inv_pipa` | tirou a pipa do inventário |
+| `pipa_voou` | arremessou a pipa e ela saiu planando |
+| `pipa_puxao` | clicou na pipa e deu um puxão |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
@@ -1275,6 +1278,84 @@ Com coisas.
 ```text
 Deixa aí.|
 Eu vejo.
+```
+
+
+## inv_pipa
+
+```text
+Uma pipa.|
+Aqui dentro
+não venta.|
+Boa sorte.
+```
+
+```text
+Pipa entregue.|
+Não enrosca
+no cursor.
+```
+
+```text
+Pipa.|
+Eu não solto pipa.|
+Eu supervisiono.
+```
+
+```text
+Cuidado com a cauda.|
+Ela tem
+personalidade.
+```
+
+
+## pipa_voou
+
+```text
+Voou.|
+Sem vento.|
+Mistério da física.
+```
+
+```text
+Lá vai.|
+Não vou atrás.
+```
+
+```text
+Bonito.|
+Para um papel
+com barbante.
+```
+
+```text
+Voa, pipa.|
+Seja livre.|
+Mas volta.
+```
+
+
+## pipa_puxao
+
+```text
+Puxa.|
+Não tanto.
+```
+
+```text
+Ela subiu.|
+Sozinha.|
+Claro.
+```
+
+```text
+Isso aí
+não é carretel.
+```
+
+```text
+[surpreso]Opa.|
+Calma com ela.
 ```
 
 

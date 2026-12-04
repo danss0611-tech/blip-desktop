@@ -36,7 +36,7 @@ SOLTO_FALA_GAP_S = 3.0                         # entre duas falas sobre os objet
 JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
-                   "skate_desce", "skate_depois",
+                   "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao",
                    "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
 CUTUCADA_SEGUIDA_S = 8.0

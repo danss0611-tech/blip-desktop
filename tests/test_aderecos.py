@@ -69,7 +69,7 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao", "skate"])
+@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao", "skate", "pipa"])
 def test_desenho_aderecos_sem_erro(qapp, nome):
     img = QImage(120, 120, QImage.Format.Format_ARGB32_Premultiplied)
     img.fill(0)
@@ -388,3 +388,66 @@ def test_skate_dt_grande_nao_atravessa():
     s.vx, s.vy = 4000, 3000
     passar(s, 5.0, dt=0.1)
     assert AREA[0] < s.x < AREA[2] and s.y <= AREA[3]
+
+
+# ------------------------------------------------------------------ pipa
+from blip_desktop.aderecos import Pipa  # noqa: E402
+
+
+def test_pipa_no_menu_depois_do_skate():
+    assert list(FABRICAS)[5] == "pipa" and FABRICAS["pipa"][0] == "Pipa"
+
+
+def test_pipa_desce_bem_mais_devagar_que_cair():
+    p = Pipa(900, 300, U, 1.0)
+    passar(p, 1.0)
+    assert 0 < p.y - 300 < 120
+
+
+@pytest.mark.parametrize("lado", [48, 88])
+def test_pipa_pousa_dentro_da_area_e_assenta(lado):
+    p = Pipa(900, 300, lado / 26, lado / 64)
+    passar(p, 25.0)
+    assert p.em_repouso and AREA[0] < p.x < AREA[2] and p.y < AREA[3]
+    cauda = p.estado_desenho()["cauda"]
+    assert len(cauda) >= 4 and all(p.y + dy * lado / 26 <= AREA[3] + 0.5 for _, dy in cauda)
+
+
+def test_pipa_arremessada_vai_para_o_lado():
+    p = Pipa(900, 500, U, 1.0)
+    p.pegar(900, 500)
+    for i in range(12):
+        p.arrastar(900 - i * 30, 500)
+        p.passo(DT, AREA)
+    p.soltar()
+    assert ("fala", "pipa_voou", 0.6) in p.avisos()
+    x0 = p.x
+    passar(p, 2.0)
+    assert p.x < x0 - 150
+
+
+def test_pipa_arrastada_fica_atras_do_cursor():
+    p = Pipa(500, 500, U, 1.0)
+    p.pegar(500, 500)
+    p.arrastar(800, 500)
+    p.passo(DT, AREA)
+    assert 800 - p.x > 100
+    passar(p, 1.5)
+    assert abs(800 - p.x) < 5 and abs(500 - p.y) < 5
+
+
+def test_puxao_sobe():
+    p = Pipa(900, 500, U, 1.0)
+    passar(p, 0.5)
+    y0 = p.y
+    p.clicar(p.x, p.y)
+    assert ("fala", "pipa_puxao", 0.5) in p.avisos()
+    passar(p, 0.4)
+    assert p.y < y0 - 40
+
+
+def test_pipa_dt_grande_nao_atravessa():
+    p = Pipa(900, 300, U, 1.0)
+    p.vx, p.vy = 4000, -3000
+    passar(p, 5.0, dt=0.1)
+    assert AREA[0] < p.x < AREA[2] and AREA[1] <= p.y <= AREA[3]

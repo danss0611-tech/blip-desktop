@@ -666,6 +666,131 @@ class Skate(_Pegavel):
         self.rodas += self.vx * h / (0.9 * u)
 
 
+# pipa (u = lado / 26; o resto × k)
+PIPA_ALTO, PIPA_LARGO = 3.5, 2.6      # meia altura e meia largura do losango, em u
+PIPA_G = 300.0                        # px/s²
+PIPA_ARRASTO_Y = 4.3                  # 1/s: com a gravidade, desce a ~70 px/s
+PIPA_ARRASTO_X = 0.8                  # 1/s: plana para o lado
+PIPA_BALANCO, PIPA_BALANCO_HZ = 90.0, 0.22
+PIPA_ATRASO_S = 0.25                  # arrastada, vem atrás do cursor
+PIPA_PUXAO, PIPA_PULINHO = 380.0, 200.0
+PIPA_VOOU = 140.0                     # solta mais rápido que isso: "voou"
+CAUDA_N, CAUDA_SEG = 6, 1.6           # pontos da cauda e distância entre eles (u)
+CAUDA_QUIETA = 0.02                   # u por passo: abaixo disso a cauda está parada
+CAUDA_PESO = 260.0                    # px/s × k: a cauda pende (mais que a pipa desce)
+
+
+class Pipa(_Pegavel):
+    """Leve: desce flutuando com balanço; arremessada, plana para o lado. Arrastada, vem atrás do
+    cursor com atraso. Clique: puxão para cima. A cauda segue o corpo e assenta no chão."""
+    nome = "pipa"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self._t = 0.0
+        self._quieta = 0.0
+        self._cauda = [(self.x, self.y + (PIPA_ALTO + CAUDA_SEG * (i + 1)) * u) for i in range(CAUDA_N)]
+
+    @property
+    def parada(self) -> bool:
+        return self.no_chao and self.vx == 0.0 and self.vy == 0.0 and self._quieta >= 0.5
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self.no_chao = False
+        self._quieta = 0.0
+
+    def _seguir(self, dt: float) -> None:
+        """Mola amortecida até o ponto de pega: a pipa fica atrás do cursor."""
+        nx, ny = self._alvo[0] + self._dx, self._alvo[1] + self._dy
+        w = 2.0 / PIPA_ATRASO_S
+        n = max(1, math.ceil(dt / SUBPASSO))
+        h = dt / n
+        for _ in range(n):
+            self.vx += (w * w * (nx - self.x) - 2 * w * self.vx) * h
+            self.vy += (w * w * (ny - self.y) - 2 * w * self.vy) * h
+            self.x += self.vx * h
+            self.y += self.vy * h
+
+    def soltar(self) -> None:
+        super().soltar()
+        if math.hypot(self.vx, self.vy) > PIPA_VOOU * self.k:
+            self.avisar("fala", "pipa_voou", 0.6)
+
+    def clicar(self, gx: float, gy: float) -> None:
+        self.vy = -(PIPA_PULINHO if self.no_chao else PIPA_PUXAO) * self.k
+        self.no_chao = False
+        self._quieta = 0.0
+        self.avisar("fala", "pipa_puxao", 0.5)
+
+    def estado_desenho(self) -> dict:
+        u = self.u
+        return {"inclina": self.angulo, "t": self._t,
+                "cauda": tuple(((cx - self.x) / u, (cy - self.y) / u) for cx, cy in self._cauda)}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        self._t += dt
+        if self.pego:
+            self._seguir(dt)
+        elif not self.parada:
+            n = max(1, math.ceil(dt / SUBPASSO))
+            for _ in range(n):
+                self._passo(dt / n, area)
+        if not self.parada:
+            self._mover_cauda(dt, area)
+        alvo = max(-0.6, min(0.6, self.vx / (500.0 * self.k)))
+        if self.no_chao:
+            alvo = 0.0
+        self.angulo += (alvo - self.angulo) * (1 - math.exp(-max(dt, 1e-6) / 0.2))
+
+    def _passo(self, h: float, area) -> None:
+        k, u = self.k, self.u
+        if self.no_chao:
+            self.vx *= math.exp(-6.0 * h)
+            if abs(self.vx) < 3.0 * k:
+                self.vx = 0.0
+        else:
+            self.vy += (PIPA_G * k - PIPA_ARRASTO_Y * self.vy) * h
+            self.vx += (-PIPA_ARRASTO_X * self.vx
+                        + PIPA_BALANCO * k * math.sin(2 * math.pi * PIPA_BALANCO_HZ * self._t)) * h
+        self.x += self.vx * h
+        self.y += self.vy * h
+        x0, x1 = area[0] + PIPA_LARGO * u, area[0] + area[2] - PIPA_LARGO * u
+        teto, chao = area[1] + PIPA_ALTO * u, area[1] + area[3] - PIPA_ALTO * u
+        if self.x < x0 or self.x > x1:
+            self.x = min(max(self.x, x0), x1)
+            self.vx = -self.vx * 0.3
+        if self.y < teto:
+            self.y, self.vy = teto, max(self.vy, 0.0)
+        if self.y >= chao:
+            self.y, self.vy = chao, 0.0
+            self.no_chao = True
+
+    def _mover_cauda(self, dt: float, area) -> None:
+        """Segue-o-líder com um pouco de peso: cada ponto cai e é puxado a CAUDA_SEG do anterior."""
+        u = self.u
+        seg, cai = CAUDA_SEG * u, CAUDA_PESO * self.k * dt
+        chao = area[1] + area[3]
+        c, s = math.cos(self.angulo), math.sin(self.angulo)
+        px, py = self.x - s * PIPA_ALTO * u, self.y + c * PIPA_ALTO * u
+        anda = 0.0
+        novos = []
+        for qx, qy in self._cauda:
+            qy += cai
+            dx, dy = qx - px, qy - py
+            d = math.hypot(dx, dy) or 1e-6
+            nx, ny = px + dx / d * seg, min(py + dy / d * seg, chao)
+            anda = max(anda, math.hypot(nx - qx, ny - (qy - cai)) / u)
+            novos.append((nx, ny))
+            px, py = nx, ny
+        self._cauda = novos
+        self._quieta = self._quieta + dt if anda < CAUDA_QUIETA and self.no_chao else 0.0
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
@@ -673,4 +798,5 @@ FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pe
     "aviao": ("Avião", lambda gx, gy, u, k, area: Aviao(gx, gy, 1.0, k, area)),
     "balao": ("Balão", lambda gx, gy, u, k, area: BalaoFesta(gx, gy, u, k)),
     "skate": ("Skate", lambda gx, gy, u, k, area: Skate(gx, gy, u, k)),
+    "pipa": ("Pipa", lambda gx, gy, u, k, area: Pipa(gx, gy, u, k)),
 }
