@@ -19,6 +19,7 @@ from .carrossel import Carrossel, longe_demais
 from .balao_anim import ENTRADA_S, ESCALA_INICIO, POP_MOLA, SAIDA_ESCALA, SAIDA_S, lado
 from .corpo import COR_CABECA
 from .aderecos import FABRICAS
+from .comportamento import ARRASTO_PX
 from .desenho_aderecos import desenhar_adereco
 from .mola import Mola, mola_passo
 
@@ -79,6 +80,10 @@ class JanelaInventario(QWidget):
         self._aberto = False
 
     # ------------------------------------------------------------ estado
+    @property
+    def saindo(self) -> bool:
+        return self._aberto and self._saindo
+
     @property
     def aberto(self) -> bool:
         """Mostrando a caixinha (não conta o instante em que o objeto está na mão)."""
@@ -152,7 +157,14 @@ class JanelaInventario(QWidget):
     def passo(self, dt: float, blip: QRect, tela: QRect, fora: set[str], cursor: QPointF,
               segurando: bool = False, k: float = 1.0) -> None:
         """A cada quadro, enquanto aberta: segue o Blip, pop, e fecha se ninguém usa."""
-        if not self._aberto or self._pegado is not None:
+        if not self._aberto:
+            return
+        if self._pegado is not None:
+            if self._saindo:                             # some da vista; esconde ao soltar
+                self._t_saida += dt
+                self._opac = 1.0 - min(1.0, self._t_saida / SAIDA_S)
+                self._aplicar()
+                self.update()
             return
         self._cab, self._fora = QRectF(blip), set(fora)
         alvo = posicao_balao(blip, self._tam, tela)
@@ -188,6 +200,10 @@ class JanelaInventario(QWidget):
         g = ev.globalPosition()
         if self._pegado is not None:
             self._comp.mover_solto(self._pegado, g.x(), g.y())
+            x0, y0 = self._aperto
+            if not self._saindo and math.hypot(g.x() - x0, g.y() - y0) > ARRASTO_PX:
+                # levou o item embora: a caixa some (e não guarda mais), mas segue o arrasto
+                self._saindo, self._t_saida = True, 0.0
             return
         i = self._qual(ev.position())
         if i != self._sobre:
@@ -216,6 +232,7 @@ class JanelaInventario(QWidget):
         ident = self._comp.pegar_do_menu(self.item_na_celula(i), g.x(), g.y())
         if ident is not None:
             self._pegado = ident
+            self._aperto = (g.x(), g.y())
             self.update()
 
     def wheelEvent(self, ev) -> None:

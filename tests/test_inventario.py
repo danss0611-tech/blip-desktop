@@ -228,6 +228,44 @@ def test_desistir_soltando_no_proprio_inventario_guarda(comp):
     assert comp.nomes_fora() == set()
 
 
+def _global(w, p):
+    g = w.mapToGlobal(p)
+    return g.x(), g.y()
+
+
+def test_arrastar_item_do_inventario_fecha_e_nao_guarda_ao_soltar_na_caixa(comp):
+    w = _inv(comp)
+    comp.zona_guardar = w.contem
+    c = w._celula(1).center().toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=c)
+    QTest.mouseMove(w, pos=c + QPoint(40, 0))
+    assert w.saindo and not w.contem(*_global(w, c))
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=c)   # soltou de volta em cima da caixa
+    assert comp.nomes_fora() != set() and not w.aberto
+
+
+def test_inventario_que_some_ainda_entrega_o_arrasto(comp):
+    w = _inv(comp)
+    c = w._celula(1).center().toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=c)
+    QTest.mouseMove(w, pos=c + QPoint(200, 0))
+    for _ in range(60):
+        w.passo(DT, QRect(900, 900, 104, 104), QRect(*AREA), comp.nomes_fora(), QPointF(0, 0), True)
+    assert w.isVisible() and w._pegado is not None        # não se escondeu no meio do arrasto
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=c + QPoint(200, 0))
+    assert not w.aberto and not w.isVisible() and not comp.segurando
+
+
+def test_tremidinha_no_clique_nao_fecha(comp):
+    w = _inv(comp)
+    c = w._celula(1).center().toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=c)
+    QTest.mouseMove(w, pos=c + QPoint(2, 0))
+    assert not w.saindo
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=c + QPoint(2, 0))
+    assert comp.nomes_fora() == set()
+
+
 def test_botao_direito_no_inventario_fecha(comp):
     w = _inv(comp)
     QTest.mouseClick(w, Qt.MouseButton.RightButton, pos=QPoint(60, 60))
