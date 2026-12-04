@@ -133,7 +133,7 @@ def main(argv: list[str], rodar=subprocess.run, atual: str | None = None) -> int
             msg="o gh release falhou")
     except _Falhou as e:
         return _erro(f"{e}\n(o commit/tag {tag} pode já existir: confira e termine à mão)")
-    print(f"\nPronto: Blip {nova} publicado. Os PCs instalados se atualizam em até 4 horas.")
+    print(f"\nPronto: Blip {nova} publicado. Os PCs instalados se atualizam em até 1 hora.")
     return 0
 
 
