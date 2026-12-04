@@ -676,6 +676,7 @@ PIPA_BALANCO, PIPA_BALANCO_HZ = 30.0, 0.22   # px × k: o vento empurra de lado
 PIPA_ATRASO_S = 0.25                  # a mola que leva a pipa até o lugar dela na linha
 PIPA_SOBE = 300.0                     # px/s × k: quem segura andando assim faz ela subir tudo
 PIPA_PULINHO = 200.0                  # clique na pipa caída
+PIPA_PUXAO = 260.0                    # px/s × k: o tranco quando quem segura puxa a linha
 PIPA_DEITA_S = 0.2                    # tombando de lado ao pousar
 CAUDA_N, CAUDA_SEG = 6, 1.6           # pontos da cauda e distância entre eles (u)
 CAUDA_QUIETA = 0.02                   # u por passo: abaixo disso a cauda está parada
@@ -704,6 +705,11 @@ class Pipa(_Pegavel):
         self._cauda = [(self.x, self.y + (PIPA_ALTO + CAUDA_SEG * (i + 1)) * u) for i in range(CAUDA_N)]
 
     # ---------------------------------------------------------- estado
+    @property
+    def velocidade_mao(self) -> float:
+        """Quanto quem segura a linha anda (px/s, suavizado)."""
+        return self._mao_v
+
     @property
     def deitada(self) -> bool:
         return self.no_chao and self.segura is None
@@ -736,9 +742,15 @@ class Pipa(_Pegavel):
     def soltar_linha(self) -> None:
         self.segura = None
 
+    def puxar(self) -> None:
+        """Puxão na linha: a pipa dá um tranco para cima."""
+        if self.segura is not None:
+            self.vy -= PIPA_PUXAO * self.k
+
     def pegar(self, gx: float, gy: float) -> None:
         self.pego = True
         self.segura = None
+        self.comprimento = PIPA_LINHA * 26.0 * self.u
         self.segurar_linha(gx, gy)
 
     def arrastar(self, gx: float, gy: float) -> None:

@@ -81,6 +81,9 @@ bateria, bolso ou botão de aparelho.
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
 | `pipa_puxao` | clicou na pipa e deu um puxão |
 | `pipa_caiu` | soltaram a linha e a pipa caiu |
+| `pipa_sobe` | começou a empinar a pipa que recebeu |
+| `pipa_puxao_blip` | deu um puxão na linha |
+| `pipa_recolhe` | recolhendo a linha para guardar |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
@@ -1398,6 +1401,55 @@ Não.[recusando]
 ```text
 A pipa desistiu.|
 Entendo ela.
+```
+
+## pipa_sobe
+
+```text
+Tá.|
+Eu empino.|
+Alguém tem que saber.
+```
+
+```text
+Segura isso, vento.
+```
+
+```text
+Vou correr.|
+Não se acostume.[recusando]
+```
+
+## pipa_puxao_blip
+
+```text
+Sobe.
+```
+
+```text
+Obedece.
+```
+
+```text
+Isso é técnica.|
+Não é diversão.[recusando]
+```
+
+## pipa_recolhe
+
+```text
+Chega de céu.
+```
+
+```text
+Volta.|
+Tem gaveta te esperando.
+```
+
+```text
+Pronto.|
+Gostei zero.|
+Talvez um.
 ```
 
 ## inv_tinta

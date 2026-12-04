@@ -73,7 +73,7 @@ CENAS: dict[Evento, Cena] = {}
 # clicar no meio delas é "pego no flagra"
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
 # precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
-SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE})
+SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE, Evento.PIPA})
 
 
 def cena(ev: Evento):
@@ -610,6 +610,10 @@ def _bola(ator):
 
 
 SKATE_VOLTA_S = (6.0, 10.0)   # quanto tempo ele anda em cima
+PIPA_CORRE_L = (1.5, 2.5)     # a corridinha para a pipa subir, em lados
+PIPA_EMPINA_S = (12.0, 20.0)  # empinando parado
+PIPA_PUXA_S = (2.0, 4.0)      # entre um puxão e outro
+PIPA_RECOLHE_S = 1.5          # recolhendo a linha até a mão
 
 
 @cena(Evento.SKATE)
@@ -948,3 +952,55 @@ def _espreguicar_no_fim(ator, oc):
     yield segundos(0.8)
     yield from _dizer_ate_o_fim(ator, oc.gatilho)
     yield segundos(0.4)
+
+@cena(Evento.PIPA)
+def _pipa(ator):
+    """A pipa que o dono entregou: corridinha para ela subir, empina parado dando puxões,
+    recolhe a linha até a mão e guarda. Cancelada, solta a linha e a pipa cai."""
+    m, lado, rng = ator.mundo, ator.lado, ator.rng
+    ident = ator.consumir_pipa_entregue()
+    if ident is None or not ator.empinar(ident):
+        return
+    try:
+        ator.reagir(Humor.ANIMADO, 1.0)
+        if rng.randrange(2) == 0:
+            ator.dizer("pipa_sobe")
+        sentido = _sentido_livre(ator, m.x, 3 * lado)
+        x0, larg = ator.area[0], ator.area[2]
+        alvo = min(max(m.x + sentido * rng.uniform(*PIPA_CORRE_L) * lado, x0 + lado), x0 + larg - lado)
+        m.andar_para(alvo, rapido=True)
+        yield ate_chegar(5.0)
+        m.parar()
+        fim = ator.agora + rng.uniform(*PIPA_EMPINA_S)
+        puxa = ator.agora + rng.uniform(*PIPA_PUXA_S)
+        while ator.agora < fim:
+            p = ator.solto(ident)
+            if p is None or ator.pipa_do_blip != ident:
+                return
+            ator.olhar_ponto(p.x, p.y, 0.4)
+            if ator.agora >= puxa:
+                p.puxar()
+                puxa = ator.agora + rng.uniform(*PIPA_PUXA_S)
+                if rng.random() < 0.3:
+                    ator.dizer("pipa_puxao_blip")
+            yield quadro()
+        p = ator.solto(ident)
+        if p is None or ator.pipa_do_blip != ident:
+            return
+        if rng.randrange(2) == 0:
+            ator.dizer("pipa_recolhe")
+        l0, curta, t0 = p.comprimento, 0.3 * lado, ator.agora
+        while ator.agora - t0 < PIPA_RECOLHE_S:
+            p = ator.solto(ident)
+            if p is None or ator.pipa_do_blip != ident:
+                return
+            f = (ator.agora - t0) / PIPA_RECOLHE_S
+            p.comprimento = l0 + (curta - l0) * f
+            ator.olhar_ponto(p.x, p.y, 0.3)
+            yield quadro()
+        ator.recolher_pipa(ident)
+        yield segundos(0.5)
+    finally:
+        m.parar()
+        if ator.pipa_do_blip == ident:
+            ator.largar_pipa()

@@ -10,7 +10,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .aderecos import FABRICAS, SKATE_ALTO, SKATE_MEIO, Pipa, Skate, Solto
+from .aderecos import FABRICAS, PIPA_LINHA, SKATE_ALTO, SKATE_MEIO, Pipa, Skate, Solto
 from .linhas import LINHA_FADE_S, Linha
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -219,6 +219,7 @@ class Comportamento:
         self._linhas_fade: list[Linha] = []         # largadas ou cortadas, sumindo
         self._id_linha = 0
         self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
+        self._pipa_entregue: int | None = None
         self.manchas = Manchas()
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
@@ -508,6 +509,12 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo:
             return
+        if ident == self.pipa_do_blip:               # clicou na pipa dele: a brincadeira acaba
+            self._interagiu()
+            if self.diretora.ativa is not None:
+                self.diretora.cancelar("clique")
+            self.largar_pipa()
+            return
         self._arrasto = _Arrasto(ident, gx, gy, False)
 
     def mover_solto(self, ident: int, gx: float, gy: float) -> None:
@@ -541,6 +548,9 @@ class Comportamento:
                 and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k):
             self._entregar_skate(ident)
             return
+        if (isinstance(o, Pipa) and s.do_menu and self._perto_do_blip(gx, gy)
+                and abs(o.velocidade_mao) < ENTREGA_MAX * self.k and self._entregar_pipa(ident)):
+            return
         falou = self._tratar_avisos(s)
         if not falou and math.hypot(o.vx, o.vy) > JOGADA_FORTE * self.k:
             self._falar_solto("jogou", 0.6)
@@ -560,12 +570,69 @@ class Comportamento:
         chao = self.area[1] + self.area[3]
         return abs(gx - self.mundo.x) < self.lado and chao - 2 * self.lado <= gy <= chao + 4
 
-    def _entregar_skate(self, ident: int) -> None:
-        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe."""
-        pode = (self._sono == "acordado" and self.diretora.ativa is None and self._botao is None
+    def _pode_receber(self) -> bool:
+        """Dá para entregar algo a ele agora? (acordado, no chão, sem cena nem botão)"""
+        return (self._sono == "acordado" and self.diretora.ativa is None and self._botao is None
                 and self._chegada is None and not self._tela_cheia and self.mundo.estado == "chao"
                 and not self.mundo.no_ar)
-        if not pode:
+
+    def _entregar_pipa(self, ident: int) -> bool:
+        """O dono soltou a linha encostado nele: ele assume a linha e empina."""
+        if not self._pode_receber():
+            return False
+        self.locutor.calar()
+        self._reacao_humor, self._reacao_ate = None, 0.0
+        self._pipa_entregue = ident
+        if not self.diretora.iniciar(Evento.PIPA, self):
+            self._pipa_entregue = None
+            return False
+        return True
+
+    def consumir_pipa_entregue(self) -> int | None:
+        ident, self._pipa_entregue = self._pipa_entregue, None
+        return ident
+
+    def empinar(self, ident: int) -> bool:
+        """A linha vai para a mão dele (a cena PIPA chama)."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or not isinstance(s.obj, Pipa):
+            return False
+        o = s.obj
+        o.pego = False
+        o.avisos()                                   # a fala de "caiu" do soltar não vale
+        o.comprimento = PIPA_LINHA * 26.0 * self._u()
+        self.pipa_do_blip = ident
+        o.segurar_linha(*self.ponto_da_mao("dir"))
+        return True
+
+    def largar_pipa(self) -> None:
+        """Ele solta a linha: a pipa cai e a linha some num fade."""
+        ident, self.pipa_do_blip = self.pipa_do_blip, None
+        s = self._soltos.get(ident) if ident is not None else None
+        if s is not None:
+            s.obj.soltar_linha()
+
+    def recolher_pipa(self, ident: int) -> None:
+        """Recolheu a linha até a mão: a pipa volta para o inventário."""
+        if self.pipa_do_blip == ident:
+            self.largar_pipa()
+        s = self._soltos.get(ident)
+        if s is not None and not s.sumindo:
+            s.sumindo = True
+
+    def _pipa_blip_passo(self) -> None:
+        ident = self.pipa_do_blip
+        if ident is None:
+            return
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or s.obj.pego:
+            self.pipa_do_blip = None
+            return
+        s.obj.segurar_linha(*self.ponto_da_mao("dir"))
+
+    def _entregar_skate(self, ident: int) -> None:
+        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe."""
+        if not self._pode_receber():
             self._falar_solto("skate_depois", 0.5)
             return
         self.locutor.calar()
@@ -1208,6 +1275,7 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
+        self._pipa_blip_passo()
         self._aderecos_passo(dt)
         self._linhas_passo(dt)
         self.manchas.passo(dt)

@@ -140,8 +140,16 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
             comp.tick(1 / 60, None)
         comp.locutor.calar()
         comp.tick(1 / 60, None)
-    assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
-    larg, alt = 1000, 300
+    if evento.upper() == "PIPA":                       # entregue na mão: a cena começa sozinha
+        x, y = comp.mundo.x, comp.mundo.y - 20
+        ident = comp.pegar_do_menu("pipa", x, y)
+        comp.mover_solto(ident, x, y)
+        comp.locutor.calar()
+        comp.soltar_solto(ident, x, y)
+        assert comp.diretora.ativa == Evento.PIPA, "não pegou a pipa"
+    else:
+        assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
+    larg, alt = 1000, (460 if evento.upper() == "PIPA" else 300)
     x0, y0 = comp.mundo.x - larg / 2, area[3] - alt + 20
     quadros, depois = [], None
     while depois is None or depois > 0:
@@ -154,6 +162,7 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
         p = QPainter(img)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(QRectF(0, area[3] - y0, larg, alt), QColor(24, 27, 33))     # barra de tarefas
+        _linhas(p, s, x0, y0)
         for so in s.soltos:
             p.save(); p.translate(so.x - x0, so.y - y0)
             desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
@@ -177,6 +186,19 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
 
 
+def _linhas(p, s, x0: float, y0: float) -> None:
+    """As linhas de pipa da saída (vivas e sumindo), deslocadas por (x0, y0)."""
+    from blip_desktop.desenho_aderecos import COR_FIO
+    from blip_desktop.linhas import curva
+    for l in getattr(s, "linhas", []):
+        cor = QColor(*COR_FIO); cor.setAlphaF(max(0.0, min(1.0, l.alfa)))
+        p.setPen(QPen(cor, 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
+        cx, cy = curva(l)
+        c = QPainterPath(QPointF(l.x0 - x0, l.y0 - y0))
+        c.quadTo(QPointF(cx - x0, cy - y0), QPointF(l.x1 - x0, l.y1 - y0))
+        p.drawPath(c)
+
+
 def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
     """A área inteira reduzida: chão, soltos, manchas, o Blip (com o da mão) e a fala."""
     area = comp.area
@@ -190,14 +212,7 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
         from blip_desktop.desenho_aderecos import desenhar_mancha
         p.save(); p.translate(m.x, m.y); p.setOpacity(m.alfa)
         desenhar_mancha(p, 1.1 * lado, m.cor, m.semente); p.restore()
-    for l in getattr(s, "linhas", []):
-        from blip_desktop.desenho_aderecos import COR_FIO
-        from blip_desktop.linhas import curva
-        cor = QColor(*COR_FIO); cor.setAlphaF(max(0.0, min(1.0, l.alfa)))
-        p.setPen(QPen(cor, 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
-        cx, cy = curva(l)
-        c = QPainterPath(QPointF(l.x0, l.y0)); c.quadTo(QPointF(cx, cy), QPointF(l.x1, l.y1))
-        p.drawPath(c)
+    _linhas(p, s, 0.0, 0.0)
     for so in s.soltos:
         p.save(); p.translate(so.x, so.y)
         desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()

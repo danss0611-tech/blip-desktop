@@ -42,6 +42,7 @@ class Evento(Enum):
     ESCONDER_BARRA = auto()
     PASSEIO_VOANDO = auto()
     SKATE = auto()              # só com um skate do inventário parado no chão
+    PIPA = auto()               # só quando entregam a pipa (fora do sorteio)
     GLITCH = auto()
     FALSO_ERRO = auto()
     HAL = auto()

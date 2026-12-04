@@ -608,6 +608,70 @@ def test_guardar_a_pipa_voando_some_com_a_linha(comp):
     assert comp.tick(DT, None).linhas == [] and "pipa" not in comp.nomes_fora()
 
 
+def _entregar_pipa(comp):
+    x, y = comp.mundo.x, comp.mundo.y - 20
+    ident = comp.pegar_do_menu("pipa", x, y)
+    comp.mover_solto(ident, x, y)
+    comp.soltar_solto(ident, x, y)
+    return ident
+
+
+def test_pipa_entregue_ele_empina_e_guarda(comp):
+    ident = _entregar_pipa(comp)
+    assert comp.diretora.ativa == Evento.PIPA
+    rodar(comp, 6.0)
+    s = comp.tick(DT, None)
+    assert [l.dono for l in s.linhas] == ["blip"]
+    assert comp.solto(ident).y < comp.mundo.y - 64
+    rodar(comp, 25.0)
+    assert comp.diretora.ativa is None and "pipa" not in comp.nomes_fora()
+    rodar(comp, 1.0)
+    assert comp.tick(DT, None).linhas == []
+
+
+def test_o_blip_segura_a_linha_na_mao(comp):
+    _entregar_pipa(comp)
+    rodar(comp, 5.0)
+    l = comp.tick(DT, None).linhas[0]
+    mx, my = comp.ponto_da_mao("dir")
+    assert abs(l.x0 - mx) < 8 and abs(l.y0 - my) < 8
+
+
+@pytest.mark.parametrize("t", [0.5, 4.0, 10.0, 16.0])
+def test_clique_no_blip_cancela_e_a_pipa_cai_deitada(comp, t):
+    ident = _entregar_pipa(comp)
+    rodar(comp, t)
+    if comp.diretora.ativa != Evento.PIPA or "pipa" not in comp.nomes_fora():
+        pytest.skip("a volta já tinha acabado (ou ele já guardou)")
+    x, y, w, h = comp.cabeca()
+    comp.apertar(x + w / 2, y + h / 2)
+    comp.tick(DT, None)
+    comp.soltar_botao(x + w / 2, y + h / 2)
+    rodar(comp, 6.0)
+    p = comp.solto(ident)
+    assert comp.diretora.ativa is None and comp.pipa_do_blip is None
+    assert p is not None and p.deitada and comp.tick(DT, None).linhas == []
+
+
+def test_clique_na_pipa_do_blip_cancela(comp):
+    ident = _entregar_pipa(comp)
+    rodar(comp, 6.0)
+    assert comp.diretora.ativa == Evento.PIPA
+    p = comp.solto(ident)
+    comp.apertar_solto(ident, p.x, p.y)
+    comp.soltar_solto(ident, p.x, p.y)
+    rodar(comp, 6.0)
+    assert comp.diretora.ativa is None and comp.solto(ident).deitada
+
+
+def test_pipa_entregue_dormindo_so_cai(comp):
+    comp._sono = "dormindo"
+    ident = _entregar_pipa(comp)
+    assert comp.diretora.ativa is None
+    rodar(comp, 5.0)
+    assert comp.solto(ident).deitada
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500
