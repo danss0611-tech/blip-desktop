@@ -69,7 +69,7 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao", "skate", "pipa"])
+@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao", "skate", "pipa", "tinta"])
 def test_desenho_aderecos_sem_erro(qapp, nome):
     img = QImage(120, 120, QImage.Format.Format_ARGB32_Premultiplied)
     img.fill(0)
@@ -451,3 +451,56 @@ def test_pipa_dt_grande_nao_atravessa():
     p.vx, p.vy = 4000, -3000
     passar(p, 5.0, dt=0.1)
     assert AREA[0] < p.x < AREA[2] and AREA[1] <= p.y <= AREA[3]
+
+
+# ------------------------------------------------------------------ bomba de tinta
+from blip_desktop.aderecos import TINTA_R, BombaTinta  # noqa: E402
+
+
+def _tipos(avisos):
+    return [a[0] for a in avisos]
+
+
+def test_tinta_no_menu_por_ultimo():
+    assert list(FABRICAS)[-1] == "tinta" and FABRICAS["tinta"][0] == "Tinta"
+
+
+def test_bomba_jogada_estoura_uma_vez_no_chao():
+    b = BombaTinta(900, 500, U, 1.0, cor=3)
+    b.vx = 300
+    passar(b, 1.5)
+    av = b.avisos()
+    assert _tipos(av).count("mancha") == 1 and _tipos(av).count("acabou") == 1
+    mancha = next(a for a in av if a[0] == "mancha")
+    assert mancha[3] == 3 and abs(mancha[2] - AREA[3]) < 20
+    passar(b, 1.0)
+    assert b.avisos() == []
+
+
+def test_bomba_pousada_devagar_nao_estoura():
+    b = BombaTinta(900, AREA[3] - TINTA_R * U - 3, U, 1.0)
+    passar(b, 3.0)
+    assert "mancha" not in _tipos(b.avisos()) and b.em_repouso
+
+
+def test_bomba_clicada_estoura():
+    b = BombaTinta(900, AREA[3] - TINTA_R * U - 3, U, 1.0)
+    passar(b, 1.0)
+    b.clicar(b.x, b.y)
+    assert _tipos(b.avisos()).count("mancha") == 1
+
+
+@pytest.mark.parametrize("lado", [48, 88])
+def test_bomba_estoura_na_parede_dentro_da_area(lado):
+    b = BombaTinta(AREA[2] - 200, 300, lado / 26, lado / 64)
+    b.vx = 2000 * lado / 64
+    passar(b, 0.3)
+    m = next(a for a in b.avisos() if a[0] == "mancha")
+    assert AREA[0] <= m[1] <= AREA[2] and m[2] < 400
+
+
+def test_bomba_dt_grande_nao_atravessa():
+    b = BombaTinta(900, 300, U, 1.0)
+    b.vx, b.vy = 100, 100
+    passar(b, 3.0, dt=0.1)
+    assert b.y <= AREA[3]

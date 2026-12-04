@@ -433,3 +433,31 @@ def test_skate_arremessado_passando_assusta(comp):
         comp.tick(DT, None)
         vistos.add(comp._reacao_humor)
     assert Humor.SURPRESO in vistos
+
+
+# ------------------------------------------------------------------ bomba de tinta e manchas
+def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
+    x = comp.mundo.x + 500
+    ident = comp.pegar_do_menu("tinta", x, 400)
+    comp.soltar_solto(ident, x, 400)
+    rodar(comp, 1.5)
+    s = comp.tick(DT, None)
+    assert "tinta" not in comp.nomes_fora() and comp.solto(ident) is None
+    assert len(s.manchas) == 1 and abs(s.manchas[0].x - x) < 64
+    assert s.manchas[0].cor in range(5)
+
+
+def test_bomba_no_blip_mancha_ao_lado_e_fala_quase(comp):
+    x = comp.mundo.x
+    ident = comp.pegar_do_menu("tinta", x, comp.mundo.y - 200)
+    comp.soltar_solto(ident, x, comp.mundo.y - 200)
+    rodar(comp, 1.5)
+    s = comp.tick(DT, None)
+    assert len(s.manchas) == 1 and abs(s.manchas[0].x - comp.mundo.x) >= 0.75 * 64
+    assert comp.ultima_fala is not None and comp.ultima_fala.gatilho == "tinta_quase"
+
+
+def test_mancha_no_fade_tira_o_repouso(comp):
+    comp.manchas.nova(500, 900, 0, 1)
+    rodar(comp, 6.3)
+    assert not comp.tick(DT, None).repouso

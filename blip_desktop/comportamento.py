@@ -15,6 +15,7 @@ from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
+from .manchas import MANCHA_RAIO, N_CORES, Manchas
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
 from .ocasioes import Ocasioes, categoria_app
@@ -37,6 +38,7 @@ JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
                    "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao",
+                   "inv_tinta", "tinta_estourou", "tinta_quase",
                    "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
 CUTUCADA_SEGUIDA_S = 8.0
@@ -87,6 +89,7 @@ class Saida:
     balao: Balao | None = None
     soltos: list = field(default_factory=list)
     mao: tuple | None = None
+    manchas: list = field(default_factory=list)          # Mancha (manchas.py)
     escondido: bool = False
     repouso: bool = False
 
@@ -207,6 +210,7 @@ class Comportamento:
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self._skate_entregue: int | None = None
+        self.manchas = Manchas()
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
         self.superficie = None                    # topo da janela ativa, se dá para sentar
@@ -481,6 +485,8 @@ class Comportamento:
         if nome not in NOMES_MENU or nome in self.nomes_fora():
             return None
         obj = FABRICAS[nome][1](gx, gy, self._u(), self.k, self.area)
+        if hasattr(obj, "cor"):
+            obj.cor = self._rng.randrange(N_CORES)
         obj.pegar(gx, gy)
         ident = self.soltar(obj)
         self._soltos[ident].do_menu = True
@@ -614,13 +620,38 @@ class Comportamento:
             self._reagir(Humor.SURPRESO, 0.6)
             self.olhar_ponto(o.x, o.y, 0.8)
 
+    def _nova_mancha(self, x: float, y: float, cor: int) -> bool:
+        """Põe uma mancha onde a bomba estourou (dentro da área). Estourou no Blip: a mancha
+        vai para o chão ao lado dele. Devolve se foi no Blip."""
+        m, lado = self.mundo, self.lado
+        r = MANCHA_RAIO * lado
+        chao = self.area[1] + self.area[3]
+        quase = abs(x - m.x) < lado and abs(y - (m.y - 0.5 * lado)) < 1.2 * lado
+        if quase:
+            x = m.x + (1.0 if x >= m.x else -1.0) * 0.8 * lado
+            y = chao
+        x = min(max(x, self.area[0] + 0.4 * r), self.area[0] + self.area[2] - 0.4 * r)
+        y = min(max(y, self.area[1] + 0.4 * r), chao - 0.3 * r)
+        self.manchas.nova(x, y, cor, self._rng.randrange(1 << 30))
+        return quase
+
     def _tratar_avisos(self, s: _Solto) -> bool:
         """Esvazia os avisos do objeto: falas (só dos objetos do inventário), "acabou" (some e
         volta ao inventário, sem a fala de guardar). Devolve se algum aviso era fala."""
-        falou = False
+        falou = quase = False
         for aviso in s.obj.avisos():
             tipo = aviso[0]
-            if tipo == "fala":
+            if tipo == "mancha":
+                quase = self._nova_mancha(*aviso[1:])
+            elif tipo == "fala" and quase:
+                falou = True
+                if s.do_menu:                    # quase acertou o Blip: ele reage, sem sorteio
+                    self.locutor.calar()
+                    self._reacao_humor = None
+                    self._reagir(Humor.SURPRESO, 0.8)
+                    if self.dizer("tinta_quase"):
+                        self._fala_solto_em = self._t
+            elif tipo == "fala":
                 falou = True
                 if s.do_menu:
                     self._falar_solto(aviso[1], aviso[2])
@@ -1098,6 +1129,7 @@ class Comportamento:
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
         self._aderecos_passo(dt)
+        self.manchas.passo(dt)
         self.animador.helice = self.mundo.estado == "helice"
         self._chegada_passo(dt)
         self._humor_passo()
@@ -1117,6 +1149,8 @@ class Comportamento:
         repouso = (self.animador.em_repouso and balao is None and self._botao is None
                    and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
                    and m.recorte() is None and mao is None
-                   and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values()))
+                   and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
+                   and self.manchas.repouso)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
-                     soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso)
+                     soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
+                     manchas=self.manchas.lista())

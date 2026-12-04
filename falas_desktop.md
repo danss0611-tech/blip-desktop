@@ -79,6 +79,9 @@ bateria, bolso ou botão de aparelho.
 | `inv_pipa` | tirou a pipa do inventário |
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
 | `pipa_puxao` | clicou na pipa e deu um puxão |
+| `inv_tinta` | tirou a bomba de tinta do inventário |
+| `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
+| `tinta_quase` | a bomba de tinta estourou bem em cima dele |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
@@ -1356,6 +1359,85 @@ não é carretel.
 ```text
 [surpreso]Opa.|
 Calma com ela.
+```
+
+
+## inv_tinta
+
+```text
+Tinta.|
+Na minha tela.|
+Que ideia.
+```
+
+```text
+Bomba de tinta.|
+Eu não limpo.|
+Já aviso.
+```
+
+```text
+Cuidado.|
+Ela estoura
+por qualquer coisa.|
+Que nem eu.
+```
+
+```text
+Mira longe de mim.|
+Por favor.|
+Digo, tanto faz.[recusando]
+```
+
+
+## tinta_estourou
+
+```text
+Splash.|
+Lindo.|
+Eu odiei.
+```
+
+```text
+Arte moderna.|
+Some sozinha.|
+Que nem a moderna.
+```
+
+```text
+Manchou.|
+Ainda bem
+que é temporário.
+```
+
+```text
+Isso sai.|
+Diz que sai.
+```
+
+
+## tinta_quase
+
+```text
+[surpreso]Ei!|
+Quase.
+```
+
+```text
+[bravo]Errou.|
+Por pouco.|
+Sorte sua.
+```
+
+```text
+[surpreso]Na minha cara não.|
+Eu acabei de
+ser renderizado.
+```
+
+```text
+[recusando]Mirou em mim.|
+Eu vi.
 ```
 
 

@@ -12,6 +12,7 @@ vapor (0..1).
 from __future__ import annotations
 
 import math
+import random
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
@@ -31,6 +32,7 @@ COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
 COR_TABUA, COR_LIXA, COR_RODA, COR_EIXO = (92, 196, 170), (58, 64, 78), (250, 232, 190), (170, 176, 190)
 COR_PIPA_A, COR_PIPA_B, COR_VARETA, COR_LACO = (250, 208, 76), (84, 160, 236), (150, 104, 66), (240, 82, 120)
+PALETA_TINTA = ((240, 82, 120), (84, 160, 236), (250, 208, 76), (126, 190, 96), (190, 120, 230))
 CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
 
@@ -53,13 +55,13 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
-            "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0}
+            "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0, "tinta": 1.0}
 
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
-            "balao": 10.5, "skate": 7.0, "pipa": 13.5}.get(nome, 6.0)
+            "balao": 10.5, "skate": 7.0, "pipa": 13.5, "tinta": 5.0}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -371,6 +373,63 @@ def _pipa(p: QPainter, e: dict) -> None:
     p.drawLine(esq, dir_)
 
 
+def _tinta(p: QPainter, e: dict) -> None:
+    # bolota de tinta com tampinha; origem no centro
+    if e.get("estourou"):
+        return
+    from .aderecos import TINTA_R
+    r = TINTA_R * 0.9
+    cor = PALETA_TINTA[int(e.get("cor", 0)) % len(PALETA_TINTA)]
+    _contorno(p, COR_CONTORNO, 0.35, fundo=cor)
+    p.drawEllipse(QPointF(0, 0.2), r, r)
+    _contorno(p, COR_CONTORNO, 0.3, fundo=(236, 238, 244))
+    p.drawRoundedRect(QRectF(-0.9, -r - 0.6, 1.8, 1.1), 0.3, 0.3)        # tampinha
+    _cheio(p, cor)
+    gota = QPainterPath(QPointF(r * 0.45, r * 0.55))
+    gota.quadTo(QPointF(r * 0.6, r * 1.15), QPointF(r * 0.5, r * 1.25))
+    gota.quadTo(QPointF(r * 0.3, r * 1.1), QPointF(r * 0.45, r * 0.55))
+    p.drawPath(gota)
+    _cheio(p, (255, 255, 255), 0.5)
+    p.drawEllipse(QPointF(-r * 0.4, -r * 0.3), 0.55, 0.4)
+
+
+def desenhar_mancha(p: QPainter, raio_px: float, cor: int, semente: int) -> None:
+    """Mancha de tinta com a origem no centro, em pixels: um borrão irregular e gotas em volta.
+    A mesma semente dá sempre a mesma forma."""
+    rng = random.Random(semente)
+    rgb = PALETA_TINTA[int(cor) % len(PALETA_TINTA)]
+    r = float(raio_px)
+    p.save()
+    p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    n = 14
+    pts = []
+    for i in range(n):
+        a = 2 * math.pi * i / n + rng.uniform(-0.12, 0.12)
+        d = r * rng.uniform(0.5, 0.72)
+        pts.append(QPointF(math.cos(a) * d, math.sin(a) * d * 0.85))
+    meio = [QPointF((pts[i].x() + pts[(i + 1) % n].x()) / 2, (pts[i].y() + pts[(i + 1) % n].y()) / 2)
+            for i in range(n)]
+    corpo = QPainterPath(meio[-1])
+    for i in range(n):
+        corpo.quadTo(pts[i], meio[i])
+    _cheio(p, rgb, 0.92)
+    p.drawPath(corpo)
+    for _ in range(rng.randint(5, 8)):                     # gotas
+        a = rng.uniform(0, 2 * math.pi)
+        d = r * rng.uniform(0.72, 0.98)
+        g = r * rng.uniform(0.04, 0.11)
+        p.drawEllipse(QPointF(math.cos(a) * d, math.sin(a) * d * 0.85), g, g)
+    for _ in range(2):                                     # respingos compridos
+        a = rng.uniform(0, 2 * math.pi)
+        p.save()
+        p.rotate(math.degrees(a))
+        p.drawEllipse(QPointF(r * 0.7, 0), r * 0.16, r * 0.05)
+        p.restore()
+    _cheio(p, (255, 255, 255), 0.22)
+    p.drawEllipse(QPointF(-r * 0.2, -r * 0.18), r * 0.16, r * 0.1)
+    p.restore()
+
+
 def _confete(p: QPainter, f: float) -> None:
     a = max(0.0, 1.0 - f)
     for i in range(14):
@@ -390,4 +449,4 @@ def _confete(p: QPainter, f: float) -> None:
 
 
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
-             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa}
+             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta}

@@ -791,6 +791,99 @@ class Pipa(_Pegavel):
         self._quieta = self._quieta + dt if anda < CAUDA_QUIETA and self.no_chao else 0.0
 
 
+# bomba de tinta (u = lado / 26; o resto × k)
+TINTA_R = 2.6                         # raio, em u
+TINTA_ESTOURA = 250.0                 # batida mais forte que isso (× k) estoura
+TINTA_ATRITO = 2.5                    # 1/s, rolando no chão
+
+
+class BombaTinta(_Pegavel):
+    """Bolota de tinta: cai como a bola, mas não quica. Bateu forte no chão ou na parede (ou
+    clicaram): estoura, pede uma mancha ali e acaba (volta ao inventário)."""
+    nome = "tinta"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0, cor: int = 0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.cor = int(cor)
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.estourou = False
+
+    @property
+    def raio(self) -> float:
+        return TINTA_R * self.u
+
+    @property
+    def parada(self) -> bool:
+        return self.estourou or (self.no_chao and self.vx == 0.0 and self.vy == 0.0)
+
+    def estourar(self, x: float | None = None, y: float | None = None) -> None:
+        if self.estourou:
+            return
+        self.estourou = True
+        self.pego = False
+        self.vx = self.vy = 0.0
+        self.avisar("mancha", self.x if x is None else x, self.y if y is None else y, self.cor)
+        self.avisar("fala", "tinta_estourou", 0.7)
+        self.avisar("acabou")
+
+    def clicar(self, gx: float, gy: float) -> None:
+        self.estourar()
+
+    def estado_desenho(self) -> dict:
+        return {"estourou": self.estourou, "cor": self.cor, "inclina": self.angulo}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self.estourou:
+            return
+        if self.pego:
+            self._seguir(dt)
+            self.no_chao = False
+            return
+        if self.parada:
+            return
+        while dt > 1e-9 and not self.estourou:
+            h = min(dt, SUBPASSO)
+            self._passo(h, area)
+            dt -= h
+
+    def _passo(self, h: float, area) -> None:
+        k, r = self.k, self.raio
+        x0, x1 = area[0] + r, area[0] + area[2] - r
+        teto, chao = area[1] + r, area[1] + area[3] - r
+        if self.no_chao:
+            self.vx *= math.exp(-TINTA_ATRITO * h)
+            if abs(self.vx) < PARA_VX * k:
+                self.vx = 0.0
+        else:
+            self.vy += GRAVIDADE * k * h
+        self.x += self.vx * h
+        self.y += self.vy * h
+        self.angulo += self.vx * h / max(r, 1.0) * 0.3
+        if self.x < x0 or self.x > x1:
+            parede = area[0] if self.x < x0 else area[0] + area[2]
+            self.x = min(max(self.x, x0), x1)
+            if abs(self.vx) > TINTA_ESTOURA * k:
+                self.estourar(parede, self.y)
+                return
+            self.vx = -self.vx * 0.3
+        if self.y < teto:
+            self.y = teto
+            if -self.vy > TINTA_ESTOURA * k:
+                self.estourar(self.x, area[1])
+                return
+            self.vy = 0.0
+        if self.y >= chao:
+            self.y = chao
+            if self.vy > TINTA_ESTOURA * k:
+                self.estourar(self.x, area[1] + area[3])
+                return
+            self.vy = 0.0
+            self.no_chao = True
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
@@ -799,4 +892,5 @@ FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pe
     "balao": ("Balão", lambda gx, gy, u, k, area: BalaoFesta(gx, gy, u, k)),
     "skate": ("Skate", lambda gx, gy, u, k, area: Skate(gx, gy, u, k)),
     "pipa": ("Pipa", lambda gx, gy, u, k, area: Pipa(gx, gy, u, k)),
+    "tinta": ("Tinta", lambda gx, gy, u, k, area: BombaTinta(gx, gy, u, k)),
 }
