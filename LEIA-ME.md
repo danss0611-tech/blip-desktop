@@ -22,6 +22,8 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   - com adereços: chutar e correr atrás da **bola**, tomar **café**, ler um **livro** (e cochilar),
     **varrer** o chão, procurar algo com a **lupa**, jogar um **aviãozinho** de papel e, se houver um
     **skate** do inventário largado no chão, ir até ele e dar uma volta;
+  - **arruma a bagunça**: um objeto do inventário esquecido no chão por 40 s, ele vai até ele,
+    pega e guarda (um de cada vez, com pausas variadas; às vezes dá uma volta no skate antes);
   - com a tela: **sentar em cima da janela ativa** (e descer quando você troca de janela ou
     ela fecha), **caçar o cursor** parado, **espiar pela borda** da tela, **se esconder na barra**
     de tarefas.
@@ -57,14 +59,17 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
 | Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa e Tinta |
 | Afastar o mouse do inventário | ele fecha (também fecha sozinho depois de uns segundos sem uso) |
-| Arrastar um objeto do inventário até o desktop | ele nasce na mão do mouse; soltando, cai com física (soltando em movimento, é arremessado) |
+| Arrastar um objeto do inventário até o desktop | ele nasce na mão do mouse e o inventário some (soltar em cima do Blip não guarda mais); soltando, cai com física (soltando em movimento, é arremessado) |
 | Clicar no livro | abre ou fecha; arrastado e jogado, ele gira e tomba |
 | Arremessar o avião | ele planeia para o lado do arremesso (solto parado, só cai) |
 | Soltar o balão | ele sobe até o topo da tela, balança e assenta; depois de ~30 s murcha e desce até o chão |
 | Clicar no balão | estoura em confete e volta para o inventário |
 | Arremessar o skate | ele rola longe e, se bater na parede, volta dando uma volta; clicar nele parado dá um kickflip |
 | Soltar o skate encostado no Blip | ele sobe e anda de skate de um lado para o outro; clicar nele no meio faz ele descer |
-| Soltar ou arremessar a pipa | ela desce flutuando (ou plana para o lado), com a cauda balançando; arrastada, vem atrás do cursor; clicar dá um puxão para cima |
+| Arrastar o Blip e soltar em cima de um skate parado | ele já cai em cima e sai andando |
+| Arrastar a pipa | ela vem com a **linha** na mão do cursor e voa acima e atrás dele (andando, sobe mais); soltando, cai e fica deitada no chão, e a linha some. Pegando de novo, a linha volta |
+| Soltar a linha da pipa encostado no Blip | ele assume a linha: corre um pouco, empina dando puxões, recolhe e guarda. Clicar nele ou na pipa: ele solta e ela cai |
+| Clicar na linha da pipa do Blip | **corta**: o pedaço dele some e a pipa cai arrastando o resto da linha; agarrando esse pedaço (antes de ela pousar), você empina |
 | Jogar a bomba de tinta | estoura ao bater forte (ou ao clicar) e deixa uma mancha que some em uns 7 s; o clique atravessa a mancha. No máximo 3 manchas; a bomba volta para o inventário |
 | Botão direito num objeto do inventário | guarda de volta (só um de cada por vez) |
 | Clicar enquanto ele espia da borda | ele volta |
@@ -103,11 +108,15 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
 - **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
   `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
   `... balao SAIDA.png` (o balão em todas as posições, entrada e saída) e
-  `... solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]` (um objeto do inventário:
-  solto parado, arremessado ou clicado; ex.: `... solto skate.gif skate jogar 8 1.0`).
+  `... solto SAIDA.gif NOME [cair|jogar|clicar|empinar] [SEGUNDOS] [ESCALA]` (um objeto do
+  inventário: solto parado, arremessado, clicado ou levado num vaivém antes de soltar — a pipa
+  na linha; ex.: `... solto skate.gif skate jogar 8 1.0`). Cenas que precisam de objeto:
+  `... cena SAIDA.gif SKATE`, `... cena SAIDA.gif PIPA` (pipa entregue) e
+  `... cena SAIDA.gif GUARDAR:NOME` (um objeto esquecido ao lado).
 - Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
   `aderecos`, `tela_win`, `ocasioes`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
-  `janela_adereco`, `janela_mancha`, `inventario`, `bandeja`, `app`). Um objeto novo do
+  `janela_adereco`, `janela_mancha`, `janela_linha`, `inventario`, `bandeja`, `app`). A linha da
+  pipa é `linhas.py` (pura) e uma janelinha que só pega o clique numa faixa em volta do traço. Um objeto novo do
   inventário é uma classe em `aderecos.py` (física, `clicar`, `estado_desenho`, avisos) com uma
   linha em `FABRICAS`, o desenho em `desenho_aderecos.py` e as falas em `falas_desktop.md`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
   volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa

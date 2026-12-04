@@ -14,6 +14,7 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Interações comuns do sistema: troca de janela em rajada, Caps Lock esquecido, muito copiar e colar | `ocasioes.py` |
 | Inventário em carrossel: 3 à vista, setas e rodinha, a lista dá a volta; fecha ao afastar o mouse | `carrossel.py`, `inventario.py` |
 | Itens novos: balão (sobe, murcha, estoura), skate (rola, kickflip; o Blip anda nele quando recebe ou acha um no chão), pipa (flutua, cauda, puxão), bomba de tinta (manchas que somem, transparentes ao mouse) | `aderecos.py` (`FABRICAS`), `desenho_aderecos.py`, `manchas.py`, `janela_mancha.py`, cena `SKATE` em `cenas.py` |
+| Pipa com linha (caída por padrão; empinada pelo cursor ou pelo Blip; cortar e agarrar a linha), skate 1,5× e Blip largado em cima dele, inventário que some ao pegar, recolhimento dos esquecidos (40 s) | `aderecos.py` (`Pipa`), `linhas.py`, `janela_linha.py`, cenas `PIPA` e `GUARDAR` em `cenas.py` |
 
 ## Próximo: itens, conquistas e chapéus (pedido em 2026-12-03)
 Ordem combinada: voo (feito) → itens novos (feito) → conquistas (com itens raros e temporários) →
