@@ -14,7 +14,7 @@ O clique nos pixels transparentes passa para o que estiver embaixo; só a cabeç
    Para desinstalar: Configurações → Aplicativos instalados → Blip.
 
 **Atualiza sozinho.** O Blip instalado procura versão nova um minuto depois de abrir e depois a
-cada 4 horas. Achou: os olhos viram uma rodinha, ele avisa, baixa, sobe de hélice pela borda de
+cada hora. Achou: os olhos viram uma rodinha, ele avisa, baixa, sobe de hélice pela borda de
 cima da tela e volta na caixa de papelão já atualizado. Sem internet (ou com o GitHub bloqueado)
 ele só não atualiza. Em tela cheia ele espera ela acabar.
 
@@ -61,10 +61,13 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
     esquecido, muito copiar e colar, **Spotify tocando** (ele pensa no seu gosto musical; do
     Spotify só olha se o título da janela é de música tocando, nada é guardado).
 - **Blips na rede**: acha os outros PCs da rede local com o Blip aberto, comenta quem chegou,
-  quantos são e o nome deles, e troca **cartas** com eles. Logo depois de chegar, se ainda não
+  quantos são e o nome deles, e troca **cartas**, **caixas** e **aviõezinhos** com eles. Cada
+  Blip também conta aos outros o que está fazendo (dormindo, dançando, de skate, voando, lendo,
+  de pipa, no café) e o seu comenta: "O Blip de Ana tá dormindo 💤"; se o outro está dançando,
+  ele dança junto. Logo depois de chegar, se ainda não
   sabe, ele **pergunta o seu nome** num balão de escrever: é assim que você aparece para os
   outros (sem nome, aparece o nome do computador). Pela rede só vão o nome que você escolheu, o
-  nome do computador e o que está dentro da carta: nunca usuário, senha, arquivos ou a tela.
+  nome do computador, uma palavra com o humor do bichinho e o que está dentro da carta: nunca usuário, senha, arquivos ou a tela.
   Na primeira vez o Windows pergunta se o Blip pode usar a rede: permita nas redes privadas.
 - **Voando**: ele vive usando a hélice (as antenas giram). No passeio voando cruza a tela por dois a
   quatro pontos no ar e pousa no chão ou no topo da janela ativa; no voo curto, em vez de andar,
@@ -86,7 +89,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Sacudir enquanto arrasta | fica tonto |
 | Deixar o mouse parado em cima | fica curioso |
 | Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
-| Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa, Tinta, Papel e Carta |
+| Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa, Tinta, Papel, Carta e Caixa |
 | Afastar o mouse do inventário | ele fecha (também fecha sozinho depois de uns segundos sem uso) |
 | Arrastar um objeto do inventário até o desktop | ele nasce na mão do mouse e o inventário some (soltar em cima do Blip não guarda mais); soltando, cai com física (soltando em movimento, é arremessado) |
 | Clicar no livro | abre ou fecha; arrastado e jogado, ele gira e tomba |
@@ -100,10 +103,17 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Soltar a linha da pipa encostado no Blip | ele assume a linha: corre um pouco, empina dando puxões, recolhe e guarda. Clicar nele ou na pipa: ele solta e ela cai |
 | Clicar na linha da pipa do Blip | **corta**: o pedaço dele some e a pipa cai arrastando o resto da linha; agarrando esse pedaço (antes de ela pousar), você empina |
 | Jogar a bomba de tinta | estoura ao bater forte (ou ao clicar) e deixa uma mancha que some em uns 7 s; o clique atravessa a mancha. No máximo 3 manchas; a bomba volta para o inventário |
-| Botão direito no papel | abre um balão para **escrever** (Ctrl+Enter ou clicar fora guarda o texto); no papel que veio de outro Blip, mostra o que ele escreveu |
-| Clicar na carta | abre ou fecha. **Aberta**, solte um papel ou uma bomba de tinta em cima dela: vai para dentro |
-| Botão direito na carta | balão com os **Blips da rede**: escolha um e a carta sobe e vai; o Blip diz se chegou. Também esvazia ou guarda a carta |
-| Chegou carta | cai uma **caixinha** do alto e fica parada até você abrir (clique); o Blip diz de quem é, e com o mouse em cima aparece o remetente. Abrindo, sai a carta; abrindo a carta, sai o que tem dentro (a tinta que veio também estoura) |
+| Clicar no papel | abre um balão para **escrever** (Ctrl+Enter, clicar fora ou afastar o mouse fecha e guarda o texto); no papel que veio de outro Blip, mostra o que ele escreveu |
+| No balão do papel, **✈ nome** de um Blip da rede | **aviãozinho**: o Blip dobra o papel, joga com força para a borda da tela mais perto e o avião sai voando por ela; no outro PC ele entra voando pela borda, plana e pousa. Clicar no avião pousado desdobra o papel e abre para ler |
+| Clicar na carta | abre ou fecha. **Aberta**, solte ou jogue um papel em cima dela: vai para dentro (a carta só leva papel e rabisco) |
+| Clicar na caixa | abre ou fecha as abas. **Aberta**, solte ou jogue qualquer objeto do inventário em cima dela (bola, livro, avião, balão, skate, pipa, tinta, papel, rabisco, até uma carta com os papéis dela; só outra caixa não): vai para dentro e fica espiando pela boca |
+| Botão direito no rabisco | balão de **rabiscar**: arraste para desenhar nas 5 cores da tinta, botão direito apaga; fechar guarda. O que veio de outro Blip só abre para ver |
+| Papel de presente numa caixa | solte ou jogue o **papel de presente** numa caixa **fechada**: ela vira presente, com fita e laço. Clicar no presente rasga o papel; o clique seguinte abre |
+| Botão direito na carta ou na caixa | balão com os **Blips da rede**: escolha um e ela sobe e vai; o Blip diz se chegou. Também esvazia; clicar fora ou afastar o mouse fecha o balão |
+| Chegou carta | a **carta** cai do alto, fechada, e fica parada até você abrir (clique); o Blip diz de quem é, e com o mouse em cima aparece o remetente. Abrindo, saem os papéis |
+| Chegou presente | a caixa cai **embrulhada**; o primeiro clique rasga o papel, o segundo abre. Um Blip de versão antiga recebe uma caixa comum |
+| Chegou caixa | a **caixa** cai do alto e espera; abrindo, o que tem dentro pula para fora e ela some. A **bomba de tinta** que veio sai voando pela tela e estoura num lugar qualquer |
+| Botão direito num objeto que veio de outro Blip | joga fora (ele some) |
 | Botão direito num objeto do inventário | guarda de volta (só um de cada por vez) |
 | Clicar enquanto ele espia da borda | ele volta |
 | Clicar enquanto ele dorme | acorda assustado |

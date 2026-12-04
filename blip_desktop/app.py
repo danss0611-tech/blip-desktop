@@ -189,6 +189,7 @@ class Motor(QObject):
         self._aplicar_linhas(s)
         self._aplicar_caixa(s, area)
         cab = QRect(*(round(v) for v in comp.cabeca()))
+        self._mandar_envios()
         self._passo_form(cab, area)
         inv = self._inventario
         if inv.aberto:
@@ -209,22 +210,33 @@ class Motor(QObject):
         rede, comp = self.rede, self._comp
         if rede is None:
             return
-        comp.definir_rede([(p.id, p.rotulo) for p in rede.pares()], rede.ativa)
+        comp.definir_rede([(p.id, p.rotulo, p.estado) for p in rede.pares()], rede.ativa)
+        rede.definir_estado(comp.estado_rede)
         for ev in rede.eventos():
             if ev[0] == "chegou":
-                comp.chegou_carta(ev[1], ev[2])
+                comp.chegou_carta(ev[1], ev[2], ev[3], presente=ev[4])
             elif ev[0] in ("enviada", "falhou"):
-                comp.carta_resultado(ev[0] == "enviada", ev[1])
+                comp.carta_resultado(ev[0] == "enviada", ev[1], ev[2])
+
+    def _mandar_envios(self) -> None:
+        """O aviãozinho passou da borda: agora vai pela rede."""
+        comp = self._comp
+        for par, tipo, itens, rotulo in comp.consumir_envios():
+            if not (self.rede is not None and self.rede.enviar(par, itens, tipo)):
+                comp.carta_resultado(False, rotulo, tipo)
 
     def _passo_form(self, cab: QRect, area: QRect) -> None:
         """Abre o balão que o Blip pediu; fecha o de um objeto que sumiu."""
         comp, form = self._comp, self._form
         if form.aberto and isinstance(form.contexto, int) and comp.info_solto(form.contexto) is None:
             form.fechar(avisar=False)
+        form.vigiar(QCursor.pos(), comp.k, longe=isinstance(form.contexto, int))
         pedido = comp.consumir_pedido_menu()
         if pedido is None:
             return
         ident, tipo = pedido
+        if form.acabou_de_fechar(ident):             # o clique que fechou o balão foi no próprio objeto
+            return
         if self._inventario.aberto:
             self._inventario.fechar(ja=True)
         if tipo == "nome":
@@ -237,6 +249,8 @@ class Motor(QObject):
         alvo = retangulo_alvo(x, y, meia_caixa(info["nome"]) * comp.lado / 26.0 * 0.6)
         if tipo == "escrever":
             self._abrir_papel(ident, info, alvo, area)
+        elif tipo == "rabiscar":
+            self._abrir_rabisco(ident, info, alvo, area)
         elif tipo == "destinos":
             self._abrir_destinos(ident, info, alvo, area)
 
@@ -267,14 +281,40 @@ class Motor(QObject):
                              acoes=[("Jogar fora", "jogar")], contexto=ident)
             return
 
+        pares = list(comp.pares_rede) if self.rede is not None and comp.rede_ativa else []
+        rotulos = dict(pares)
+
         def escreveu(chave: str, texto: str) -> None:
             comp.escrever_papel(ident, texto)
-            if chave == "guardar":
-                comp.guardar_solto(ident)
+            if chave.startswith("aviao:"):
+                par = chave[6:]
+                comp.mandar_aviao(ident, par, rotulos.get(par, "ele"))
 
+        aviso = ("Jogue numa carta aberta, ou mande de aviãozinho:" if pares
+                 else "Depois, jogue o papel numa carta aberta.")
         self._form.abrir(alvo, area, "Escreva no papel", escreveu, campo="texto", texto=info["texto"],
-                         acoes=[("Guardar", "guardar"), ("Pronto", "ok")], contexto=ident,
-                         aviso="Depois, solte o papel numa carta aberta.")
+                         opcoes=[("✈ " + r, "aviao:" + i) for i, r in pares],
+                         acoes=[("Pronto", "ok")], contexto=ident, aviso=aviso)
+
+    def _abrir_rabisco(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
+        comp = self._comp
+        if info["de"]:
+            def viu(chave: str, _pontos: str) -> None:
+                if chave == "jogar":
+                    comp.jogar_fora(ident)
+                else:
+                    comp.rabisco_visto(ident)
+            self._form.abrir(alvo, area, f"Rabisco de {info['de']}", viu, campo="rabisco",
+                             texto=info["pontos"], so_ler=True, acoes=[("Jogar fora", "jogar")],
+                             contexto=ident)
+            return
+
+        def rabiscou(_chave: str, pontos: str) -> None:
+            comp.rabiscar(ident, pontos)
+
+        self._form.abrir(alvo, area, "Rabisco", rabiscou, campo="rabisco", texto=info["pontos"],
+                         acoes=[("Pronto", "ok")], contexto=ident,
+                         aviso="Botão direito apaga. Depois, jogue numa carta ou caixa aberta.")
 
     def _abrir_destinos(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
         comp = self._comp
@@ -285,23 +325,27 @@ class Motor(QObject):
         elif not pares:
             aviso = "Nenhum outro Blip na rede agora."
         else:
-            aviso = "" if info["conteudo"] else "A carta está vazia. Abra e solte um papel nela."
+            vazia = ("A caixa está vazia. Abra e jogue algo do inventário nela." if info["nome"] == "caixa"
+                     else "A carta está vazia. Abra e jogue um papel nela.")
+            aviso = "" if info["conteudo"] or info["embrulho"] is not None else vazia
+        tipo = "caixa" if info["nome"] == "caixa" else "carta"
 
         def escolheu(chave: str, _texto: str) -> None:
             if chave.startswith("para:"):
                 par = chave[5:]
+                presente = comp.embrulho_de(ident)
                 itens = comp.enviar_carta(ident)
-                if itens is not None and not (self.rede is not None and self.rede.enviar(par, itens)):
-                    comp.carta_resultado(False, rotulos.get(par, "ele"))
+                if itens is not None and not (self.rede is not None
+                                              and self.rede.enviar(par, itens, tipo, presente=presente)):
+                    comp.carta_resultado(False, rotulos.get(par, "ele"), tipo)
             elif chave == "esvaziar":
                 comp.esvaziar_carta(ident)
-            elif chave == "guardar":
-                comp.guardar_solto(ident)
             elif chave == "jogar":
                 comp.jogar_fora(ident)
 
-        acoes = [("Esvaziar", "esvaziar")] if info["conteudo"] else []
-        acoes.append(("Guardar", "guardar") if info["do_menu"] else ("Jogar fora", "jogar"))
+        acoes = [("Esvaziar", "esvaziar")] if info["conteudo"] and info["embrulho"] is None else []
+        if not info["do_menu"]:                      # a do inventário volta quando ele recolhe
+            acoes.append(("Jogar fora", "jogar"))
         self._form.abrir(alvo, area, "Mandar para quem?", escolheu,
                          opcoes=[(r, "para:" + i) for i, r in pares], acoes=acoes, aviso=aviso,
                          contexto=ident)

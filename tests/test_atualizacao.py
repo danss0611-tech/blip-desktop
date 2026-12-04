@@ -97,7 +97,7 @@ def test_baixar_rede_cai_apaga(tmp_path):
     assert not list(tmp_path.iterdir())
 
 
-def test_agenda_60s_e_4h():
+def test_agenda_60s_e_1h():
     chamadas = []
     a = Atualizador("1.0.0", "p", procurar=lambda v: chamadas.append(v) or None, iniciar_thread=False)
     a.tick(0.0)
@@ -106,9 +106,9 @@ def test_agenda_60s_e_4h():
     a.tick(60.0)
     a.tick(61.0)
     assert len(chamadas) == 1
-    a.tick(60.0 + 14399)
+    a.tick(60.0 + 3599)
     assert len(chamadas) == 1
-    a.tick(60.0 + 14400)
+    a.tick(60.0 + 3600)
     assert len(chamadas) == 2
 
 
@@ -119,7 +119,7 @@ def test_achou_baixa_e_fica_pronto():
     a.tick(0.0)
     a.tick(60.0)
     assert (a.fase, a.versao, a.caminho) == ("pronto", "1.1.0", "p/s.exe")
-    a.tick(60.0 + 14400)                      # pronto: não procura de novo
+    a.tick(60.0 + 3600)                      # pronto: não procura de novo
     assert a.fase == "pronto"
 
 

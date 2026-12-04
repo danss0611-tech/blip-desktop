@@ -1,13 +1,14 @@
 """Blips na rede: acha os outros PCs da rede local com o Blip aberto e troca cartas com eles.
 
 - **Quem está aí**: cada Blip grita um "estou aqui" (UDP broadcast) a cada ANUNCIO_S com o id
-  dele, o nome que a pessoa escolheu e o nome do computador. Quem não grita há VIVO_S sai
+  dele, o nome que a pessoa escolheu, o nome do computador e o estado do bichinho (uma palavra
+  de ESTADOS: "dormindo", "dancando"...; só o humor dele, nada do PC). Quem não grita há VIVO_S sai
   da lista; ao fechar, ele grita "tchau".
-- **Cartas**: vão por TCP direto ao PC do destinatário (a porta vem no anúncio). Só aceita
+- **Cartas** (e caixas e aviõezinhos, o "tipo" do envio): vão por TCP direto ao PC do destinatário (a porta vem no anúncio). Só aceita
   carta de quem está na lista (mesmo IP do anúncio), pequena e conferida por `correio`.
 
-O que vai pela rede é só isso: id aleatório do Blip, nome escolhido, nome do computador e o
-que está dentro da carta. Nada de usuário do Windows, arquivos, senhas ou o que está na tela.
+O que vai pela rede é só isso: id aleatório do Blip, nome escolhido, nome do computador, o
+estado do bichinho e o que está dentro da carta. Nada de usuário do Windows, arquivos, senhas ou o que está na tela.
 O IP de cada um fica só aqui dentro (para mandar a carta), nunca vai para o balão.
 
 Tudo roda em threads de fundo; o app lê `pares()` e `eventos()` no relógio dele. Se a rede
@@ -22,7 +23,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 
-from .correio import MAX_NOME, conferir_carta, limpar_nome, para_envio
+from .correio import MAX_NOME, conferir_carta, conferir_presente, conferir_tipo, limpar_nome, para_envio
 
 PORTA = 47231
 MARCA = "blip-desktop"
@@ -33,6 +34,8 @@ MAX_CARTA = 32 * 1024
 CONECTAR_S = 4.0
 CARTA_GAP_S = 3.0               # de um mesmo Blip, uma carta a cada tanto (o resto é recusado)
 MAX_PARES = 64
+# o que o Blip está fazendo, como vai no anúncio (outra palavra que chegar vira "")
+ESTADOS = ("dormindo", "dancando", "skate", "voando", "lendo", "pipa", "cafe", "bola")
 
 
 @dataclass
@@ -43,6 +46,7 @@ class Par:
     ip: str
     porta: int
     visto: float
+    estado: str = ""
 
     @property
     def rotulo(self) -> str:
@@ -50,9 +54,16 @@ class Par:
         return self.nome or self.pc or "Blip"
 
 
-def montar_anuncio(meu_id: str, nome: str, pc: str, porta: int, sai: bool = False) -> bytes:
+def conferir_estado(e) -> str:
+    return e if isinstance(e, str) and e in ESTADOS else ""
+
+
+def montar_anuncio(meu_id: str, nome: str, pc: str, porta: int, sai: bool = False,
+                   estado: str = "") -> bytes:
     d = {"m": MARCA, "v": 1, "id": meu_id, "nome": limpar_nome(nome), "pc": limpar_nome(pc),
          "porta": int(porta)}
+    if conferir_estado(estado):
+        d["estado"] = estado
     if sai:
         d["sai"] = True
     return json.dumps(d, ensure_ascii=False).encode("utf-8")
@@ -74,16 +85,17 @@ def ler_anuncio(dados: bytes) -> dict | None:
     if not isinstance(porta, int) or isinstance(porta, bool) or not (0 < porta < 65536):
         return None
     return {"id": ident, "nome": limpar_nome(d.get("nome")), "pc": limpar_nome(d.get("pc")),
-            "porta": porta, "sai": d.get("sai") is True}
+            "porta": porta, "sai": d.get("sai") is True, "estado": conferir_estado(d.get("estado"))}
 
 
-def montar_carta(meu_id: str, objetos: list[dict]) -> bytes:
-    return json.dumps({"m": MARCA, "de": meu_id, **para_envio(objetos)},
+def montar_carta(meu_id: str, objetos: list[dict], tipo: str = "carta", presente: int | None = None) -> bytes:
+    return json.dumps({"m": MARCA, "de": meu_id, **para_envio(objetos, tipo, presente)},
                       ensure_ascii=False).encode("utf-8")
 
 
-def ler_carta(dados: bytes) -> tuple[str, list[dict]] | None:
-    """(id de quem mandou, itens) de uma carta recebida; None se não é uma carta boa."""
+def ler_carta(dados: bytes) -> tuple[str, list[dict], str, int | None] | None:
+    """(id de quem mandou, itens, tipo do envio, estampa do presente ou None) de uma carta
+    recebida; None se não é boa."""
     if len(dados) > MAX_CARTA:
         return None
     try:
@@ -93,7 +105,7 @@ def ler_carta(dados: bytes) -> tuple[str, list[dict]] | None:
     if not isinstance(d, dict) or d.get("m") != MARCA or not isinstance(d.get("de"), str):
         return None
     itens = conferir_carta(d)
-    return None if itens is None else (d["de"], itens)
+    return None if itens is None else (d["de"], itens, conferir_tipo(d), conferir_presente(d))
 
 
 def nome_do_pc() -> str:
@@ -125,6 +137,7 @@ class Rede:
         self.meu_id = meu_id
         self.pc = pc
         self._nome = limpar_nome(nome)
+        self._estado = ""
         self._porta_udp = porta_udp
         self._porta_tcp = 0
         self._lock = threading.Lock()
@@ -169,6 +182,14 @@ class Rede:
         if self.ativa:
             self._gritar()
 
+    def definir_estado(self, estado: str) -> None:
+        """O que o Blip está fazendo agora; mudou, grita na hora (os outros comentam)."""
+        estado = conferir_estado(estado)
+        if estado != self._estado:
+            self._estado = estado
+            if self.ativa:
+                self._gritar()
+
     def pares(self) -> list[Par]:
         """Os Blips vivos na rede, em ordem de nome."""
         agora = time.monotonic()
@@ -178,20 +199,22 @@ class Rede:
             return sorted(self._pares.values(), key=lambda p: p.rotulo.lower())
 
     def eventos(self) -> list[tuple]:
-        """("chegou", rótulo de quem mandou, itens) / ("enviada", rótulo) / ("falhou", rótulo)."""
+        """("chegou", rótulo de quem mandou, itens, tipo, presente) / ("enviada", rótulo, tipo) /
+        ("falhou", rótulo, tipo)."""
         with self._lock:
             ev = list(self._eventos)
             self._eventos.clear()
         return ev
 
-    def enviar(self, par_id: str, objetos: list[dict]) -> bool:
-        """Manda a carta em segundo plano; o resultado vem em `eventos`. False se o par sumiu."""
+    def enviar(self, par_id: str, objetos: list[dict], tipo: str = "carta", presente: int | None = None) -> bool:
+        """Manda a carta (ou caixa, ou avião) em segundo plano; o resultado vem em `eventos`.
+        False se o par sumiu."""
         with self._lock:
             par = self._pares.get(par_id)
         if par is None or not self.ativa:
             return False
-        dados = montar_carta(self.meu_id, objetos)
-        threading.Thread(target=self._mandar, args=(par, dados), daemon=True, name="blip-carta").start()
+        dados = montar_carta(self.meu_id, objetos, tipo, presente)
+        threading.Thread(target=self._mandar, args=(par, dados, tipo), daemon=True, name="blip-carta").start()
         return True
 
     # ------------------------------------------------------------ threads
@@ -203,7 +226,7 @@ class Rede:
         udp = self._udp
         if udp is None:
             return
-        dados = montar_anuncio(self.meu_id, self._nome, self.pc, self._porta_tcp, sai)
+        dados = montar_anuncio(self.meu_id, self._nome, self.pc, self._porta_tcp, sai, self._estado)
         for alvo in _destinos_broadcast():
             try:
                 udp.sendto(dados, (alvo, self._porta_udp))
@@ -235,7 +258,7 @@ class Rede:
                     self._pares.pop(a["id"], None)
                 elif a["id"] in self._pares or len(self._pares) < MAX_PARES:
                     self._pares[a["id"]] = Par(a["id"], a["nome"], a["pc"], ip, a["porta"],
-                                               time.monotonic())
+                                               time.monotonic(), a["estado"])
 
     def _aceitar(self) -> None:
         tcp = self._tcp
@@ -268,7 +291,7 @@ class Rede:
             carta = ler_carta(b"".join(partes))
             if carta is None:
                 return
-            de_id, itens = carta
+            de_id, itens, tipo, presente = carta
             agora = time.monotonic()
             with self._lock:
                 par = self._pares.get(de_id)
@@ -277,13 +300,13 @@ class Rede:
                 if agora - self._ultima_carta.get(de_id, -1e9) < CARTA_GAP_S:
                     return
                 self._ultima_carta[de_id] = agora
-                self._eventos.append(("chegou", par.rotulo, itens))
+                self._eventos.append(("chegou", par.rotulo, itens, tipo, presente))
             try:
                 conn.sendall(b"ok")
             except OSError:
                 pass
 
-    def _mandar(self, par: Par, dados: bytes) -> None:
+    def _mandar(self, par: Par, dados: bytes, tipo: str = "carta") -> None:
         try:
             with socket.create_connection((par.ip, par.porta), timeout=CONECTAR_S) as s:
                 s.sendall(dados)
@@ -292,4 +315,4 @@ class Rede:
             ok = resposta == b"ok"
         except OSError:
             ok = False
-        self._evento("enviada" if ok else "falhou", par.rotulo)
+        self._evento("enviada" if ok else "falhou", par.rotulo, tipo)

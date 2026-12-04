@@ -220,13 +220,13 @@ def test_soltar_fora_do_inventario_nao_guarda(comp):
     assert "livro" in comp.nomes_fora()
 
 
-def test_desistir_soltando_no_proprio_inventario_guarda(comp):
+def test_pegar_e_soltar_no_proprio_inventario_cai_no_chao(comp):
     w = _inv(comp)
     comp.zona_guardar = w.contem
     centro = w._celula(1).center().toPoint()
     QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=centro)
     QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=centro)
-    assert comp.nomes_fora() == set()
+    assert comp.nomes_fora() != set() and not w.aberto     # ficou na tela, não voltou
 
 
 def _global(w, p):
@@ -264,7 +264,7 @@ def test_tremidinha_no_clique_nao_fecha(comp):
     QTest.mouseMove(w, pos=c + QPoint(2, 0))
     assert not w.saindo
     QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=c + QPoint(2, 0))
-    assert comp.nomes_fora() == set()
+    assert comp.nomes_fora() == {w.item_na_celula(1)}      # soltou: cai no chão, não volta
 
 
 def test_botao_direito_no_inventario_fecha(comp):

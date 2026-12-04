@@ -572,6 +572,46 @@ def _aviao(ator):
     yield segundos(0.5)
 
 
+@cena(Evento.AVIAO_REDE)
+def _aviao_rede(ator):
+    """O papel que o dono mandou de avião: dobra, mira a borda da tela mais perto e joga com
+    força; o avião sai pela borda (e entra pela do outro PC)."""
+    a, m, lado = ator.animador, ator.mundo, ator.lado
+    sentido = ator.lado_do_aviao()
+    qual = _mao_do_lado(sentido)
+    jogou = False
+    try:
+        a.gesto(Gesto.ESFREGAR, 0.9)               # dobra o papel
+        yield segundos(0.9)
+        ator.segurar("aviao", qual, lado=sentido)
+        a.maos_cena(*_segurando(sentido, 25.5, 16.0))
+        a.olhar_para(sentido * 0.8, -0.4, 1.0)
+        ator.expressao("tramando")
+        yield segundos(0.6)
+        a.maos_cena(*_segurando(sentido, 21.0, 4.5))   # prepara (por cima da cabeça)...
+        yield segundos(0.35)
+        a.maos_cena(*_segurando(sentido, 28.0, 8.0))   # ...e joga com vontade
+        yield segundos(0.1)
+        gx, gy = ator.ponto_da_mao(qual)
+        ator.largar()
+        jogou = True
+        ident = ator.lancar_aviao_rede(gx, gy, sentido)
+        a.maos_cena(None, None)
+        t0 = ator.agora
+        while ident is not None and ator.solto(ident) is not None and ator.agora - t0 < 6.0:
+            av = ator.solto(ident)
+            ator.olhar_ponto(av.x, av.y, 0.3)
+            yield quadro()
+        yield segundos(0.2)
+        ator.expressao("acenando")
+        yield segundos(1.0)
+    finally:
+        a.maos_cena(None, None)
+        if not jogou:                              # interrompido antes de jogar: o papel vai sozinho
+            ator.largar()
+            ator.lancar_aviao_rede(m.x, m.y - lado, sentido)
+
+
 @cena(Evento.BOLA)
 def _bola(ator):
     a, m, lado, k, rng = ator.animador, ator.mundo, ator.lado, ator.k, ator.rng

@@ -69,7 +69,9 @@ class JanelaAdereco(QWidget):
     def enterEvent(self, _ev) -> None:
         de = self._solto.estado.get("de") if self._solto is not None else ""
         if de:
-            texto = f"Carta de {de}. Clique para abrir." if self._nome == "caixa_carta" else f"De: {de}"
+            texto = {"caixa": f"Caixa de {de}. Clique para abrir.",
+                     "carta": f"Carta de {de}. Clique para abrir.",
+                     "aviao": f"Aviãozinho de {de}. Clique para ler."}.get(self._nome, f"De: {de}")
             QToolTip.showText(QCursor.pos(), texto, self)
 
     def leaveEvent(self, _ev) -> None:

@@ -240,11 +240,8 @@ class JanelaInventario(QWidget):
             return
         g = ev.globalPosition()
         ident, self._pegado = self._pegado, None
-        if self.contem(g.x(), g.y()):                 # soltou de volta em cima da caixa: desistiu
-            self._comp.guardar_solto(ident)
-        else:
-            self._comp.soltar_solto(ident, g.x(), g.y())
-        self._esconder()
+        self._esconder()                              # fecha antes: soltar não devolve à caixa
+        self._comp.soltar_solto(ident, g.x(), g.y())  # cai no chão de onde soltou
 
     # ------------------------------------------------------------ desenho
     def _sombra(self, p: QPainter, forma: QPainterPath) -> None:

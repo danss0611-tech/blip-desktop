@@ -363,3 +363,27 @@ def test_jogado_baixo_nao_freia():
     jogar_de_lado(c, 100)
     rodar(c, 0.5)
     assert c.mundo.estado != "helice"
+
+
+@pytest.mark.voo
+def test_sai_voando_sozinho_com_o_mouse_mexendo():
+    from blip_desktop.diretor import Evento
+    c = criar()
+    vistos = set()
+    x = 100.0
+    for i in range(round(300 / DT)):                 # 5 min mexendo no mouse de vez em quando
+        if i % 60 == 0:
+            x = 300.0 if x == 100.0 else 100.0
+        c.tick(DT, (x, 100.0))
+        if c.diretora.ativa is not None:
+            vistos.add(c.diretora.ativa)
+    assert Evento.PASSEIO_VOANDO in vistos
+
+
+@pytest.mark.voo
+def test_nao_sai_voando_sozinho_com_o_mouse_largado():
+    from blip_desktop.diretor import Evento
+    c = criar()
+    for _ in range(round(150 / DT)):
+        c.tick(DT, (130.0, 100.0))
+        assert c.diretora.ativa != Evento.PASSEIO_VOANDO

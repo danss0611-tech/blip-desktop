@@ -46,6 +46,7 @@ class Evento(Enum):
     PISTA = auto()              # pede uma pista de skate pelo celular (o skate no inventário)
     PIPA = auto()               # só quando entregam a pipa (fora do sorteio)
     GUARDAR = auto()            # recolhe um item esquecido no chão (fora do sorteio)
+    AVIAO_REDE = auto()         # joga o aviãozinho de papel para outro PC (fora do sorteio)
     GLITCH = auto()
     FALSO_ERRO = auto()
     HAL = auto()

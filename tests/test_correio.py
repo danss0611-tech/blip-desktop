@@ -1,10 +1,12 @@
+import json
 import os
 import random
 
 import pytest
 
-from blip_desktop import correio
-from blip_desktop.aderecos import BombaTinta, CaixaCarta, Carta, Papel
+from blip_desktop import correio, rabisco
+from blip_desktop.aderecos import Aviao, Bola, BombaTinta, CaixaPapelao, Carta, Papel
+from blip_desktop.diretor import Evento
 from blip_desktop.comportamento import Comportamento
 from blip_desktop.falas import Banco, carregar_falas
 from blip_desktop.ocasioes import SPOTIFY_S, Ocasioes
@@ -78,15 +80,16 @@ def test_registro_monta_o_adereco_de_volta():
 # ------------------------------------------------------------------ rede (formato)
 def test_anuncio_ida_e_volta():
     a = ler_anuncio(montar_anuncio("abc123def456", "Ana[feliz]", "PC-SALA", 5000))
-    assert a == {"id": "abc123def456", "nome": "Ana feliz", "pc": "PC-SALA", "porta": 5000, "sai": False}
+    assert a == {"id": "abc123def456", "nome": "Ana feliz", "pc": "PC-SALA", "porta": 5000, "sai": False,
+                 "estado": ""}
     assert ler_anuncio(b"lixo") is None
     assert ler_anuncio(b'{"m": "outro", "id": "abc123def456", "porta": 1}') is None
     assert ler_anuncio(montar_anuncio("curto", "", "", 5000)) is None
 
 
 def test_carta_ida_e_volta():
-    de, itens = ler_carta(montar_carta("abc123def456", [{"tipo": "papel", "texto": "oi", "_menu": True}]))
-    assert de == "abc123def456" and itens == [{"tipo": "papel", "texto": "oi"}]
+    de, itens, tipo, _p = ler_carta(montar_carta("abc123def456", [{"tipo": "papel", "texto": "oi", "_menu": True}]))
+    assert de == "abc123def456" and itens == [{"tipo": "papel", "texto": "oi"}] and tipo == "carta"
     assert ler_carta(b"x" * 100_000) is None
 
 
@@ -116,19 +119,27 @@ def test_carta_fechada_nao_aceita(comp):
     c = do_menu(comp, "carta", 800, CHAO - 100)
     rodar(comp, 2.0)
     carta = comp.solto(c)
+    t = comp.pegar_do_menu("papel", carta.x, carta.y)
+    comp.soltar_solto(t, carta.x, carta.y)
+    assert carta.conteudo == [] and comp.solto(t) is not None
+
+
+def test_carta_aberta_nao_aceita_tinta(comp):
+    c = carta_aberta(comp)
+    carta = comp.solto(c)
     t = comp.pegar_do_menu("tinta", carta.x, carta.y)
     comp.soltar_solto(t, carta.x, carta.y)
     assert carta.conteudo == [] and comp.solto(t) is not None
 
 
 def test_esvaziar_devolve_ao_chao(comp):
-    c = carta_aberta(comp)
-    carta = comp.solto(c)
-    t = comp.pegar_do_menu("tinta", carta.x, carta.y)
-    comp.soltar_solto(t, carta.x, carta.y)
-    assert len(carta.conteudo) == 1
+    c = caixa_aberta(comp)
+    caixa = comp.solto(c)
+    t = comp.pegar_do_menu("tinta", caixa.x, caixa.y)
+    comp.soltar_solto(t, caixa.x, caixa.y)
+    assert len(caixa.conteudo) == 1
     comp.esvaziar_carta(c)
-    assert carta.conteudo == []
+    assert caixa.conteudo == []
     rodar(comp, 1.0)
     tintas = [s for s in comp._soltos.values() if isinstance(s.obj, BombaTinta)]
     assert len(tintas) == 1 and tintas[0].do_menu and not tintas[0].obj.estourou
@@ -137,11 +148,11 @@ def test_esvaziar_devolve_ao_chao(comp):
 def test_guardar_a_carta_devolve_o_conteudo_ao_inventario(comp):
     c = carta_aberta(comp)
     carta = comp.solto(c)
-    t = comp.pegar_do_menu("tinta", carta.x, carta.y)
+    t = comp.pegar_do_menu("papel", carta.x, carta.y)
     comp.soltar_solto(t, carta.x, carta.y)
     comp.guardar_solto(c)
     rodar(comp, 1.0)
-    assert not {"carta", "tinta"} & comp.nomes_fora()
+    assert not {"carta", "papel"} & comp.nomes_fora()
 
 
 def test_botao_direito_pede_o_balao_certo(comp):
@@ -160,10 +171,10 @@ def test_botao_direito_pede_o_balao_certo(comp):
 def test_enviar_sobe_some_e_fala_o_resultado(comp):
     c = carta_aberta(comp)
     carta = comp.solto(c)
-    t = comp.pegar_do_menu("tinta", carta.x, carta.y)
+    t = comp.pegar_do_menu("papel", carta.x, carta.y)
     comp.soltar_solto(t, carta.x, carta.y)
     itens = comp.enviar_carta(c)
-    assert itens == [{"tipo": "tinta", "cor": carta.conteudo[0]["cor"], "_menu": True}]
+    assert itens == [{"tipo": "papel", "texto": "", "_menu": True}]
     assert comp.enviar_carta(c) is None                   # já foi
     rodar(comp, 2.0)
     assert comp.solto(c) is None and not comp.nomes_fora()
@@ -175,36 +186,25 @@ def test_enviar_sobe_some_e_fala_o_resultado(comp):
 
 
 # ------------------------------------------------------------------ chegada
-def test_carta_chega_numa_caixinha_que_nao_se_arrasta(comp):
+def test_carta_chega_sozinha_caindo_do_alto(comp):
     comp.locutor.calar()
-    assert comp.chegou_carta("Bia", [{"tipo": "papel", "texto": "Oi!"}, {"tipo": "tinta", "cor": 1},
-                                     {"tipo": "foguete"}])
-    ident = next(i for i, s in comp._soltos.items() if isinstance(s.obj, CaixaCarta))
-    caixa = comp.solto(ident)
+    assert comp.chegou_carta("Bia", [{"tipo": "papel", "texto": "Oi!"}, {"tipo": "foguete"}])
+    assert not any(isinstance(s.obj, CaixaPapelao) for s in comp._soltos.values())
+    ident = next(i for i, s in comp._soltos.items() if isinstance(s.obj, Carta))
+    carta = comp.solto(ident)
+    assert carta.y < CHAO / 2 and carta.de == "Bia" and not carta.aberta
     rodar(comp, 3.0)
-    assert caixa.no_chao and caixa.y == pytest.approx(CHAO - caixa.meia_h)
+    assert carta.no_chao and carta.y == pytest.approx(CHAO - carta.meia_h)
     assert comp.ultima_fala.gatilho == "carta_chegou" and "Bia" in comp.locutor.prep.letras
-    x0 = caixa.x
-    comp.apertar_solto(ident, caixa.x, caixa.y)
-    comp.mover_solto(ident, caixa.x + 200, caixa.y)       # não se mexe
-    assert not caixa.pego and caixa.x == x0
-    rodar(comp, 10.0)
-    assert comp.solto(ident) is caixa                     # espera até abrirem
-    comp.soltar_solto(ident, caixa.x + 200, caixa.y)      # clique: abre
-    rodar(comp, 3.0)
-    assert comp.solto(ident) is None
-    cartas = [s for s in comp._soltos.values() if isinstance(s.obj, Carta)]
-    assert len(cartas) == 1 and cartas[0].obj.de == "Bia" and cartas[0].fica and not cartas[0].do_menu
-    assert [i["tipo"] for i in cartas[0].obj.conteudo] == ["papel", "tinta"]
+    s = comp._soltos[ident]
+    assert s.fica and not s.do_menu
+    assert [i["tipo"] for i in carta.conteudo] == ["papel"]
 
 
 def test_abrir_a_carta_recebida_espalha_o_que_tem(comp):
     comp.chegou_carta("Bia", [{"tipo": "papel", "texto": "Oi!"}])
-    ident = next(i for i, s in comp._soltos.items() if isinstance(s.obj, CaixaCarta))
-    rodar(comp, 3.0)
-    comp.clicar_solto(ident, 0, 0)
-    rodar(comp, 3.0)
     cid = next(i for i, s in comp._soltos.items() if isinstance(s.obj, Carta))
+    rodar(comp, 3.0)
     comp.clicar_solto(cid, 0, 0)
     rodar(comp, 2.0)
     papeis = [(i, s) for i, s in comp._soltos.items() if isinstance(s.obj, Papel)]
@@ -219,10 +219,181 @@ def test_abrir_a_carta_recebida_espalha_o_que_tem(comp):
     assert comp.solto(pid) is None
 
 
-def test_caixinhas_tem_limite(comp):
+def test_chegadas_tem_limite(comp):
     for _ in range(4):
-        assert comp.chegou_carta("x", [])
-    assert not comp.chegou_carta("x", [])
+        assert comp.chegou_carta("x", [{"tipo": "papel", "texto": ""}])
+    assert not comp.chegou_carta("x", [{"tipo": "papel", "texto": ""}])
+
+
+# ------------------------------------------------------------------ caixa
+def caixa_aberta(c, x=900):
+    ident = do_menu(c, "caixa", x, CHAO - 100)
+    rodar(c, 2.0)
+    c.clicar_solto(ident, x, CHAO - 20)
+    rodar(c, 1.0)
+    assert c.solto(ident).aberta
+    return ident
+
+
+def test_caixa_no_inventario_e_aceita_tudo(comp):
+    c = caixa_aberta(comp)
+    caixa = comp.solto(c)
+    for nome in ("bola", "livro", "skate", "tinta"):
+        o = comp.pegar_do_menu(nome, caixa.x, caixa.y - 10)
+        comp.soltar_solto(o, caixa.x, caixa.y - 10)
+        assert comp.solto(o) is None, nome
+    assert [i["tipo"] for i in caixa.conteudo] == ["bola", "livro", "skate", "tinta"]
+    assert {"bola", "livro", "skate", "tinta", "caixa"} <= comp.nomes_fora()
+
+
+def test_carta_com_papel_entra_na_caixa(comp):
+    ca = carta_aberta(comp, x=400)
+    carta = comp.solto(ca)
+    p = comp.pegar_do_menu("papel", carta.x, carta.y)
+    comp.escrever_papel(p, "oi")
+    comp.soltar_solto(p, carta.x, carta.y)
+    cx = caixa_aberta(comp)
+    caixa = comp.solto(cx)
+    comp.apertar_solto(ca, carta.x, carta.y)
+    comp.mover_solto(ca, caixa.x, caixa.y - 30)
+    comp.mover_solto(ca, caixa.x, caixa.y - 10)
+    comp.soltar_solto(ca, caixa.x, caixa.y - 10)
+    assert comp.solto(ca) is None
+    assert caixa.conteudo[0]["tipo"] == "carta" and caixa.conteudo[0]["objetos"][0]["texto"] == "oi"
+    assert {"carta", "papel"} <= comp.nomes_fora()      # o papel dentro da carta dentro da caixa
+    corpo = correio.para_envio(comp.enviar_carta(cx), "caixa")
+    assert corpo["tipo"] == "caixa"
+    assert corpo["objetos"] == [{"tipo": "carta", "objetos": [{"tipo": "papel", "texto": "oi"}]}]
+
+
+def test_bola_jogada_cai_na_caixa_aberta(comp):
+    c = caixa_aberta(comp)
+    caixa = comp.solto(c)
+    b = do_menu(comp, "bola", caixa.x, caixa.y - 300)
+    rodar(comp, 2.0)
+    assert comp.solto(b) is None and caixa.conteudo[0]["tipo"] == "bola"
+
+
+def test_caixa_nao_entra_em_caixa(comp):
+    c = caixa_aberta(comp)
+    caixa = comp.solto(c)
+    assert not correio.cabe_em("caixa", "caixa") and not correio.cabe_em("carta", "bola")
+    assert correio.cabe_em("carta", "papel") and correio.cabe_em("caixa", "carta")
+    assert caixa.conteudo == []
+
+
+def test_caixa_chega_cai_e_abrindo_espalha(comp):
+    comp.locutor.calar()
+    assert comp.chegou_carta("Bia", [{"tipo": "bola"}, {"tipo": "papel", "texto": "Oi!"},
+                                     {"tipo": "carta", "objetos": [{"tipo": "papel", "texto": "dentro"}]}],
+                             "caixa")
+    ident = next(i for i, s in comp._soltos.items() if isinstance(s.obj, CaixaPapelao))
+    caixa = comp.solto(ident)
+    rodar(comp, 3.0)
+    assert caixa.no_chao and comp.ultima_fala.gatilho == "caixa_chegou"
+    comp.clicar_solto(ident, caixa.x, caixa.y)
+    rodar(comp, 1.0)
+    tipos = sorted(type(s.obj).__name__ for s in comp._soltos.values() if s.obj is not caixa)
+    assert tipos == ["Bola", "Carta", "Papel"]
+    carta = next(s.obj for s in comp._soltos.values() if isinstance(s.obj, Carta))
+    assert carta.de == "Bia" and carta.conteudo == [{"tipo": "papel", "texto": "dentro"}]
+    rodar(comp, 5.0)
+    assert comp.solto(ident) is None                     # aberta e vazia: some
+
+
+def test_bomba_que_chega_voa_e_estoura_pela_tela(comp):
+    comp.chegou_carta("Bia", [{"tipo": "tinta", "cor": 2}], "caixa")
+    ident = next(i for i, s in comp._soltos.items() if isinstance(s.obj, CaixaPapelao))
+    rodar(comp, 3.0)
+    caixa = comp.solto(ident)
+    comp.clicar_solto(ident, caixa.x, caixa.y)
+    rodar(comp, 0.1)
+    bomba = next(s.obj for s in comp._soltos.values() if isinstance(s.obj, BombaTinta))
+    assert bomba.voando
+    antes = len(comp.manchas.lista())
+    rodar(comp, 2.0)
+    assert bomba.estourou and len(comp.manchas.lista()) == antes + 1
+
+
+def test_tipo_de_envio_de_versao_antiga_e_carta():
+    assert correio.conferir_tipo({"objetos": []}) == "carta"
+    assert correio.conferir_tipo({"tipo": "foguete"}) == "carta"
+    assert correio.conferir_tipo({"tipo": "aviao"}) == "aviao"
+
+
+# ------------------------------------------------------------------ aviãozinho
+def test_papel_vira_aviao_e_vai_pela_borda(comp):
+    p = do_menu(comp, "papel", 300, CHAO - 100)
+    rodar(comp, 2.0)
+    comp.escrever_papel(p, "voa!")
+    assert comp.mandar_aviao(p, "abc", "Bia")
+    assert comp.solto(p) is None and "papel" not in comp.nomes_fora()
+    enviado = []
+    for _ in range(round(12 / DT)):
+        comp.tick(DT, None)
+        enviado += comp.consumir_envios()
+        if enviado:
+            break
+    assert enviado == [("abc", "aviao", [{"tipo": "papel", "texto": "voa!"}], "Bia")]
+    assert not any(isinstance(s.obj, Aviao) and not s.sumindo for s in comp._soltos.values())
+
+
+def test_aviao_que_chega_entra_pela_borda_e_vira_papel(comp):
+    comp.locutor.calar()
+    assert comp.chegou_carta("Bia", [{"tipo": "papel", "texto": "oi de longe"}], "aviao")
+    ident = next(i for i, s in comp._soltos.items() if isinstance(s.obj, Aviao))
+    av = comp.solto(ident)
+    assert av.x < AREA[0] or av.x > AREA[0] + AREA[2]     # nasce fora da tela
+    rodar(comp, 1.0)
+    assert AREA[0] <= av.x <= AREA[0] + AREA[2]
+    for _ in range(round(30 / DT)):
+        comp.tick(DT, None)
+        if av.pousou:
+            break
+    assert av.pousou
+    comp.clicar_solto(ident, av.x, av.y)
+    assert comp.solto(ident) is None
+    pid, tipo = comp.consumir_pedido_menu()
+    papel = comp.solto(pid)
+    assert tipo == "escrever" and isinstance(papel, Papel)
+    assert papel.texto == "oi de longe" and papel.de == "Bia"
+
+
+# ------------------------------------------------------------------ estado na rede
+def test_anuncio_leva_o_estado():
+    a = ler_anuncio(montar_anuncio("abc123def456", "Ana", "PC", 5000, estado="dormindo"))
+    assert a["estado"] == "dormindo"
+    a = ler_anuncio(montar_anuncio("abc123def456", "Ana", "PC", 5000, estado="hackeando"))
+    assert a["estado"] == ""
+
+
+def test_blip_comenta_quando_outro_vai_dormir(comp, monkeypatch):
+    monkeypatch.setattr("blip_desktop.comportamento.ESTADO_FALA_CHANCE", 1.0)
+    comp.definir_rede([("a1", "Ana", "")])
+    rodar(comp, 3.0)
+    comp.locutor.calar()
+    comp.definir_rede([("a1", "Ana", "dormindo")])
+    rodar(comp, 0.5)
+    assert comp.ultima_fala.gatilho == "rede_dormindo" and "Ana" in comp.locutor.prep.letras
+
+
+def test_outro_dancando_ele_danca_junto(comp, monkeypatch):
+    monkeypatch.setattr("blip_desktop.comportamento.ESTADO_FALA_CHANCE", 1.0)
+    comp.definir_rede([("a1", "João", "")])
+    rodar(comp, 3.0)
+    comp.locutor.calar()
+    comp.definir_rede([("a1", "João", "dancando")])
+    vistos = set()
+    for _ in range(round(20 / DT)):
+        comp.tick(DT, None)
+        vistos.add(comp.diretora.ativa)
+    assert Evento.DANCAR in vistos
+
+
+def test_estado_dele_para_o_anuncio(comp):
+    assert comp.estado_rede == ""
+    comp._sono = "dormindo"
+    assert comp.estado_rede == "dormindo"
 
 
 # ------------------------------------------------------------------ rede e nome
@@ -286,3 +457,152 @@ def test_spotify_tocando_vira_sinal_uma_vez():
 def test_fala_do_spotify_e_pensamento(comp):
     comp.dizer("spotify")
     assert comp.ultima_fala.texto == "~Que gosto musical exótico.~" and comp._fala_pensa
+
+
+def test_clique_no_papel_abre_o_balao(comp):
+    p = do_menu(comp, "papel", 300, CHAO - 300)
+    rodar(comp, 3.0)
+    o = comp.solto(p)
+    comp.apertar_solto(p, o.x, o.y)
+    comp.soltar_solto(p, o.x, o.y)                       # clique sem arrastar
+    assert comp.consumir_pedido_menu() == (p, "escrever")
+
+
+def test_papel_jogado_cai_dentro_da_carta_aberta(comp):
+    c = carta_aberta(comp)
+    carta = comp.solto(c)
+    p = do_menu(comp, "papel", carta.x, carta.y - 300)   # solto lá em cima: cai sozinho
+    rodar(comp, 4.0)
+    assert comp.solto(p) is None
+    assert [i["tipo"] for i in carta.conteudo] == ["papel"]
+
+
+def test_papel_que_sai_da_carta_nao_volta_sozinho(comp):
+    c = carta_aberta(comp)
+    carta = comp.solto(c)
+    p = do_menu(comp, "papel", carta.x, carta.y - 300)
+    rodar(comp, 4.0)
+    comp.esvaziar_carta(c)
+    rodar(comp, 3.0)
+    assert carta.conteudo == []
+
+
+# ------------------------------------------------------------ rabisco no correio
+def test_rabisco_ida_e_volta_e_na_carta():
+    pts = rabisco.riscar(rabisco.VAZIO, (1, 1), (9, 9), 3)
+    corpo = correio.para_envio([{"tipo": "rabisco", "pontos": pts}], "carta")
+    assert correio.conferir_carta(corpo) == [{"tipo": "rabisco", "pontos": pts}]
+    assert correio.cabe_em("carta", "rabisco") and correio.cabe_em("caixa", "rabisco")
+    assert not correio.cabe_em("carta", "bola")
+
+
+def test_rabisco_malformado_chega_em_branco():
+    for ruim in ("9" * 1536, "0", 7, None):
+        assert correio.conferir_item({"tipo": "rabisco", "pontos": ruim}) == {"tipo": "rabisco", "pontos": rabisco.VAZIO}
+
+
+def test_carta_dentro_da_caixa_leva_rabisco():
+    pts = rabisco.riscar(rabisco.VAZIO, (0, 0), (3, 0), 1)
+    carta = {"tipo": "carta", "objetos": [{"tipo": "rabisco", "pontos": pts}, {"tipo": "bola"}]}
+    assert correio.conferir_item(carta) == {"tipo": "carta", "objetos": [{"tipo": "rabisco", "pontos": pts}]}
+
+
+# ------------------------------------------------------------ presente pela rede
+def test_presente_viaja_so_na_caixa():
+    c = correio.para_envio([], "caixa", presente=6)
+    assert c["presente"] == {"estampa": 2} and correio.conferir_presente(c) == 2
+    assert "presente" not in correio.para_envio([], "carta", presente=1)
+    assert correio.para_envio([{"tipo": "bola"}], "caixa") == {"v": 1, "tipo": "caixa", "objetos": [{"tipo": "bola"}]}
+
+
+def test_conferir_presente_estranho():
+    for p in (None, 3, "x", {"estampa": True}, {"estampa": "1"}, {}):
+        assert correio.conferir_presente({"tipo": "caixa", "objetos": [], "presente": p}) is None
+    assert correio.conferir_presente({"tipo": "carta", "objetos": [], "presente": {"estampa": 1}}) is None
+    assert correio.conferir_presente("nada") is None
+
+
+def test_rede_leva_presente_e_blip_antigo_ignora():
+    dados = montar_carta("id1", [{"tipo": "bola"}], "caixa", presente=3)
+    assert ler_carta(dados) == ("id1", [{"tipo": "bola"}], "caixa", 3)
+    assert ler_carta(montar_carta("id1", [], "carta")) == ("id1", [], "carta", None)
+    d = json.loads(dados)                     # Blip antigo: só lê "objetos" e "tipo"
+    assert correio.conferir_carta(d) == [{"tipo": "bola"}] and correio.conferir_tipo(d) == "caixa"
+
+
+def test_criar_rabisco_que_chegou():
+    from blip_desktop.aderecos import Rabisco
+    pts = rabisco.riscar(rabisco.VAZIO, (2, 2), (4, 2), 5)
+    r = correio.criar({"tipo": "rabisco", "pontos": pts, "_de": "Ana"}, 10, 10, 1, 1, (0, 0, 100, 100))
+    assert isinstance(r, Rabisco) and r.pontos == pts and r.de == "Ana"
+    assert correio.do_objeto(r) == {"tipo": "rabisco", "pontos": pts}
+
+
+# ------------------------------------------------------------ comportamento: rabisco e presente
+def test_papel_de_presente_embrulha_caixa_fechada(comp):
+    cx = do_menu(comp, "caixa", 800, 900)
+    rodar(comp, 2)
+    e = comp.pegar_do_menu("embrulho", 800, 700)
+    assert comp._soltos[e].obj.estampa in range(4)
+    comp.soltar_solto(e, 800, 700)
+    rodar(comp, 3)
+    caixa = comp._soltos[cx].obj
+    assert caixa.embrulho is not None
+    assert e not in comp._soltos or comp._soltos[e].sumindo
+    assert "embrulho" not in comp.nomes_fora()
+
+
+def test_papel_de_presente_em_caixa_aberta_so_cai(comp):
+    cx = do_menu(comp, "caixa", 800, 900)
+    rodar(comp, 2)
+    caixa = comp._soltos[cx].obj
+    comp.clicar_solto(cx, caixa.x, caixa.y)
+    rodar(comp, 1)
+    assert caixa.aberta
+    e = comp.pegar_do_menu("embrulho", 800, 700)
+    comp.soltar_solto(e, 800, 700)
+    rodar(comp, 3)
+    assert caixa.embrulho is None and not comp._soltos[e].sumindo
+
+
+def test_rabiscar_so_o_daqui(comp):
+    r = do_menu(comp, "rabisco", 600, 900)
+    pts = rabisco.riscar(rabisco.VAZIO, (0, 0), (5, 5), 1)
+    comp.rabiscar(r, pts)
+    assert comp._soltos[r].obj.pontos == pts and comp.info_solto(r)["pontos"] == pts
+    comp.rabiscar(r, "lixo")
+    assert comp._soltos[r].obj.pontos == rabisco.VAZIO
+    comp.rabiscar(r, pts)
+    comp._soltos[r].obj.de = "Ana"
+    comp.rabiscar(r, rabisco.VAZIO)
+    assert comp._soltos[r].obj.pontos == pts
+
+
+def test_rabisco_pede_balao_de_rabiscar(comp):
+    r = do_menu(comp, "rabisco", 600, 900)
+    rodar(comp, 2)
+    comp.botao_direito_solto(r)
+    assert comp.consumir_pedido_menu() == (r, "rabiscar")
+
+
+def test_presente_chega_embrulhado(comp):
+    assert comp.chegou_carta("Ana", [{"tipo": "bola"}], "caixa", presente=2)
+    ident, s = next((i, s) for i, s in comp._soltos.items() if isinstance(s.obj, CaixaPapelao))
+    assert s.obj.embrulho == 2 and comp.embrulho_de(ident) == 2 and comp.info_solto(ident)["embrulho"] == 2
+    rodar(comp, 3)
+    comp.clicar_solto(ident, s.obj.x, s.obj.y)
+    rodar(comp, 1)
+    assert s.obj.embrulho is None and not s.obj.aberta and comp.embrulho_de(ident) is None
+
+
+def test_falas_de_rede_novas_existem():
+    falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
+    for g in ("rabisco_chegou", "rabisco_visto", "presente_chegou", "presente_rasgou", "presente_embrulhou"):
+        assert sum(1 for f in falas if f.gatilho == g) >= 3, g
+
+
+def test_presente_nao_esvazia_sem_rasgar(comp):
+    assert comp.chegou_carta("Ana", [{"tipo": "bola"}], "caixa", presente=1)
+    ident, s = next((i, s) for i, s in comp._soltos.items() if isinstance(s.obj, CaixaPapelao))
+    comp.esvaziar_carta(ident)
+    assert s.obj.conteudo == [{"tipo": "bola"}]

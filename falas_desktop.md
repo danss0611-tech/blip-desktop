@@ -137,15 +137,33 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `inv_carta` | tirou a carta do inventário |
 | `carta_abriu` | clicou na carta e ela abriu |
 | `carta_fechou` | clicou na carta e ela fechou |
-| `carta_pos` | soltou um papel ou uma tinta dentro da carta aberta |
+| `carta_pos` | soltou ou jogou um papel dentro da carta aberta |
 | `carta_enviada` | a carta chegou no PC do outro Blip (`{nome}` = para quem) |
 | `carta_falhou` | a carta não chegou (`{nome}` = para quem) |
-| `carta_chegou` | caiu uma caixinha com carta de outro Blip (`{nome}` = quem mandou) |
+| `carta_chegou` | caiu do alto uma carta de outro Blip (`{nome}` = quem mandou) |
 | `carta_lida` | abriu a carta que chegou e o que tinha dentro saiu (`{nome}` = quem mandou) |
 | `rede_chegou` | apareceu outro Blip na rede (`{nome}`) |
 | `rede_chegaram` | apareceram vários Blips na rede (`{quantos}`, `{nomes}`) |
 | `rede_papo_um` | fala sozinho, com um outro Blip na rede (`{nome}`) |
 | `rede_papo` | fala sozinho, com vários Blips na rede (`{quantos}`, `{nomes}`) |
+| `inv_caixa` | tirou a caixa do inventário |
+| `caixa_abriu` | clicou na caixa e ela abriu |
+| `caixa_fechou` | clicou na caixa e ela fechou |
+| `caixa_pos` | soltou ou jogou um objeto dentro da caixa aberta |
+| `caixa_enviada` | a caixa chegou no PC do outro Blip (`{nome}` = para quem) |
+| `caixa_falhou` | a caixa não chegou (`{nome}` = para quem) |
+| `caixa_chegou` | caiu do alto uma caixa de outro Blip (`{nome}` = quem mandou) |
+| `caixa_lida` | abriu a caixa que chegou e o que tinha dentro saiu (`{nome}` = quem mandou) |
+| `aviao_enviado` | o aviãozinho de papel chegou no PC do outro Blip (`{nome}` = para quem) |
+| `aviao_falhou` | o aviãozinho não chegou (`{nome}` = para quem) |
+| `aviao_chegou` | entrou voando pela borda um aviãozinho de outro Blip (`{nome}` = quem mandou) |
+| `rede_dormindo` | outro Blip da rede foi dormir (`{nome}` = o dono dele) |
+| `rede_dancando` | outro Blip da rede está dançando (ele dança junto depois) |
+| `rede_skate` | outro Blip da rede está andando de skate |
+| `rede_voando` | outro Blip da rede saiu voando |
+| `rede_lendo` | outro Blip da rede está lendo |
+| `rede_pipa` | outro Blip da rede está empinando pipa |
+| `rede_cafe` | outro Blip da rede está tomando café |
 | `pergunta_nome` | pergunta o seu nome (abre o balão de escrever logo depois) |
 | `nome_ok` | você disse o nome (`{nome}`) |
 
@@ -4275,7 +4293,7 @@ Eu confio. Mais ou menos.
 ```text
 [atento]Aberta.|
 Cabe um papel.
-E uma tinta.
+Só papel.
 ```
 
 ```text
@@ -4332,8 +4350,8 @@ Boa.
 ```
 
 ```text
-Tinta numa carta?|
-[tramando]Gostei.
+Papel na carta.|
+[tramando]Clássico.
 ```
 
 ```text
@@ -4427,39 +4445,39 @@ A carta voltou de mãos vazias.
 ## carta_chegou
 
 ```text
-[surpreso]Chegou uma caixa.|
+[surpreso]Chegou uma carta.|
 É do {nome}.
 Pode abrir. Eu deixo.
 ```
 
 ```text
 Correio!|
-Uma caixa do {nome}.
+Uma carta do {nome}.
 Clica nela para abrir.
 ```
 
 ```text
-Tem caixa nova ali.|
+Caiu uma carta do céu.|
 Mandada pelo {nome}.
 Abre logo, estou curioso.
 ```
 
 ```text
-[animado]Uma caixa!|
+[animado]Uma carta!|
 Do {nome}.
 Abre. Agora.
 ```
 
 ```text
 Chegou correio do {nome}.|
-Está ali na caixa.
+Está ali, lacrada.
 Você abre, eu comento.
 ```
 
 ```text
 Alguém lembrou de você.|
 O {nome}.
-Abre a caixa.
+Abre a carta.
 ```
 
 ## carta_lida
@@ -4477,17 +4495,17 @@ Para ele.
 
 ```text
 Coisas do {nome}.|
-Botão direito no papel lê.
+Clica no papel para ler.
 ```
 
 ```text
 O {nome} escreveu.|
-Botão direito no papel.
+Clica no papel.
 ```
 
 ```text
-Coisas do {nome}.|
-Cuidado com a tinta.
+Papel do {nome}.|
+Lê logo. Eu já li.
 ```
 
 ```text
@@ -4707,4 +4725,845 @@ Sempre é.
 ```text
 [piscadela]{nome}.|
 Vou espalhar por aí.
+```
+
+## inv_caixa
+
+```text
+Uma caixa.|
+Cabe quase tudo.
+Menos eu.
+```
+
+```text
+Caixa de papelão.|
+[animado]Minha casa de praia.
+```
+
+```text
+Abre e joga coisa dentro.|
+Depois a gente manda.
+```
+
+```text
+Caixa.|
+Vai mudar de PC?
+```
+
+```text
+Caixa vazia.|
+Potencial infinito.
+```
+
+```text
+[tramando]Uma caixa.|
+Perfeita pra esconder coisas.
+```
+
+## caixa_abriu
+
+```text
+Aberta.|
+Joga qualquer coisa aí.
+```
+
+```text
+Caixa aberta.|
+Bola, livro, skate.
+Cabe tudo. Até carta.
+```
+
+```text
+[atento]Abriu.|
+Só não me põe aí dentro.
+```
+
+```text
+Aberta.|
+Estou de olho no que entra.
+```
+
+```text
+Abas abertas.|
+Pode encher.
+```
+
+```text
+Caixa aberta.|
+Cheiro de papelão novo.
+```
+
+## caixa_fechou
+
+```text
+Fechou.|
+Botão direito para mandar.
+```
+
+```text
+Caixa fechada.|
+Fita? Imaginária.
+```
+
+```text
+Pronto.|
+Agora é só mandar.
+```
+
+```text
+Lacrada.|
+Nem eu vou olhar.|
+Talvez.
+```
+
+```text
+Fechada.|
+Surpresa garantida.
+```
+
+```text
+Caixa fechada.|
+Agora ninguém sabe o que tem.
+Nem eu.
+```
+
+## caixa_pos
+
+```text
+Foi para a caixa.|
+Boa.
+```
+
+```text
+Mais um.|
+A caixa aguenta.
+```
+
+```text
+Isso vai viajar.|
+Mais longe que você hoje.
+```
+
+```text
+[tramando]Uma bomba de tinta na caixa?|
+Gostei.
+```
+
+```text
+Guardado.|
+Na caixa, não no meu coração.
+```
+
+```text
+Cabe mais.|
+Não que precise.
+```
+
+## caixa_enviada
+
+```text
+Caixa entregue para {nome}.|
+Frete grátis.
+```
+
+```text
+Chegou no {nome}.|
+Transportadora Blip.
+Nunca atrasa.
+```
+
+```text
+{nome} recebeu a caixa.|
+Espero que não fosse frágil.
+```
+
+```text
+Caixa no {nome}.|
+Agora ele te deve uma.
+```
+
+```text
+Entrega feita.|
+{nome} tem encomenda.
+Cortesia do Blip.
+```
+
+```text
+Foi para o {nome}.|
+Embalagem caprichada.
+A minha.
+```
+
+## caixa_falhou
+
+```text
+[triste]A caixa não chegou no {nome}.|
+Não foi culpa minha.
+```
+
+```text
+{nome} sumiu da rede.|
+A caixa voltou para o vazio.
+```
+
+```text
+Não deu.|
+O {nome} não abriu a porta.
+```
+
+```text
+[confuso]Cadê o {nome}?|
+A caixa se perdeu.
+```
+
+```text
+Caixa perdida.|
+O {nome} nem estava lá.
+```
+
+```text
+Falhou.|
+A rede não quis levar pro {nome}.
+```
+
+## caixa_chegou
+
+```text
+[surpreso]Chegou uma caixa.|
+Do {nome}.
+Abre. Agora.
+```
+
+```text
+Encomenda!|
+Uma caixa do {nome}.
+Clica nela.
+```
+
+```text
+Caiu uma caixa do céu.|
+Mandada pelo {nome}.
+Será que é para mim?
+```
+
+```text
+[animado]Caixa do {nome}!|
+Eu abro. Não, você abre.
+Rápido.
+```
+
+```text
+Alguém lembrou de você.|
+O {nome}.
+Abre a caixa.
+```
+
+```text
+Chegou encomenda do {nome}.|
+Você abre, eu comento.
+```
+
+## caixa_lida
+
+```text
+Olha o que o {nome} mandou.|
+Interessante.
+Para ele.
+```
+
+```text
+Presentes do {nome}.|
+Tudo meu agora.
+```
+
+```text
+O {nome} esvaziou a casa.|
+E mandou para cá.
+```
+
+```text
+Coisas do {nome}.|
+[pensando]Manda algo de volta.
+```
+
+```text
+Isso veio do {nome}.|
+Cuidado com o que voa.
+```
+
+```text
+O {nome} mandou tudo isso.|
+Generosidade suspeita.
+```
+
+## aviao_enviado
+
+```text
+O aviãozinho pousou no {nome}.|
+Piloto Blip.
+```
+
+```text
+Chegou no {nome}.|
+Pela borda da tela.
+Eu sou bom nisso.
+```
+
+```text
+Voou até o {nome}.|
+Sem escala.
+```
+
+```text
+{nome} recebeu o avião.|
+Mira perfeita.
+Como sempre.
+```
+
+```text
+Pousou no PC do {nome}.|
+Aplausos, por favor.
+```
+
+```text
+Entrega aérea feita.|
+{nome} tem correspondência.
+```
+
+## aviao_falhou
+
+```text
+[triste]O avião não chegou no {nome}.|
+Caiu no meio do caminho.
+```
+
+```text
+{nome} sumiu da rede.|
+O avião ficou rodando.
+```
+
+```text
+[confuso]Cadê o {nome}?|
+O aviãozinho se perdeu.
+```
+
+```text
+Não deu.|
+Vento contra.
+Culpa do {nome}.
+```
+
+```text
+Falhou.|
+A rede não quis levar pro {nome}.
+```
+
+```text
+O aviãozinho voltou.|
+O {nome} não estava lá.
+```
+
+## aviao_chegou
+
+```text
+[surpreso]Um aviãozinho!|
+Do {nome}.
+Entrou pela borda.
+```
+
+```text
+Olha ali.|
+Avião do {nome}.
+Clica nele quando pousar.
+```
+
+```text
+Correio aéreo.|
+Do {nome}.
+Mais rápido que carta.
+```
+
+```text
+[animado]O {nome} mandou um avião.|
+Tem papel dentro.
+Eu sei. Eu vi.
+```
+
+```text
+Tem avião entrando.|
+É do {nome}.
+Abaixa!
+```
+
+```text
+Aviãozinho do {nome}.|
+Vou fingir que não li antes.
+```
+
+## rede_dormindo
+
+```text
+O Blip de {nome} tá dormindo 💤|
+Fraco.
+```
+
+```text
+~O Blip de {nome} dormiu.
+Vou fazer barulho.~
+```
+
+```text
+Shh.|
+O Blip de {nome} tá dormindo 💤
+Não que eu me importe.
+```
+
+```text
+[bocejo]O Blip de {nome} foi dormir.|
+Contagioso.
+```
+
+```text
+O Blip de {nome} dormiu 💤|
+Amador.
+```
+
+```text
+O Blip de {nome} tá roncando.|
+Dá pra ouvir daqui.
+```
+
+## rede_dancando
+
+```text
+O Blip de {nome} tá ouvindo música.|
+[dancando]Vou dançar junto.
+```
+
+```text
+[animado]O Blip de {nome} tá dançando!|
+Eu danço melhor.
+Olha.
+```
+
+```text
+O Blip de {nome} tá dançando.|
+Espera eu!
+```
+
+```text
+~O Blip de {nome} tá dançando sozinho.
+Não por muito tempo.~
+```
+
+```text
+[dancando]O Blip de {nome} tá dançando.|
+Eu também sei.
+```
+
+```text
+Tem música no PC de {nome}.|
+[dancando]Vou junto.
+```
+
+## rede_skate
+
+```text
+O Blip de {nome} tá de skate 🛹|
+Eu ando melhor.
+```
+
+```text
+O Blip de {nome} tá andando de skate.|
+Exibido.
+```
+
+```text
+~O Blip de {nome} de skate...
+Tomara que caia.
+Brincadeira. Mais ou menos.~
+```
+
+```text
+Skate no PC de {nome}.|
+Copiou de mim.
+```
+
+```text
+O Blip de {nome} pegou o skate.|
+Vai cair.
+```
+
+```text
+[atento]Skate na rede.|
+O Blip de {nome}.
+```
+
+## rede_voando
+
+```text
+O Blip de {nome} saiu voando.|
+Hélice emprestada, aposto.
+```
+
+```text
+~O Blip de {nome} tá voando.
+Eu voo mais alto.~
+```
+
+```text
+O Blip de {nome} decolou.|
+Boa viagem. Não volta.
+```
+
+```text
+Tem Blip no ar.|
+O de {nome}.
+```
+
+```text
+~O Blip de {nome} lá em cima.
+Exibido.~
+```
+
+```text
+[atento]O Blip de {nome} tá voando.|
+Tomara que tenha brevê.
+```
+
+## rede_lendo
+
+```text
+O Blip de {nome} tá lendo 📖|
+Nerd.
+```
+
+```text
+~O Blip de {nome} lendo...
+Vai dormir em dois minutos.~
+```
+
+```text
+O Blip de {nome} pegou um livro.|
+Eu leio mais.
+Figuras.
+```
+
+```text
+O Blip de {nome} tá lendo.|
+Silêncio na biblioteca.
+```
+
+```text
+~O Blip de {nome} com livro.
+Pose de inteligente.~
+```
+
+```text
+[atento]O Blip de {nome} tá lendo.|
+Aposto que é gibi.
+```
+
+## rede_pipa
+
+```text
+O Blip de {nome} tá empinando pipa 🪁|
+A minha sobe mais.
+```
+
+```text
+~O Blip de {nome} com pipa.
+Ventando lá, pelo jeito.~
+```
+
+```text
+Pipa no PC de {nome}.|
+Cuidado com a linha.
+```
+
+```text
+O Blip de {nome} tá de pipa.|
+Corta! Corta!
+```
+
+```text
+[atento]Pipa na rede.|
+É do Blip de {nome}.
+```
+
+```text
+O Blip de {nome} soltou pipa.|
+Vento bom lá.
+```
+
+## rede_cafe
+
+```text
+O Blip de {nome} tá tomando café ☕|
+E nem me chamou.
+```
+
+```text
+~O Blip de {nome} no café.
+Pausa de novo?~
+```
+
+```text
+O Blip de {nome} parou pro café.|
+Folgado.
+```
+
+```text
+Cheiro de café na rede.|
+É o Blip de {nome}.
+```
+
+```text
+O Blip de {nome} tá no café.|
+Traz um pra mim.
+```
+
+```text
+~O Blip de {nome} tomando café.
+Agora deu vontade.~
+```
+
+## inv_rabisco
+
+```text
+Um bloquinho.|
+Desenha alguma coisa.
+Botão direito nele.
+```
+
+```text
+Rabisco.|
+Não precisa ser bonito.
+Só precisa ser seu.
+```
+
+```text
+Desenha um gato.|
+Ou um Blip.
+Prefiro um Blip.
+```
+
+```text
+[animado]Hora da arte.|
+Eu seguro a moldura.
+```
+
+```text
+Bloquinho novo.|
+Cinco cores.
+Zero desculpas.
+```
+
+```text
+Papel quadriculado.|
+Cada quadradinho é uma chance.
+```
+
+## inv_embrulho
+
+```text
+Papel de presente.|
+Joga numa caixa fechada.
+```
+
+```text
+[animado]Vai dar presente?|
+Embrulha uma caixa.
+```
+
+```text
+Papel bonito.|
+Combina com qualquer caixa.
+Fechada, de preferência.
+```
+
+```text
+Para quem é o presente?|
+[pensando]É para mim?
+```
+
+```text
+Embrulho.|
+O segredo está no laço.
+```
+
+```text
+Vou fingir que não vi.|
+Embrulha em paz.
+```
+
+## presente_embrulhou
+
+```text
+[animado]Virou presente!|
+Com laço e tudo.
+```
+
+```text
+Embrulhado.|
+Agora ninguém sabe o que tem dentro.
+Nem eu.
+```
+
+```text
+Que capricho.|
+Manda para alguém.
+```
+
+```text
+Presente pronto.|
+Botão direito para mandar.
+```
+
+```text
+Ficou lindo.|
+Quase não quero abrir.
+Quase.
+```
+
+```text
+Pronto.|
+Agora é mistério.
+```
+
+## presente_rasgou
+
+```text
+[animado]Rasga tudo!|
+```
+
+```text
+Lá se vai o papel.|
+Era bonito.
+Não importa.
+```
+
+```text
+Papel picado.|
+Agora abre a caixa.
+```
+
+```text
+[surpreso]Que barulho bom.|
+Agora o que tem dentro.
+```
+
+```text
+Sem paciência para o laço.|
+Eu também não teria.
+```
+
+```text
+[animado]Confete de papel!|
+Depois eu limpo.
+Mentira.
+```
+
+## presente_chegou
+
+```text
+[surpreso]Um presente!|
+Do {nome}.
+Rasga logo.
+```
+
+```text
+Chegou um presente do {nome}.|
+Com laço.
+Clica para rasgar.
+```
+
+```text
+[animado]O {nome} mandou um presente!|
+Abre. Abre. Abre.
+```
+
+```text
+Caiu um embrulho do céu.|
+É do {nome}.
+Eu sacudiria primeiro.
+```
+
+```text
+Presente do {nome}.|
+[pensando]Será que é para mim?
+```
+
+```text
+Um pacote do {nome}.|
+Tem laço.
+Tem cara de coisa boa.
+```
+
+## rabisco_chegou
+
+```text
+[surpreso]Um desenho!|
+O {nome} desenhou.
+Botão direito para ver.
+```
+
+```text
+O {nome} mandou um rabisco.|
+Arte de verdade.
+Ou quase.
+```
+
+```text
+[animado]Olha, um rabisco do {nome}!|
+Vamos ver o que é.
+```
+
+```text
+Um rabisco do {nome}.|
+Vou pendurar na geladeira.
+Não tenho geladeira.
+```
+
+```text
+O {nome} desenhou para você.|
+Que fofo.
+```
+
+```text
+Correio artístico.|
+Do {nome}.
+```
+
+## rabisco_visto
+
+```text
+O {nome} desenha bem.|
+Para um humano.
+```
+
+```text
+[pensando]Acho que entendi.|
+Acho.
+```
+
+```text
+Bonito o rabisco do {nome}.|
+Manda um de volta.
+```
+
+```text
+Isso era um gato?|
+Vou dizer que era.
+```
+
+```text
+Obra do {nome}.|
+Cinco cores bem usadas.
+```
+
+```text
+O {nome} tem estilo.|
+Estilo próprio.
+Muito próprio.
 ```

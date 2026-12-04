@@ -572,7 +572,7 @@ def _tipos(avisos):
 
 
 def test_tinta_no_menu_por_ultimo():
-    assert list(FABRICAS)[-3:] == ["tinta", "papel", "carta"] and FABRICAS["tinta"][0] == "Tinta"
+    assert list(FABRICAS)[-6:] == ["tinta", "papel", "rabisco", "carta", "caixa", "embrulho"] and FABRICAS["tinta"][0] == "Tinta"
 
 
 def test_bomba_jogada_estoura_uma_vez_no_chao():
@@ -614,3 +614,90 @@ def test_bomba_dt_grande_nao_atravessa():
     b.vx, b.vy = 100, 100
     passar(b, 3.0, dt=0.1)
     assert b.y <= AREA[3]
+
+
+# ------------------------------------------------------------ presente
+from blip_desktop.aderecos import CaixaPapelao, Papel, PapelPresente, Rabisco  # noqa: E402
+
+AREA_P = (0, 0, 1920, 1040)
+
+
+def test_caixa_embrulha_so_fechada():
+    c = CaixaPapelao(100, 100, 1)
+    assert c.embrulhar(5) and c.embrulho == 1
+    assert not c.embrulhar(2)                         # já embrulhada
+    c2 = CaixaPapelao(100, 100, 1)
+    c2.alternar()
+    assert not c2.embrulhar(0)                        # aberta
+    c3 = CaixaPapelao(100, 100, 1)
+    c3.enviar()
+    assert not c3.embrulhar(0)                        # indo embora
+
+
+def test_embrulhada_nao_abre_nem_aceita():
+    c = CaixaPapelao(100, 100, 1)
+    c.embrulhar(0)
+    c.alternar()
+    assert not c.aberta and not c.por({"tipo": "bola"})
+
+
+def test_rasgar_e_depois_abrir_dois_cliques():
+    c = CaixaPapelao(100, 100, 1)
+    c.embrulhar(2)
+    c.de = "Ana"
+    c.conteudo = [{"tipo": "bola"}]
+    c.clicar(100, 100)
+    assert c.embrulho is None and not c.aberta and ("rasgou",) in c.avisos()
+    assert c.estado_desenho()["rasgado"] == 2 and not c.parada
+    c.clicar(100, 100)                                # ainda na cena: nada
+    assert not c.aberta and c.avisos() == []
+    for _ in range(90):
+        c.passo(1 / 60, AREA_P)
+    assert c.estado_desenho()["rasgo"] == 1.0
+    c.clicar(c.x, c.y)
+    assert c.aberta and ("espalhar",) in c.avisos()
+
+
+def test_presente_que_chega_avisa_pouso_de_presente():
+    c = CaixaPapelao(100, 100, 1)
+    c.de = "Ana"
+    c.embrulhar(1)
+    for _ in range(240):
+        c.passo(1 / 60, AREA_P)
+    assert ("pousou", "presente") in c.avisos()
+
+
+def test_folhas_novas():
+    r = Rabisco(10, 10, 1)
+    assert not isinstance(r, Papel) and r.menu == "rabiscar" and "pontos" in r.estado_desenho()
+    e = PapelPresente(10, 10, 1)
+    assert e.nome == "embrulho" and e.menu == "" and e.estado_desenho()["estampa"] == 0
+    p = Papel(10, 10, 1)
+    assert set(p.estado_desenho()) == {"escrito", "inclina", "de", "deitado"}
+
+
+from blip_desktop import rabisco as _r  # noqa: E402
+
+_ESTADOS_NOVOS = [
+    ("rabisco", {"pontos": _r.VAZIO}),
+    ("rabisco", {"pontos": "5" * 1536, "de": "Ana"}),
+    ("rabisco", {"pontos": "lixo", "icone": True}),
+    ("rabisco", {}),
+    *[("embrulho", {"estampa": e}) for e in range(4)],
+    ("embrulho", {"estampa": 99}),
+    *[("caixa", {"embrulho": e}) for e in range(4)],
+    *[("caixa", {"rasgo": r, "rasgado": 1}) for r in (0.0, 0.5, 1.0)],
+    ("caixa", {"rasgo": 0.5, "rasgado": None}),
+    ("caixa", {"embrulho": 2, "de": "Ana", "balanco": 0.5}),
+]
+
+
+@pytest.mark.parametrize("nome,estado", _ESTADOS_NOVOS)
+def test_desenho_rabisco_e_presente(qapp, nome, estado):
+    img = QImage(200, 200, QImage.Format.Format_ARGB32)
+    img.fill(0)
+    p = QPainter(img)
+    p.translate(100, 100)
+    desenhar_adereco(p, nome, 64 / 26, estado)
+    p.end()
+    assert any(img.pixel(x, y) >> 24 for x in range(0, 200, 4) for y in range(0, 200, 4))

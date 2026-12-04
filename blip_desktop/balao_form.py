@@ -1,26 +1,44 @@
 """Balão de conversa: o mesmo vidro do balão de fala, mas com coisas para clicar e escrever.
 
-Serve para o Blip perguntar o seu nome (uma linha), para escrever ou ler um papel (texto) e
-para escolher a quem mandar uma carta (uma lista de botões). Diferente do balão de fala, este
-recebe o foco do teclado. Enter (Ctrl+Enter no texto) confirma; Esc ou clicar fora fecha
-(fechar também entrega o que foi escrito, para o papel não perder nada).
+Serve para o Blip perguntar o seu nome (uma linha), para escrever ou ler um papel (texto), para
+rabiscar ou ver um rabisco (o painel de `area_rabisco.py`) e para escolher a quem mandar uma
+carta (uma lista de botões). Diferente do balão de fala, este
+recebe o foco do teclado. Enter (Ctrl+Enter no texto) confirma; Esc, clicar fora ou (no de um
+objeto) afastar muito o mouse fecha (fechar também entrega o que foi escrito, para o papel não
+perder nada).
 """
 from __future__ import annotations
 
 import math
+import sys
+import time
 from typing import Callable
 
-from PySide6.QtCore import QEvent, QPointF, QRect, QRectF, QSize, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout,
                                QWidget)
 
 from .balao import COR_TEXTO, COR_TEXTO_PENSA, MARGEM, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala, pintar_vidro, \
     posicao_balao
+from .area_rabisco import PainelRabisco
 from .balao_anim import lado
+from .carrossel import longe_demais
 
 LARGURA = 260
 FOLGA = 12
+LONGE_K = 1.6           # × o "longe demais" do inventário: o balão de um objeto fecha
+REABRIR_S = 0.6         # fechou com um clique no próprio objeto: o clique não reabre
+
+
+def _botao_apertado() -> bool:
+    """Algum botão do mouse está apertado, em qualquer janela (não só nas do app)."""
+    if sys.platform == "win32":
+        import ctypes
+        u32 = ctypes.windll.user32
+        return bool(u32.GetAsyncKeyState(0x01) & 0x8000 or u32.GetAsyncKeyState(0x02) & 0x8000)
+    from PySide6.QtGui import QGuiApplication
+    return QGuiApplication.mouseButtons() != Qt.MouseButton.NoButton
 
 
 def _rgba(rgb, a: float) -> str:
@@ -69,6 +87,8 @@ class BalaoForm(QWidget):
         self._linha = QLineEdit()
         self._texto = QPlainTextEdit()
         self._texto.setFixedHeight(120)
+        self._rabisco = PainelRabisco()
+        self._rabisco.area.setFixedHeight(round(LARGURA * 2 / 3))
         self._aviso = QLabel()
         self._aviso.setObjectName("aviso")
         self._aviso.setWordWrap(True)
@@ -76,7 +96,7 @@ class BalaoForm(QWidget):
         self._lista.setSpacing(4)
         self._acoes = QHBoxLayout()
         self._acoes.setSpacing(6)
-        for w in (self._titulo, self._linha, self._texto, self._aviso):
+        for w in (self._titulo, self._linha, self._texto, self._rabisco, self._aviso):
             self._raiz.addWidget(w)
         self._raiz.addLayout(self._lista)
         self._raiz.addLayout(self._acoes)
@@ -89,12 +109,14 @@ class BalaoForm(QWidget):
         self._ativou = False
         self.contexto = None                       # quem abriu (o app usa para fechar junto)
         self.aberto = False
+        self._apertado_antes = False
+        self._fechou_clique: tuple[object, float] | None = None
 
     # ------------------------------------------------------------ abrir e fechar
     def abrir(self, alvo: QRect, tela: QRect, titulo: str, ao_escolher: Callable[[str, str], None],
               campo: str | None = None, texto: str = "", so_ler: bool = False, maximo: int = 400,
               opcoes=(), acoes=(), aviso: str = "", contexto=None) -> None:
-        """`campo`: None, "linha" ou "texto". `opcoes`: lista de (rótulo, chave), um botão por
+        """`campo`: None, "linha", "texto" ou "rabisco" (`texto` são os pontos; `so_ler`: só ver). `opcoes`: lista de (rótulo, chave), um botão por
         linha (os destinatários); `acoes`: (rótulo, chave) lado a lado embaixo.
         `ao_escolher(chave, texto)` é chamado uma vez: com a chave do botão, "ok" ou "fechar"."""
         if self.aberto:
@@ -104,6 +126,9 @@ class BalaoForm(QWidget):
         self._titulo.setText(titulo)
         self._linha.setVisible(campo == "linha")
         self._texto.setVisible(campo == "texto")
+        self._rabisco.setVisible(campo == "rabisco")
+        if campo == "rabisco":
+            self._rabisco.definir(texto, so_ler)
         self._linha.setMaxLength(maximo)
         self._linha.setText(texto if campo == "linha" else "")
         self._texto.setPlainText(texto if campo == "texto" else "")
@@ -139,6 +164,7 @@ class BalaoForm(QWidget):
         p = posicao_balao(alvo, corpo, tela)
         self.move(p.x() - MARGEM, p.y() - MARGEM)
         self._ativou = False
+        self._apertado_antes = True                # o clique que abriu não conta como clicar fora
         self.aberto = True
         self.show()
         self.raise_()
@@ -160,11 +186,33 @@ class BalaoForm(QWidget):
         else:
             self._sair()
 
+    def vigiar(self, cursor: QPoint, k: float, longe: bool = False) -> None:
+        """A cada quadro: um clique fora fecha; com `longe`, afastar muito o mouse também."""
+        apertado = _botao_apertado()
+        novo, self._apertado_antes = apertado and not self._apertado_antes, apertado
+        if not self.aberto:
+            return
+        g = self.geometry()
+        if novo and not g.contains(cursor):
+            self._fechou_clique = (self.contexto, time.monotonic())
+            self._escolher("fechar")
+            return
+        caixa = (g.x() + MARGEM, g.y() + MARGEM, g.width() - 2 * MARGEM, g.height() - 2 * MARGEM)
+        if longe and not apertado and longe_demais(caixa, cursor.x(), cursor.y(), k * LONGE_K):
+            self._escolher("fechar")
+
+    def acabou_de_fechar(self, contexto) -> bool:
+        """Fechou há instantes com um clique fora, e quem abriu era `contexto`?"""
+        f = self._fechou_clique
+        return f is not None and f[0] == contexto and time.monotonic() - f[1] < REABRIR_S
+
     def _texto_atual(self) -> str:
         if self._campo == "linha":
             return self._linha.text()
         if self._campo == "texto":
             return self._texto.toPlainText()[:self._maximo]
+        if self._campo == "rabisco":
+            return self._rabisco.pontos
         return ""
 
     def _escolher(self, chave: str) -> None:
