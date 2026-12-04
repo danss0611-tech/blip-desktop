@@ -10,7 +10,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .aderecos import FABRICAS, SKATE_ALTO, Skate, Solto
+from .aderecos import FABRICAS, SKATE_ALTO, SKATE_MEIO, Skate, Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
@@ -35,6 +35,7 @@ TOQUE_S, ARRASTO_PX = 0.4, 5.0
 NOMES_MENU = tuple(FABRICAS)                 # o que o inventário do botão direito oferece, em ordem
 SOLTO_FALA_GAP_S = 3.0                         # entre duas falas sobre os objetos
 JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
+ENTREGA_MAX = 300.0                            # × k: mais rápido que isso é arremesso, não entrega
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
                    "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao",
@@ -528,7 +529,8 @@ class Comportamento:
             self.guardar_solto(ident)                # soltou em cima do inventário aberto
             return
         o.soltar()
-        if isinstance(o, Skate) and s.do_menu and self._perto_do_blip(gx, gy):
+        if (isinstance(o, Skate) and s.do_menu and self._perto_do_blip(gx, gy)
+                and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k):
             self._entregar_skate(ident)
             return
         falou = self._tratar_avisos(s)
@@ -598,7 +600,12 @@ class Comportamento:
         if self._mao is not None and self._mao.nome == "skate":
             self._mao = None
         u = self._u()
-        sk = Skate(self.mundo.x, self.area[1] + self.area[3] - SKATE_ALTO * u, u, self.k)
+        x0, x1 = self.area[0] + SKATE_MEIO * u, self.area[0] + self.area[2] - SKATE_MEIO * u
+        x = self.mundo.x + 0.8 * self.lado
+        if x > x1:
+            x = self.mundo.x - 0.8 * self.lado
+        x = min(max(x, x0), x1)
+        sk = Skate(x, self.area[1] + self.area[3] - SKATE_ALTO * u, u, self.k)
         sk.no_chao = True
         ident = self.soltar(sk)
         self._soltos[ident].do_menu = True
@@ -645,7 +652,8 @@ class Comportamento:
                 quase = self._nova_mancha(*aviso[1:])
             elif tipo == "fala" and quase:
                 falou = True
-                if s.do_menu:                    # quase acertou o Blip: ele reage, sem sorteio
+                if s.do_menu and self._sono == "acordado" and not self._tela_cheia:
+                    # quase acertou o Blip: ele reage, sem sorteio (dormindo, só fica a mancha)
                     self.locutor.calar()
                     self._reacao_humor = None
                     self._reagir(Humor.SURPRESO, 0.8)

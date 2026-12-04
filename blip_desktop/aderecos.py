@@ -637,7 +637,7 @@ class Skate(_Pegavel):
     def _passo(self, h: float, area) -> None:
         k, u = self.k, self.u
         x0, x1 = area[0] + SKATE_MEIO * u, area[0] + area[2] - SKATE_MEIO * u
-        chao = area[1] + area[3] - SKATE_ALTO * u
+        teto, chao = area[1] + SKATE_ALTO * u, area[1] + area[3] - SKATE_ALTO * u
         if self.no_chao:
             self.vx *= math.exp(-SKATE_ATRITO * h)
             self.vx -= _sinal(self.vx) * min(abs(self.vx), SKATE_FREIO * k * h)
@@ -652,6 +652,8 @@ class Skate(_Pegavel):
             if abs(self.vx) > 60 * k:
                 self._giro = 0.0
             self.vx = -self.vx * SKATE_PAREDE
+        if self.y < teto:
+            self.y, self.vy = teto, max(self.vy, 0.0)
         if self.y >= chao:
             self.y = chao
             if self.vy > SKATE_QUIQUE_MIN * k:
@@ -692,6 +694,7 @@ class Pipa(_Pegavel):
         self.no_chao = False
         self._t = 0.0
         self._quieta = 0.0
+        self._lado_cauda = -1.0
         self._cauda = [(self.x, self.y + (PIPA_ALTO + CAUDA_SEG * (i + 1)) * u) for i in range(CAUDA_N)]
 
     @property
@@ -775,6 +778,8 @@ class Pipa(_Pegavel):
         u = self.u
         seg, cai = CAUDA_SEG * u, CAUDA_PESO * self.k * dt
         chao = area[1] + area[3]
+        if abs(self.vx) > 20.0 * self.k:
+            self._lado_cauda = -_sinal(self.vx)     # a cauda fica para trás
         c, s = math.cos(self.angulo), math.sin(self.angulo)
         px, py = self.x - s * PIPA_ALTO * u, self.y + c * PIPA_ALTO * u
         anda = 0.0
@@ -783,7 +788,13 @@ class Pipa(_Pegavel):
             qy += cai
             dx, dy = qx - px, qy - py
             d = math.hypot(dx, dy) or 1e-6
-            nx, ny = px + dx / d * seg, min(py + dy / d * seg, chao)
+            nx, ny = px + dx / d * seg, py + dy / d * seg
+            if ny >= chao:
+                # no chão o pedaço deita para o lado em vez de afundar: guarda o comprimento
+                if abs(qx - px) > 0.05 * u:
+                    self._lado_cauda = _sinal(qx - px)
+                ny = chao
+                nx = px + self._lado_cauda * math.sqrt(max(seg * seg - (chao - py) ** 2, 0.0))
             anda = max(anda, math.hypot(nx - qx, ny - (qy - cai)) / u)
             novos.append((nx, ny))
             px, py = nx, ny

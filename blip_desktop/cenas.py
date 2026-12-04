@@ -631,7 +631,7 @@ def _skate(ator):
             if sk is None or sk.pego or ator.agora - t0 > limite:
                 return
             ator.olhar_ponto(sk.x, sk.y, 0.3)
-            if sk.no_chao and abs(sk.x - m.x) < 0.15 * lado:
+            if sk.no_chao and abs(m._limita_x(sk.x) - m.x) < 0.15 * lado:   # na parede, o mais perto
                 break
             if sk.no_chao:
                 m.andar_para(sk.x)

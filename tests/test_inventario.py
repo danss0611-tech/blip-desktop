@@ -435,6 +435,54 @@ def test_skate_arremessado_passando_assusta(comp):
     assert Humor.SURPRESO in vistos
 
 
+def test_skate_desce_ao_lado_dele(comp):
+    _entregar(comp)
+    rodar(comp, 19.0)
+    ident = comp.skate_largado()
+    assert comp.diretora.ativa is None and ident is not None
+    assert abs(comp.solto(ident).x - comp.mundo.x) >= 0.6 * 64
+
+
+def test_skate_jogado_com_forca_perto_dele_nao_e_entrega(comp):
+    x, y = comp.mundo.x - 180, comp.mundo.y - 20
+    ident = comp.pegar_do_menu("skate", x, y)
+    for i in range(7):
+        comp.mover_solto(ident, x + i * 30, y)
+        comp.tick(DT, None)
+    comp.soltar_solto(ident, comp.mundo.x, y)
+    assert comp.diretora.ativa is None
+
+
+def test_skate_encostado_na_parede_da_para_subir(comp):
+    borda = comp.area[0] + comp.area[2] - 3
+    ident = comp.pegar_do_menu("skate", borda, 900)
+    comp.soltar_solto(ident, borda, 900)
+    rodar(comp, 3.0)
+    comp.locutor.calar()
+    rodar(comp, 0.1)
+    assert comp.encenar(Evento.SKATE)
+    subiu = False
+    for _ in range(round(30.0 / DT)):
+        comp.tick(DT, None)
+        subiu = subiu or comp.mundo.altura_extra > 0
+    assert subiu
+
+
+def test_bomba_no_blip_dormindo_nao_acorda_falando(comp):
+    comp._sono = "dormindo"
+    x = comp.mundo.x
+    ident = comp.pegar_do_menu("tinta", x, comp.mundo.y - 200)
+    comp.soltar_solto(ident, x, comp.mundo.y - 200)
+    vistos = set()
+    for _ in range(90):
+        comp.tick(DT, None)
+        vistos.add(comp._reacao_humor)
+    s = comp.tick(DT, None)
+    assert len(s.manchas) == 1
+    assert comp.ultima_fala is None or comp.ultima_fala.gatilho != "tinta_quase"
+    assert Humor.SURPRESO not in vistos
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500

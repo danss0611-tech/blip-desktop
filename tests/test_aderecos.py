@@ -1,3 +1,5 @@
+import math
+
 import pytest
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication
@@ -383,6 +385,17 @@ def test_skate_arremessado_chega_a_repouso():
     assert s.em_repouso and AREA[0] < s.x < AREA[2]
 
 
+@pytest.mark.parametrize("dt", [DT, 0.1])
+def test_skate_jogado_para_cima_nao_passa_do_teto(dt):
+    s = Skate(900, 200, U, 1.0)
+    s.vy = -4000
+    ys = []
+    for _ in range(int(2.0 / dt)):
+        s.passo(dt, AREA)
+        ys.append(s.y)
+    assert min(ys) >= AREA[1]
+
+
 def test_skate_dt_grande_nao_atravessa():
     s = Skate(900, 300, U, 1.0)
     s.vx, s.vy = 4000, 3000
@@ -411,6 +424,19 @@ def test_pipa_pousa_dentro_da_area_e_assenta(lado):
     assert p.em_repouso and AREA[0] < p.x < AREA[2] and p.y < AREA[3]
     cauda = p.estado_desenho()["cauda"]
     assert len(cauda) >= 4 and all(p.y + dy * lado / 26 <= AREA[3] + 0.5 for _, dy in cauda)
+
+
+@pytest.mark.parametrize("vx", [0.0, 300.0])
+def test_cauda_da_pipa_fica_estendida_no_chao(vx):
+    p = Pipa(900, 600, U, 1.0)
+    p.vx = vx
+    passar(p, 25.0)
+    assert p.em_repouso
+    xs = [dx for dx, _ in p.estado_desenho()["cauda"]]
+    assert max(xs) - min(xs) > 4.0          # em u: deitada, não amontoada num ponto
+    pts = [(0.0, 3.5)] + list(p.estado_desenho()["cauda"])
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        assert math.hypot(bx - ax, by - ay) > 1.0
 
 
 def test_pipa_arremessada_vai_para_o_lado():
