@@ -25,6 +25,7 @@ TONTO_VEL, TONTO_INVERSOES, TONTO_JANELA_S, TONTO_RECARGA_S = 800.0, 4, 1.5, 10.
 ANTECIPA_S = 0.12
 HELICE_LIMITE = 250.0
 HELICE_VEL, HELICE_BALANCO = 140.0, 12.0
+FREIO_S, FREIO_AMORTECE = 0.3, 12.0  # freio de hélice no ar: quanto dura e quanto segura (1/s)
 VOO_VEL, VOO_ACEL = 280.0, 800.0     # passeio voando: velocidade de cruzeiro e aceleração (× k)
 MARGEM = 0.45                # meia largura do corpo, em lados
 SUBPASSO = 1 / 120
@@ -57,6 +58,7 @@ class Mundo:
         self._salto: tuple[float, float] | None = None
         self._helice_alvo: tuple[float, float] | None = None
         self._voo_livre = False           # voo de passeio (qualquer ponto, paira ao chegar)
+        self._freio = 0.0                 # s de freada que faltam (freio de hélice no ar)
         self._t = 0.0
         self._hist: deque[tuple[float, float, float]] = deque(maxlen=40)
         self._grab = (0.0, 0.0)
@@ -117,6 +119,10 @@ class Mundo:
     @property
     def no_ar(self) -> bool:
         return self.estado in ("ar", "helice") or self._antecipa is not None
+
+    @property
+    def acima_do_chao(self) -> float:
+        return self._chao_y() - self.y
 
     # ------------------------------------------------------------ comandos
     def definir_area(self, area) -> None:
@@ -197,6 +203,15 @@ class Mundo:
         if self.estado == "helice" and self._voo_livre:
             self._helice_alvo = (self.x, self._chao_y())
 
+    def frear_no_ar(self) -> bool:
+        """Caindo (jogado): liga a hélice, segura o tranco e desce devagar até o chão."""
+        if self.estado != "ar":
+            return False
+        self.estado, self._voo_livre, self._sobre = "helice", False, None
+        self._helice_alvo = self._salto = None
+        self._freio = FREIO_S
+        return True
+
     def pular_para(self, x: float, y: float) -> None:
         if self.estado not in ("chao", "janela"):
             return
@@ -206,6 +221,7 @@ class Mundo:
             self.estado, self._voo_livre = "helice", False
             self._sobre = None
             self._helice_alvo = (x, y)
+            self._freio = 0.0
             self.vx = self.vy = 0.0
             return
         self._antecipa = ANTECIPA_S
@@ -462,6 +478,14 @@ class Mundo:
     def _passo_helice(self, h: float) -> None:
         if self._voo_livre:
             self._passo_voo(h)
+            return
+        if self._freio > 0:                                # segurando o tranco do arremesso
+            self._freio -= h
+            f = math.exp(-FREIO_AMORTECE * h)
+            self.vx *= f
+            self.vy *= f
+            self.x = self._limita_x(self.x + self.vx * h)
+            self.y = max(self.area[1] + self.lado, min(self._chao_y(), self.y + self.vy * h))
             return
         k = self.k
         ax, ay = self._helice_alvo if self._helice_alvo else (self.x, self._chao_y())

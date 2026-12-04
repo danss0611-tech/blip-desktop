@@ -338,3 +338,44 @@ def test_altura_extra_levanta_o_chao():
     for _ in range(5):
         m.passo(1 / 60)
     assert m.y == 1040
+
+
+def test_frear_no_ar_para_e_desce_devagar():
+    m = novo()
+    levantar(m, 960, 400)
+    assert m.estado == "ar" and m.acima_do_chao == pytest.approx(640, abs=5)
+    assert m.frear_no_ar()
+    assert m.estado == "helice" and m.no_ar
+    rodar(m, 0.5)
+    assert abs(m.vel[0]) < 50 and 0 < m.vel[1] <= 140 * 1.01      # desce devagar
+    eventos = rodar(m, 6)
+    assert m.estado == "chao" and m.y == pytest.approx(1040) and ("pousou", 0.0) in eventos
+
+
+def test_freio_amortece_o_arremesso():
+    m = novo()
+    m.pegar(m.x, m.y, 0.0)
+    m.arrastar(400, 500, 0.5)
+    for i in range(1, 7):
+        m.arrastar(400 + i * 200 / 6, 500, 0.5 + i * 0.1 / 6)
+    m.soltar(0.6)
+    rodar(m, DT)
+    x0 = m.x
+    assert m.frear_no_ar()
+    rodar(m, 1.0)
+    assert m.x - x0 < 250                        # sem o freio, andaria uns 2000 px
+
+
+def test_frear_so_no_ar():
+    m = novo()
+    assert not m.frear_no_ar() and m.estado == "chao"
+
+
+def test_pegar_no_meio_do_freio_volta_a_cair_normal():
+    m = novo()
+    levantar(m, 960, 400)
+    m.frear_no_ar()
+    rodar(m, 0.1)
+    levantar(m, 960, 400, t=1.0)
+    rodar(m, 0.3)
+    assert m.estado == "ar" and m.vel[1] > 300

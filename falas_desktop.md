@@ -97,6 +97,7 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
+| `freio` | jogado com força e alto, 1 em 3 vezes: liga a hélice no ar e desce devagar |
 | `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa |
 | `app_navegador` | navegador na frente |
 | `app_musica` | player de música na frente (ele dança) |
@@ -3697,4 +3698,50 @@ Que pena.
 E se eu voasse
 com o ponteiro?|
 ~um dia.~
+```
+
+## freio
+
+```text
+Não dessa vez,|
+humano insolente.[orgulhoso]
+```
+
+```text
+Você acha que eu caio?|
+Eu tenho hélice.[orgulhoso]
+```
+
+```text
+Nã-nã-não.|
+Eu desço quando
+eu quiser.
+```
+
+```text
+Freio de mão.|
+Ou de hélice.
+Tanto faz. Funcionou.
+```
+
+```text
+Robôs têm sentimentos,
+sabia?|
+E hélice.
+Principalmente hélice.
+```
+
+```text
+Tentativa anotada.|
+Nota {2-6}.
+```
+
+```text
+Hoje não, gravidade.[tramando]
+```
+
+```text
+Calma.|
+Eu desço.
+Devagar. Pra você assistir.
 ```

@@ -52,6 +52,7 @@ BRAVO_S = 2.5
 TONTO_S = 2.5
 QUEDA_LONGA, QUEDA_SENTIDA = 400.0, 20.0
 JOGADO_VEL = 600.0
+FREIO_CHANCE, FREIO_ALTURA = 3, 200.0   # jogado com força e alto: 1 em 3 freia com a hélice
 MENEIO_CURTO_S = 0.7
 CHEGADA_ESPERA_S = 0.5      # escondido um instante antes de subir
 # sono
@@ -198,6 +199,7 @@ class Comportamento:
         self._cutucadas = 0
         self._ultima_cutucada = -1e9
         self._voo: float | None = None
+        self._freio_pendente = False      # jogado: vai frear com a hélice quando começar a cair
         self._sono = "acordado"
         self._prox_sonho = 0.0
         self._acordar_em = 0.0
@@ -1113,6 +1115,7 @@ class Comportamento:
             b.arrastando = True
             self._reacao_humor, self._reacao_ate, self._corar_ate = None, 0.0, 0.0
             self.mundo.pegar(b.x0, b.y0, self._t)
+            self._freio_pendente = False
             if self._rng.randrange(3) == 0:
                 self.dizer("arrastado")
 
@@ -1124,10 +1127,29 @@ class Comportamento:
             self.mundo.arrastar(gx, gy, self._t)
             self.mundo.soltar(self._t)
             self._voo = math.hypot(*self.mundo.vel)
+            self._freio_pendente = self._voo > JOGADO_VEL * self.mundo.k and self._sortear_freio()
             return
         if b.ignorar or b.carinho or self._t - b.t0 >= TOQUE_S:
             return
         self._toque()
+
+    def _sortear_freio(self) -> bool:
+        return self._rng.randrange(FREIO_CHANCE) == 0
+
+    def _freio_passo(self) -> None:
+        """Jogado com força: no topo do arco, se estiver alto, liga a hélice e desce devagar."""
+        if not self._freio_pendente:
+            return
+        m = self.mundo
+        if m.estado != "ar":
+            self._freio_pendente = False
+            return
+        if m.vel[1] <= 0:                         # ainda subindo
+            return
+        self._freio_pendente = False
+        if m.acima_do_chao >= FREIO_ALTURA * m.k and m.frear_no_ar():
+            self._voo = None                      # pousa de hélice: nada de "jogado"
+            self.dizer("freio")
 
     def _toque(self) -> None:
         if self.locutor.falando:
@@ -1407,6 +1429,7 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
+        self._freio_passo()
         self._pipa_blip_passo()
         self._aderecos_passo(dt)
         self._linhas_passo(dt)

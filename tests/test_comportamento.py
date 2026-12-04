@@ -10,7 +10,7 @@ AREA = (0, 0, 1920, 1040)
 DT = 1 / 60
 LONGE = (100.0, 100.0)
 GATILHOS = ("easter carinho arrastado jogado tonto pousou_longe dormir sonho acordou "
-            "abrir chamado hover noite").split()
+            "abrir chamado hover noite freio").split()
 
 
 def banco():
@@ -320,3 +320,46 @@ def test_a_noite_parte_das_falas_espontaneas_e_de_noite():
     assert 40 < vistos.count("noite") < 120 and "papo" in vistos
     c.hora = 12
     assert {c.gatilho_espontaneo() for _ in range(200)} == {"papo"}
+
+
+def jogar_de_lado(c, altura):
+    """Segura o Blip `altura` px acima do chão e dá um peteleco rápido para o lado."""
+    x, y = centro(c)
+    c.apertar(x, y)
+    c.tick(DT, (x, y))
+    c.mover(x, y - altura)
+    rodar(c, 0.3, (x, y - altura))
+    c.mover(x + 60, y - altura)
+    c.tick(DT, (x + 60, y - altura))
+    c.soltar_botao(x + 60, y - altura)
+
+
+def test_jogado_alto_freia_com_a_helice():
+    c = novo()
+    c._sortear_freio = lambda: True
+    jogar_de_lado(c, 400)
+    rodar(c, 0.2)
+    assert c.mundo.estado == "helice"
+    assert c.ultima_fala is not None and c.ultima_fala.gatilho == "freio"
+    rodar(c, 6)
+    assert c.mundo.estado == "chao" and c.ultima_fala.gatilho == "freio"   # não diz "jogado"
+
+
+def test_jogado_sem_sorte_cai_normal():
+    c = novo()
+    c._sortear_freio = lambda: False
+    jogar_de_lado(c, 400)
+    estados = set()
+    for _ in range(round(3 / DT)):
+        c.tick(DT, LONGE)
+        estados.add(c.mundo.estado)
+    assert "helice" not in estados
+    assert c.ultima_fala is None or c.ultima_fala.gatilho != "freio"
+
+
+def test_jogado_baixo_nao_freia():
+    c = novo()
+    c._sortear_freio = lambda: True
+    jogar_de_lado(c, 100)
+    rodar(c, 0.5)
+    assert c.mundo.estado != "helice"
