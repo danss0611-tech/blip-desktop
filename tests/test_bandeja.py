@@ -10,6 +10,9 @@ class CompFalso:
     def chamar(self):
         pass
 
+    def pedir_nome_agora(self):
+        pass
+
 
 def textos(b):
     return [a.text() for a in b._menu.actions()]

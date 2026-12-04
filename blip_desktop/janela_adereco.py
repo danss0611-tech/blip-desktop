@@ -4,15 +4,16 @@ Do tamanho do adereço, sem moldura, sempre por cima e sem foco; só se move.
 O fundo é transparente: no Windows o clique em pixel transparente passa para
 quem está embaixo, então só o próprio adereço pega o clique (peteleco na
 bola, avião cai, livro abre) e dá para arrastar e arremessar os que vieram do inventário;
-botão direito neles guarda de volta.
+botão direito neles guarda de volta (carta e papel abrem o balão deles). Com o mouse em cima
+do que veio de outro Blip, aparece quem mandou.
 """
 from __future__ import annotations
 
 import math
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QWidget
+from PySide6.QtGui import QCursor, QPainter
+from PySide6.QtWidgets import QToolTip, QWidget
 
 from .desenho_aderecos import caixa, desenhar_adereco
 
@@ -57,12 +58,22 @@ class JanelaAdereco(QWidget):
     def mousePressEvent(self, ev) -> None:
         g = ev.globalPosition()
         if ev.button() == Qt.MouseButton.RightButton:
-            self._comp.guardar_solto(self._id)
+            QToolTip.hideText()
+            self._comp.botao_direito_solto(self._id)
         elif ev.button() == Qt.MouseButton.LeftButton:
             self._apertado = True
             self._comp.apertar_solto(self._id, g.x(), g.y())
         else:
             ev.ignore()
+
+    def enterEvent(self, _ev) -> None:
+        de = self._solto.estado.get("de") if self._solto is not None else ""
+        if de:
+            texto = f"Carta de {de}. Clique para abrir." if self._nome == "caixa_carta" else f"De: {de}"
+            QToolTip.showText(QCursor.pos(), texto, self)
+
+    def leaveEvent(self, _ev) -> None:
+        QToolTip.hideText()
 
     def mouseMoveEvent(self, ev) -> None:
         if self._apertado:

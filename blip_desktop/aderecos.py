@@ -65,6 +65,8 @@ class _Pegavel:
     ("fala", gatilho, chance), ("mancha", x, y, cor) e ("acabou",)."""
     pego = False
     surpreende = True                 # o clique nele dá a cara de surpresa no Blip
+    arrastavel = True                 # o dono pode pegar e arrastar (a caixinha do correio não)
+    menu = ""                         # botão direito: "" guarda; "destinos" / "escrever" / "abrir"
 
     def clicar(self, gx: float, gy: float) -> None:
         pass
@@ -1142,6 +1144,277 @@ class Pista(_Pegavel):
         self.no_chao = False
 
 
+# ------------------------------------------------------------------ correio
+PAPEL_W, PAPEL_H = 7.0, 9.0           # folha, em u
+PAPEL_G = 600.0                       # cai devagar (o ar segura)
+PAPEL_VMAX = 170.0                    # px/s × k: velocidade máxima caindo
+PAPEL_BALANCO, PAPEL_BALANCO_HZ = 70.0, 0.9   # vai e vem enquanto cai (px/s × k)
+PAPEL_PULINHO = 220.0
+CARTA_W, CARTA_H = 11.0, 7.0          # envelope, em u
+CARTA_G = 1500.0
+CARTA_QUIQUE, CARTA_QUIQUE_MIN = 0.2, 160.0
+CARTA_PULINHO = 160.0
+CARTA_SOBE = 700.0                    # px/s × k: enviada, sobe e some
+CARTA_SOME_S = 0.9
+MAX_NA_CARTA = 6
+CAIXINHA_W, CAIXINHA_H = 9.0, 7.0     # caixinha do correio, em u
+CAIXINHA_ABRE_S = 0.35
+CAIXINHA_SOME_S = 1.2                 # aberta: espera e some
+
+
+class _Assenta(_Pegavel):
+    """Caixa sem giro que cai até o chão da área e fica deitada (base de papel e carta)."""
+    meia_w = meia_h = 1.0
+
+    def _chao(self, h: float, area, g: float, vmax: float | None, quique: float, quique_min: float) -> None:
+        k = self.k
+        x0, x1 = area[0] + self.meia_w, area[0] + area[2] - self.meia_w
+        chao = area[1] + area[3] - self.meia_h
+        if self.no_chao:
+            self.vx *= math.exp(-6.0 * h)
+            if abs(self.vx) < PARA_VX * k:
+                self.vx = 0.0
+        else:
+            self.vy += g * k * h
+            if vmax is not None:
+                self.vy = min(self.vy, vmax * k)
+        self.x += self.vx * h
+        self.y += self.vy * h
+        if self.x < x0 or self.x > x1:
+            self.x = min(max(self.x, x0), x1)
+            self.vx = -self.vx * 0.3
+        self.y = max(self.y, area[1] + self.meia_h)
+        if self.y >= chao:
+            self.y = chao
+            if self.vy > quique_min * k:
+                self.vy = -self.vy * quique
+            else:
+                if not self.no_chao:
+                    self._pousou()
+                self.vy = 0.0
+                self.no_chao = True
+        elif self.y < chao - 0.5:
+            self.no_chao = False
+
+    def _pousou(self) -> None:
+        pass
+
+    @property
+    def parada(self) -> bool:
+        return self.no_chao and self.vx == 0.0 and self.vy == 0.0
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self.no_chao = False
+
+
+class Papel(_Assenta):
+    """Folha de papel: cai balançando como folha seca e assenta no chão. Botão direito abre o
+    balão de escrever (ou de ler, se veio de outro Blip). Cabe numa carta aberta."""
+    nome = "papel"
+    surpreende = False
+    menu = "escrever"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.meia_w, self.meia_h = PAPEL_W / 2 * u, PAPEL_H / 2 * u
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.texto = ""
+        self.de = ""                         # veio numa carta de alguém (só lê)
+        self._t = 0.0
+
+    def clicar(self, gx: float, gy: float) -> None:
+        if self.no_chao:
+            self.vy = -PAPEL_PULINHO * self.k
+            self.no_chao = False
+
+    def estado_desenho(self) -> dict:
+        return {"escrito": bool(self.texto.strip()), "inclina": self.angulo, "de": self.de,
+                "deitado": self.no_chao}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        self._t += dt
+        if self.pego:
+            self._seguir(dt)
+            alvo = max(-0.4, min(0.4, self.vx / (900.0 * self.k)))
+            self.angulo += (alvo - self.angulo) * (1 - math.exp(-dt / 0.1))
+            return
+        if self.parada:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            if not self.no_chao and self.vy > 0:       # caindo: vai e vem
+                onda = math.sin(2 * math.pi * PAPEL_BALANCO_HZ * self._t)
+                self.vx += (PAPEL_BALANCO * self.k * onda - self.vx) * (1 - math.exp(-h / 0.3))
+                self.angulo = 0.35 * onda
+            self._chao(h, area, PAPEL_G, PAPEL_VMAX, 0.0, 1e9)
+            if self.no_chao:
+                self.angulo = 0.0
+            dt -= h
+
+
+class Carta(_Assenta):
+    """Envelope: clique abre e fecha. Aberto, aceita papel e bomba de tinta soltos em cima
+    (vão para dentro, `conteudo`). Botão direito: balão com os Blips da rede para mandar.
+    Mandada, sobe e some. A que chegou de outro Blip (`de`), ao abrir, espalha o que tem."""
+    nome = "carta"
+    surpreende = False
+    menu = "destinos"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.meia_w, self.meia_h = CARTA_W / 2 * u, CARTA_H / 2 * u
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.aberta = False
+        self.conteudo: list[dict] = []       # itens de carta (correio)
+        self.de = ""
+        self.enviando = False
+        self._some = 0.0
+        self._foi = False
+
+    @property
+    def parada(self) -> bool:
+        return not self.enviando and super().parada
+
+    def alternar(self) -> None:
+        self.aberta = not self.aberta
+        if self.no_chao:
+            self.vy = -CARTA_PULINHO * self.k
+            self.no_chao = False
+        if self.aberta and self.de and self.conteudo:
+            self.avisar("espalhar")
+        else:
+            self.avisar("fala", "carta_abriu" if self.aberta else "carta_fechou", 0.4)
+
+    def clicar(self, gx: float, gy: float) -> None:
+        if not self.enviando:
+            self.alternar()
+
+    def por(self, item: dict) -> bool:
+        """Põe um item dentro (só aberta, só até MAX_NA_CARTA)."""
+        if not self.aberta or self.enviando or len(self.conteudo) >= MAX_NA_CARTA:
+            return False
+        self.conteudo.append(dict(item))
+        return True
+
+    def tirar_tudo(self) -> list[dict]:
+        itens, self.conteudo = self.conteudo, []
+        return itens
+
+    def acerta(self, gx: float, gy: float, folga: float = 0.0) -> bool:
+        f = folga + 2 * self.u
+        return abs(gx - self.x) <= self.meia_w + f and abs(gy - self.y) <= self.meia_h + f
+
+    def enviar(self) -> None:
+        """Foi para a rede: fecha, sobe e some."""
+        self.enviando = True
+        self.aberta = False
+        self.pego = False
+        self.vx, self.vy = 0.0, -CARTA_SOBE * self.k
+
+    def estado_desenho(self) -> dict:
+        tintas = [int(i.get("cor", 0)) for i in self.conteudo if i.get("tipo") == "tinta"]
+        papeis = sum(1 for i in self.conteudo if i.get("tipo") == "papel")
+        return {"aberta": self.aberta, "papeis": papeis, "tintas": tintas, "de": self.de,
+                "inclina": self.angulo, "outros": len(self.conteudo) - papeis - len(tintas),
+                "some": self._some}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self.enviando:
+            self._some = min(1.0, self._some + dt / CARTA_SOME_S)
+            self.y += self.vy * dt
+            self.angulo = 0.15 * math.sin(self._some * 12.0)
+            if (self._some >= 1.0 or self.y < area[1] - 4 * self.meia_h) and not self._foi:
+                self._foi = True
+                self.avisar("acabou")
+            return
+        if self.pego:
+            self._seguir(dt)
+            alvo = max(-0.35, min(0.35, self.vx / (1000.0 * self.k)))
+            self.angulo += (alvo - self.angulo) * (1 - math.exp(-dt / 0.08))
+            return
+        self.angulo *= math.exp(-dt / 0.08)
+        if self.parada:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            self._chao(h, area, CARTA_G, None, CARTA_QUIQUE, CARTA_QUIQUE_MIN)
+            dt -= h
+
+
+class CaixaCarta(_Assenta):
+    """A caixinha em que chega uma carta de outro Blip: cai do alto, quica e fica quieta até o
+    dono abrir (clique). Não se arrasta. Aberta, a carta pula para fora e a caixinha some."""
+    nome = "caixa_carta"
+    surpreende = False
+    arrastavel = False
+    menu = "abrir"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0, de: str = "",
+                 itens: list[dict] | None = None):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.meia_w, self.meia_h = CAIXINHA_W / 2 * u, CAIXINHA_H / 2 * u
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.de = de
+        self.itens = list(itens or [])
+        self.aberta = False
+        self.abre = 0.0
+        self._balanco = 0.0
+        self._desde = 0.0
+        self._acabou = False
+
+    @property
+    def parada(self) -> bool:
+        return super().parada and (not self.aberta or self._acabou) and self._balanco < 0.01
+
+    def abrir(self) -> bool:
+        if self.aberta or not self.no_chao:
+            return False
+        self.aberta = True
+        self.avisar("carta_saiu")
+        return True
+
+    def clicar(self, gx: float, gy: float) -> None:
+        self.abrir()
+
+    def _pousou(self) -> None:
+        self._balanco = 0.6
+        self.avisar("caixa_pousou")
+
+    def estado_desenho(self) -> dict:
+        alfa = 1.0
+        if self.aberta and self._desde > CAIXINHA_SOME_S:
+            alfa = max(0.0, 1.0 - (self._desde - CAIXINHA_SOME_S) / 0.5)
+        return {"abre": self.abre, "balanco": self._balanco, "de": self.de, "sumindo": alfa}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        self._balanco *= math.exp(-7.0 * dt)
+        if self.aberta:
+            self.abre = min(1.0, self.abre + dt / CAIXINHA_ABRE_S)
+            self._desde += dt
+            if self._desde > CAIXINHA_SOME_S + 0.5 and not self._acabou:
+                self._acabou = True
+                self.avisar("acabou")
+        if self.no_chao and self.vx == 0.0 and self.vy == 0.0:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            vy = self.vy
+            self._chao(h, area, GRAVIDADE, None, 0.3, 300.0)
+            if vy > 300.0 * self.k and self.vy < 0:
+                self._balanco = min(1.0, vy / (1500.0 * self.k))
+            dt -= h
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
@@ -1151,4 +1424,6 @@ FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pe
     "skate": ("Skate", lambda gx, gy, u, k, area: Skate(gx, gy, u, k)),
     "pipa": ("Pipa", lambda gx, gy, u, k, area: Pipa(gx, gy, u, k)),
     "tinta": ("Tinta", lambda gx, gy, u, k, area: BombaTinta(gx, gy, u, k)),
+    "papel": ("Papel", lambda gx, gy, u, k, area: Papel(gx, gy, u, k)),
+    "carta": ("Carta", lambda gx, gy, u, k, area: Carta(gx, gy, u, k)),
 }

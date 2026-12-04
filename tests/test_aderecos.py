@@ -572,7 +572,7 @@ def _tipos(avisos):
 
 
 def test_tinta_no_menu_por_ultimo():
-    assert list(FABRICAS)[-1] == "tinta" and FABRICAS["tinta"][0] == "Tinta"
+    assert list(FABRICAS)[-3:] == ["tinta", "papel", "carta"] and FABRICAS["tinta"][0] == "Tinta"
 
 
 def test_bomba_jogada_estoura_uma_vez_no_chao():

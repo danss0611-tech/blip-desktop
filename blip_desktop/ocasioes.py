@@ -7,7 +7,7 @@ Três fontes, uma fila só (Python puro, sem Qt nem Win32):
 - **rotina do dia**: café de manhã, lanche no almoço, sexta-feira, madrugada...
   (cada uma uma vez por dia, em hora sorteada dentro da faixa);
 - **sinais do sistema**: volume no máximo, troca de janela em rajada, Caps Lock esquecido,
-  muito copiar e colar.
+  muito copiar e colar, Spotify tocando.
 
 `tick` só é chamado com o Blip livre; devolve a `Ocasiao` a encenar (a cena está em
 `cenas.py`, roteiro por nome). Só lê sinais; nunca guarda o que você digita, copia ou abre:
@@ -91,12 +91,14 @@ SINAIS: dict[str, Sinal] = {
     "troca_rapida": Sinal(Ocasiao("troca_rapida", "troca_rapida", "tonto"), 900.0),
     "caps": Sinal(Ocasiao("caps", "caps_lock", cara="surpreso"), 1200.0),
     "copiou": Sinal(Ocasiao("copiou", "copiou_muito", cara="piscadela"), 1200.0),
+    "spotify": Sinal(Ocasiao("spotify", "spotify", cara="pensando"), 2400.0),
 }
 VALIDADE_SINAL_S = 30.0
 VOLUME_MAX, VOLUME_ANTES = 0.98, 0.9      # sobe a ≥ 98 % vindo de < 90 %
 TROCAS_N, TROCAS_JANELA_S = 6, 8.0        # 6 janelas diferentes em 8 s
 CAPS_S = 20.0                             # Caps Lock ligado por 20 s seguidos
 COPIAS_N, COPIAS_JANELA_S = 8, 60.0       # 8 cópias em 1 min
+SPOTIFY_S = 15.0                          # Spotify tocando há 15 s seguidos
 
 
 # ------------------------------------------------------------------ rotina do dia
@@ -161,6 +163,7 @@ class Ocasioes:
         self._copias: deque[float] = deque()
         self._seq: int | None = None
         self._volume: float | None = None
+        self._spotify_desde: float | None = None
 
     # ------------------------------------------------------------ persistência
     def carregar(self, feitos) -> None:
@@ -238,6 +241,18 @@ class Ocasioes:
                 self._copias.clear()
                 self.sinal(agora, "copiou")
         self._seq = seq
+
+    def spotify(self, agora: float, tocando: bool | None) -> None:
+        """Spotify tocando há SPOTIFY_S seguidos: um sinal por vez que começou a tocar."""
+        if tocando is None:
+            return
+        if not tocando:
+            self._spotify_desde = None
+        elif self._spotify_desde is None:
+            self._spotify_desde = agora
+        elif agora - self._spotify_desde >= SPOTIFY_S:
+            self._spotify_desde = agora + 1e9
+            self.sinal(agora, "spotify")
 
     # ------------------------------------------------------------ saída
     def tick(self, agora: float, hora: int, dia: int, agitacao: str = "normal") -> Ocasiao | None:

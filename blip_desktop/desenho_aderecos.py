@@ -36,6 +36,9 @@ COR_PAPELAO, COR_PAPELAO_ESC, COR_PAPELAO_BORDA = (200, 152, 98), (168, 122, 74)
 COR_FITA, COR_TINTA_CAIXA = (226, 200, 150), (52, 40, 34)
 COR_MADEIRA, COR_MADEIRA_ESC, COR_COPING = (232, 196, 136), (196, 154, 98), (176, 184, 200)
 COR_CELULAR, COR_TELA = (44, 48, 62), (120, 220, 255)
+COR_FOLHA, COR_PAUTA, COR_ESCRITA = (250, 250, 244), (176, 200, 232), (70, 78, 100)
+COR_ENVELOPE, COR_ENVELOPE_ESC, COR_ENVELOPE_DENTRO = (244, 230, 200), (218, 198, 160), (150, 124, 92)
+COR_SELO = (226, 84, 70)
 PALETA_TINTA = ((240, 82, 120), (84, 160, 236), (250, 208, 76), (126, 190, 96), (190, 120, 230))
 CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
@@ -60,13 +63,14 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
             "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0, "tinta": 1.0, "pista": 1.0,
-            "celular": 1.0}
+            "celular": 1.0, "papel": 1.0, "carta": 1.0, "caixa_carta": 1.0}
 
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
-            "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0, "pista": 33.0}.get(nome, 6.0)
+            "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0, "pista": 33.0,
+            "papel": 6.5, "carta": 7.5, "caixa_carta": 8.0}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -549,6 +553,115 @@ def _pista(p: QPainter, e: dict) -> None:
     p.restore()
 
 
+def _folha(p: QPainter, escrito: bool, w: float, h: float) -> None:
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_FOLHA)
+    dobra = 1.6
+    folha = QPolygonF([QPointF(-w / 2, -h / 2), QPointF(w / 2 - dobra, -h / 2), QPointF(w / 2, -h / 2 + dobra),
+                       QPointF(w / 2, h / 2), QPointF(-w / 2, h / 2)])
+    p.drawPolygon(folha)
+    _contorno(p, COR_CONTORNO, 0.25, fundo=COR_PAUTA)              # orelha dobrada
+    p.drawPolygon(QPolygonF([QPointF(w / 2 - dobra, -h / 2), QPointF(w / 2 - dobra, -h / 2 + dobra),
+                             QPointF(w / 2, -h / 2 + dobra)]))
+    n = int((h - 2.4) / 1.3)
+    for i in range(n):
+        y = -h / 2 + 2.2 + i * 1.3
+        _contorno(p, COR_PAUTA, 0.18)
+        p.drawLine(QPointF(-w / 2 + 0.7, y), QPointF(w / 2 - 0.7, y))
+        if escrito and i < n - 1:                                  # rabisco de letra
+            fim = w / 2 - 0.9 - (1.8 if i % 3 == 2 else 0.4 * (i % 2))
+            _contorno(p, COR_ESCRITA, 0.28)
+            cam = QPainterPath(QPointF(-w / 2 + 0.9, y - 0.35))
+            x = -w / 2 + 0.9
+            while x < fim:
+                cam.quadTo(QPointF(x + 0.3, y - 0.9), QPointF(min(x + 0.6, fim), y - 0.35))
+                x += 0.6
+            p.drawPath(cam)
+
+
+def _papel(p: QPainter, e: dict) -> None:
+    from .aderecos import PAPEL_H, PAPEL_W
+    _folha(p, e.get("escrito", False), PAPEL_W, PAPEL_H)
+    if e.get("de"):                                               # veio pelo correio: carimbo
+        _contorno(p, COR_SELO, 0.25)
+        p.drawEllipse(QPointF(-PAPEL_W / 2 + 1.6, PAPEL_H / 2 - 1.6), 1.0, 1.0)
+
+
+def _carta(p: QPainter, e: dict) -> None:
+    from .aderecos import CARTA_H, CARTA_W
+    w, h = CARTA_W, CARTA_H
+    alfa = 1.0 - max(0.0, min(1.0, e.get("some", 0.0)))
+    if alfa <= 0.01:
+        return
+    p.setOpacity(p.opacity() * alfa)
+    corpo = QRectF(-w / 2, -h / 2, w, h)
+    aberta = e.get("aberta", False)
+    if aberta:                                                    # aba de trás, para cima
+        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_ENVELOPE_ESC)
+        p.drawPolygon(QPolygonF([QPointF(-w / 2, -h / 2), QPointF(0, -h / 2 - h * 0.55), QPointF(w / 2, -h / 2)]))
+        _cheio(p, COR_ENVELOPE_DENTRO)
+        p.drawRect(corpo.adjusted(0.3, 0.3, -0.3, -h * 0.4))
+        for i in range(min(2, e.get("papeis", 0))):               # o que tem dentro aparece
+            p.save()
+            p.translate(-1.2 + i * 2.2, -h / 2 - 0.6)
+            p.rotate(-8 + 14 * i)
+            _contorno(p, COR_CONTORNO, 0.25, fundo=COR_FOLHA)
+            p.drawRect(QRectF(-2.4, -2.0, 4.8, 5.0))
+            _contorno(p, COR_PAUTA, 0.18)
+            for j in range(3):
+                p.drawLine(QPointF(-1.8, -1.0 + j * 1.1), QPointF(1.8, -1.0 + j * 1.1))
+            p.restore()
+        for i, cor in enumerate(e.get("tintas", [])[:3]):
+            _contorno(p, COR_CONTORNO, 0.25, fundo=PALETA_TINTA[cor % len(PALETA_TINTA)])
+            p.drawEllipse(QPointF(2.6 - i * 1.6, -h / 2 + 0.2), 1.3, 1.3)
+    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_ENVELOPE)
+    if aberta:                                                    # frente: bolso em V
+        p.drawPolygon(QPolygonF([QPointF(-w / 2, -h / 2 + 0.3), QPointF(0, h * 0.08), QPointF(w / 2, -h / 2 + 0.3),
+                                 QPointF(w / 2, h / 2), QPointF(-w / 2, h / 2)]))
+    else:
+        p.drawRoundedRect(corpo, 0.5, 0.5)
+        _contorno(p, COR_ENVELOPE_ESC, 0.3)
+        p.drawLine(QPointF(-w / 2 + 0.3, h / 2 - 0.3), QPointF(-0.6, 0.6))
+        p.drawLine(QPointF(w / 2 - 0.3, h / 2 - 0.3), QPointF(0.6, 0.6))
+        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_ENVELOPE_ESC)   # aba fechada
+        p.drawPolygon(QPolygonF([QPointF(-w / 2, -h / 2), QPointF(0, h * 0.12), QPointF(w / 2, -h / 2)]))
+        if e.get("papeis") or e.get("tintas") or e.get("outros") or e.get("de"):
+            _contorno(p, COR_CONTORNO, 0.25, fundo=COR_SELO)       # lacre: tem coisa dentro
+            p.drawEllipse(QPointF(0, h * 0.08), 1.1, 1.1)
+    if e.get("de"):                                               # selo no canto: veio de longe
+        _contorno(p, COR_SELO, 0.25, fundo=(255, 246, 240))
+        p.drawRect(QRectF(w / 2 - 2.6, h / 2 - 2.6, 1.9, 1.9))
+
+
+def _caixa_carta(p: QPainter, e: dict) -> None:
+    from .aderecos import CAIXINHA_H, CAIXINHA_W
+    w, h = CAIXINHA_W, CAIXINHA_H
+    f = e.get("abre", 0.0)
+    b = e.get("balanco", 0.0)
+    p.setOpacity(p.opacity() * max(0.0, min(1.0, e.get("sumindo", 1.0))))
+    p.translate(0, h / 2)                                          # base no chão
+    p.scale(1 + 0.12 * b, 1 - 0.18 * b)
+    for lado in (-1, 1):                                           # abas
+        p.save()
+        p.translate(lado * w / 2, -h)
+        p.rotate(lado * 125 * f)
+        _contorno(p, COR_PAPELAO_BORDA, 0.3, fundo=COR_PAPELAO_ESC if f > 0 else COR_PAPELAO)
+        p.drawPolygon(QPolygonF([QPointF(0, 0), QPointF(-lado * w / 2, 0), QPointF(-lado * w / 2, -0.8),
+                                 QPointF(0, -0.8)]))
+        p.restore()
+    _contorno(p, COR_PAPELAO_BORDA, 0.35, fundo=COR_PAPELAO)
+    p.drawRoundedRect(QRectF(-w / 2, -h, w, h), 0.5, 0.5)
+    if f == 0:
+        _cheio(p, COR_FITA, 0.85)
+        p.drawRect(QRectF(-0.9, -h - 0.8, 1.8, 3.6))
+    p.save()                                                       # envelopinho desenhado na frente
+    p.translate(0, -h * 0.42)
+    _contorno(p, COR_TINTA_CAIXA, 0.3, fundo=COR_ENVELOPE)
+    p.drawRect(QRectF(-2.2, -1.4, 4.4, 2.8))
+    p.drawPolyline(QPolygonF([QPointF(-2.2, -1.4), QPointF(0, 0.2), QPointF(2.2, -1.4)]))
+    p.restore()
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
-             "pista": _pista, "celular": _celular}
+             "pista": _pista, "celular": _celular, "papel": _papel, "carta": _carta,
+             "caixa_carta": _caixa_carta}

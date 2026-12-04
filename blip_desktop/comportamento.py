@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import math
 import random
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 
 from .caixa import Caixa
-from .aderecos import (FABRICAS, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, BombaTinta, Pipa, Pista,
-                       Skate, Solto)
+from . import correio
+from .aderecos import (FABRICAS, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, BombaTinta, CaixaCarta, Carta,
+                       Papel, Pipa, Pista, Skate, Solto)
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -45,7 +47,8 @@ SKATE_ANTES = 0.4                              # chance de dar uma volta no skat
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
                    "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao", "pipa_caiu",
-                   "inv_tinta", "tinta_estourou", "tinta_quase",
+                   "inv_tinta", "tinta_estourou", "tinta_quase", "inv_papel", "inv_carta",
+                   "carta_abriu", "carta_fechou", "carta_pos",
                    "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
 CUTUCADA_SEGUIDA_S = 8.0
@@ -65,7 +68,7 @@ INTERVALO_FALA = {"pouco": 900.0, "normal": 240.0, "muito": 90.0}
 RECUO_MAX = 4
 NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banco `noite`
 QUIETO_PRA_FALAR_S = 5.0
-PENSAMENTOS = ("sonho", "pensamento")
+PENSAMENTOS = ("sonho", "pensamento", "spotify")
 # adereços
 ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
 SUMIR_SOLTO_S = 0.25        # o solto some com fade
@@ -77,6 +80,13 @@ CACAR_RAIO = 300.0          # × k, do Blip ao cursor
 CACAR_ALTURA = 200.0        # × k acima do chão: o pulo alcança
 ESPIADA_S = 1.2             # voltando da tela cheia: espia antes de subir
 SO_NO_CHAO_TELA = frozenset({Evento.ESPIAR_BORDA, Evento.ESCONDER_BARRA, Evento.CACAR_CURSOR})
+# rede e correio
+MAX_CAIXINHAS = 4           # caixinhas de carta esperando na tela (mais que isso, recusa)
+REDE_PAPO_CHANCE = 0.2      # com outros Blips na rede, essa parte das falas sozinho é sobre eles
+REDE_CHEGOU_GAP_S = 120.0   # entre dois "chegou um Blip na rede"
+FALA_PENDENTE_S = 60.0      # uma fala de rede espera o Blip ficar livre por até isso
+PERGUNTA_NOME_S = 45.0      # depois de chegar, pergunta o nome (se ainda não sabe)
+_VARIAVEL = re.compile(r"\{(nome|nomes|quantos|eu)\}")
 
 
 @dataclass
@@ -254,6 +264,16 @@ class Comportamento:
         self.saiu_topo = False
         self.pedido_instalar = False                # saiu pela borda de cima: o app instala e fecha
         self._anuncio: str | None = None            # o que dizer ao sair da caixa (versão nova)
+        # rede e correio (o app informa; o cérebro só decide o que dizer e o que aparece)
+        self.rede_ativa = False
+        self.pares_rede: list[tuple[str, str]] = []  # (id, rótulo) dos outros Blips na rede
+        self._pares_vistos: set[str] = set()
+        self._rede_chegou_em = -1e9
+        self._falas_pendentes: list[tuple[str, dict, float]] = []
+        self.nome_rede = ""                         # o nome que a pessoa escolheu ("" = não disse)
+        self._nome_fase = "nada"                    # nada / esperando / falando / feito
+        self._nome_em = 0.0
+        self._pedido_menu: tuple[int | None, str] | None = None   # (solto, "destinos"/"escrever"/"nome")
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -578,7 +598,11 @@ class Comportamento:
 
     def nomes_fora(self) -> set[str]:
         """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
-        return {s.obj.nome for s in self._soltos.values() if s.do_menu and not s.sumindo} | self._reservados
+        fora = {s.obj.nome for s in self._soltos.values() if s.do_menu and not s.sumindo} | self._reservados
+        for s in self._soltos.values():             # o que está dentro de uma carta na tela
+            if isinstance(s.obj, Carta) and not s.sumindo:
+                fora |= {i["tipo"] for i in s.obj.conteudo if i.get("_menu")}
+        return fora
 
     def pegar_do_menu(self, nome: str, gx: float, gy: float) -> int | None:
         """Tira o objeto do inventário: nasce na mão do mouse, em (gx, gy). Devolve o id,
@@ -615,7 +639,8 @@ class Comportamento:
         if a is None or a.ident != ident or s is None or s.sumindo:
             return
         if not a.arrastando:
-            if not (s.do_menu or s.fica) or math.hypot(gx - a.x0, gy - a.y0) <= ARRASTO_PX:
+            if (not (s.do_menu or s.fica) or not s.obj.arrastavel
+                    or math.hypot(gx - a.x0, gy - a.y0) <= ARRASTO_PX):
                 return
             a.arrastando = True
             s.obj.pegar(gx, gy)
@@ -632,6 +657,8 @@ class Comportamento:
             self.clicar_solto(ident, gx, gy)
             return
         o = s.obj
+        if correio.cabe(o.nome) and self._por_na_carta(ident, s, gx, gy):
+            return
         if s.do_menu and self.zona_guardar is not None and self.zona_guardar(gx, gy):
             self.guardar_solto(ident)                # soltou em cima do inventário aberto
             return
@@ -902,6 +929,12 @@ class Comportamento:
                     self._falar_solto(aviso[1], aviso[2])
             elif tipo == "acabou" and not s.sumindo:
                 s.sumindo = True
+            elif tipo == "espalhar":
+                self._espalhar(s.obj)
+            elif tipo == "carta_saiu":
+                self._carta_sai_da_caixa(s.obj)
+            elif tipo == "caixa_pousou":
+                self._fala_rede("carta_chegou", nome=s.obj.de)
         return falou
 
     def _falar_solto(self, gatilho: str, chance: float = 1.0) -> None:
@@ -1004,7 +1037,9 @@ class Comportamento:
                 m.estado["escala"] = _volta(m.f)
         self._contar_esquecidos(dt)
         for ident in list(self._soltos):
-            s = self._soltos[ident]
+            s = self._soltos.get(ident)
+            if s is None:                            # foi para dentro de uma carta neste quadro
+                continue
             s.obj.passo(dt, self.area)
             self._tratar_avisos(s)
             if s.do_menu and isinstance(s.obj, Skate):
@@ -1102,6 +1137,195 @@ class Comportamento:
             soltos.append(Solto(ident, o.nome, o.x, o.y, o.angulo, est))
         return mao, soltos
 
+    # ------------------------------------------------------------ correio
+    def botao_direito_solto(self, ident: int) -> None:
+        """Botão direito num objeto solto: carta e papel abrem o balão deles (o app mostra),
+        a caixinha do correio abre; o resto volta ao inventário."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo:
+            return
+        o = s.obj
+        if o.menu == "abrir":
+            self.clicar_solto(ident, o.x, o.y)
+        elif o.menu in ("destinos", "escrever") and not getattr(o, "enviando", False):
+            self._interagiu()
+            if self._arrasto is not None and self._arrasto.ident == ident:
+                self._arrasto = None
+            self._pedido_menu = (ident, o.menu)
+        else:
+            self.guardar_solto(ident)
+
+    def consumir_pedido_menu(self) -> tuple[int | None, str] | None:
+        """O balão que o app tem de abrir: (solto, "destinos"/"escrever") ou (None, "nome")."""
+        p, self._pedido_menu = self._pedido_menu, None
+        return p
+
+    def info_solto(self, ident: int) -> dict | None:
+        """O que o balão de um objeto precisa saber dele."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo:
+            return None
+        o = s.obj
+        return {"nome": o.nome, "texto": getattr(o, "texto", ""), "de": getattr(o, "de", ""),
+                "do_menu": s.do_menu, "conteudo": len(getattr(o, "conteudo", [])),
+                "caixa": (o.x, o.y)}
+
+    def escrever_papel(self, ident: int, texto: str) -> None:
+        s = self._soltos.get(ident)
+        if s is not None and isinstance(s.obj, Papel) and not s.obj.de:
+            s.obj.texto = correio.limpar_texto(texto)
+
+    def jogar_fora(self, ident: int) -> None:
+        """O que veio de outro Blip some; o do inventário volta para ele."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo:
+            return
+        if s.do_menu:
+            self.guardar_solto(ident)
+        else:
+            s.sumindo = True
+
+    def esvaziar_carta(self, ident: int) -> None:
+        s = self._soltos.get(ident)
+        if s is not None and isinstance(s.obj, Carta) and not s.sumindo:
+            self._espalhar(s.obj)
+
+    def enviar_carta(self, ident: int) -> list[dict] | None:
+        """A carta vai para a rede: devolve os itens (o app manda) e ela sobe e some."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or not isinstance(s.obj, Carta) or s.obj.enviando:
+            return None
+        if self._arrasto is not None and self._arrasto.ident == ident:
+            self._arrasto = None
+        itens = [dict(i) for i in s.obj.conteudo]
+        s.obj.enviar()
+        self._interagiu()
+        self.olhar_ponto(s.obj.x, s.obj.y - self.lado, 1.5)
+        return itens
+
+    def carta_resultado(self, ok: bool, rotulo: str) -> None:
+        """O app avisa se a carta chegou no outro PC."""
+        self._fala_rede("carta_enviada" if ok else "carta_falhou", nome=rotulo)
+
+    def chegou_carta(self, de: str, itens: list[dict]) -> bool:
+        """Carta de outro Blip: uma caixinha cai do alto num lugar sorteado. False se já tem
+        caixinhas demais esperando."""
+        if sum(isinstance(s.obj, CaixaCarta) and not s.sumindo for s in self._soltos.values()) >= MAX_CAIXINHAS:
+            return False
+        a, u = self.area, self._u()
+        margem = 0.1 * a[2]
+        x = self._rng.uniform(a[0] + margem, a[0] + a[2] - margem)
+        caixa = CaixaCarta(x, a[1] + 4 * u, u, self.k, correio.limpar_nome(de) or "alguém",
+                           [i for i in (correio.conferir_item(d) for d in itens) if i is not None])
+        caixa.vy = 200 * self.k
+        ident = self.soltar(caixa)
+        self._soltos[ident].fica = True
+        return True
+
+    def _por_na_carta(self, ident: int, s: _Solto, gx: float, gy: float) -> bool:
+        """Soltou papel ou tinta em cima de uma carta aberta: vai para dentro dela."""
+        for cid, c in self._soltos.items():
+            carta = c.obj
+            if (cid == ident or c.sumindo or not isinstance(carta, Carta) or not carta.aberta
+                    or not carta.acerta(gx, gy)):
+                continue
+            item = correio.do_objeto(s.obj)
+            if item is None:
+                return False
+            item["_menu"] = s.do_menu
+            if getattr(s.obj, "de", ""):
+                item["_de"] = s.obj.de
+            if not carta.por(item):
+                return False
+            del self._soltos[ident]
+            self._interagiu()
+            self.olhar_ponto(carta.x, carta.y, 1.0)
+            if s.do_menu:
+                self._falar_solto("carta_pos", 0.6)
+            return True
+        return False
+
+    def _espalhar(self, carta: Carta) -> None:
+        """O que está na carta pula para fora (o do inventário volta a ser do inventário)."""
+        itens = carta.tirar_tudo()
+        u, k = self._u(), self.k
+        for i, item in enumerate(itens):
+            d = dict(item)
+            if carta.de:
+                d.setdefault("_de", carta.de)
+            obj = correio.criar(d, carta.x, carta.y, u, k, self.area)
+            if obj is None:
+                continue
+            obj.vx = (i - (len(itens) - 1) / 2) * 120 * k
+            obj.vy = -150 * k                    # um pulinho (a tinta não pode cair forte e estourar)
+            nid = self.soltar(obj)
+            ns = self._soltos[nid]
+            ns.do_menu = bool(d.get("_menu"))
+            ns.fica = not ns.do_menu
+        if itens and carta.de:
+            self._fala_rede("carta_lida", nome=carta.de)
+
+    def _carta_sai_da_caixa(self, caixa: CaixaCarta) -> None:
+        carta = Carta(caixa.x, caixa.y - caixa.meia_h, self._u(), self.k)
+        carta.conteudo = [dict(i) for i in caixa.itens]
+        carta.de = caixa.de
+        carta.vy = -650 * self.k
+        carta.vx = self._rng.uniform(-80, 80) * self.k
+        ident = self.soltar(carta)
+        self._soltos[ident].fica = True
+        self.olhar_ponto(caixa.x, caixa.y, 1.5)
+
+    # ------------------------------------------------------------ rede
+    def definir_rede(self, pares: list[tuple[str, str]], ativa: bool = True) -> None:
+        """Os outros Blips na rede agora: (id, rótulo). Quem é novo pode render um comentário."""
+        self.rede_ativa = bool(ativa)
+        self.pares_rede = [(str(i), correio.limpar_nome(r) or "Blip") for i, r in pares]
+        novos = [r for i, r in self.pares_rede if i not in self._pares_vistos]
+        self._pares_vistos |= {i for i, _ in self.pares_rede}
+        if novos and self._t - self._rede_chegou_em >= REDE_CHEGOU_GAP_S:
+            self._rede_chegou_em = self._t
+            if len(novos) == 1:
+                self._fala_rede("rede_chegou", nome=novos[0])
+            else:
+                self._fala_rede("rede_chegaram", quantos=len(novos), nomes=", ".join(novos[:3]))
+
+    def _fala_rede(self, gatilho: str, **valores) -> None:
+        """Fala sobre a rede ou o correio: espera ele estar livre (sem atropelar cena nem fala)."""
+        self._falas_pendentes = [p for p in self._falas_pendentes if p[0] != gatilho]
+        self._falas_pendentes.append((gatilho, valores, self._t + FALA_PENDENTE_S))
+
+    def definir_nome(self, nome: str, perguntar: bool = False) -> None:
+        """O nome que a pessoa escolheu (da config). Sem nome e `perguntar`: ele pergunta."""
+        self.nome_rede = correio.limpar_nome(nome)
+        if not self.nome_rede and perguntar and self._nome_fase == "nada":
+            self._nome_fase, self._nome_em = "esperando", self._t + PERGUNTA_NOME_S
+
+    def pedir_nome_agora(self) -> None:
+        """Bandeja: "Meu nome na rede..." abre o balão já."""
+        self._pedido_menu = (None, "nome")
+
+    def nome_escolhido(self, nome: str) -> None:
+        nome = correio.limpar_nome(nome)
+        if not nome:
+            return
+        self.nome_rede = nome
+        self._nome_fase = "feito"
+        self._fala_rede("nome_ok", nome=nome)
+
+    def _rede_passo(self) -> None:
+        t = self._t
+        self._falas_pendentes = [p for p in self._falas_pendentes if p[2] > t]
+        if self._nome_fase == "esperando" and t >= self._nome_em and self.livre and not self.silenciado:
+            if self.dizer("pergunta_nome"):
+                self._nome_fase = "falando"
+        elif self._nome_fase == "falando" and not self.locutor.falando:
+            self._nome_fase = "feito"
+            self.locutor.calar()                 # o balão de escrever toma o lugar da pergunta
+            self._pedido_menu = (None, "nome")
+        if self._falas_pendentes and self.livre:
+            gatilho, valores, _ = self._falas_pendentes.pop(0)
+            self.dizer(gatilho, **valores)
+
     # ------------------------------------------------------------ comandos
     def silenciar(self, sim: bool) -> None:
         self.silenciado = bool(sim)
@@ -1113,7 +1337,7 @@ class Comportamento:
         self._falta = self._intervalo() * self._mult
 
     def definir_sinais(self, volume: float | None = None, caps: bool | None = None,
-                       copias: int | None = None) -> None:
+                       copias: int | None = None, spotify: bool | None = None) -> None:
         """Leitura do sistema (a cada ~1 s): volume mestre 0..1, Caps Lock ligado, número de
         sequência da área de transferência. None = não conseguiu ler."""
         t, o = self._t, self.ocasioes
@@ -1121,6 +1345,7 @@ class Comportamento:
         if caps is not None:
             o.caps(t, caps)
         o.copias(t, copias)
+        o.spotify(t, spotify)
 
     def definir_agitacao(self, nome: str) -> None:
         self.agitacao = nome
@@ -1187,14 +1412,26 @@ class Comportamento:
         if cx.acabou:
             self.caixa = None
 
-    def dizer(self, gatilho: str) -> bool:
+    def dizer(self, gatilho: str, **valores) -> bool:
+        """Diz uma fala do gatilho. `{nome}`, `{nomes}`, `{quantos}` e `{eu}` no texto viram os
+        valores dados (ou, sem eles, os da rede: o primeiro Blip, todos, quantos, o seu nome)."""
         if self.silenciado or self._tela_cheia:
             return False
         f = self.banco.sortear(gatilho)
         if f is None:
             return False
+        if "{" in f.texto:
+            f = replace(f, texto=self._preencher(f.texto, valores))
         self._falar(f)
         return True
+
+    def _preencher(self, texto: str, valores: dict) -> str:
+        rotulos = [r for _, r in self.pares_rede]
+        nomes = ", ".join(rotulos[:3]) + ("..." if len(rotulos) > 3 else "")
+        base = {"nome": rotulos[0] if rotulos else "ninguém", "nomes": nomes or "ninguém",
+                "quantos": str(len(rotulos)), "eu": self.nome_rede or "humano"}
+        base.update({k: str(v) for k, v in valores.items()})
+        return _VARIAVEL.sub(lambda m: correio.limpar_nome(base[m.group(1)]) or "alguém", texto)
 
     def _falar(self, f: Fala) -> None:
         prep = preparar(f.texto)
@@ -1454,6 +1691,10 @@ class Comportamento:
     def gatilho_espontaneo(self) -> str:
         if noite(self.hora) and self.banco.tem("noite") and self._rng.random() < NOITE_CHANCE:
             return "noite"
+        if self.pares_rede and self._rng.random() < REDE_PAPO_CHANCE:
+            g = "rede_papo_um" if len(self.pares_rede) == 1 else "rede_papo"
+            if self.banco.tem(g):
+                return g
         return "papo"
 
     def _espontanea_passo(self, dt: float) -> None:
@@ -1600,6 +1841,7 @@ class Comportamento:
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
         self._freio_passo()
+        self._rede_passo()
         self._pipa_blip_passo()
         self._aderecos_passo(dt)
         self._linhas_passo(dt)

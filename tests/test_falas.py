@@ -77,8 +77,9 @@ def test_gatilho_com_maiuscula_vale(tmp_path):
 
 
 def test_todo_gatilho_tem_variedade(falas):
-    """Cada gatilho tem pelo menos 6 falas (o insistente tem 4, ditas em ordem)."""
-    for g in {f.gatilho for f in falas} - {"insistente"}:
+    """Cada gatilho tem pelo menos 6 falas (o insistente tem 4, ditas em ordem; o spotify é a
+    fala única que foi pedida assim)."""
+    for g in {f.gatilho for f in falas} - {"insistente", "spotify"}:
         assert len(por(falas, g)) >= 6, g
 
 
@@ -159,5 +160,11 @@ def test_numero_tambem_em_ordem():
 
 def test_chave_que_nao_e_numero_continua_ignorada(tmp_path):
     md = tmp_path / "f.md"
-    md.write_text("## papo\n\n```text\nOi, {nome}.\n```\n\n```text\nOi.\n```\n", encoding="utf-8")
+    md.write_text("## papo\n\n```text\nOi, {fulano}.\n```\n\n```text\nOi.\n```\n", encoding="utf-8")
     assert [f.texto for f in carregar_falas(str(md))] == ["Oi."]
+
+
+def test_variaveis_de_rede_ficam_no_texto(tmp_path):
+    md = tmp_path / "f.md"
+    md.write_text("## rede\n\n```text\n{nome}, {nomes}, {quantos}, {eu}.\n```\n", encoding="utf-8")
+    assert [f.texto for f in carregar_falas(str(md))] == ["{nome}, {nomes}, {quantos}, {eu}."]

@@ -58,7 +58,14 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
     almoço, café da tarde, espreguiçar no fim do expediente, comemorar na sexta à noite, bocejar à
     noite e, de madrugada, mandar você dormir (a cada 45 min);
   - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
-    esquecido, muito copiar e colar.
+    esquecido, muito copiar e colar, **Spotify tocando** (ele pensa no seu gosto musical; do
+    Spotify só olha se o título da janela é de música tocando, nada é guardado).
+- **Blips na rede**: acha os outros PCs da rede local com o Blip aberto, comenta quem chegou,
+  quantos são e o nome deles, e troca **cartas** com eles. Logo depois de chegar, se ainda não
+  sabe, ele **pergunta o seu nome** num balão de escrever: é assim que você aparece para os
+  outros (sem nome, aparece o nome do computador). Pela rede só vão o nome que você escolheu, o
+  nome do computador e o que está dentro da carta: nunca usuário, senha, arquivos ou a tela.
+  Na primeira vez o Windows pergunta se o Blip pode usar a rede: permita nas redes privadas.
 - **Voando**: ele vive usando a hélice (as antenas giram). No passeio voando cruza a tela por dois a
   quatro pontos no ar e pousa no chão ou no topo da janela ativa; no voo curto, em vez de andar,
   dá um pulo de hélice até outro ponto do chão. Clicar nele no meio do voo faz ele descer.
@@ -79,7 +86,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Sacudir enquanto arrasta | fica tonto |
 | Deixar o mouse parado em cima | fica curioso |
 | Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
-| Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa e Tinta |
+| Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa, Tinta, Papel e Carta |
 | Afastar o mouse do inventário | ele fecha (também fecha sozinho depois de uns segundos sem uso) |
 | Arrastar um objeto do inventário até o desktop | ele nasce na mão do mouse e o inventário some (soltar em cima do Blip não guarda mais); soltando, cai com física (soltando em movimento, é arremessado) |
 | Clicar no livro | abre ou fecha; arrastado e jogado, ele gira e tomba |
@@ -93,6 +100,10 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Soltar a linha da pipa encostado no Blip | ele assume a linha: corre um pouco, empina dando puxões, recolhe e guarda. Clicar nele ou na pipa: ele solta e ela cai |
 | Clicar na linha da pipa do Blip | **corta**: o pedaço dele some e a pipa cai arrastando o resto da linha; agarrando esse pedaço (antes de ela pousar), você empina |
 | Jogar a bomba de tinta | estoura ao bater forte (ou ao clicar) e deixa uma mancha que some em uns 7 s; o clique atravessa a mancha. No máximo 3 manchas; a bomba volta para o inventário |
+| Botão direito no papel | abre um balão para **escrever** (Ctrl+Enter ou clicar fora guarda o texto); no papel que veio de outro Blip, mostra o que ele escreveu |
+| Clicar na carta | abre ou fecha. **Aberta**, solte um papel ou uma bomba de tinta em cima dela: vai para dentro |
+| Botão direito na carta | balão com os **Blips da rede**: escolha um e a carta sobe e vai; o Blip diz se chegou. Também esvazia ou guarda a carta |
+| Chegou carta | cai uma **caixinha** do alto e fica parada até você abrir (clique); o Blip diz de quem é, e com o mouse em cima aparece o remetente. Abrindo, sai a carta; abrindo a carta, sai o que tem dentro (a tinta que veio também estoura) |
 | Botão direito num objeto do inventário | guarda de volta (só um de cada por vez) |
 | Clicar enquanto ele espia da borda | ele volta |
 | Clicar enquanto ele dorme | acorda assustado |
@@ -105,6 +116,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - **Agitação**: calmo, normal ou agitado (quantas cenas por hora).
 - **Tamanho**: pequeno (48 px), médio (64 px) ou grande (88 px).
 - **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
+- **Meu nome na rede...**: o nome que os outros Blips da rede veem.
 - No topo, a **versão** que está rodando (ajuda a saber o que cada PC tem).
 - Só na versão instalada: **Abrir com o Windows** (liga e desliga) e **Procurar atualização**
   (procura agora; se não tiver nada, ele diz).
@@ -155,4 +167,9 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
   volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa
   nova é uma linha em `ocasioes.EXES` e outra em `APPS`, mais as falas em `falas_desktop.md`.
 - **Ideias para depois:** `docs/superpowers/ideias.md`.
+- **Rede e correio:** `rede.py` (anúncio UDP na porta 47231, cartas por TCP; threads, sem Qt)
+  e `correio.py` (o que cabe numa carta). Para pôr um **objeto novo dentro da carta**, registre o
+  tipo em `correio.OBJETOS` (como salvar, como conferir o que chega de fora, como recriar o
+  adereço): a carta, o envio e a chegada já tratam qualquer tipo registrado; tipo desconhecido
+  vindo de outra versão é ignorado. O balão de escrever e de escolher é `balao_form.py`.
 - **Futuro:** `blip_desktop/ponte.py` é a interface vazia para falar com o Blip dispositivo.

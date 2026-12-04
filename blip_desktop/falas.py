@@ -4,7 +4,8 @@ falas_desktop.md: `## gatilho` + blocos ```text; um subtítulo `### RARA` ou
 `### ÚNICA` (ou `### COMUM`) vale para os blocos seguintes da seção. Sem o
 arquivo (ou sem fala nele), ficam as embutidas.
 O texto fica bruto (com marcações); quem diz é fala.preparar + Locutor.
-`{2-6}` vira um número sorteado de 2 a 6 cada vez que a fala sai.
+`{2-6}` vira um número sorteado de 2 a 6 cada vez que a fala sai; `{nome}`, `{nomes}`,
+`{quantos}` e `{eu}` ficam no texto para quem diz preencher (Comportamento.dizer).
 """
 from __future__ import annotations
 
@@ -29,6 +30,7 @@ FALAS_EMBUTIDAS: list[Fala] = [
 ]
 
 _NUMERO = re.compile(r"\{(\d+)-(\d+)\}")
+_VARIAVEIS = re.compile(r"\{(nome|nomes|quantos|eu)\}")
 
 _RARIDADES = ("ÚNICA", "EASTER_EGG", "RARA", "COMUM")
 
@@ -88,7 +90,7 @@ def carregar_falas(caminho: str | None) -> list[Fala]:
     contagem: dict[str, int] = {}
     for secao, rar, texto in _blocos(md):
         g = secao.split()[0].lower() if secao else ""      # `## Papo` também é papo
-        if not g or not texto or "{" in _NUMERO.sub("", texto):
+        if not g or not texto or "{" in _VARIAVEIS.sub("", _NUMERO.sub("", texto)):
             continue
         n = contagem[g] = contagem.get(g, 0) + 1
         falas.append(Fala(f"{g}-{n}", g, rar, texto))

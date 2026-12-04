@@ -1,4 +1,5 @@
 """Ícone da bandeja: versão · Silenciar · Fala · Agitação · Tamanho · Chamar o Blip ·
+Meu nome na rede ·
 (instalado: Abrir com o Windows · Procurar atualização) · Sair."""
 from __future__ import annotations
 
@@ -51,6 +52,9 @@ class Bandeja(QSystemTrayIcon):
         chamar = QAction("Chamar o Blip", menu)
         chamar.triggered.connect(self._comp.chamar)
         menu.addAction(chamar)
+        nome = QAction("Meu nome na rede...", menu)
+        nome.triggered.connect(self._comp.pedir_nome_agora)
+        menu.addAction(nome)
         self._win: QAction | None = None
         if instalado:
             menu.addSeparator()

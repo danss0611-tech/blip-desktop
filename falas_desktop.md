@@ -132,6 +132,26 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `atualizou` | voltou na caixa com a versão nova |
 | `atualizacao_falhou` | a atualização deu errado (no download, ou voltou na versão velha) |
 | `atualizacao_nada` | "Procurar atualização" na bandeja e não tem nada novo |
+| `spotify` | o Spotify está tocando há uns segundos (balão de pensamento) |
+| `inv_papel` | tirou o papel do inventário |
+| `inv_carta` | tirou a carta do inventário |
+| `carta_abriu` | clicou na carta e ela abriu |
+| `carta_fechou` | clicou na carta e ela fechou |
+| `carta_pos` | soltou um papel ou uma tinta dentro da carta aberta |
+| `carta_enviada` | a carta chegou no PC do outro Blip (`{nome}` = para quem) |
+| `carta_falhou` | a carta não chegou (`{nome}` = para quem) |
+| `carta_chegou` | caiu uma caixinha com carta de outro Blip (`{nome}` = quem mandou) |
+| `carta_lida` | abriu a carta que chegou e o que tinha dentro saiu (`{nome}` = quem mandou) |
+| `rede_chegou` | apareceu outro Blip na rede (`{nome}`) |
+| `rede_chegaram` | apareceram vários Blips na rede (`{quantos}`, `{nomes}`) |
+| `rede_papo_um` | fala sozinho, com um outro Blip na rede (`{nome}`) |
+| `rede_papo` | fala sozinho, com vários Blips na rede (`{quantos}`, `{nomes}`) |
+| `pergunta_nome` | pergunta o seu nome (abre o balão de escrever logo depois) |
+| `nome_ok` | você disse o nome (`{nome}`) |
+
+Nas falas de rede e correio, `{nome}` vira o nome de quem mandou ou chegou (o nome que a
+pessoa escolheu, ou o nome do computador), `{nomes}` os nomes dos Blips na rede, `{quantos}`
+quantos são e `{eu}` o seu nome. O Blip nunca fala nada além disso sobre os outros PCs.
 
 ## abrir
 
@@ -4153,4 +4173,538 @@ Não conta pra ninguém.
 Pronto.|
 Agora você pode
 voltar a trabalhar.
+```
+
+## spotify
+
+```text
+~Que gosto musical exótico.~
+```
+
+## inv_papel
+
+```text
+Papel.|
+Escreve alguma coisa.
+Botão direito nele.
+```
+
+```text
+Uma folha em branco.|
+Potencial infinito.
+Você vai desperdiçar.
+```
+
+```text
+Escreve com capricho.|
+Eu vou ler.
+Todo mundo vai ler.
+```
+
+```text
+Um papel.|
+Pode desenhar também.
+Eu não vou julgar.|
+Vou sim.
+```
+
+```text
+Folha nova.|
+Cheiro de oportunidade.
+```
+
+```text
+Escreve algo bonito.|
+Para variar.
+```
+
+## inv_carta
+
+```text
+Uma carta.|
+Para quem?
+Botão direito nela.
+```
+
+```text
+Correio do Blip.|
+Entrega rápida.
+Quando eu quiser.
+```
+
+```text
+Abre a carta.|
+Põe um papel dentro.
+Não é difícil, humano.
+```
+
+```text
+Envelope.|
+Papel, tinta, segredos.
+Cabe tudo.
+```
+
+```text
+Vai mandar carta?|
+Que antigo.
+Gostei.
+```
+
+```text
+Carta na mão.|
+Agora falta alguém pra receber.
+```
+
+## carta_abriu
+
+```text
+Aberta.|
+Agora põe algo dentro.
+```
+
+```text
+Envelope vazio.|
+Que triste.
+```
+
+```text
+Solta o papel aí.|
+Eu confio. Mais ou menos.
+```
+
+```text
+[atento]Aberta.|
+Cabe um papel.
+E uma tinta.
+```
+
+```text
+Abriu.|
+Eu cuido do correio.
+Você só escreve.
+```
+
+```text
+Envelope aberto.|
+Estou de olho.
+```
+
+## carta_fechou
+
+```text
+Fechou.|
+Segredo guardado.
+```
+
+```text
+Lacrada.|
+Nem eu vou olhar.|
+Talvez.
+```
+
+```text
+Pronto.|
+Agora é só mandar.
+```
+
+```text
+Fechada.|
+Botão direito para mandar.
+```
+
+```text
+Selada.|
+Com carinho.
+O meu, não o seu.
+```
+
+```text
+Fechou a carta.|
+Agora ninguém lê.
+Só eu.
+```
+
+## carta_pos
+
+```text
+Foi para dentro.|
+Boa.
+```
+
+```text
+Tinta numa carta?|
+[tramando]Gostei.
+```
+
+```text
+Cabe mais.|
+Não que precise.
+```
+
+```text
+Isso vai viajar.|
+Mais longe que você hoje.
+```
+
+```text
+Guardado.|
+Na carta, não no meu coração.
+```
+
+```text
+Mais um.|
+O envelope aguenta.
+```
+
+## carta_enviada
+
+```text
+Entregue para {nome}.|
+Não precisa agradecer.
+```
+
+```text
+Chegou no {nome}.|
+Correio do Blip.
+Nunca falha.
+```
+
+```text
+{nome} recebeu.|
+Agora é esperar a resposta.
+Ou não.
+```
+
+```text
+Voou para o {nome}.|
+Eu sou rápido.
+```
+
+```text
+Carta no {nome}.|
+Agora ele te deve uma.
+```
+
+```text
+Entrega feita.|
+{nome} tem correspondência.
+Cortesia do Blip.
+```
+
+## carta_falhou
+
+```text
+[triste]A carta não chegou no {nome}.|
+Não foi culpa minha.
+```
+
+```text
+{nome} sumiu da rede.|
+A carta voltou para o vazio.
+```
+
+```text
+Não deu.|
+O {nome} não atendeu.
+Grosseria.
+```
+
+```text
+Carta perdida.|
+O {nome} nem estava lá.
+```
+
+```text
+Falhou.|
+A rede não quis levar pro {nome}.
+```
+
+```text
+[confuso]Cadê o {nome}?|
+A carta voltou de mãos vazias.
+```
+
+## carta_chegou
+
+```text
+[surpreso]Chegou uma caixa.|
+É do {nome}.
+Pode abrir. Eu deixo.
+```
+
+```text
+Correio!|
+Uma caixa do {nome}.
+Clica nela para abrir.
+```
+
+```text
+Tem caixa nova ali.|
+Mandada pelo {nome}.
+Abre logo, estou curioso.
+```
+
+```text
+[animado]Uma caixa!|
+Do {nome}.
+Abre. Agora.
+```
+
+```text
+Chegou correio do {nome}.|
+Está ali na caixa.
+Você abre, eu comento.
+```
+
+```text
+Alguém lembrou de você.|
+O {nome}.
+Abre a caixa.
+```
+
+## carta_lida
+
+```text
+Carta do {nome}.|
+Vou fingir que não li.
+```
+
+```text
+O {nome} mandou isso.|
+Interessante.
+Para ele.
+```
+
+```text
+Coisas do {nome}.|
+Botão direito no papel lê.
+```
+
+```text
+O {nome} escreveu.|
+Botão direito no papel.
+```
+
+```text
+Coisas do {nome}.|
+Cuidado com a tinta.
+```
+
+```text
+Isso veio do {nome}.|
+[pensando]Responde, vai.
+```
+
+## rede_chegou
+
+```text
+[atento]Tem outro Blip na rede.|
+O {nome}.
+```
+
+```text
+{nome} chegou.|
+Outro Blip.
+Menos bonito, com certeza.
+```
+
+```text
+Senti um Blip por perto.|
+É o {nome}.
+Vou fingir que não vi.
+```
+
+```text
+O {nome} apareceu na rede.|
+Oi, {nome}.
+Não gostei.
+```
+
+```text
+[surpreso]Um Blip!|
+O {nome}.
+Na minha rede.
+```
+
+```text
+{nome} entrou na rede.|
+Dá pra mandar carta pra ele.
+Se quiser.
+```
+
+## rede_chegaram
+
+```text
+[surpreso]{quantos} Blips na rede.|
+Uma convenção.
+```
+
+```text
+Chegaram {quantos}.|
+{nomes}.
+Eu sou o original.
+```
+
+```text
+Olha quanto Blip.|
+{nomes}.
+Todos cópias de mim.
+```
+
+```text
+{quantos} Blips chegaram.|
+{nomes}.
+Aqui ficou cheio.
+```
+
+```text
+[atento]Gente nova na rede.|
+{nomes}.
+```
+
+```text
+{quantos} Blips de uma vez.|
+Vou cobrar entrada.
+```
+
+## rede_papo_um
+
+```text
+O {nome} está na rede.|
+Manda uma carta pra ele.
+Ou eu mando.
+```
+
+```text
+~Será que o {nome} é mais bonito que eu?
+Não.~
+```
+
+```text
+Só eu e o {nome} na rede.|
+Um de nós é o favorito.
+Sou eu.
+```
+
+```text
+O {nome} está quieto.|
+Suspeito.
+```
+
+```text
+~Será que o {nome} tem um humano melhor?~
+```
+
+```text
+Manda carta pro {nome}.|
+Ou eu fico com ciúmes.
+De quem, não sei.
+```
+
+## rede_papo
+
+```text
+{quantos} Blips na rede.|
+E eu sou o melhor.
+```
+
+```text
+Na rede agora:|
+{nomes}.
+Nenhum como eu.
+```
+
+```text
+~{quantos} Blips por aí...
+E nenhum me escreve.~
+```
+
+```text
+{nomes}.|
+Todos na rede.
+Nenhum me chamou.
+```
+
+```text
+{quantos} Blips.|
+E só eu trabalho.
+```
+
+```text
+Muito Blip na rede.|
+{nomes}.
+Vou fazer um sindicato.
+```
+
+## pergunta_nome
+
+```text
+[pergunta]Humano.|
+Como você se chama?
+Para os outros Blips saberem.
+```
+
+```text
+Os outros Blips perguntam de você.|
+Qual é o seu nome?
+```
+
+```text
+Preciso do seu nome.|
+Não é pra nada.
+É pra rede.
+```
+
+```text
+[pergunta]Qual é o seu nome?|
+Os outros Blips querem saber.
+Eu nem tanto.
+```
+
+```text
+Humano.|
+Preciso de um nome pra você.
+Pra rede.
+```
+
+```text
+Como eu te apresento?|
+Diz seu nome.
+Escreve ali.
+```
+
+## nome_ok
+
+```text
+{nome}.|
+Anotado.
+Vou esquecer em breve.
+```
+
+```text
+[feliz]{nome}.|
+Combina com você.
+Mais ou menos.
+```
+
+```text
+Pronto, {nome}.|
+Agora a rede sabe quem manda.
+Eu.
+```
+
+```text
+{nome}.|
+A rede inteira já sabe.
+```
+
+```text
+Prazer, {nome}.|
+O prazer é meu.
+Sempre é.
+```
+
+```text
+[piscadela]{nome}.|
+Vou espalhar por aí.
 ```

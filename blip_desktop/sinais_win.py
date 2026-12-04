@@ -1,9 +1,10 @@
-"""Leitura de sinais do Windows para as ocasiões: volume mestre, Caps Lock e número de
-sequência da área de transferência.
+"""Leitura de sinais do Windows para as ocasiões: volume mestre, Caps Lock, número de
+sequência da área de transferência e se o Spotify está tocando.
 
 Só lê, e só o mínimo: o volume é o nível (0..1) do dispositivo de saída padrão; o Caps Lock é
 o estado da luz; da área de transferência vem só um contador que sobe a cada cópia (o
-conteúdo nunca é aberto). Sem dependências além do ctypes (a API de áudio é chamada pela
+conteúdo nunca é aberto); do Spotify, só se a janela dele tem " - " no título (é assim que
+ele mostra a música tocando; o título é comparado e esquecido na hora). Sem dependências além do ctypes (a API de áudio é chamada pela
 tabela de métodos do COM). Tudo que falhar vira None: o Blip só não reage àquilo.
 """
 from __future__ import annotations
@@ -23,6 +24,7 @@ class Leitura:
     volume: float | None
     caps: bool | None
     copias: int | None
+    spotify: bool | None = None          # o Spotify está tocando (None = não deu para ler)
 
 
 class SinaisWin:
@@ -105,5 +107,57 @@ class SinaisWin:
                 except OSError:
                     pass
 
+    # ------------------------------------------------------------ Spotify
+    def spotify_tocando(self) -> bool | None:
+        """True se alguma janela do spotify.exe mostra música ("Artista - Música"); parado, o
+        título é só "Spotify"/"Spotify Premium". Sem Spotify aberto: False."""
+        ct, wt, u32 = self._ct, self._wt, self._u32
+        k32 = ct.windll.kernel32
+        achou = [False]
+        pids: dict[int, bool] = {}
+
+        def eh_spotify(pid: int) -> bool:
+            if pid not in pids:
+                nome = ""
+                ph = k32.OpenProcess(0x1000, False, pid)        # PROCESS_QUERY_LIMITED_INFORMATION
+                if ph:
+                    try:
+                        buf, n = ct.create_unicode_buffer(520), wt.DWORD(520)
+                        if k32.QueryFullProcessImageNameW(ph, 0, buf, ct.byref(n)):
+                            nome = buf.value.replace("/", "\\").rsplit("\\", 1)[-1].lower()
+                    finally:
+                        k32.CloseHandle(ph)
+                pids[pid] = nome == "spotify.exe"
+            return pids[pid]
+
+        def cada(h, _):
+            if not u32.IsWindowVisible(h):
+                return True
+            n = u32.GetWindowTextLengthW(h)
+            if n < 4:
+                return True
+            buf = ct.create_unicode_buffer(n + 1)
+            u32.GetWindowTextW(h, buf, n + 1)
+            if " - " not in buf.value:
+                return True
+            pid = wt.DWORD(0)
+            u32.GetWindowThreadProcessId(h, ct.byref(pid))
+            if eh_spotify(pid.value):
+                achou[0] = True
+                return False
+            return True
+
+        try:
+            proto = ct.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+            k32.OpenProcess.restype = wt.HANDLE
+            k32.OpenProcess.argtypes = (wt.DWORD, wt.BOOL, wt.DWORD)
+            k32.CloseHandle.argtypes = (wt.HANDLE,)
+            k32.QueryFullProcessImageNameW.argtypes = (wt.HANDLE, wt.DWORD, wt.LPWSTR,
+                                                       ct.POINTER(wt.DWORD))
+            u32.EnumWindows(proto(cada), 0)
+        except (OSError, ValueError, AttributeError):
+            return None
+        return achou[0]
+
     def ler(self) -> Leitura:
-        return Leitura(self.volume(), self.caps_lock(), self.copias())
+        return Leitura(self.volume(), self.caps_lock(), self.copias(), self.spotify_tocando())

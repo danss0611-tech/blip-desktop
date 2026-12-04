@@ -225,7 +225,7 @@ def test_janela_de_adereco_solto_segue_e_repassa_clique():
     cliques = []
     comp.apertar_solto = lambda ident, gx, gy: cliques.append(("aperta", ident))
     comp.soltar_solto = lambda ident, gx, gy: cliques.append(("solta", ident))
-    comp.guardar_solto = lambda ident: cliques.append(("guarda", ident))
+    comp.botao_direito_solto = lambda ident: cliques.append(("guarda", ident))
     w = JanelaAdereco(comp, 7, "bola", 64)
     w.aplicar(Solto(7, "bola", 500.4, 1000.7, 0.3, {"alfa": 1.0, "angulo": 0.3}))
     assert w.isVisible()

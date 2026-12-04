@@ -14,9 +14,12 @@ from PySide6.QtWidgets import QApplication
 from . import __version__
 from .atualizacao import Atualizador
 from .balao import JanelaBalao
+from .balao_form import BalaoForm, retangulo_alvo
 from .bandeja import Bandeja
 from .comportamento import Comportamento
-from .config import TAMANHOS, caminho_padrao, carregar_config, salvar_config
+from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
+from .correio import MAX_NOME, limpar_nome
+from .desenho_aderecos import caixa as meia_caixa
 from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
 from .inventario import JanelaInventario
@@ -25,6 +28,7 @@ from .janela_caixa import JanelaCaixa
 from .janela_linha import JanelaLinha
 from .janela_mancha import JanelaMancha
 from .ponte import PonteNula
+from .rede import Rede, nome_do_pc
 from .sinais_win import SinaisWin
 from .tela_win import TelaWin
 
@@ -33,6 +37,7 @@ ARQUIVO_FALAS = "falas_desktop.md"
 QUADRO_MS, REPOUSO_MS = 16, 33
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 LER_SINAIS_MS = 1000                  # volume, Caps Lock e área de transferência: 1 s basta
+LER_REDE_MS = 500                     # outros Blips e cartas chegando
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
 MAX_DT = 0.1
 
@@ -126,6 +131,12 @@ class Motor(QObject):
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.timeout.connect(self.quadro)
         self._timer.start(QUADRO_MS)
+        self.rede: Rede | None = None                    # None = sem rede (testes)
+        self.ao_nome = None                              # (nome) -> None: guarda na config
+        self._form = BalaoForm()
+        self._timer_rede = QTimer(self)
+        self._timer_rede.timeout.connect(self.ler_rede)
+        self._timer_rede.start(LER_REDE_MS)
         self.atualizador: Atualizador | None = None      # só na versão instalada
         self.ao_instalar = None                          # (versao, caminho) -> None
         self._fase_vista = "ociosa"
@@ -178,19 +189,122 @@ class Motor(QObject):
         self._aplicar_linhas(s)
         self._aplicar_caixa(s, area)
         cab = QRect(*(round(v) for v in comp.cabeca()))
+        self._passo_form(cab, area)
         inv = self._inventario
         if inv.aberto:
             if s.escondido:
                 inv.fechar(ja=True)
             else:
                 inv.passo(dt, cab, area, comp.nomes_fora(), QPointF(c), comp.segurando, comp.k)
-        if s.balao is not None and not s.escondido and not inv.aberto:
+        if s.balao is not None and not s.escondido and not inv.aberto and not self._form.aberto:
             self._balao.mostrar(s.balao, cab, area, dt)
         else:
             self._balao.esconder(dt, ja=s.escondido)
         intervalo = intervalo_relogio(s.escondido and comp.tela_cheia, s.repouso, self._balao.saindo)
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
+
+    # ------------------------------------------------------------ rede e correio
+    def ler_rede(self) -> None:
+        rede, comp = self.rede, self._comp
+        if rede is None:
+            return
+        comp.definir_rede([(p.id, p.rotulo) for p in rede.pares()], rede.ativa)
+        for ev in rede.eventos():
+            if ev[0] == "chegou":
+                comp.chegou_carta(ev[1], ev[2])
+            elif ev[0] in ("enviada", "falhou"):
+                comp.carta_resultado(ev[0] == "enviada", ev[1])
+
+    def _passo_form(self, cab: QRect, area: QRect) -> None:
+        """Abre o balão que o Blip pediu; fecha o de um objeto que sumiu."""
+        comp, form = self._comp, self._form
+        if form.aberto and isinstance(form.contexto, int) and comp.info_solto(form.contexto) is None:
+            form.fechar(avisar=False)
+        pedido = comp.consumir_pedido_menu()
+        if pedido is None:
+            return
+        ident, tipo = pedido
+        if self._inventario.aberto:
+            self._inventario.fechar(ja=True)
+        if tipo == "nome":
+            self._abrir_nome(cab, area)
+            return
+        info = comp.info_solto(ident)
+        if info is None:
+            return
+        x, y = info["caixa"]
+        alvo = retangulo_alvo(x, y, meia_caixa(info["nome"]) * comp.lado / 26.0 * 0.6)
+        if tipo == "escrever":
+            self._abrir_papel(ident, info, alvo, area)
+        elif tipo == "destinos":
+            self._abrir_destinos(ident, info, alvo, area)
+
+    def _abrir_nome(self, cab: QRect, area: QRect) -> None:
+        comp = self._comp
+
+        def escolheu(chave: str, texto: str) -> None:
+            nome = limpar_nome(texto)
+            if chave == "ok" and nome:
+                if self.ao_nome is not None:
+                    self.ao_nome(nome)
+                if self.rede is not None:
+                    self.rede.definir_nome(nome)
+                comp.nome_escolhido(nome)
+
+        self._form.abrir(cab, area, "Como os outros Blips da rede te chamam?", escolheu, campo="linha",
+                         texto=comp.nome_rede, maximo=MAX_NOME, acoes=[("Pronto", "ok")],
+                         aviso="Sem nome, aparece o nome do computador.")
+
+    def _abrir_papel(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
+        comp = self._comp
+        if info["de"]:
+            def leu(chave: str, _texto: str) -> None:
+                if chave == "jogar":
+                    comp.jogar_fora(ident)
+            self._form.abrir(alvo, area, f"De: {info['de']}", leu, campo="texto",
+                             texto=info["texto"] or "(em branco)", so_ler=True,
+                             acoes=[("Jogar fora", "jogar")], contexto=ident)
+            return
+
+        def escreveu(chave: str, texto: str) -> None:
+            comp.escrever_papel(ident, texto)
+            if chave == "guardar":
+                comp.guardar_solto(ident)
+
+        self._form.abrir(alvo, area, "Escreva no papel", escreveu, campo="texto", texto=info["texto"],
+                         acoes=[("Guardar", "guardar"), ("Pronto", "ok")], contexto=ident,
+                         aviso="Depois, solte o papel numa carta aberta.")
+
+    def _abrir_destinos(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
+        comp = self._comp
+        pares = list(comp.pares_rede)
+        rotulos = dict(pares)
+        if self.rede is None or not comp.rede_ativa:
+            aviso = "A rede não abriu (o firewall pode ter bloqueado)."
+        elif not pares:
+            aviso = "Nenhum outro Blip na rede agora."
+        else:
+            aviso = "" if info["conteudo"] else "A carta está vazia. Abra e solte um papel nela."
+
+        def escolheu(chave: str, _texto: str) -> None:
+            if chave.startswith("para:"):
+                par = chave[5:]
+                itens = comp.enviar_carta(ident)
+                if itens is not None and not (self.rede is not None and self.rede.enviar(par, itens)):
+                    comp.carta_resultado(False, rotulos.get(par, "ele"))
+            elif chave == "esvaziar":
+                comp.esvaziar_carta(ident)
+            elif chave == "guardar":
+                comp.guardar_solto(ident)
+            elif chave == "jogar":
+                comp.jogar_fora(ident)
+
+        acoes = [("Esvaziar", "esvaziar")] if info["conteudo"] else []
+        acoes.append(("Guardar", "guardar") if info["do_menu"] else ("Jogar fora", "jogar"))
+        self._form.abrir(alvo, area, "Mandar para quem?", escolheu,
+                         opcoes=[(r, "para:" + i) for i, r in pares], acoes=acoes, aviso=aviso,
+                         contexto=ident)
 
     def abrir_inventario(self) -> None:
         """Botão direito na cabeça: abre o inventário (no lugar do balão) ao lado dele."""
@@ -207,7 +321,8 @@ class Motor(QObject):
 
     def proprias(self) -> set[int]:
         """As janelas do próprio Blip (nunca são "a janela ativa" dele)."""
-        ws = [self._janela, self._balao, self._inventario, *([self._caixa] if self._caixa else []), *self._soltos.values(), *self._manchas.values(),
+        ws = [self._janela, self._balao, self._inventario, self._form, *([self._caixa] if self._caixa else []),
+              *self._soltos.values(), *self._manchas.values(),
               *self._linhas.values()]
         return {int(w.winId()) for w in ws}
 
@@ -238,7 +353,7 @@ class Motor(QObject):
             leitura = self.sinais.ler()
         except OSError:
             return
-        self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias)
+        self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias, leitura.spotify)
 
     def _aplicar_caixa(self, s, area: QRect) -> None:
         """A caixa da abertura: uma janela enquanto ela existe."""
@@ -350,6 +465,13 @@ def main() -> int:
     comp.abrir_caixa()                                  # chega numa caixa que cai do alto
     comp.anunciar_versao(nova, falhou)                  # voltou de uma atualização?
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
+    if not cfg.id_rede:
+        cfg.id_rede = novo_id_rede()
+        try:
+            salvar_config(caminho, cfg)
+        except OSError:
+            pass
+    comp.definir_nome(cfg.nome, perguntar=True)        # sem nome, ele pergunta daqui a pouco
     comp.ocasioes.ao_marcar = lambda: _guardar_rotina(caminho, cfg, comp)
     janela = JanelaBlip(comp)
     balao = JanelaBalao()
@@ -363,6 +485,19 @@ def main() -> int:
         motor.sinais = SinaisWin()
     motor.atualizador = atualizador
     motor.ao_instalar = lambda versao, setup: _instalar(cfg, caminho, versao, setup)
+
+    def guardar_nome(nome: str) -> None:
+        cfg.nome = nome
+        try:
+            salvar_config(caminho, cfg)
+        except OSError:
+            pass
+
+    motor.ao_nome = guardar_nome
+    rede = Rede(cfg.id_rede, nome_do_pc(), cfg.nome)
+    rede.iniciar()                                      # não abriu: ele só fica sozinho
+    motor.rede = rede
+    app.aboutToQuit.connect(rede.parar)
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor
