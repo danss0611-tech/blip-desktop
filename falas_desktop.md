@@ -73,6 +73,9 @@ bateria, bolso ou botão de aparelho.
 | `balao_estourou` | clicou no balão e ele estourou |
 | `inv_skate` | tirou o skate do inventário |
 | `skate_kickflip` | clicou no skate parado e ele deu um kickflip |
+| `skate_sobe` | subiu no skate (você entregou, ou ele achou um largado no chão) |
+| `skate_desce` | desceu do skate depois da volta |
+| `skate_depois` | soltou o skate nele, mas ele estava ocupado (dormindo, numa cena, fora do chão) |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
@@ -1203,6 +1206,75 @@ foi preguiçosa.
 Bonito.|
 Para um pedaço
 de madeira.
+```
+
+
+## skate_sobe
+
+```text
+Só uma volta.|
+Por educação.
+```
+
+```text
+Não estou animado.|
+É o vento
+na cara.[animado]
+```
+
+```text
+Olha.|
+Não olha.
+```
+
+```text
+Eu sei andar.|
+Sempre soube.|
+Não pergunte.
+```
+
+
+## skate_desce
+
+```text
+Pronto.|
+Satisfeito?|
+Eu não.[recusando]
+```
+
+```text
+Foi razoável.|
+O skate,
+não eu.
+```
+
+```text
+Chega.|
+Tenho reputação.
+```
+
+```text
+Devolvido.|
+Inteiro.|
+Quase.
+```
+
+
+## skate_depois
+
+```text
+Depois.
+```
+
+```text
+Agora não.|
+Estou ocupado.|
+Com coisas.
+```
+
+```text
+Deixa aí.|
+Eu vejo.
 ```
 
 

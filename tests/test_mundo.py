@@ -323,3 +323,18 @@ def test_voar_so_do_chao_ou_janela():
     m.pegar(900, 500, 0.0)
     m.voar_para(100, 100)
     assert m.estado == "arrastado"
+
+
+def test_altura_extra_levanta_o_chao():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.colocar(900)
+    assert m.y == 1040
+    m.altura_extra = 20.0
+    m.andar_para(950)
+    for _ in range(30):
+        m.passo(1 / 60)
+    assert m.y == 1020
+    m.altura_extra = 0.0
+    for _ in range(5):
+        m.passo(1 / 60)
+    assert m.y == 1040

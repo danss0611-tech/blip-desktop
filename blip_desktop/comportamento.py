@@ -10,7 +10,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
-from .aderecos import FABRICAS, Solto
+from .aderecos import FABRICAS, SKATE_ALTO, Skate, Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
@@ -35,7 +35,8 @@ NOMES_MENU = tuple(FABRICAS)                 # o que o inventário do botão dir
 SOLTO_FALA_GAP_S = 3.0                         # entre duas falas sobre os objetos
 JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
-                   "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip",
+                   "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
+                   "skate_desce", "skate_depois",
                    "livro_abriu", "livro_fechou", "livro_bateu", "aviao_voou", "aviao_caiu")
 CARINHO_S, CARINHO_DURA = 0.6, 2.6
 CUTUCADA_SEGUIDA_S = 8.0
@@ -58,6 +59,7 @@ PENSAMENTOS = ("sonho", "pensamento")
 # adereços
 ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
 SUMIR_SOLTO_S = 0.25        # o solto some com fade
+SKATE_DECK = 0.55           # u: do meio da tábua até a lixa (onde os pés ficam)
 # tela
 FORA_DA_JANELA_S = 3.0      # outra janela na frente por mais que isso: ele desce
 CACAR_PARADO_S = 3.0        # cursor parado há pelo menos isso
@@ -117,6 +119,7 @@ class _Solto:
     alfa: float = 1.0
     sumindo: bool = False
     do_menu: bool = False                    # veio do inventário: o dono pega, arrasta e guarda
+    passou: bool = False                     # skate cruzando o Blip: já levou o susto desta passagem
 
 
 @dataclass
@@ -203,6 +206,7 @@ class Comportamento:
         self._arrasto: _Arrasto | None = None
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
+        self._skate_entregue: int | None = None
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
         self.superficie = None                    # topo da janela ativa, se dá para sentar
@@ -311,6 +315,8 @@ class Comportamento:
         no_chao = self.mundo.estado == "chao"
         if not no_chao:
             permitidos -= SO_NO_CHAO | SO_NO_CHAO_TELA
+        if self.skate_largado(so_parado=True) is None:
+            permitidos -= {Evento.SKATE}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
@@ -516,6 +522,9 @@ class Comportamento:
             self.guardar_solto(ident)                # soltou em cima do inventário aberto
             return
         o.soltar()
+        if isinstance(o, Skate) and s.do_menu and self._perto_do_blip(gx, gy):
+            self._entregar_skate(ident)
+            return
         falou = self._tratar_avisos(s)
         if not falou and math.hypot(o.vx, o.vy) > JOGADA_FORTE * self.k:
             self._falar_solto("jogou", 0.6)
@@ -528,6 +537,82 @@ class Comportamento:
         if self._arrasto is not None and self._arrasto.ident == ident:
             self._arrasto = None
         self._falar_solto("inv_guarda", 0.7)
+
+    # ------------------------------------------------------------ skate
+    def _perto_do_blip(self, gx: float, gy: float) -> bool:
+        """Soltou encostado nele: até um corpo para o lado, do chão a dois corpos de altura."""
+        chao = self.area[1] + self.area[3]
+        return abs(gx - self.mundo.x) < self.lado and chao - 2 * self.lado <= gy <= chao + 4
+
+    def _entregar_skate(self, ident: int) -> None:
+        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe."""
+        pode = (self._sono == "acordado" and self.diretora.ativa is None and self._botao is None
+                and self._chegada is None and not self._tela_cheia and self.mundo.estado == "chao"
+                and not self.mundo.no_ar)
+        if not pode:
+            self._falar_solto("skate_depois", 0.5)
+            return
+        self.locutor.calar()
+        self._reacao_humor, self._reacao_ate = None, 0.0
+        self._skate_entregue = ident
+        self.diretora.iniciar(Evento.SKATE, self)
+
+    def skate_largado(self, so_parado: bool = False) -> int | None:
+        """O skate do inventário que ele pode pegar: o recém-entregue ou um parado no chão."""
+        e = self._skate_entregue
+        if not so_parado and e is not None:
+            s = self._soltos.get(e)
+            if s is not None and not s.sumindo and not s.obj.pego:
+                return e
+        for ident, s in self._soltos.items():
+            o = s.obj
+            if isinstance(o, Skate) and s.do_menu and not s.sumindo and o.em_repouso:
+                return ident
+        return None
+
+    def montar_skate(self, ident: int) -> dict | None:
+        """Sobe no skate: ele sai da tela como solto e vai para os pés (o chão sobe junto)."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or s.obj.pego:
+            return None
+        del self._soltos[ident]
+        if self._arrasto is not None and self._arrasto.ident == ident:
+            self._arrasto = None
+        self._skate_entregue = None
+        self._reservados.add("skate")
+        self.mundo.altura_extra = (SKATE_ALTO + SKATE_DECK) * self._u()
+        return self.segurar("skate", "pes", ja=True, rodas=0.0)
+
+    def desmontar_skate(self) -> int | None:
+        """Desce: o skate volta a ser um objeto solto do inventário, no chão ao lado."""
+        if "skate" not in self._reservados:
+            return None
+        self._reservados.discard("skate")
+        self.mundo.altura_extra = 0.0
+        if self._mao is not None and self._mao.nome == "skate":
+            self._mao = None
+        u = self._u()
+        sk = Skate(self.mundo.x, self.area[1] + self.area[3] - SKATE_ALTO * u, u, self.k)
+        sk.no_chao = True
+        ident = self.soltar(sk)
+        self._soltos[ident].do_menu = True
+        return ident
+
+    def _skate_passando(self, s: _Solto) -> None:
+        """Skate arremessado cruzando o Blip: susto, uma vez por passagem."""
+        o, m = s.obj, self.mundo
+        dx = abs(o.x - m.x)
+        if dx > self.lado:
+            s.passou = False
+            return
+        chao = self.area[1] + self.area[3]
+        if (s.passou or o.pego or abs(o.vx) < 300.0 * self.k or dx > 0.4 * self.lado
+                or o.y < chao - self.lado):
+            return
+        s.passou = True
+        if self._sono == "acordado" and self._reacao_humor is None:
+            self._reagir(Humor.SURPRESO, 0.6)
+            self.olhar_ponto(o.x, o.y, 0.8)
 
     def _tratar_avisos(self, s: _Solto) -> bool:
         """Esvazia os avisos do objeto: falas (só dos objetos do inventário), "acabou" (some e
@@ -576,6 +661,8 @@ class Comportamento:
             s = self._soltos[ident]
             s.obj.passo(dt, self.area)
             self._tratar_avisos(s)
+            if s.do_menu and isinstance(s.obj, Skate):
+                self._skate_passando(s)
             if s.sumindo:
                 s.alfa -= dt / SUMIR_SOLTO_S
                 if s.alfa <= 0:
@@ -586,7 +673,8 @@ class Comportamento:
         m = self._mao
         if m is not None:
             (ex, ey), (dx, dy) = q.maos
-            px, py = {"esq": (ex, ey), "dir": (dx, dy)}.get(m.qual, ((ex + dx) / 2, (ey + dy) / 2))
+            px, py = {"esq": (ex, ey), "dir": (dx, dy),
+                      "pes": (CENTRO_X, BASE_U + SKATE_DECK - q.bob)}.get(m.qual, ((ex + dx) / 2, (ey + dy) / 2))
             mao = (m.nome, m.estado, (px + m.desloc[0], py + m.desloc[1]))
         soltos = []
         for ident, s in self._soltos.items():

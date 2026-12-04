@@ -75,8 +75,10 @@ class Mundo:
     def k(self) -> float:
         return self.lado / 64.0
 
+    altura_extra = 0.0                # px: o chão sobe isso (em cima do skate)
+
     def _chao_y(self) -> float:
-        return self.area[1] + self.area[3]
+        return self.area[1] + self.area[3] - self.altura_extra
 
     def _limites_x(self) -> tuple[float, float]:
         m = MARGEM * self.lado

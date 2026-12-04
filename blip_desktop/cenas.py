@@ -73,7 +73,7 @@ CENAS: dict[Evento, Cena] = {}
 # clicar no meio delas é "pego no flagra"
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
 # precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
-SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO})
+SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE})
 
 
 def cena(ev: Evento):
@@ -607,6 +607,72 @@ def _bola(ator):
         yield segundos(0.4)
     finally:
         m.parar()
+
+
+SKATE_VOLTA_S = (6.0, 10.0)   # quanto tempo ele anda em cima
+
+
+@cena(Evento.SKATE)
+def _skate(ator):
+    """Anda até o skate (entregue ou largado no chão), sobe e desliza de um lado para o outro na
+    velocidade de andar; desce e deixa o skate ao lado. Cancelada, desce na hora."""
+    a, m, lado, rng = ator.animador, ator.mundo, ator.lado, ator.rng
+    u = lado / 26.0
+    ident = ator.skate_largado()
+    if ident is None:
+        return
+    montado = False
+    try:
+        sk = ator.solto(ident)
+        limite = 3.0 + abs(sk.x - m.x) / (40.0 * ator.k)
+        t0 = ator.agora
+        while True:
+            sk = ator.solto(ident)
+            if sk is None or sk.pego or ator.agora - t0 > limite:
+                return
+            ator.olhar_ponto(sk.x, sk.y, 0.3)
+            if sk.no_chao and abs(sk.x - m.x) < 0.15 * lado:
+                break
+            if sk.no_chao:
+                m.andar_para(sk.x)
+            yield quadro()
+        m.parar()
+        est = ator.montar_skate(ident)
+        if est is None:
+            return
+        montado = True
+        inicio = ator.agora
+        ator.reagir(Humor.ANIMADO, 0.8)
+        yield segundos(0.5)
+        if ator.rng.randrange(2) == 0:
+            ator.dizer("skate_sobe")
+        dura = rng.uniform(*SKATE_VOLTA_S)
+        sentido = _sentido_livre(ator, m.x, 3 * lado)
+        ultimo = ator.agora
+        while ator.agora - inicio < dura:
+            x0, larg = ator.area[0], ator.area[2]
+            alvo = min(max(m.x + sentido * rng.uniform(2.0, 3.5) * lado, x0 + lado), x0 + larg - lado)
+            m.andar_para(alvo)
+            yield quadro()
+            ta = ator.agora
+            while not m.chegou and ator.agora - ta < 6.0 and ator.agora - inicio < dura:
+                agora = ator.agora
+                est["rodas"] = est.get("rodas", 0.0) + m.vx * (agora - ultimo) / (0.9 * u)
+                ultimo = agora
+                a.olhar_para(sentido * 0.7, 0.15, 0.3)
+                yield quadro()
+            sentido = -sentido
+        m.parar()
+        yield segundos(0.3)
+        ator.desmontar_skate()
+        montado = False
+        if ator.rng.randrange(2) == 0 and ator.dizer("skate_desce"):
+            yield ate_parar_de_falar(6.0)
+        yield segundos(0.4)
+    finally:
+        m.parar()
+        if montado:
+            ator.desmontar_skate()
 
 
 # ------------------------------------------------------------------ tela

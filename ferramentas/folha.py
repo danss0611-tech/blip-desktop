@@ -132,6 +132,13 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
         todas = [*APPS.values(), *(x.ocasiao for x in SINAIS.values()), *(f.ocasiao for f in ROTINA)]
         comp.ocasiao = next(o for o in todas if o.chave == evento.split(":", 1)[1].lower())
         evento = "OCASIAO"
+    if evento.upper() == "SKATE":                      # precisa de um skate largado no chão
+        ident = comp.pegar_do_menu("skate", comp.mundo.x + 160, area[3] - 30)
+        comp.soltar_solto(ident, comp.mundo.x + 160, area[3] - 30)
+        for _ in range(180):
+            comp.tick(1 / 60, None)
+        comp.locutor.calar()
+        comp.tick(1 / 60, None)
     assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
     larg, alt = 1000, 300
     x0, y0 = comp.mundo.x - larg / 2, area[3] - alt + 20

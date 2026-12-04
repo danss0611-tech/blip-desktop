@@ -342,3 +342,94 @@ def test_guardar_balao_durante_estouro_nao_duplica(comp):
     rodar(comp, 1.0)
     assert comp.solto(ident) is None
     assert comp.pegar_do_menu("balao", 100, 100) is not None
+
+
+# ------------------------------------------------------------------ o Blip anda de skate
+from blip_desktop.diretor import Evento  # noqa: E402
+from blip_desktop.rosto import Humor  # noqa: E402
+
+
+def _entregar(comp):
+    x, y = comp.mundo.x, comp.mundo.y - 20
+    ident = comp.pegar_do_menu("skate", x, y)
+    comp.soltar_solto(ident, x, y)
+    return ident
+
+
+def _skates(comp):
+    return [s for s in comp._soltos.values() if s.obj.nome == "skate"]
+
+
+def test_skate_entregue_comeca_a_volta_e_termina_limpo(comp):
+    _entregar(comp)
+    assert comp.diretora.ativa == Evento.SKATE
+    rodar(comp, 2.0)
+    assert comp.mundo.altura_extra > 0 and "skate" in comp.nomes_fora()
+    assert _skates(comp) == []
+    assert comp.tick(DT, None).mao[0] == "skate"
+    x0 = comp.mundo.x
+    rodar(comp, 3.0)
+    assert abs(comp.mundo.x - x0) > 20                       # andou em cima dele
+    rodar(comp, 14.0)
+    assert comp.diretora.ativa is None and comp.mundo.altura_extra == 0
+    assert comp.skate_largado() is not None and "skate" in comp.nomes_fora()
+    assert comp._mao is None
+
+
+def test_skate_solto_longe_nao_comeca_cena(comp):
+    x = comp.mundo.x + 500
+    ident = comp.pegar_do_menu("skate", x, 900)
+    comp.soltar_solto(ident, x, 900)
+    assert comp.diretora.ativa is None
+
+
+def test_skate_entregue_dormindo_nao_comeca_cena(comp):
+    comp._sono = "dormindo"
+    _entregar(comp)
+    assert comp.diretora.ativa is None
+
+
+@pytest.mark.parametrize("t", [0.2, 1.5, 4.0, 9.0])
+def test_clique_cancela_a_volta_e_deixa_o_skate(comp, t):
+    _entregar(comp)
+    rodar(comp, t)
+    x, y, w, h = comp.cabeca()
+    comp.apertar(x + w / 2, y + h / 2)
+    comp.tick(DT, None)
+    comp.soltar_botao(x + w / 2, y + h / 2)
+    rodar(comp, 1.0)
+    assert comp.diretora.ativa is None and comp.mundo.altura_extra == 0
+    sk = _skates(comp)
+    assert len(sk) == 1 and sk[0].do_menu and not sk[0].sumindo
+    assert "skate" in comp.nomes_fora() and comp._mao is None
+
+
+def test_evento_skate_so_com_skate_parado_no_chao(comp):
+    assert Evento.SKATE not in comp._contexto().permitidos
+    x = comp.mundo.x + 250
+    ident = comp.pegar_do_menu("skate", x, 900)
+    comp.soltar_solto(ident, x, 900)
+    rodar(comp, 3.0)
+    assert Evento.SKATE in comp._contexto().permitidos
+    comp.locutor.calar()
+    rodar(comp, 0.1)
+    assert comp.encenar(Evento.SKATE)
+    rodar(comp, 30.0)
+    assert comp.diretora.ativa is None and comp.mundo.altura_extra == 0
+    assert abs(comp.mundo.x - x) < 6 * 64 and comp.skate_largado() is not None
+
+
+def test_skate_arremessado_passando_assusta(comp):
+    y = comp.mundo.y - 10
+    x = comp.mundo.x - 300
+    ident = comp.pegar_do_menu("skate", x, y)
+    for i in range(6):
+        comp.mover_solto(ident, x + i * 30, y)
+        comp.tick(DT, None)
+    comp.soltar_solto(ident, x + 150, y)
+    assert comp.diretora.ativa is None
+    vistos = set()
+    for _ in range(90):
+        comp.tick(DT, None)
+        vistos.add(comp._reacao_humor)
+    assert Humor.SURPRESO in vistos
