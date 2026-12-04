@@ -1,12 +1,15 @@
-"""Ícone da bandeja: Silenciar · Fala · Agitação · Tamanho · Chamar o Blip · Sair."""
+"""Ícone da bandeja: versão · Silenciar · Fala · Agitação · Tamanho · Chamar o Blip ·
+(instalado: Abrir com o Windows · Procurar atualização) · Sair."""
 from __future__ import annotations
 
 import random
+import sys
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from . import inicio_win
 from .animacao import Animador
 from .config import TAMANHOS, Config, salvar_config
 from .corpo import desenhar_blip
@@ -28,11 +31,16 @@ def icone() -> QIcon:
 
 
 class Bandeja(QSystemTrayIcon):
-    def __init__(self, comportamento, cfg: Config, caminho_cfg: str, parent=None):
+    def __init__(self, comportamento, cfg: Config, caminho_cfg: str, versao: str = "",
+                 instalado: bool = False, ao_procurar=None, parent=None):
         super().__init__(icone(), parent)
         self._comp, self._cfg, self._caminho = comportamento, cfg, caminho_cfg
-        self.setToolTip("Blip")
+        self.setToolTip(f"Blip {versao}".strip())
         menu = QMenu()
+        topo = QAction(f"Blip {versao}".strip(), menu)
+        topo.setEnabled(False)
+        menu.addAction(topo)
+        menu.addSeparator()
         silenciar = QAction("Silenciar", menu, checkable=True, checked=cfg.silenciado)
         silenciar.toggled.connect(self._ao_silenciar)
         menu.addAction(silenciar)
@@ -43,6 +51,17 @@ class Bandeja(QSystemTrayIcon):
         chamar = QAction("Chamar o Blip", menu)
         chamar.triggered.connect(self._comp.chamar)
         menu.addAction(chamar)
+        self._win: QAction | None = None
+        if instalado:
+            menu.addSeparator()
+            self._win = QAction("Abrir com o Windows", menu, checkable=True)
+            self._win.triggered.connect(self._ao_iniciar_com_windows)
+            menu.addAction(self._win)
+            menu.aboutToShow.connect(self._reler_inicio)
+            procurar = QAction("Procurar atualização", menu)
+            procurar.triggered.connect(lambda: ao_procurar and ao_procurar())
+            menu.addAction(procurar)
+            menu.addSeparator()
         sair = QAction("Sair", menu)
         sair.triggered.connect(QApplication.quit)
         menu.addAction(sair)
@@ -63,6 +82,16 @@ class Bandeja(QSystemTrayIcon):
             salvar_config(self._caminho, self._cfg)
         except OSError:
             pass
+
+    def _reler_inicio(self) -> None:
+        """O instalador também mexe nesse valor: o menu confere a cada vez que abre."""
+        if self._win is not None:
+            self._win.setChecked(inicio_win.ligado())
+
+    def _ao_iniciar_com_windows(self, sim: bool) -> None:
+        ok = inicio_win.ligar(sys.executable) if sim else inicio_win.desligar()
+        if not ok:
+            self._reler_inicio()
 
     def _ao_silenciar(self, sim: bool) -> None:
         self._cfg.silenciado = sim

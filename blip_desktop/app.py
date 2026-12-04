@@ -8,6 +8,7 @@ from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QPointF, QRect, Qt, Q
 from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
+from . import __version__
 from .balao import JanelaBalao
 from .bandeja import Bandeja
 from .comportamento import Comportamento
@@ -253,7 +254,7 @@ def main() -> int:
     comp.ocasioes.ao_marcar = lambda: _guardar_rotina(caminho, cfg, comp)
     janela = JanelaBlip(comp)
     balao = JanelaBalao()
-    bandeja = Bandeja(comp, cfg, caminho)
+    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=getattr(sys, "frozen", False))
     bandeja.show()
     motor = Motor(comp, janela, balao)
     if sys.platform == "win32":
