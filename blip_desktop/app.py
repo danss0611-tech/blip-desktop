@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
+import tempfile
+import time
 from datetime import datetime
 
 from PySide6.QtCore import QElapsedTimer, QObject, QPoint, QPointF, QRect, Qt, QTimer
@@ -9,6 +12,7 @@ from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
+from .atualizacao import Atualizador
 from .balao import JanelaBalao
 from .bandeja import Bandeja
 from .comportamento import Comportamento
@@ -57,6 +61,40 @@ def intervalo_relogio(escondido_tela_cheia: bool, repouso: bool, balao_saindo: b
     return REPOUSO_MS if repouso and not balao_saindo else QUADRO_MS
 
 
+MUTEX = "BlipDesktop"                 # o instalador espera este nome sumir antes de copiar
+_mutex = None                         # o handle fica vivo enquanto o app roda
+
+
+def instancia_unica(nome: str = MUTEX) -> bool:
+    """Cria o mutex com nome; se já existia, outro Blip está aberto (False). Fora do Windows: True."""
+    global _mutex
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    k32.CreateMutexW.restype = ctypes.c_void_p
+    h = k32.CreateMutexW(None, False, nome)
+    if k32.GetLastError() == 183:      # ERROR_ALREADY_EXISTS
+        if h:
+            k32.CloseHandle(ctypes.c_void_p(h))
+        return False
+    _mutex = (_mutex or []) + [h]
+    return True
+
+
+def comando_instalar(caminho: str) -> list[str]:
+    """O instalador da versão nova, em silêncio (sem janelas nem perguntas)."""
+    return [caminho, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"]
+
+
+def versao_na_abertura(cfg, atual: str) -> tuple[str | None, bool]:
+    """(versão nova, falhou) a anunciar ao sair da caixa, pelo que ficou gravado ao sair."""
+    para = cfg.atualizando_para
+    if not para:
+        return None, False
+    return (atual, False) if para == atual else (None, True)
+
+
 class Motor(QObject):
     """Relógio do app: a cada quadro lê o cursor, roda o comportamento e
     entrega a saída às janelas. dt real (QElapsedTimer), 30 q/s em repouso,
@@ -88,6 +126,31 @@ class Motor(QObject):
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.timeout.connect(self.quadro)
         self._timer.start(QUADRO_MS)
+        self.atualizador: Atualizador | None = None      # só na versão instalada
+        self.ao_instalar = None                          # (versao, caminho) -> None
+        self._fase_vista = "ociosa"
+        self._instalando = False
+
+    def _passo_atualizacao(self) -> None:
+        """Leva o andamento do download para o comportamento e, quando ele já saiu pela borda
+        de cima, pede para instalar."""
+        at, comp = self.atualizador, self._comp
+        if at is None:
+            return
+        at.tick(time.monotonic())
+        fase = at.fase
+        if fase != self._fase_vista:
+            self._fase_vista = fase
+            if fase in ("baixando", "pronto"):
+                comp.definir_atualizacao(fase, at.versao)
+        fim = at.consumir_fim()
+        if fim == "falhou":
+            comp.definir_atualizacao("falhou")
+        elif fim == "nada":
+            comp.dizer_nada_novo()
+        if comp.pedido_instalar and at.caminho and not self._instalando and self.ao_instalar:
+            self._instalando = True
+            self.ao_instalar(at.versao, at.caminho)
 
     def _tela(self, cursor: QPoint):
         m = self._comp.mundo
@@ -104,6 +167,7 @@ class Motor(QObject):
         if area != self._area:
             self._area = area
             comp.definir_area(_tupla(area), _tupla(tela.geometry()))
+        self._passo_atualizacao()
         agora = datetime.now()
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         self._janela.aplicar(s)
@@ -237,11 +301,44 @@ def _guardar_rotina(caminho: str, cfg, comp: Comportamento) -> None:
         pass                                            # sem permissão: ele só repete amanhã
 
 
+def _instalar(cfg, caminho: str, comp: Comportamento, versao: str, setup: str) -> None:
+    """Ele já saiu pela borda de cima: grava para onde foi, roda o instalador e fecha."""
+    cfg.atualizando_para = versao
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass
+    flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    try:
+        subprocess.Popen(comando_instalar(setup), creationflags=flags, close_fds=True)
+    except OSError:                                     # não deu nem para começar: ele volta
+        cfg.atualizando_para = ""
+        try:
+            salvar_config(caminho, cfg)
+        except OSError:
+            pass
+        comp.definir_atualizacao("falhou")
+        comp.pedido_instalar = False
+        comp.diretora.cancelar("falhou")
+        return
+    QApplication.quit()
+
+
 def main() -> int:
+    instalado = getattr(sys, "frozen", False)
+    if instalado and not instancia_unica():
+        return 0                                        # já tem um Blip aberto
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     caminho = caminho_padrao()
     cfg = carregar_config(caminho)
+    nova, falhou = versao_na_abertura(cfg, __version__)
+    if cfg.atualizando_para:
+        cfg.atualizando_para = ""
+        try:
+            salvar_config(caminho, cfg)
+        except OSError:
+            pass
     falas = carregar_falas(caminho_falas())
     tela = app.primaryScreen()
     comp = Comportamento(_tupla(tela.availableGeometry()), TAMANHOS[cfg.tamanho], Banco(falas),
@@ -250,16 +347,21 @@ def main() -> int:
     comp.definir_frequencia(cfg.frequencia)
     comp.definir_agitacao(cfg.agitacao)
     comp.abrir_caixa()                                  # chega numa caixa que cai do alto
+    comp.anunciar_versao(nova, falhou)                  # voltou de uma atualização?
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
     comp.ocasioes.ao_marcar = lambda: _guardar_rotina(caminho, cfg, comp)
     janela = JanelaBlip(comp)
     balao = JanelaBalao()
-    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=getattr(sys, "frozen", False))
+    atualizador = Atualizador(__version__, os.path.join(tempfile.gettempdir(), "BlipUpdate")) if instalado else None
+    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=instalado,
+                      ao_procurar=atualizador.procurar_agora if atualizador else None)
     bandeja.show()
     motor = Motor(comp, janela, balao)
     if sys.platform == "win32":
         motor.tela = TelaWin(motor.proprias)
         motor.sinais = SinaisWin()
+    motor.atualizador = atualizador
+    motor.ao_instalar = lambda versao, setup: _instalar(cfg, caminho, comp, versao, setup)
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor

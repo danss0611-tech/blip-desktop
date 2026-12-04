@@ -28,3 +28,25 @@ def test_empacotado_usa_as_falas_ao_lado_do_exe(monkeypatch, tmp_path):
 def test_empacotado_sem_falas_ao_lado_usa_a_copia_embutida(monkeypatch, tmp_path):
     _, interno = _empacotado(monkeypatch, tmp_path)
     assert A.caminho_falas() == str(interno / A.ARQUIVO_FALAS)
+
+
+# ------------------------------------------------------------------ atualização
+def test_comando_instalar():
+    assert A.comando_instalar(r"C:\T\BlipSetup-1.1.0.exe") == [
+        r"C:\T\BlipSetup-1.1.0.exe", "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-"]
+
+
+def test_versao_na_abertura():
+    from blip_desktop.config import Config
+    assert A.versao_na_abertura(Config(atualizando_para="1.1.0"), "1.1.0") == ("1.1.0", False)
+    assert A.versao_na_abertura(Config(atualizando_para="1.1.0"), "1.0.0") == (None, True)
+    assert A.versao_na_abertura(Config(), "1.0.0") == (None, False)
+
+
+def test_instancia_unica():
+    import pytest
+    if sys.platform != "win32":
+        pytest.skip("mutex do Windows")
+    nome = f"BlipTeste-{os.getpid()}"
+    assert A.instancia_unica(nome) is True
+    assert A.instancia_unica(nome) is False
