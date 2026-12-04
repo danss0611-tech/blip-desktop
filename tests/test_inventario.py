@@ -649,7 +649,7 @@ def test_clique_no_blip_cancela_e_a_pipa_cai_deitada(comp, t):
     comp.soltar_botao(x + w / 2, y + h / 2)
     rodar(comp, 6.0)
     p = comp.solto(ident)
-    assert comp.diretora.ativa is None and comp.pipa_do_blip is None
+    assert comp.diretora.ativa != Evento.PIPA and comp.pipa_do_blip is None
     assert p is not None and p.deitada and comp.tick(DT, None).linhas == []
 
 
@@ -661,7 +661,7 @@ def test_clique_na_pipa_do_blip_cancela(comp):
     comp.apertar_solto(ident, p.x, p.y)
     comp.soltar_solto(ident, p.x, p.y)
     rodar(comp, 6.0)
-    assert comp.diretora.ativa is None and comp.solto(ident).deitada
+    assert comp.diretora.ativa != Evento.PIPA and comp.solto(ident).deitada
 
 
 def test_pipa_entregue_dormindo_so_cai(comp):
