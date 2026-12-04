@@ -85,9 +85,12 @@ def main(argv: list[str], rodar=subprocess.run, atual: str | None = None) -> int
 
     if versao_tupla(nova) is None:
         return _erro(f"versão inválida: {nova!r} (use X.Y.Z)")
-    if versao_tupla(nova) <= versao_tupla(atual):
+    if versao_tupla(nova) < versao_tupla(atual):
         return _erro(f"a versão {nova} precisa ser maior que a atual ({atual})")
+    tag = f"v{nova}"
     try:
+        if nova == atual and cmd("git", "tag", "--list", tag, msg="git falhou").strip():
+            return _erro(f"a versão {nova} já foi publicada; a nova precisa ser maior que a atual ({atual})")
         if cmd("git", "branch", "--show-current", msg="git falhou").strip() != "main":
             return _erro("publique a partir do branch main")
         if cmd("git", "status", "--porcelain", msg="git falhou").strip():
@@ -95,10 +98,12 @@ def main(argv: list[str], rodar=subprocess.run, atual: str | None = None) -> int
     except _Falhou as e:
         return _erro(str(e))
 
+    primeira = nova == atual                     # a versão atual ainda sem tag: não há o que commitar
     with open(ARQ_VERSAO, encoding="utf-8") as f:
         antes = f.read()
-    with open(ARQ_VERSAO, "w", encoding="utf-8", newline="") as f:
-        f.write(trocar_versao(antes, nova))
+    if not primeira:
+        with open(ARQ_VERSAO, "w", encoding="utf-8", newline="") as f:
+            f.write(trocar_versao(antes, nova))
     try:
         print("Rodando os testes...")
         cmd(sys.executable, "-m", "pytest", "tests", "-q", msg="os testes falharam")
@@ -117,9 +122,9 @@ def main(argv: list[str], rodar=subprocess.run, atual: str | None = None) -> int
         rodar(["git", "checkout", "--", ARQ_VERSAO], cwd=RAIZ)
         return _erro(str(e))
 
-    tag = f"v{nova}"
     try:
-        cmd("git", "commit", "-m", f"release: {tag}", "--", ARQ_VERSAO, msg="o commit falhou")
+        if not primeira:
+            cmd("git", "commit", "-m", f"release: {tag}", "--", ARQ_VERSAO, msg="o commit falhou")
         cmd("git", "tag", tag, msg="a tag falhou")
         print("Enviando...")
         cmd("git", "push", "origin", "main", tag, msg="o push falhou")

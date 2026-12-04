@@ -38,7 +38,7 @@ class Rodar:
 @pytest.mark.parametrize("rodar,args,motivo", [
     (Rodar(branch="outro"), ["1.1.0", "x"], "main"),
     (Rodar(sujo=" M a.py\n"), ["1.1.0", "x"], "limp"),
-    (Rodar(), ["1.0.0", "x"], "maior"),
+    (Rodar(), ["0.9.0", "x"], "maior"),
     (Rodar(), ["banana", "x"], "vers"),
     (Rodar(), ["1.1.0"], "uso"),
 ])
@@ -79,3 +79,35 @@ def test_sem_iscc_para_antes_de_commitar(tmp_path, monkeypatch, capsys):
     assert "inno" in capsys.readouterr().err.lower()
     assert not any(c[:2] == ["git", "commit"] for c in r.feitos)
     assert ["git", "checkout", "--", str(init)] in r.feitos      # desfaz a versão gravada
+
+
+class RodarTags(Rodar):
+    def __init__(self, tags=""):
+        super().__init__()
+        self.tags = tags
+
+    def __call__(self, cmd, **kw):
+        r = super().__call__(cmd, **kw)
+        if cmd[:2] == ["git", "tag"] and "--list" in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=self.tags, stderr="")
+        return r
+
+
+def test_primeira_publicacao_da_versao_atual_sem_tag(tmp_path, monkeypatch):
+    init = tmp_path / "__init__.py"
+    init.write_text('__version__ = "1.0.0"\n', encoding="utf-8")
+    setup = tmp_path / "BlipSetup-1.0.0.exe"
+    setup.write_bytes(b"setup")
+    monkeypatch.setattr(P, "ARQ_VERSAO", str(init))
+    monkeypatch.setattr(P, "caminho_setup", lambda v: str(setup))
+    monkeypatch.setattr(P, "achar_iscc", lambda: r"C:\Inno\ISCC.exe")
+    r = RodarTags(tags="")
+    assert P.main(["1.0.0", "Primeira."], rodar=r, atual="1.0.0") == 0
+    assert not any(c[:2] == ["git", "commit"] for c in r.feitos)      # nada a commitar
+    assert ["git", "tag", "v1.0.0"] in r.feitos and r.feitos[-1][:4] == ["gh", "release", "create", "v1.0.0"]
+
+
+def test_versao_atual_que_ja_tem_tag_e_recusada(capsys):
+    r = RodarTags(tags="v1.0.0\n")
+    assert P.main(["1.0.0", "x"], rodar=r, atual="1.0.0") != 0
+    assert "maior" in capsys.readouterr().err.lower()
