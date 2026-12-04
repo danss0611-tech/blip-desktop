@@ -69,7 +69,7 @@ def qapp():
     return QApplication.instance() or QApplication([])
 
 
-@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao"])
+@pytest.mark.parametrize("nome", ["bola", "cafe", "livro", "vassoura", "lupa", "aviao", "balao"])
 def test_desenho_aderecos_sem_erro(qapp, nome):
     img = QImage(120, 120, QImage.Format.Format_ARGB32_Premultiplied)
     img.fill(0)
@@ -229,3 +229,89 @@ def test_aviao_voando_clicado_cai_e_avisa():
     a.clicar(500, 300)
     assert a.caindo and ("fala", "aviao_caiu", 0.6) in a.avisos()
     assert a.estado_desenho()["lado"] == 1
+
+
+# ------------------------------------------------------------------ balão de festa
+from blip_desktop.aderecos import BALAO_MURCHA_S, BalaoFesta  # noqa: E402
+
+
+def passar(obj, s, dt=DT, area=AREA):
+    for _ in range(round(s / dt)):
+        obj.passo(dt, area)
+
+
+def test_balao_no_menu_depois_do_aviao():
+    assert list(FABRICAS)[3] == "balao" and FABRICAS["balao"][0] == "Balão"
+
+
+@pytest.mark.parametrize("lado", [48, 88])
+def test_balao_sobe_ate_o_teto_e_assenta(lado):
+    k, u = lado / 64, lado / 26
+    b = BalaoFesta(900, 700, u, k, AREA)
+    passar(b, 7.0)
+    assert AREA[1] <= b.y < AREA[1] + 6 * u
+    assert not b.em_repouso
+    passar(b, 4.5)
+    assert b.em_repouso and AREA[0] < b.x < AREA[2]
+
+
+def test_balao_murcha_e_desce_ao_chao():
+    b = BalaoFesta(900, 700, U, 1.0, AREA)
+    passar(b, 6.0 + BALAO_MURCHA_S)
+    assert b.murcho and not b.em_repouso
+    passar(b, 25.0)
+    assert b.em_repouso and b.y > AREA[3] - 80
+
+
+def test_balao_arremessado_desacelera_e_volta_a_subir():
+    b = BalaoFesta(900, 600, U, 1.0, AREA)
+    b.pegar(900, 600)
+    for i in range(10):
+        b.arrastar(900 + i * 25, 600)
+        b.passo(DT, AREA)
+    b.soltar()
+    assert b.vx > 300
+    passar(b, 2.0)
+    assert abs(b.vx) < 30 and b.vy < 0
+
+
+def test_balao_pego_murcho_continua_murcho():
+    b = BalaoFesta(900, 700, U, 1.0, AREA)
+    passar(b, 6.0 + BALAO_MURCHA_S)
+    b.pegar(b.x, b.y)
+    b.arrastar(900, 500)
+    b.passo(DT, AREA)
+    b.soltar()
+    passar(b, 1.0)
+    assert b.murcho and b.vy >= 0
+
+
+def test_balao_clicado_estoura_e_avisa_acabou_uma_vez():
+    b = BalaoFesta(900, 500, U, 1.0, AREA)
+    b.clicar(900, 500)
+    b.clicar(900, 500)
+    assert "estouro" in b.estado_desenho()
+    passar(b, 0.6)
+    avisos = b.avisos()
+    assert avisos.count(("acabou",)) == 1
+    assert avisos.count(("fala", "balao_estourou", 1.0)) == 1
+    passar(b, 0.6)
+    assert b.avisos() == []
+
+
+def test_balao_dt_grande_nao_atravessa_teto():
+    b = BalaoFesta(900, 300, U, 1.0, AREA)
+    b.vy = -3000
+    passar(b, 5.0, dt=0.1)
+    assert b.y >= AREA[1]
+
+
+@pytest.mark.parametrize("estado", [{"murcho": 1.0}, {"estouro": 0.5}, {"icone": True}, {"fio": 0.6}])
+def test_desenho_balao_em_cada_estado(qapp, estado):
+    img = QImage(120, 120, QImage.Format.Format_ARGB32_Premultiplied)
+    img.fill(0)
+    p = QPainter(img)
+    p.translate(60, 60)
+    desenhar_adereco(p, "balao", 64 / 26, estado)
+    p.end()
+    assert any(img.pixelColor(x, y).alpha() > 0 for x in range(0, 120, 2) for y in range(0, 120, 2))

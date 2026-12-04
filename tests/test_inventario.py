@@ -317,3 +317,28 @@ def test_pegar_pela_celula_depois_de_andar(comp, muitos):
     w.carrossel.passo(1.0)
     QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=w._celula(0).center().toPoint())
     assert comp.nomes_fora() == {"livro"}
+
+
+def _clicar(comp, ident, x, y):
+    comp.apertar_solto(ident, x, y)
+    comp.soltar_solto(ident, x, y)
+
+
+def test_balao_estourado_volta_ao_inventario(comp):
+    ident = comp.pegar_do_menu("balao", 900, 500)
+    comp.soltar_solto(ident, 900, 500)
+    _clicar(comp, ident, 900, 500)
+    assert "balao" in comp.nomes_fora()
+    rodar(comp, 1.0)
+    assert "balao" not in comp.nomes_fora() and comp.solto(ident) is None
+
+
+def test_guardar_balao_durante_estouro_nao_duplica(comp):
+    ident = comp.pegar_do_menu("balao", 900, 500)
+    comp.soltar_solto(ident, 900, 500)
+    _clicar(comp, ident, 900, 500)
+    comp.guardar_solto(ident)
+    _clicar(comp, ident, 900, 500)
+    rodar(comp, 1.0)
+    assert comp.solto(ident) is None
+    assert comp.pegar_do_menu("balao", 100, 100) is not None

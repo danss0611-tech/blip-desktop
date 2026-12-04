@@ -69,6 +69,8 @@ bateria, bolso ou botão de aparelho.
 | `livro_bateu` | o livro bateu forte no chão |
 | `aviao_voou` | arremessou o aviãozinho e ele planou |
 | `aviao_caiu` | clicou no aviãozinho em pleno voo |
+| `inv_balao` | tirou o balão do inventário |
+| `balao_estourou` | clicou no balão e ele estourou |
 | `falso_erro` | evento raro: finge que travou (X nos olhos) |
 | `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
@@ -1095,6 +1097,59 @@ Ele tentou.|
 É o que importa.|
 Não importa nada.
 ```
+
+## inv_balao
+
+```text
+Um balão.|
+Não é festa.|
+É expediente.
+```
+
+```text
+Balão entregue.|
+Se soltar,
+ele sobe. Física.
+```
+
+```text
+Segura pelo barbante.|
+Eu não vou buscar
+lá em cima.
+```
+
+```text
+Balão.|
+Não diga que eu
+comprei para você.[recusando]
+```
+
+
+## balao_estourou
+
+```text
+[surpreso]Pá.|
+Pronto.|
+Volta pra caixa.
+```
+
+```text
+Estourou.|
+Eu sabia.|
+Nada dura.
+```
+
+```text
+Confete no meu desktop.|
+Eu é que limpo.
+```
+
+```text
+[surpreso]Que susto.|
+Não foi susto.
+Foi reflexo.
+```
+
 
 ## app_editor
 

@@ -16,7 +16,7 @@ import math
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
 
-from .aderecos import BOLA_R
+from .aderecos import BALAO_R, BOLA_R
 
 COR_CONTORNO = (52, 58, 74)
 COR_BOLA, COR_FAIXA = (236, 98, 84), (250, 246, 240)
@@ -28,6 +28,8 @@ COR_ARO, COR_VIDRO = (78, 84, 100), (150, 220, 255)
 COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
 COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190, 96)
 COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
+COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
+CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
 
 def _cor(rgb, alfa: float = 1.0) -> QColor:
@@ -49,12 +51,13 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
-            "lanche": 1.35}
+            "lanche": 1.35, "balao": 1.0}
 
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
-    return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0}.get(nome, 6.0)
+    return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
+            "balao": 10.5}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -249,5 +252,72 @@ def _aviao(p: QPainter, e: dict) -> None:
     p.restore()
 
 
+def _mistura(a, b, f: float):
+    return tuple(round(x + (y - x) * f) for x, y in zip(a, b))
+
+
+def _balao(p: QPainter, e: dict) -> None:
+    # origem no centro do corpo; o barbante desce do nó (no ícone, curto e o corpo mais alto)
+    t = e.get("t", 0.0)
+    icone = e.get("icone", False)
+    if icone:
+        p.translate(0, -1.2)
+        p.scale(0.8, 0.8)
+    est = e.get("estouro")
+    if est is not None:
+        _confete(p, est)
+        return
+    m = e.get("murcho", 0.0)
+    r = BALAO_R * (1.0 - 0.25 * m)
+    rx, ry = r * (1.0 - 0.08 * m), r * (1.15 - 0.2 * m)
+    # barbante
+    fio = e.get("fio", 0.0)
+    comp = 2.4 if icone else 5.0
+    no_chao = e.get("no_chao", False)
+    ini = QPointF(0, ry + 0.7)
+    if no_chao:                       # murcho no chão: o barbante deita de lado
+        fim = QPointF(comp * 0.9, ry + 0.9)
+        meio = QPointF(comp * 0.45, ry + 0.4)
+    else:
+        onda = 0.5 * math.sin(t * 3.1)
+        fim = QPointF(fio * comp * 0.8 + onda * 0.4, ry + 0.7 + comp)
+        meio = QPointF(fio * comp * 0.2 - onda, ry + 0.7 + comp * 0.5)
+    _contorno(p, COR_FIO, 0.25, 0.9)
+    c = QPainterPath(ini)
+    c.quadTo(meio, fim)
+    p.drawPath(c)
+    # nó
+    cor = _mistura(COR_BALAO, COR_BALAO_MURCHO, m)
+    _contorno(p, COR_CONTORNO, 0.3, fundo=cor)
+    p.drawPolygon(QPolygonF([QPointF(-0.6, ry + 0.8), QPointF(0.6, ry + 0.8), QPointF(0, ry - 0.2)]))
+    # corpo
+    corpo = QPainterPath()
+    corpo.moveTo(0, ry)
+    corpo.cubicTo(QPointF(-rx * 1.25, ry * 0.55), QPointF(-rx * 1.1, -ry), QPointF(0, -ry))
+    corpo.cubicTo(QPointF(rx * 1.1, -ry), QPointF(rx * 1.25, ry * 0.55), QPointF(0, ry))
+    _contorno(p, COR_CONTORNO, 0.35, fundo=cor)
+    p.drawPath(corpo)
+    _cheio(p, (255, 255, 255), 0.55 * (1.0 - 0.6 * m))
+    p.drawEllipse(QPointF(-rx * 0.4, -ry * 0.45), rx * 0.22, ry * 0.3)
+
+
+def _confete(p: QPainter, f: float) -> None:
+    a = max(0.0, 1.0 - f)
+    for i in range(14):
+        ang = i * 2.399 + 0.3
+        d = 1.5 + 7.0 * (1 - (1 - f) ** 2) * (0.6 + 0.4 * ((i * 37) % 10) / 10)
+        x, y = math.cos(ang) * d, math.sin(ang) * d + 3.0 * f * f
+        p.save()
+        p.translate(x, y)
+        p.rotate(math.degrees(ang + f * 6.0 * (1 if i % 2 else -1)))
+        _cheio(p, CONFETE[i % len(CONFETE)], a)
+        p.drawRect(QRectF(-0.45, -0.22, 0.9, 0.44))
+        p.restore()
+    if f < 0.35:                      # o "pá": um anel que abre
+        _contorno(p, (255, 255, 255), 0.4, (0.35 - f) / 0.35 * 0.8)
+        rr = 2.0 + 10.0 * f
+        p.drawEllipse(QPointF(0, 0), rr, rr)
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
-             "lupa": _lupa, "aviao": _aviao}
+             "lupa": _lupa, "aviao": _aviao, "balao": _balao}

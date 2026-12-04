@@ -433,9 +433,134 @@ class Livro(_Pegavel):
         return True
 
 
+# balão de festa (u = lado / 26; o resto × k)
+BALAO_R = 3.4                         # raio do corpo, em u
+BALAO_EMPUXO = 330.0                  # px/s² para cima
+BALAO_ARRASTO = 2.0                   # 1/s: leve, o ar segura
+BALAO_QUIQUE = 0.3
+BALAO_ASSENTA_S = 4.0                 # quieto no teto por isso: para de balançar
+BALAO_MURCHA_S = 30.0                 # no teto por isso: murcha e desce
+BALAO_MURCHO_G = 120.0                # murcho, desce devagar
+BALAO_MURCHAR_S = 2.0                 # o tanto que leva para murchar
+BALAO_ESTOURO_S = 0.5
+BALAO_QUIETO = 15.0                   # abaixo disso (× k) conta como parado
+
+
+class BalaoFesta(_Pegavel):
+    """Sobe até o teto da área, quica mole e assenta. Depois de um tempo no teto murcha e desce
+    devagar até o chão. Clique estoura (confete) e avisa que acabou: volta ao inventário."""
+    nome = "balao"
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0, area=None):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.murcho = False
+        self.estourando = False
+        self._murcha = 0.0                   # 0..1, o quanto já murchou
+        self._estouro = 0.0
+        self._acabou = False
+        self._quieto = 0.0
+        self._no_teto = 0.0
+        self._no_chao = False
+        self._t = 0.0
+        self._fio = 0.0
+
+    @property
+    def raio(self) -> float:
+        return BALAO_R * self.u * (1.0 - 0.25 * self._murcha)
+
+    @property
+    def parada(self) -> bool:
+        if self.estourando:
+            return self._acabou
+        if self.murcho:
+            return self._no_chao and self._quieto >= 0.3 and self._murcha >= 1.0
+        return self._quieto >= BALAO_ASSENTA_S
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self._quieto = self._no_teto = 0.0
+        self._no_chao = False
+
+    def clicar(self, gx: float, gy: float) -> None:
+        if self.estourando:
+            return
+        self.estourando = True
+        self.pego = False
+        self.avisar("fala", "balao_estourou", 1.0)
+
+    def estado_desenho(self) -> dict:
+        balanco = 0.0 if self.parada else 0.12 * math.sin(self._t * 1.7) * (1.0 - self._murcha)
+        e = {"murcho": self._murcha, "fio": self._fio, "inclina": balanco, "t": self._t,
+             "no_chao": self._no_chao}
+        if self.estourando:
+            e["estouro"] = min(1.0, self._estouro / BALAO_ESTOURO_S)
+        return e
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        self._t += dt
+        if self.estourando:
+            self._estouro += dt
+            if self._estouro >= BALAO_ESTOURO_S and not self._acabou:
+                self._acabou = True
+                self.avisar("acabou")
+            return
+        if self.murcho and self._murcha < 1.0:
+            self._murcha = min(1.0, self._murcha + dt / BALAO_MURCHAR_S)
+        if self.pego:
+            self._seguir(dt)
+        else:
+            while dt > 1e-9:
+                h = min(dt, SUBPASSO)
+                self._passo(h, area)
+                dt -= h
+        alvo = max(-1.0, min(1.0, -self.vx / (500.0 * self.k)))
+        self._fio += (alvo - self._fio) * (1 - math.exp(-max(dt, 1 / 60) / 0.25))
+
+    def _passo(self, h: float, area) -> None:
+        k, r = self.k, self.raio
+        g = BALAO_MURCHO_G * k if self.murcho else -BALAO_EMPUXO * k
+        self.vy += g * h
+        amortece = math.exp(-BALAO_ARRASTO * h)
+        self.vx *= amortece
+        self.vy *= amortece
+        self.x += self.vx * h
+        self.y += self.vy * h
+        x0, x1 = area[0] + r, area[0] + area[2] - r
+        teto, chao = area[1] + r, area[1] + area[3] - (1.2 * r + 0.9 * self.u)   # o nó e o barbante no chão
+        if self.x < x0 or self.x > x1:
+            self.x = min(max(self.x, x0), x1)
+            self.vx = -self.vx * BALAO_QUIQUE
+        no_teto = no_chao = False
+        if self.y <= teto:
+            self.y = teto
+            self.vy = -self.vy * BALAO_QUIQUE if self.vy < -BALAO_QUIETO * k else 0.0
+            no_teto = True
+        elif self.y >= chao:
+            self.y = chao
+            self.vy = 0.0
+            self.vx *= math.exp(-4.0 * h)
+            no_chao = True
+        self._no_chao = no_chao
+        if no_teto and not self.murcho:
+            self._no_teto += h
+            if self._no_teto >= BALAO_MURCHA_S:
+                self.murcho = True
+                self._quieto = 0.0
+        if (no_teto or no_chao) and abs(self.vx) < BALAO_QUIETO * k and abs(self.vy) < BALAO_QUIETO * k:
+            if no_chao and abs(self.vx) < 2.0 * k:
+                self.vx = 0.0
+            self._quieto += h
+        else:
+            self._quieto = 0.0
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
     "livro": ("Livro", lambda gx, gy, u, k, area: Livro(gx, gy, u, k)),
     "aviao": ("Avião", lambda gx, gy, u, k, area: Aviao(gx, gy, 1.0, k, area)),
+    "balao": ("Balão", lambda gx, gy, u, k, area: BalaoFesta(gx, gy, u, k)),
 }

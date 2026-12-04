@@ -5,6 +5,9 @@
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
                                                     ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
   python ferramentas/folha.py balao SAIDA.png       o balão em todas as posições, entrada e saída
+  python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS]
+                                                    um objeto do inventário: solto parado, jogado
+                                                    ou clicado (a tela inteira, reduzida)
 Roteiros: troca (passa por vários humores), efeitos, sono.
 """
 from __future__ import annotations
@@ -166,6 +169,79 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
 
 
+def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
+    """A área inteira reduzida: chão, soltos, manchas, o Blip (com o da mão) e a fala."""
+    area = comp.area
+    img = QImage(round(area[2] * esc), round(area[3] * esc) + 24, QImage.Format.Format_ARGB32)
+    img.fill(FUNDO)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.fillRect(QRectF(0, area[3] * esc, img.width(), 24), QColor(24, 27, 33))   # barra de tarefas
+    p.scale(esc, esc)
+    for m in getattr(s, "manchas", []):
+        from blip_desktop.desenho_aderecos import desenhar_mancha
+        p.save(); p.translate(m.x, m.y); p.setOpacity(m.alfa)
+        desenhar_mancha(p, 1.1 * lado, m.cor, m.semente); p.restore()
+    for so in s.soltos:
+        p.save(); p.translate(so.x, so.y)
+        desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
+    p.save(); p.translate(s.x, s.y)
+    na_mao = None
+    if s.mao is not None:
+        nome, est, (mx, my) = s.mao
+        def na_mao(pp, nome=nome, est=est, mx=mx, my=my):
+            pp.translate(mx, my); desenhar_adereco(pp, nome, 1.0, est)
+    desenhar_blip(p, s.quadro, lado, na_mao)
+    p.restore()
+    p.resetTransform()
+    p.setPen(QColor(220, 224, 232)); p.setFont(QFont("Segoe UI", 10))
+    if s.balao is not None:
+        p.drawText(QRectF(10, 6, img.width() - 200, 60), Qt.AlignmentFlag.AlignLeft,
+                   "".join(t for t, _ in s.balao.trechos))
+    p.setPen(QColor(255, 220, 120)); p.setFont(QFont("Segoe UI", 9))
+    p.drawText(QRectF(img.width() - 220, 6, 210, 16), Qt.AlignmentFlag.AlignRight, rotulo)
+    p.end()
+    return img
+
+
+def solto(saida: str, nome: str, roteiro: str = "jogar", segundos: float = 6.0, lado: int = 64,
+          fps: int = 15, esc: float = 0.5) -> None:
+    """GIF de um objeto do inventário: tirado do menu no meio da tela e solto parado (cair),
+    arremessado para a direita (jogar) ou solto e clicado 1,5 s depois (clicar)."""
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.falas import Banco, carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
+    area = (0, 0, 1920, 1040)
+    comp = Comportamento(area, lado, Banco(falas, random.Random(1)), random.Random(1))
+    comp.diretor.tick = lambda agora, ctx: None
+    for _ in range(600):
+        comp.tick(1 / 60, None)
+    comp.locutor.calar()
+    x, y = 1100.0, 520.0
+    ident = comp.pegar_do_menu(nome, x, y)
+    assert ident is not None, nome
+    if roteiro == "jogar":
+        for i in range(8):
+            x += 40
+            comp.mover_solto(ident, x, y - i * 6)
+            comp.tick(1 / 60, None)
+    comp.soltar_solto(ident, x, y)
+    quadros, t, clicou = [], 0.0, roteiro != "clicar"
+    while t < segundos:
+        for _ in range(60 // fps):
+            s = comp.tick(1 / 60, None)
+            t += 1 / 60
+        if not clicou and t >= 1.5:
+            o = comp.solto(ident)
+            if o is not None:
+                comp.apertar_solto(ident, o.x, o.y)
+                comp.soltar_solto(ident, o.x, o.y)
+            clicou = True
+        quadros.append(_pil(_quadro_tela(comp, s, lado, esc, f"{nome} {roteiro}  {t:5.1f}s")))
+    quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
+
+
 def _blip_com_balao(p, x: float, y: float, tela: QRect, completo, pensa: bool, ate: float,
                     sair_em: float | None = None, lado: int = 64, letras_desde_0: bool = False) -> None:
     """O Blip real com o canto do quadro em (x, y) e o balão de verdade (JanelaBalao sem
@@ -283,6 +359,9 @@ if __name__ == "__main__":
         caras(sys.argv[2])
     elif sys.argv[1] == "balao":
         balao(sys.argv[2])
+    elif sys.argv[1] == "solto":
+        solto(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "jogar",
+              float(sys.argv[5]) if len(sys.argv) > 5 else 6.0)
     elif sys.argv[1] == "cena":
         cena(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "tira":

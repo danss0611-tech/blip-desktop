@@ -320,7 +320,7 @@ class JanelaInventario(QWidget):
         if nome == "livro":
             desenhar_adereco(p, nome, U_ICONE, {"aberto": False, "solto": True})
         else:
-            desenhar_adereco(p, nome, U_ICONE, {"lado": 1})
+            desenhar_adereco(p, nome, U_ICONE, {"lado": 1, "icone": True})
         p.restore()
         p.setFont(self._fonte)
         p.setPen(_cor(COR_TEXTO_PENSA if fora else COR_TEXTO, 1.0))
