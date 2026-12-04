@@ -1,3 +1,4 @@
+import sys
 import dataclasses
 import random
 
@@ -290,3 +291,54 @@ def test_escondido_numa_cena_o_relogio_nao_cai():
     motor.quadro()
     assert comp.mundo.sumido and not comp.tela_cheia
     assert motor._timer.interval() == A.QUADRO_MS
+
+
+# ------------------------------------------------------------------ manchas de tinta
+def test_janela_de_mancha_deixa_o_clique_passar():
+    from blip_desktop.janela_mancha import JanelaMancha
+    from blip_desktop.manchas import Mancha
+    j = JanelaMancha(64)
+    assert j.windowFlags() & Qt.WindowType.WindowTransparentForInput
+    j.aplicar(Mancha(1, 500.0, 900.0, 2, 77))
+    assert j.isVisible() and _pintados(j) > 50
+    c = j.geometry().center()
+    assert abs(c.x() - 500) <= 1.5 and abs(c.y() - 900) <= 1.5
+
+
+def test_janela_de_mancha_so_repinta_quando_o_alfa_muda():
+    from blip_desktop.janela_mancha import JanelaMancha
+    from blip_desktop.manchas import Mancha
+    j = JanelaMancha(64)
+    m = Mancha(1, 500.0, 900.0, 2, 77)
+    j.aplicar(m)
+    assert j.aplicar(m) is False
+    m.idade = 6.5
+    assert j.aplicar(m) is True
+
+
+def test_motor_cria_e_fecha_janelas_de_mancha():
+    from blip_desktop import app as A
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.quadro()
+    for _ in range(400):                              # a chegada (escondido, sem manchas) passa
+        comp.tick(1 / 60, None)
+    comp.manchas.nova(600, 900, 1, 5)
+    motor.quadro()
+    assert len(motor._manchas) == 1
+    ids = motor.proprias()
+    assert int(next(iter(motor._manchas.values())).winId()) in ids
+    comp.manchas.passo(10.0)
+    motor.quadro()
+    assert motor._manchas == {}
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="estilo nativo do Windows")
+def test_janela_de_mancha_e_transparente_ao_clique_no_windows():
+    import ctypes
+    from blip_desktop.janela_mancha import JanelaMancha
+    from blip_desktop.manchas import Mancha
+    j = JanelaMancha(64)
+    j.aplicar(Mancha(1, 500.0, 500.0, 0, 3))
+    ex = ctypes.windll.user32.GetWindowLongW(int(j.winId()), -20)      # GWL_EXSTYLE
+    assert ex & 0x20 and ex & 0x80000                                   # WS_EX_TRANSPARENT, LAYERED

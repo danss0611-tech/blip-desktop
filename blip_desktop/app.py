@@ -16,6 +16,7 @@ from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
 from .inventario import JanelaInventario
 from .janela_adereco import JanelaAdereco
+from .janela_mancha import JanelaMancha
 from .ponte import PonteNula
 from .sinais_win import SinaisWin
 from .tela_win import TelaWin
@@ -63,6 +64,7 @@ class Motor(QObject):
         self._comp, self._janela, self._balao = comp, janela, balao
         self._area: QRect | None = None
         self._soltos: dict[int, JanelaAdereco] = {}
+        self._manchas: dict[int, JanelaMancha] = {}
         self._inventario = JanelaInventario(comp)
         janela.menu_pedido.connect(self.abrir_inventario)
         comp.zona_guardar = self._inventario.contem
@@ -101,6 +103,7 @@ class Motor(QObject):
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         self._janela.aplicar(s)
         self._aplicar_soltos(s)
+        self._aplicar_manchas(s)
         cab = QRect(*(round(v) for v in comp.cabeca()))
         inv = self._inventario
         if inv.aberto:
@@ -131,7 +134,7 @@ class Motor(QObject):
 
     def proprias(self) -> set[int]:
         """As janelas do próprio Blip (nunca são "a janela ativa" dele)."""
-        ws = [self._janela, self._balao, self._inventario, *self._soltos.values()]
+        ws = [self._janela, self._balao, self._inventario, *self._soltos.values(), *self._manchas.values()]
         return {int(w.winId()) for w in ws}
 
     def ler_tela(self) -> None:
@@ -162,6 +165,20 @@ class Motor(QObject):
         except OSError:
             return
         self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias)
+
+    def _aplicar_manchas(self, s) -> None:
+        """Uma janelinha (transparente ao mouse) por mancha de tinta; em tela cheia, nenhuma."""
+        vivas = set()
+        for m in ([] if s.escondido else s.manchas):
+            vivas.add(m.id)
+            j = self._manchas.get(m.id)
+            if j is None:
+                j = self._manchas[m.id] = JanelaMancha(s.lado)
+            j.aplicar(m)
+        for ident in [i for i in self._manchas if i not in vivas]:
+            j = self._manchas.pop(ident)
+            j.close()
+            j.deleteLater()
 
     def _aplicar_soltos(self, s) -> None:
         """Uma janelinha por adereço solto: nasce quando ele sai da mão e
