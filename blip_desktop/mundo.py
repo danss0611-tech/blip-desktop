@@ -58,6 +58,7 @@ class Mundo:
         self._salto: tuple[float, float] | None = None
         self._helice_alvo: tuple[float, float] | None = None
         self._voo_livre = False           # voo de passeio (qualquer ponto, paira ao chegar)
+        self._sair_topo = False           # subindo para sair pela borda de cima (atualização)
         self._freio = 0.0                 # s de freada que faltam (freio de hélice no ar)
         self._t = 0.0
         self._hist: deque[tuple[float, float, float]] = deque(maxlen=40)
@@ -198,8 +199,23 @@ class Mundo:
         self.estado, self._voo_livre = "helice", True
         self._helice_alvo = (max(lo, min(hi, x)), max(self.area[1] + self.lado, min(self._chao_y(), y)))
 
+    def subir_e_sair(self) -> None:
+        """Liga a hélice e sobe reto até sumir pela borda de cima (sai para se atualizar).
+        Lá em cima avisa "saiu_topo" e fica parado, sem pousar."""
+        if self.estado not in ("chao", "janela", "helice") or self._antecipa is not None:
+            return
+        self._alvo_x = self._salto = None
+        self._sobre = self._ignorar = None
+        self.estado, self._voo_livre, self._sair_topo = "helice", True, True
+        self._helice_alvo = (self.x, self.area[1] - 2 * self.lado)
+
+    @property
+    def fora_do_topo(self) -> bool:
+        return self.y < self.area[1]
+
     def encerrar_voo(self) -> None:
         """Largou o voo no meio (cena cancelada): desce até o chão."""
+        self._sair_topo = False
         if self.estado == "helice" and self._voo_livre:
             self._helice_alvo = (self.x, self._chao_y())
 
@@ -243,7 +259,7 @@ class Mundo:
         self.estado = "arrastado"
         self._sobre = None
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
-        self._voo_livre = False
+        self._voo_livre = self._sair_topo = False
         self._grab = (self.x - gx, self.y - gy)
         self._hist.clear()
         self._hist.append((t, self.x, self.y))
@@ -464,6 +480,10 @@ class Mundo:
             self.x, self.y = ax, ay
             self.vx = self.vy = 0.0
             self._helice_alvo = None
+            if self._sair_topo:                           # saiu pela borda de cima: fica lá
+                self._sair_topo = False
+                self._eventos.append(("saiu_topo", 0.0))
+                return
             chao = abs(ay - self._chao_y()) < 1
             j = self._janela
             if chao:

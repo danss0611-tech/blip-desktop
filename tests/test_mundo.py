@@ -379,3 +379,36 @@ def test_pegar_no_meio_do_freio_volta_a_cair_normal():
     levantar(m, 960, 400, t=1.0)
     rodar(m, 0.3)
     assert m.estado == "ar" and m.vel[1] > 300
+
+
+def test_subir_e_sair_pelo_topo():
+    m = novo()
+    m.subir_e_sair()
+    eventos = []
+    for _ in range(60 * 20):
+        eventos += m.passo(DT)
+        if ("saiu_topo", 0.0) in eventos:
+            break
+    assert ("saiu_topo", 0.0) in eventos and m.fora_do_topo
+    assert m.estado == "helice" and ("pousou", 0.0) not in eventos
+    rodar(m, 1.0)                                   # fica lá em cima, parado
+    assert m.fora_do_topo and m.estado == "helice"
+
+
+def test_subir_e_sair_de_cima_da_janela():
+    m = novo()
+    m.definir_janela(Superficie(800, 1100, 600, "j"))
+    m.voar_para(950, 600)
+    rodar(m, 6)
+    assert m.estado == "janela"
+    m.subir_e_sair()
+    assert ("saiu_topo", 0.0) in rodar(m, 10) and m.fora_do_topo
+
+
+def test_encerrar_voo_cancela_a_saida():
+    m = novo()
+    m.subir_e_sair()
+    rodar(m, 0.3)
+    m.encerrar_voo()
+    assert ("saiu_topo", 0.0) not in rodar(m, 10)
+    assert not m.fora_do_topo
