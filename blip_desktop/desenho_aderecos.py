@@ -61,7 +61,7 @@ TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
-            "balao": 10.5, "skate": 7.0, "pipa": 13.5, "tinta": 5.0}.get(nome, 6.0)
+            "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -313,27 +313,30 @@ def _skate(p: QPainter, e: dict) -> None:
     if flip is not None:                       # kickflip: gira no eixo comprido
         c = math.cos(math.pi * 2 * flip)
         p.scale(1, c if abs(c) > 0.08 else math.copysign(0.08, c))
+    from .aderecos import SKATE_MEIO
+    f = SKATE_MEIO / 5.5                       # comprimento: o desenho original tinha meio 5,5 u
     rodas = e.get("rodas", 0.0)
-    for wx in (-3.6, 3.6):
+    for wx in (-3.6 * f, 3.6 * f):
         _contorno(p, COR_CONTORNO, 0.3, fundo=COR_EIXO)
         p.drawRect(QRectF(wx - 0.9, 0.1, 1.8, 0.45))                  # eixo
         _contorno(p, COR_CONTORNO, 0.3, fundo=COR_RODA)
         p.drawEllipse(QPointF(wx, 0.9), 0.7, 0.7)
         _contorno(p, COR_CONTORNO, 0.2, 0.6)
         p.drawLine(QPointF(wx, 0.9), QPointF(wx + 0.55 * math.cos(rodas), 0.9 + 0.55 * math.sin(rodas)))
-    tabua = QPainterPath(QPointF(-4.6, -0.55))
-    tabua.lineTo(QPointF(4.6, -0.55))
-    tabua.quadTo(QPointF(5.4, -0.55), QPointF(5.6, -1.3))               # bico levantado
-    tabua.lineTo(QPointF(5.9, -1.15))
-    tabua.quadTo(QPointF(5.6, 0.15), QPointF(4.6, 0.15))
-    tabua.lineTo(QPointF(-4.6, 0.15))
-    tabua.quadTo(QPointF(-5.6, 0.15), QPointF(-5.9, -1.15))             # rabeta
-    tabua.lineTo(QPointF(-5.6, -1.3))
-    tabua.quadTo(QPointF(-5.4, -0.55), QPointF(-4.6, -0.55))
+    m = 4.6 * f                                # fim da parte reta; os bicos têm o tamanho de antes
+    tabua = QPainterPath(QPointF(-m, -0.55))
+    tabua.lineTo(QPointF(m, -0.55))
+    tabua.quadTo(QPointF(m + 0.8, -0.55), QPointF(m + 1.0, -1.3))       # bico levantado
+    tabua.lineTo(QPointF(m + 1.3, -1.15))
+    tabua.quadTo(QPointF(m + 1.0, 0.15), QPointF(m, 0.15))
+    tabua.lineTo(QPointF(-m, 0.15))
+    tabua.quadTo(QPointF(-m - 1.0, 0.15), QPointF(-m - 1.3, -1.15))     # rabeta
+    tabua.lineTo(QPointF(-m - 1.0, -1.3))
+    tabua.quadTo(QPointF(-m - 0.8, -0.55), QPointF(-m, -0.55))
     _contorno(p, COR_CONTORNO, 0.35, fundo=COR_TABUA)
     p.drawPath(tabua)
     _contorno(p, COR_LIXA, 0.35)
-    p.drawLine(QPointF(-4.4, -0.45), QPointF(4.4, -0.45))               # a lixa em cima
+    p.drawLine(QPointF(-m + 0.2, -0.45), QPointF(m - 0.2, -0.45))       # a lixa em cima
     _cheio(p, (255, 255, 255), 0.35)
     p.drawRoundedRect(QRectF(-1.6, -0.25, 3.2, 0.25), 0.1, 0.1)
 

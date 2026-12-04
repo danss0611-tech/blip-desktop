@@ -521,6 +521,60 @@ def test_bomba_no_blip_dormindo_nao_acorda_falando(comp):
     assert Humor.SURPRESO not in vistos
 
 
+def _arrastar_blip_e_soltar(comp, tx, ty):
+    x, y, w, h = comp.cabeca()
+    x, y = x + w / 2, y + h / 2
+    comp.apertar(x, y)
+    comp.tick(DT, (x, y))
+    for i in range(1, 11):
+        px, py = x + (tx - x) * i / 10, y + (ty - y) * i / 10
+        comp.mover(px, py)
+        comp.tick(DT, (px, py))
+    for _ in range(30):
+        comp.tick(DT, (tx, ty))
+    comp.soltar_botao(tx, ty)
+
+
+def _skate_parado(comp, x):
+    ident = comp.pegar_do_menu("skate", x, 900)
+    comp.soltar_solto(ident, x, 900)
+    rodar(comp, 3.0)
+    comp.locutor.calar()
+    return ident
+
+
+def _subiu(comp, s=3.0):
+    subiu = False
+    for _ in range(round(s / DT)):
+        comp.tick(DT, None)
+        subiu = subiu or comp.mundo.altura_extra > 0
+    return subiu
+
+
+@pytest.mark.parametrize("altura", [150, 12])          # quicando e assentando de primeira
+def test_blip_solto_em_cima_do_skate_parado_anda(comp, altura):
+    x = comp.mundo.x + 300
+    _skate_parado(comp, x)
+    _arrastar_blip_e_soltar(comp, x, comp.mundo.y - altura)
+    assert _subiu(comp)
+    assert comp.diretora.ativa == Evento.SKATE
+
+
+def test_blip_solto_longe_do_skate_nao_monta(comp):
+    x = comp.mundo.x + 300
+    _skate_parado(comp, x)
+    _arrastar_blip_e_soltar(comp, x + 4 * 64, comp.mundo.y - 150)
+    assert not _subiu(comp)
+
+
+def test_blip_solto_em_skate_rolando_nao_monta(comp):
+    x = comp.mundo.x + 300
+    ident = _skate_parado(comp, x)
+    _arrastar_blip_e_soltar(comp, x, comp.mundo.y - 150)
+    comp.solto(ident).vx = 600            # ainda rolando quando ele pousa
+    assert not _subiu(comp, 1.0)
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500

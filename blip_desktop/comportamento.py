@@ -211,6 +211,8 @@ class Comportamento:
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self._skate_entregue: int | None = None
+        self._skate_ja_em_cima = False             # largado em cima do skate: pula a caminhada
+        self._pouso_skate = False                  # solto pelo dono: confere o skate ao assentar
         self.manchas = Manchas()
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
@@ -565,6 +567,31 @@ class Comportamento:
         self._skate_entregue = ident
         self.diretora.iniciar(Evento.SKATE, self)
 
+    def _pousou_no_skate(self) -> bool:
+        """O dono largou o Blip em cima de um skate parado: ele já sobe e sai andando."""
+        if self._sono != "acordado" or self.diretora.ativa is not None or self.mundo.estado != "chao":
+            return False
+        u = self._u()
+        for ident, s in self._soltos.items():
+            o = s.obj
+            if (isinstance(o, Skate) and s.do_menu and not s.sumindo and not o.pego and o.no_chao
+                    and o.em_repouso and abs(self.mundo.x - o.x) < SKATE_MEIO * u):
+                self._skate_entregue, self._skate_ja_em_cima = ident, True
+                self.locutor.calar()
+                self._reacao_humor, self._reacao_ate = None, 0.0
+                if not self.diretora.iniciar(Evento.SKATE, self):
+                    self._skate_entregue, self._skate_ja_em_cima = None, False
+                    return False
+                if self._rng.randrange(2) == 0:
+                    self.dizer("skate_em_cima")
+                return True
+        return False
+
+    def consumir_skate_ja_em_cima(self) -> bool:
+        """A cena do skate pergunta uma vez se ele já está em cima (pula a caminhada)."""
+        ja, self._skate_ja_em_cima = self._skate_ja_em_cima, False
+        return ja
+
     def skate_largado(self, so_parado: bool = False) -> int | None:
         """O skate do inventário que ele pode pegar: o recém-entregue ou um parado no chão."""
         e = self._skate_entregue
@@ -822,6 +849,7 @@ class Comportamento:
         self._interagiu()
         self.diretor.clique(self._t)
         self._hover, self._dist_ant = 0.0, None
+        self._pouso_skate = False
         flagra = False
         ativa = self.diretora.ativa
         if ativa in TRAVESSURAS:                 # pego no flagra: a cena acaba e o clique é isso
@@ -1036,6 +1064,14 @@ class Comportamento:
 
     def _evento(self, nome: str, v: float) -> None:
         k = self.k
+        if nome == "pousou":
+            if self._voo is not None:            # o dono acabou de soltar
+                self._pouso_skate = True
+            if self._pouso_skate and self.mundo.estado == "chao":
+                self._pouso_skate = False        # assentou no chão: caiu em cima de um skate?
+                if self._pousou_no_skate():
+                    self._voo = None
+                    return
         if nome == "caiu_janela":
             self._reagir(Humor.SURPRESO, SUSTO_S)
             self.animador.efeito(Efeito.SUSTO)

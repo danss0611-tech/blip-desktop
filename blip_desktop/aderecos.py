@@ -558,7 +558,7 @@ class BalaoFesta(_Pegavel):
 
 
 # skate (u = lado / 26; o resto × k)
-SKATE_MEIO = 5.5                      # meio comprimento, em u
+SKATE_MEIO = 8.25                     # meio comprimento, em u (1,5× o primeiro)
 SKATE_ALTO = 1.6                      # da tábua ao chão (rodas), em u: o centro fica nessa altura
 SKATE_ATRITO = 0.25                   # 1/s, rolando: pouco
 SKATE_PARA = 4.0                      # abaixo disso (× k) para

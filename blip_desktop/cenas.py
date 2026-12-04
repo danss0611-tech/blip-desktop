@@ -626,7 +626,7 @@ def _skate(ator):
         sk = ator.solto(ident)
         limite = 3.0 + abs(sk.x - m.x) / (40.0 * ator.k)
         t0 = ator.agora
-        while True:
+        while not ator.consumir_skate_ja_em_cima():     # largado em cima: já sobe
             sk = ator.solto(ident)
             if sk is None or sk.pego or ator.agora - t0 > limite:
                 return

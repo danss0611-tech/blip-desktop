@@ -335,6 +335,11 @@ def test_skate_no_menu_depois_do_balao():
     assert list(FABRICAS)[4] == "skate" and FABRICAS["skate"][0] == "Skate"
 
 
+def test_skate_tem_um_e_meio_do_tamanho_antigo():
+    from blip_desktop.aderecos import SKATE_MEIO
+    assert SKATE_MEIO == pytest.approx(8.25)
+
+
 def test_skate_rola_mais_longe_que_a_bola():
     s = _skate_no_chao()
     b = Bola(300, AREA[3] - 7, 7, 1.0)

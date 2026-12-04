@@ -75,6 +75,7 @@ bateria, bolso ou botão de aparelho.
 | `skate_kickflip` | clicou no skate parado e ele deu um kickflip |
 | `skate_sobe` | subiu no skate (você entregou, ou ele achou um largado no chão) |
 | `skate_desce` | desceu do skate depois da volta |
+| `skate_em_cima` | largaram ele em cima do skate |
 | `skate_depois` | soltou o skate nele, mas ele estava ocupado (dormindo, numa cena, fora do chão) |
 | `inv_pipa` | tirou a pipa do inventário |
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
@@ -1265,6 +1266,25 @@ Inteiro.|
 Quase.
 ```
 
+
+## skate_em_cima
+
+```text
+Ah.|
+Fui colocado.|
+Ninguém perguntou.[recusando]
+```
+
+```text
+Isso não é carona.|
+É sequestro.
+```
+
+```text
+Tá.|
+Uma volta.|
+Por obrigação.
+```
 
 ## skate_depois
 
