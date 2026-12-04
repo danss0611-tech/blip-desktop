@@ -457,6 +457,25 @@ def test_passeio_voando_cruza_a_tela_e_pousa(falas, seed):
     assert c.mundo.estado in ("chao", "janela") and not c.mundo.no_ar and c.livre
 
 
+@pytest.mark.parametrize("seed", range(6))
+def test_voo_curto_decola_e_pousa_longe(falas, seed):
+    c = ator(falas, seed=seed)
+    x0 = c.mundo.x
+    assert c.encenar(Evento.VOO_CURTO)
+    no_ar, xs = False, []
+    for _ in range(round(20 / DT)):
+        c.tick(DT, None)
+        if c.mundo.estado == "helice":
+            no_ar = True
+            xs.append(c.mundo.x)
+        if c.diretora.ativa is None:
+            break
+    assert c.diretora.ativa is None and no_ar
+    assert max(abs(x - x0) for x in xs) > 2 * 64
+    rodar(c, 3.0)
+    assert c.mundo.estado in ("chao", "janela") and not c.mundo.no_ar and c.livre
+
+
 def test_clique_no_meio_do_voo_desce_e_nao_fica_pairando(falas):
     c = ator(falas)
     assert c.encenar(Evento.PASSEIO_VOANDO)

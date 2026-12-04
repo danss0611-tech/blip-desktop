@@ -32,6 +32,10 @@ COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
 COR_TABUA, COR_LIXA, COR_RODA, COR_EIXO = (92, 196, 170), (58, 64, 78), (250, 232, 190), (170, 176, 190)
 COR_PIPA_A, COR_PIPA_B, COR_VARETA, COR_LACO = (250, 208, 76), (84, 160, 236), (150, 104, 66), (240, 82, 120)
+COR_PAPELAO, COR_PAPELAO_ESC, COR_PAPELAO_BORDA = (200, 152, 98), (168, 122, 74), (120, 84, 50)
+COR_FITA, COR_TINTA_CAIXA = (226, 200, 150), (52, 40, 34)
+COR_MADEIRA, COR_MADEIRA_ESC, COR_COPING = (232, 196, 136), (196, 154, 98), (176, 184, 200)
+COR_CELULAR, COR_TELA = (44, 48, 62), (120, 220, 255)
 PALETA_TINTA = ((240, 82, 120), (84, 160, 236), (250, 208, 76), (126, 190, 96), (190, 120, 230))
 CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
@@ -55,13 +59,14 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
 
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
-            "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0, "tinta": 1.0}
+            "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0, "tinta": 1.0, "pista": 1.0,
+            "celular": 1.0}
 
 
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
-            "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0}.get(nome, 6.0)
+            "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0, "pista": 33.0}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -451,5 +456,99 @@ def _confete(p: QPainter, f: float) -> None:
         p.drawEllipse(QPointF(0, 0), rr, rr)
 
 
+def _celular(p: QPainter, e: dict) -> None:
+    # origem na mão; o aparelho de pé, um pouco acima, a tela virada para ele
+    p.save()
+    p.rotate(-12)
+    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_CELULAR)
+    p.drawRoundedRect(QRectF(-1.6, -5.4, 3.2, 5.8), 0.6, 0.6)
+    brilho = 0.75 + 0.25 * math.sin(e.get("t", 0.0) * 9.0)
+    _cheio(p, COR_TELA, brilho)
+    p.drawRoundedRect(QRectF(-1.2, -4.9, 2.4, 4.6), 0.3, 0.3)
+    _cheio(p, (255, 255, 255), 0.7)
+    for i in range(3):                                   # as mensagens subindo na tela
+        y = -4.4 + ((i * 1.4 + e.get("t", 0.0) * 1.2) % 4.0)
+        p.drawRoundedRect(QRectF(-0.9 + 0.4 * (i % 2), y, 1.4, 0.45), 0.2, 0.2)
+    p.restore()
+
+
+def _pista(p: QPainter, e: dict) -> None:
+    # origem no chão, no meio; a caixa e a pista crescem para cima
+    from .aderecos import PISTA_ALTO, PISTA_CAIXA, PISTA_MEIO, PISTA_TOPO
+    f = e.get("abre", 0.0) if e.get("aberta") else 0.0
+    b = e.get("balanco", 0.0)
+    alfa_caixa = max(0.0, 1.0 - f * 1.6)
+    if f > 0:                                            # a pista sai da caixa com um pop
+        c = 1.70158
+        x = min(1.0, f * 1.15) - 1.0
+        cresce = max(0.0, 1 + (c + 1) * x ** 3 + c * x ** 2)
+        p.save()
+        p.scale(0.35 + 0.65 * min(1.0, cresce), cresce)
+        M, T, A = PISTA_MEIO, PISTA_TOPO, PISTA_ALTO
+        corpo = QPolygonF([QPointF(-M, 0), QPointF(-T, -A), QPointF(T, -A), QPointF(M, 0)])
+        _contorno(p, COR_CONTORNO, 0.35, fundo=COR_MADEIRA)
+        p.drawPolygon(corpo)
+        _contorno(p, COR_MADEIRA_ESC, 0.25)
+        for i in range(1, 6):                            # as tábuas da lateral
+            x = -T + (2 * T) * i / 6
+            p.drawLine(QPointF(x, -A + 0.5), QPointF(x, -0.3))
+        p.drawLine(QPointF(-M + 3.0, -0.3), QPointF(M - 3.0, -0.3))
+        _cheio(p, COR_MADEIRA_ESC, 0.55)                 # as rampas, mais escuras
+        p.drawPolygon(QPolygonF([QPointF(-M + 0.6, -0.2), QPointF(-T, -A + 0.4), QPointF(-T, -0.2)]))
+        p.drawPolygon(QPolygonF([QPointF(M - 0.6, -0.2), QPointF(T, -A + 0.4), QPointF(T, -0.2)]))
+        _contorno(p, COR_COPING, 0.7)                    # o cano de metal nas bordas do topo
+        p.drawLine(QPointF(-T, -A), QPointF(T, -A))
+        _cheio(p, COR_COPING)
+        for x in (-T, T):
+            p.drawEllipse(QPointF(x, -A), 0.55, 0.55)
+        p.save()                                         # adesivo
+        p.translate(0, -A / 2)
+        p.rotate(-6)
+        _contorno(p, COR_CONTORNO, 0.2, fundo=COR_LACO)
+        p.drawRoundedRect(QRectF(-3.2, -1.3, 6.4, 2.6), 0.6, 0.6)
+        fonte = p.font()
+        fonte.setPixelSize(2)
+        fonte.setBold(True)
+        p.setFont(fonte)
+        p.setPen(_cor((255, 246, 240)))
+        p.drawText(QRectF(-3.2, -1.3, 6.4, 2.6), Qt.AlignmentFlag.AlignCenter, "BLIP")
+        p.restore()
+        p.restore()
+    if alfa_caixa <= 0.01:
+        return
+    w, h = PISTA_CAIXA
+    p.save()
+    p.setOpacity(p.opacity() * alfa_caixa)
+    p.scale(1 + 0.12 * b, 1 - 0.18 * b)                  # amassa ao bater no chão
+    for lado in (-1, 1):                                 # abas
+        p.save()
+        p.translate(lado * w, -h)
+        p.rotate(lado * 125 * min(1.0, f * 2.5))
+        _contorno(p, COR_PAPELAO_BORDA, 0.3, fundo=COR_PAPELAO_ESC if f > 0 else COR_PAPELAO)
+        p.drawPolygon(QPolygonF([QPointF(0, 0), QPointF(-lado * w, 0), QPointF(-lado * w, -1.0),
+                                 QPointF(0, -1.0)]))
+        p.restore()
+    _contorno(p, COR_PAPELAO_BORDA, 0.35, fundo=COR_PAPELAO)
+    p.drawRoundedRect(QRectF(-w, -h, 2 * w, h), 0.6, 0.6)
+    _contorno(p, COR_PAPELAO_ESC, 0.25)
+    p.drawLine(QPointF(-w + 1.0, -1.6), QPointF(w - 1.0, -1.6))
+    if f == 0:
+        _cheio(p, COR_FITA, 0.85)
+        p.drawRect(QRectF(-1.5, -h - 1.0, 3.0, 5.5))
+    fonte = p.font()
+    fonte.setPixelSize(3)
+    fonte.setBold(True)
+    p.setFont(fonte)
+    p.setPen(_cor(COR_TINTA_CAIXA))
+    p.drawText(QRectF(-w, -h * 0.62, 2 * w, h * 0.3), Qt.AlignmentFlag.AlignCenter, "SKATE")
+    _contorno(p, COR_TINTA_CAIXA, 0.4)                   # "este lado para cima"
+    for x in (-w + 3.0, w - 3.0):
+        p.drawLine(QPointF(x, -3.2), QPointF(x, -6.4))
+        p.drawLine(QPointF(x - 1.0, -5.3), QPointF(x, -6.4))
+        p.drawLine(QPointF(x + 1.0, -5.3), QPointF(x, -6.4))
+    p.restore()
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
-             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta}
+             "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
+             "pista": _pista, "celular": _celular}

@@ -24,6 +24,7 @@ class Evento(Enum):
     COCAR = auto()
     TIQUE = auto()
     PASSEAR = auto()
+    VOO_CURTO = auto()          # pulinho de hélice até outro ponto do chão
     # atos (30–120 s, contam na cota)
     ACENAR = auto()
     DANCAR = auto()
@@ -42,6 +43,7 @@ class Evento(Enum):
     ESCONDER_BARRA = auto()
     PASSEIO_VOANDO = auto()
     SKATE = auto()              # só com um skate do inventário parado no chão
+    PISTA = auto()              # pede uma pista de skate pelo celular (o skate no inventário)
     PIPA = auto()               # só quando entregam a pipa (fora do sorteio)
     GUARDAR = auto()            # recolhe um item esquecido no chão (fora do sorteio)
     GLITCH = auto()
@@ -82,6 +84,7 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.COCAR, M, "gesto", 10),
     Entrada(E.TIQUE, M, "glitch", 4),
     Entrada(E.PASSEAR, M, "corpo", 12),
+    Entrada(E.VOO_CURTO, M, "voo", 14),
     Entrada(E.ACENAR, A, "gesto", 8),
     Entrada(E.DANCAR, A, "corpo", 6),
     Entrada(E.ASSOBIAR, A, "som", 6),
@@ -97,8 +100,9 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.CACAR_CURSOR, A, "tela", 6),
     Entrada(E.ESPIAR_BORDA, A, "tela", 5),
     Entrada(E.ESCONDER_BARRA, A, "tela", 5),
-    Entrada(E.PASSEIO_VOANDO, A, "voo", 16),
+    Entrada(E.PASSEIO_VOANDO, A, "voo", 45),
     Entrada(E.SKATE, A, "adereco", 6),
+    Entrada(E.PISTA, A, "skate", 7),
     Entrada(E.GLITCH, A, "glitch", 60, 200, True),
     Entrada(E.FALSO_ERRO, A, "glitch", 60, 200, True),
     Entrada(E.HAL, A, "glitch", 60, 500, True),

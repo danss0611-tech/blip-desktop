@@ -168,7 +168,7 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     else:
         assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
     atualizar = evento.upper() == "ATUALIZAR"
-    larg, alt = 1000, (460 if evento.upper() == "PIPA" else 300)
+    larg, alt = 1000, (460 if evento.upper() in ("PIPA", "PISTA") else 300)
     if atualizar:                                      # a tela toda em altura: ele sai pelo topo
         larg, alt = 600, area[3] + 140
     x0, y0 = comp.mundo.x - larg / 2, area[3] - alt + 20

@@ -111,4 +111,15 @@ def test_passeio_voando_e_ato_comum():
     from blip_desktop.diretor import CATALOGO, Categoria
     voo = next(e for e in CATALOGO if e.ev == Evento.PASSEIO_VOANDO)
     atos = [e for e in CATALOGO if e.cat == Categoria.ATO and not e.um_em_dia]
-    assert voo.cat == Categoria.ATO and voo.peso / sum(e.peso for e in atos) >= 0.10
+    assert voo.cat == Categoria.ATO and voo.peso / sum(e.peso for e in atos) >= 0.25
+
+
+def test_voo_curto_e_micro_frequente():
+    from blip_desktop.diretor import CATALOGO, Categoria
+    curto = next(e for e in CATALOGO if e.ev == Evento.VOO_CURTO)
+    micros = [e for e in CATALOGO if e.cat == Categoria.MICRO]
+    assert curto.cat == Categoria.MICRO and curto.peso / sum(e.peso for e in micros) >= 0.10
+    d = Diretor(random.Random(4))
+    voos = sum(e in (Evento.VOO_CURTO, Evento.PASSEIO_VOANDO)
+               for _, e in simular(d, 3600, ctx(mouse_parado_s=60.0)))
+    assert voos >= 12                                   # bem mais que um ou dois por hora

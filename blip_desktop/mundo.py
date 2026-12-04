@@ -60,6 +60,7 @@ class Mundo:
         self._voo_livre = False           # voo de passeio (qualquer ponto, paira ao chegar)
         self._sair_topo = False           # subindo para sair pela borda de cima (atualização)
         self._freio = 0.0                 # s de freada que faltam (freio de hélice no ar)
+        self._cravar = False              # manobra de skate: pousa sem quicar e segue rolando
         self._t = 0.0
         self._hist: deque[tuple[float, float, float]] = deque(maxlen=40)
         self._grab = (0.0, 0.0)
@@ -257,11 +258,21 @@ class Mundo:
         self._sobre = None
         self._eventos.append(("pulou", 0))
 
+    def manobra(self, vx: float, vy: float) -> None:
+        """Pulo de skate (ollie): sai do chão com essa velocidade e, ao pousar, crava sem
+        quicar e segue com o vx que tinha."""
+        if self.estado != "chao" or self._antecipa is not None:
+            return
+        self._alvo_x = self._salto = None
+        self.vx, self.vy = float(vx), float(vy)
+        self.estado, self._sobre, self._cravar = "ar", None, True
+        self._eventos.append(("pulou", 0))
+
     def pegar(self, gx: float, gy: float, t: float) -> None:
         self.estado = "arrastado"
         self._sobre = None
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
-        self._voo_livre = self._sair_topo = False
+        self._voo_livre = self._sair_topo = self._cravar = False
         self._grab = (self.x - gx, self.y - gy)
         self._hist.clear()
         self._hist.append((t, self.x, self.y))
@@ -420,12 +431,21 @@ class Mundo:
                 if y_antes <= s.y + 0.5 and self.y >= s.y and s.x0 <= self.x <= s.x1:
                     self._pousar(s)
                     break
+            else:
+                if self.y > self._chao_y():          # o chão subiu debaixo dele (pista de skate)
+                    lo, hi = self._limites_x()
+                    self._pousar(Superficie(lo, hi, self._chao_y(), "chao"))
 
     def _pousar(self, s: Superficie) -> None:
         k = self.k
         self.y = s.y
         self._ignorar = None
         self._eventos.append(("pousou", self.vy))
+        if self._cravar:
+            self._cravar = False
+            if s.dono == "chao":
+                self.vy, self.estado, self._sobre, self._salto = 0.0, "chao", None, None
+                return
         if self.vy > QUIQUE_MIN * k:
             self.vy = -self.vy * (1 - QUIQUE_PERDA)
             return

@@ -11,7 +11,7 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Generator, Protocol
 
-from .aderecos import BOLA_R, Aviao, Bola
+from .aderecos import BOLA_R, PISTA_CAIXA, PISTA_MEIO, PISTA_TOPO, Aviao, Bola
 from .mundo import MARGEM
 from .animacao import Gesto
 from .diretor import Evento
@@ -74,7 +74,7 @@ CENAS: dict[Evento, Cena] = {}
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
 # precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
 SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE, Evento.PIPA,
-                        Evento.GUARDAR})
+                        Evento.GUARDAR, Evento.PISTA})
 
 
 def cena(ev: Evento):
@@ -305,7 +305,7 @@ def _passeio_voando(ator):
     yield segundos(0.35)
     try:
         x = m.x
-        for _ in range(rng.choice((2, 3))):
+        for _ in range(rng.choice((2, 3, 3, 4))):
             nx = x
             for _ in range(6):                       # um pedaço bom da tela de distância
                 nx = rng.uniform(lo, hi)
@@ -329,6 +329,37 @@ def _passeio_voando(ator):
     yield segundos(0.6)
     if rng.randrange(2) == 0 and ator.dizer("voo"):
         yield ate_parar_de_falar()
+
+
+@cena(Evento.VOO_CURTO)
+def _voo_curto(ator):
+    """Em vez de andar, liga a hélice: um arco baixo até outro ponto do chão, a 3–8 lados."""
+    a, m, lado, rng = ator.animador, ator.mundo, ator.lado, ator.rng
+    ax, ay, larg, alt = ator.area
+    chao = ay + alt
+    lo, hi = ax + lado, ax + larg - lado
+    dist = rng.uniform(3.0, 8.0) * lado
+    if m.x - dist < lo:
+        sentido = 1.0
+    elif m.x + dist > hi:
+        sentido = -1.0
+    else:
+        sentido = rng.choice((-1.0, 1.0))
+    alvo = max(lo, min(hi, m.x + sentido * dist))
+    meio = (m.x + alvo) / 2
+    a.pular()
+    yield segundos(0.3)
+    try:
+        m.voar_para(meio, max(ay + 1.2 * lado, chao - rng.uniform(1.5, 3.0) * lado))
+        t0 = ator.agora
+        while m.voando and ator.agora - t0 < 6.0:
+            a.olhar_para(sentido * 0.8, -0.1, 0.3)
+            yield quadro()
+        m.voar_para(alvo, chao)
+        yield ate_pousar(8.0)
+    finally:
+        m.encerrar_voo()
+    yield segundos(0.4)
 
 
 # ------------------------------------------------------------------ adereços
@@ -678,6 +709,178 @@ def _skate(ator):
         m.parar()
         if montado:
             ator.desmontar_skate()
+
+
+PISTA_ANDA_S = (9.0, 14.0)        # quanto tempo ele anda na pista
+PISTA_EMBALO_L = (1.4, 2.2)       # quanto ele embala além da rampa, em lados
+PISTA_PULO = (360.0, 470.0)       # vy da manobra (× k)
+PISTA_PULO_VX = 190.0             # vx mínimo no pulo (× k): passa da rampa e pousa no plano
+MANOBRAS = ("kickflip", "shove", "grab", "maos", "kickflip", "shove")
+MANOBRA_S = 0.4                   # a tábua girando no ar
+
+
+def _no_skate(ator, est, ident) -> None:
+    """Ajusta o chão debaixo dele à pista (rampa, topo) e a tábua à inclinação."""
+    m = ator.mundo
+    p = ator.solto(ident) if ident is not None else None
+    alto = p.altura_em(m.x) if p is not None else 0.0
+    m.altura_extra = ator.altura_skate + alto
+    est["inclina"] = p.inclinacao_em(m.x) if p is not None and not m.no_ar else 0.0
+
+
+@cena(Evento.PISTA)
+def _pista(ator):
+    """Pede uma pista de skate pelo celular; ela cai do céu numa caixa, ele abre, sobe no skate
+    (do inventário) e passa de um lado para o outro dando manobras no topo. Depois desce e
+    guarda o skate; a pista fica um tempo e some. Cancelada, desce do skate na hora."""
+    a, m, lado, rng, k = ator.animador, ator.mundo, ator.lado, ator.rng, ator.k
+    u = lado / 26.0
+    if m.estado != "chao":
+        return
+    ident = ator.pista_na_tela()
+    montado = False
+    try:
+        if ident is None:
+            ator.segurar("celular", "dir")                    # pede pelo celular
+            a.maos_cena(None, (20.5, 19.5))
+            a.olhar_para(0.3, 0.7, 2.0)
+            yield segundos(0.8)
+            ator.dizer("pista_pede")
+            t0 = prox = ator.agora
+            while ator.agora - t0 < 3.0 or (ator.falando and ator.agora - t0 < 5.5):
+                if ator.agora >= prox:                         # digitando
+                    a.olhar_para(rng.uniform(0.1, 0.5), rng.uniform(0.55, 0.8), 0.6)
+                    a.maos_cena(None, (20.5 + rng.uniform(-0.4, 0.4), 19.5 + rng.uniform(-0.3, 0.3)))
+                    prox = ator.agora + rng.uniform(0.25, 0.6)
+                yield quadro()
+            ator.guardar()
+            a.maos_cena(None, None)
+            yield segundos(0.4)
+            x0, larg = ator.area[0], ator.area[2]
+            meia = PISTA_MEIO * u
+            sentido = _sentido_livre(ator, m.x, 2 * meia + 3 * lado)
+            ident = ator.pedir_pista(m.x + sentido * (meia + 1.5 * lado))
+            a.olhar_para(0.0, -1.0, 1.5)                       # olha para o céu
+            t0 = ator.agora
+            while ator.agora - t0 < 6.0:
+                p = ator.solto(ident)
+                if p is None:
+                    return
+                ator.olhar_ponto(p.x, p.y - 7 * u, 0.3)
+                if p.no_chao:
+                    break
+                yield quadro()
+            ator.reagir(Humor.SURPRESO, 0.6)
+            yield segundos(0.7)
+            if rng.randrange(2) == 0:
+                ator.dizer("pista_chegou")
+        p = ator.solto(ident)
+        if p is None:
+            return
+        if not p.aberta:                                       # vai até a caixa e abre
+            lado_c = 1.0 if m.x >= p.x else -1.0
+            m.andar_para(p.x + lado_c * (PISTA_CAIXA[0] * u + 0.45 * lado))
+            yield ate_chegar(8.0)
+            p = ator.solto(ident)
+            if p is None or p.pego:
+                return
+            ator.olhar_ponto(p.x, p.y - 7 * u, 0.8)
+            a.maos_cena(*_segurando(-lado_c, 26.0, 18.0))
+            yield segundos(0.4)
+            p.abrir()
+            a.maos_cena(None, None)
+            a.pular()
+            ator.reagir(Humor.ANIMADO, 1.2)
+        yield from _ate(ator, lambda: ator.pista_na_tela() != ident or ator.solto(ident).pronta, 3.0)
+        p = ator.solto(ident)
+        if ator.pista_na_tela() != ident or not p.pronta:
+            return
+        if abs(m.x - p.x) < PISTA_MEIO * u + 0.3 * lado:              # sai de cima da rampa
+            m.andar_para(p.x + (1.0 if m.x >= p.x else -1.0) * (PISTA_MEIO * u + 0.6 * lado))
+            yield ate_chegar(5.0)
+            if ator.pista_na_tela() != ident or not p.pronta:
+                return
+        est = ator.montar_skate_do_inventario()
+        if est is None:
+            return
+        montado = True
+        p.ocupada = True
+        yield segundos(0.4)
+        if rng.randrange(2) == 0:
+            ator.dizer("skate_sobe")
+        fim = ator.agora + rng.uniform(*PISTA_ANDA_S)
+        sentido = 1.0 if m.x < p.x else -1.0
+        ultimo = ator.agora
+        while ator.agora < fim and ator.pista_na_tela() == ident:
+            p = ator.solto(ident)
+            alvo = p.x + sentido * (PISTA_MEIO * u + rng.uniform(*PISTA_EMBALO_L) * lado)
+            pulou, manobra, t_ar = rng.random() < 0.15, None, 0.0     # às vezes só passa por cima
+            ta = ator.agora
+            while ator.agora - ta < 8.0 and ator.pista_na_tela() == ident and (
+                    ator.agora < fim + 1.5 or m.no_ar):
+                p = ator.solto(ident)
+                agora = ator.agora
+                dt, ultimo = agora - ultimo, agora
+                if not m.no_ar:
+                    if m.estado == "chao":
+                        m.andar_para(alvo, rapido=True)
+                    est["rodas"] = est.get("rodas", 0.0) + m.vx * dt / (0.9 * u)
+                    if manobra is not None:                        # pousou a manobra
+                        est.pop("flip", None)
+                        est.pop("giro", None)
+                        a.maos_cena(None, None)
+                        manobra = None
+                        ator.reagir(Humor.FELIZ, 0.8)
+                        if rng.random() < 0.3 and not ator.falando:
+                            ator.dizer("pista_manobra")
+                    if m.chegou or abs(m.x - alvo) < 0.1 * lado:
+                        break
+                    na_borda = sentido * (m.x - p.x) >= (PISTA_TOPO - 1.0) * u
+                    if not pulou and na_borda and p.pronta and abs(p.x - m.x) < PISTA_MEIO * u:
+                        pulou = True
+                        m.manobra(sentido * max(abs(m.vx), PISTA_PULO_VX * k),
+                                  -rng.uniform(*PISTA_PULO) * k)
+                        manobra, t_ar = rng.choice(MANOBRAS), 0.0
+                        if manobra == "maos":
+                            a.maos_cena((4.0, 5.0), (22.0, 5.0))
+                        elif manobra == "grab":
+                            a.maos_cena(*_segurando(sentido, 19.0, 25.0))
+                        a.olhar_para(sentido * 0.6, 0.5, 0.6)
+                else:
+                    t_ar += dt
+                    f = min(0.999, t_ar / MANOBRA_S)
+                    if manobra == "kickflip":
+                        est["flip"] = f
+                    elif manobra == "shove":
+                        est["giro"] = f
+                _no_skate(ator, est, ident)
+                yield quadro()
+            sentido = -sentido
+            a.pular()                                              # vira (kickturn)
+        p = ator.solto(ident)
+        if p is not None:                                          # sai para o plano, ao lado
+            fora = p.x + (1.0 if m.x >= p.x else -1.0) * (PISTA_MEIO * u + 0.8 * lado)
+            m.andar_para(fora)
+            t0 = ator.agora
+            while not m.chegou and ator.agora - t0 < 5.0:
+                _no_skate(ator, est, ident)
+                yield quadro()
+        m.parar()
+        yield segundos(0.3)
+        ator.guardar_skate_dos_pes()
+        montado = False
+        ator.expressao(rng.choice(("orgulhoso", "comemorando")))
+        yield segundos(0.8)
+        if rng.randrange(2) == 0 and ator.dizer("pista_fim"):
+            yield ate_parar_de_falar(8.0)
+        yield segundos(0.3)
+    finally:
+        m.parar()
+        if montado:
+            ator.guardar_skate_dos_pes()
+        p = ator.solto(ident) if ident is not None else None
+        if p is not None and hasattr(p, "ocupada"):
+            p.ocupada = False
 
 
 # ------------------------------------------------------------------ tela

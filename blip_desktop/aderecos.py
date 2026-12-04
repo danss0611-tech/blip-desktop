@@ -1002,6 +1002,146 @@ class BombaTinta(_Pegavel):
             self.no_chao = True
 
 
+# pista de skate (u = lado / 26; o resto × k). y é a linha do chão debaixo dela.
+PISTA_MEIO, PISTA_TOPO, PISTA_ALTO = 31.0, 10.0, 11.0  # meio comprimento, meio topo plano, altura (u)
+PISTA_CAIXA = (11.0, 15.0)            # meia largura e altura da caixa, em u
+PISTA_QUIQUE, PISTA_QUIQUE_MIN = 0.3, 260.0
+PISTA_ATRITO = 5.0                    # 1/s: arrastada no chão, para logo
+PISTA_ABRE_S = 0.7                    # a caixa se abrindo e a pista crescendo
+PISTA_ABRE_SOZINHA_S = 15.0           # caixa fechada no chão: abre sozinha depois disso
+PISTA_VIDA_S = 20.0                   # aberta e sem ninguém andando nela: some depois disso
+PISTA_PULINHO = 260.0                 # clique na pista aberta: dá um pulinho
+
+
+class Pista(_Pegavel):
+    """Pista de skate (um funbox: rampa, topo plano, rampa). Chega fechada numa caixa que cai
+    do céu, quica e assenta; abrir (o Blip ou um clique) solta a pista. Aberta, dura
+    PISTA_VIDA_S sem uso e some ("acabou"). Dá para arrastar e jogar, mas não é do inventário."""
+    nome = "pista"
+    surpreende = False
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.aberta = False
+        self.abre = 0.0                       # 0..1: a caixa abrindo e a pista crescendo
+        self.ocupada = False                  # o Blip está andando nela (a vida não corre)
+        self._fechada_s = 0.0
+        self._vida = 0.0
+        self._acabou = False
+        self._balanco = 0.0                   # quique ao pousar (desenho)
+
+    @property
+    def parada(self) -> bool:
+        return (self.no_chao and self.vx == 0.0 and self.vy == 0.0
+                and (not self.aberta or self.abre >= 1.0))
+
+    @property
+    def pronta(self) -> bool:
+        """Aberta, no chão e quieta: dá para andar nela."""
+        return self.aberta and self.abre >= 1.0 and self.no_chao and not self.pego
+
+    def abrir(self) -> bool:
+        if self.aberta or not self.no_chao or self.pego:
+            return False
+        self.aberta = True
+        self.abre = 0.0
+        return True
+
+    def altura_em(self, gx: float) -> float:
+        """Altura (px) da superfície da pista em gx; 0 fora dela ou se não está pronta."""
+        if not self.pronta:
+            return 0.0
+        d = abs(gx - self.x) / self.u
+        if d >= PISTA_MEIO:
+            return 0.0
+        if d <= PISTA_TOPO:
+            return PISTA_ALTO * self.u
+        return PISTA_ALTO * self.u * (PISTA_MEIO - d) / (PISTA_MEIO - PISTA_TOPO)
+
+    def inclinacao_em(self, gx: float) -> float:
+        """Giro (rad, no sentido do Qt: + horário) de uma tábua apoiada na rampa em gx."""
+        if not self.pronta:
+            return 0.0
+        d = (gx - self.x) / self.u
+        if PISTA_TOPO < abs(d) < PISTA_MEIO:
+            return _sinal(d) * math.atan2(PISTA_ALTO, PISTA_MEIO - PISTA_TOPO)
+        return 0.0
+
+    def clicar(self, gx: float, gy: float) -> None:
+        if not self.aberta:
+            self.abrir()
+        elif self.no_chao:
+            self.vy = -PISTA_PULINHO * self.k
+            self.no_chao = False
+
+    def estado_desenho(self) -> dict:
+        return {"aberta": self.aberta, "abre": self.abre, "balanco": self._balanco}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self.aberta and self.abre < 1.0:
+            self.abre = min(1.0, self.abre + dt / PISTA_ABRE_S)
+        self._balanco *= math.exp(-6.0 * dt)
+        if self.aberta and self.abre >= 1.0 and not self.ocupada and not self.pego:
+            self._vida += dt
+            if self._vida >= PISTA_VIDA_S and not self._acabou:
+                self._acabou = True
+                self.avisar("acabou")
+        elif self.ocupada:
+            self._vida = min(self._vida, PISTA_VIDA_S * 0.5)   # depois da volta ainda fica um tempo
+        if not self.aberta and self.no_chao and not self.pego:
+            self._fechada_s += dt
+            if self._fechada_s >= PISTA_ABRE_SOZINHA_S:
+                self.abrir()
+        if self.pego:
+            self._fechada_s = 0.0
+            self._seguir(dt)
+            return
+        if self.no_chao and self.vx == 0.0 and self.vy == 0.0:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            self._passo(h, area)
+            dt -= h
+
+    def _passo(self, h: float, area) -> None:
+        k, u = self.k, self.u
+        meia = (PISTA_MEIO if self.aberta else PISTA_CAIXA[0]) * u
+        x0, x1 = area[0] + meia, area[0] + area[2] - meia
+        chao = area[1] + area[3]
+        teto = area[1] + PISTA_CAIXA[1] * u
+        if self.no_chao:
+            self.vx *= math.exp(-PISTA_ATRITO * h)
+            if abs(self.vx) < 6.0 * k:
+                self.vx = 0.0
+        else:
+            self.vy += GRAVIDADE * k * h
+        self.x += self.vx * h
+        self.y += self.vy * h
+        if self.x < x0 or self.x > x1:
+            self.x = min(max(self.x, x0), x1)
+            self.vx = -self.vx * 0.3
+        if self.y < teto and self.vy < 0:
+            self.y, self.vy = teto, 0.0
+        if self.y >= chao:
+            self.y = chao
+            if self.vy > PISTA_QUIQUE_MIN * k:
+                self._balanco = min(1.0, self.vy / (1200.0 * k))
+                self.vy = -self.vy * PISTA_QUIQUE
+            else:
+                if not self.no_chao and self.vy > 0:
+                    self._balanco = max(self._balanco, 0.3)
+                self.vy = 0.0
+                self.no_chao = True
+
+    def pegar(self, gx: float, gy: float) -> None:
+        super().pegar(gx, gy)
+        self.no_chao = False
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),

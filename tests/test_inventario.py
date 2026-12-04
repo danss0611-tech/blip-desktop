@@ -20,6 +20,7 @@ DT = 1 / 60
 def comp():
     falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
     c = Comportamento(AREA, 64, Banco(falas), random.Random(3))
+    c.diretor.tick = lambda agora, ctx: None          # só o que o teste faz (sem cenas sorteadas)
     for _ in range(300):
         c.tick(DT, None)
     return c

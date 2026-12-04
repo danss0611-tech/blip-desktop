@@ -39,6 +39,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   - com adereços: chutar e correr atrás da **bola**, tomar **café**, ler um **livro** (e cochilar),
     **varrer** o chão, procurar algo com a **lupa**, jogar um **aviãozinho** de papel e, se houver um
     **skate** do inventário largado no chão, ir até ele e dar uma volta;
+  - **pista de skate**: com o skate guardado no inventário, ele pega o celular e encomenda uma
+    pista; ela cai do céu numa caixa, ele abre e anda de skate nela, com manobras no alto
+    (kickflip, giro da tábua, segurando a tábua, sem as mãos). Depois guarda o skate e a pista some
+    sozinha. Dá para clicar na caixa (abre), clicar na pista (pulinho) e arrastar ou arremessar as
+    duas, mas não dá para guardá-las no inventário;
   - **arruma a bagunça**: um objeto do inventário esquecido no chão por 40 s, ele vai até ele,
     pega e guarda (um de cada vez, com pausas variadas; às vezes dá uma volta no skate antes);
   - com a tela: **sentar em cima da janela ativa** (e descer quando você troca de janela ou
@@ -54,9 +59,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
     noite e, de madrugada, mandar você dormir (a cada 45 min);
   - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
     esquecido, muito copiar e colar.
-- **Passeio voando**: de vez em quando ele decola com a hélice (as antenas giram), cruza a tela por
-  dois ou três pontos no ar e pousa no chão ou no topo da janela ativa. Clicar nele no meio do
-  voo faz ele descer.
+- **Voando**: ele vive usando a hélice (as antenas giram). No passeio voando cruza a tela por dois a
+  quatro pontos no ar e pousa no chão ou no topo da janela ativa; no voo curto, em vez de andar,
+  dá um pulo de hélice até outro ponto do chão. Clicar nele no meio do voo faz ele descer.
 - **Tela cheia** (jogo, vídeo, F11): ele some pela borda de baixo, para de falar e quase não gasta
   CPU; quando a tela cheia acaba, volta espiando.
 - Fala de vez em quando, letra a letra, num balão acima da cabeça.
@@ -138,7 +143,7 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
   `... solto SAIDA.gif NOME [cair|jogar|clicar|empinar] [SEGUNDOS] [ESCALA]` (um objeto do
   inventário: solto parado, arremessado, clicado ou levado num vaivém antes de soltar — a pipa
   na linha; ex.: `... solto skate.gif skate jogar 8 1.0`). Cenas que precisam de objeto:
-  `... cena SAIDA.gif SKATE`, `... cena SAIDA.gif PIPA` (pipa entregue) e
+  `... cena SAIDA.gif SKATE`, `... cena SAIDA.gif PISTA`, `... cena SAIDA.gif PIPA` (pipa entregue) e
   `... cena SAIDA.gif GUARDAR:NOME` (um objeto esquecido ao lado) e
   `... cena SAIDA.gif ATUALIZAR` (a atualização fingida: rodinha, falas e a subida).
 - Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,

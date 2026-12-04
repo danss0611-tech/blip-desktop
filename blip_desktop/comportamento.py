@@ -11,7 +11,8 @@ import random
 from dataclasses import dataclass, field
 
 from .caixa import Caixa
-from .aderecos import FABRICAS, PIPA_LINHA, SKATE_ALTO, SKATE_MEIO, BombaTinta, Pipa, Skate, Solto
+from .aderecos import (FABRICAS, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, BombaTinta, Pipa, Pista,
+                       Skate, Solto)
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -134,6 +135,7 @@ class _Solto:
     passou: bool = False                     # skate cruzando o Blip: já levou o susto desta passagem
     parado_s: float = 0.0                    # há quanto tempo está esquecido no chão
     ja_andou: bool = False                   # skate: já deu a volta antes de ser guardado
+    fica: bool = False                       # não é do inventário, mas o dono arrasta (a pista)
 
 
 @dataclass
@@ -416,6 +418,8 @@ class Comportamento:
             permitidos -= SO_NO_CHAO | SO_NO_CHAO_TELA
         if self.skate_largado(so_parado=True) is None:
             permitidos -= {Evento.SKATE}
+        if not self.pode_pista():
+            permitidos -= {Evento.PISTA}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
@@ -611,7 +615,7 @@ class Comportamento:
         if a is None or a.ident != ident or s is None or s.sumindo:
             return
         if not a.arrastando:
-            if not s.do_menu or math.hypot(gx - a.x0, gy - a.y0) <= ARRASTO_PX:
+            if not (s.do_menu or s.fica) or math.hypot(gx - a.x0, gy - a.y0) <= ARRASTO_PX:
                 return
             a.arrastando = True
             s.obj.pegar(gx, gy)
@@ -802,6 +806,48 @@ class Comportamento:
         self._skate_para_guardar = False
         return ident
 
+    # ------------------------------------------------------------ pista de skate
+    def pode_pista(self) -> bool:
+        """O skate está no inventário e cabe uma pista com espaço para embalar dos dois lados."""
+        precisa = 2 * (PISTA_MEIO * self._u() + 2.5 * self.lado)
+        return "skate" not in self.nomes_fora() and self.area[2] >= precisa
+
+    def pista_na_tela(self) -> int | None:
+        for ident, s in self._soltos.items():
+            if isinstance(s.obj, Pista) and not s.sumindo:
+                return ident
+        return None
+
+    def pedir_pista(self, x: float) -> int:
+        """A pista encomendada: uma caixa que entra caindo pela borda de cima em x."""
+        u = self._u()
+        meia = PISTA_MEIO * u
+        x = min(max(x, self.area[0] + meia), self.area[0] + self.area[2] - meia)
+        ident = self.soltar(Pista(x, self.area[1], u, self.k))
+        self._soltos[ident].fica = True
+        return ident
+
+    def montar_skate_do_inventario(self) -> dict | None:
+        """Tira o skate do inventário direto para os pés (o chão sobe junto)."""
+        if "skate" in self.nomes_fora():
+            return None
+        self._reservados.add("skate")
+        self.mundo.altura_extra = self.altura_skate
+        return self.segurar("skate", "pes", rodas=0.0)
+
+    def guardar_skate_dos_pes(self) -> None:
+        """Desce do skate e ele volta ao inventário (some encolhendo)."""
+        if "skate" not in self._reservados:
+            return
+        self._reservados.discard("skate")
+        self.mundo.altura_extra = 0.0
+        if self._mao is not None and self._mao.nome == "skate":
+            self.guardar()
+
+    @property
+    def altura_skate(self) -> float:
+        return (SKATE_ALTO + SKATE_DECK) * self._u()
+
     def _skate_passando(self, s: _Solto) -> None:
         """Skate arremessado cruzando o Blip: susto, uma vez por passagem."""
         o, m = s.obj, self.mundo
@@ -871,7 +917,7 @@ class Comportamento:
     def _limpar_aderecos(self) -> None:
         self.guardar()
         for s in self._soltos.values():
-            if not s.do_menu:                  # os do inventário só somem quando o dono guarda
+            if not s.do_menu and not s.fica:   # os do inventário só somem quando o dono guarda
                 s.sumindo = True
 
     # ------------------------------------------------------------ recolher o que ficou no chão

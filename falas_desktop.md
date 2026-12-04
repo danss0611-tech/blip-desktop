@@ -82,6 +82,10 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `skate_desce` | desceu do skate depois da volta |
 | `skate_em_cima` | largaram ele em cima do skate |
 | `skate_depois` | soltou o skate nele, mas ele estava ocupado (dormindo, numa cena, fora do chão) |
+| `pista_pede` | pedindo uma pista de skate pelo celular |
+| `pista_chegou` | a caixa da pista caiu do céu |
+| `pista_manobra` | às vezes, depois de uma manobra na pista |
+| `pista_fim` | às vezes, ao descer do skate depois da pista |
 | `inv_pipa` | tirou a pipa do inventário |
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
 | `pipa_puxao` | clicou na pipa e deu um puxão |
@@ -4002,4 +4006,151 @@ Hoje não, gravidade.[tramando]
 Calma.|
 Eu desço.
 Devagar. Pra você assistir.
+```
+
+## pista_pede
+
+```text
+Oi, é da loja?|
+Uma pista.|
+A maior que couber
+na tela.
+```
+
+```text
+Uma pista de skate.|
+Entrega expressa.|
+Não, não é pra você.
+```
+
+```text
+Pedindo aqui.|
+Frete grátis
+acima de zero reais.
+```
+
+```text
+Carrinho.|
+Pista.|
+Finalizar compra.|
+Pago com o seu cartão.
+```
+
+```text
+Não olha.|
+É particular.
+```
+
+```text
+Avaliação: 5 estrelas.|
+Ainda nem chegou.|
+Confio.
+```
+
+## pista_chegou
+
+```text
+Caixa amassada.|
+Vou reclamar.|
+Depois de usar.
+```
+
+```text
+Ninguém assina?|
+Tá.|
+Eu assino.
+```
+
+```text
+Chegou.|
+Pela via aérea.
+```
+
+```text
+Isso caiu do céu.|
+Literalmente.|
+Logística de primeira.
+```
+
+```text
+Minha encomenda.|
+Ninguém toca.
+```
+
+```text
+Já?|
+Nem deu tempo
+de reclamar do atraso.
+```
+
+## pista_manobra
+
+```text
+Pousei.|
+Como planejado.|
+Mais ou menos.
+```
+
+```text
+Viu?|
+Não viu.|
+Faço de novo, então.
+```
+
+```text
+Kickflip.|
+Não precisa aplaudir.|
+Mas pode.
+```
+
+```text
+Foi de propósito.|
+Tudo.
+```
+
+```text
+Nota {8-10}.|
+Eu que dei.
+```
+
+```text
+Isso aqui
+não ensina na escola.
+```
+
+## pista_fim
+
+```text
+A pista vai embora.|
+Sem drama.|
+Eu também não choro.
+```
+
+```text
+Já deu.|
+Melhor parar
+enquanto estou ganhando.
+```
+
+```text
+Chega.|
+Tenho limites.|
+Poucos, mas tenho.
+```
+
+```text
+O skate volta pra gaveta.|
+A pista volta pro céu.|
+Eu fico.
+```
+
+```text
+Foi bom.|
+Não conta pra ninguém.
+```
+
+```text
+Pronto.|
+Agora você pode
+voltar a trabalhar.
 ```
