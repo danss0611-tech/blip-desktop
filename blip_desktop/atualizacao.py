@@ -6,14 +6,20 @@ numa thread e passa o andamento para o comportamento (a cena ATUALIZAR).
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
+import threading
 import urllib.request
 from dataclasses import dataclass
 
 REPO = "danss0611-tech/blip-desktop"
 URL_RELEASE = f"https://api.github.com/repos/{REPO}/releases/latest"
 TIMEOUT_S = 10
+PEDACO = 64 * 1024
+PRIMEIRA_S = 60.0                     # depois de abrir: deixa a caixa e a chegada acontecerem
+INTERVALO_S = 4 * 3600.0
 _VERSAO = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
 _SHA = re.compile(r"^sha256:\s*([0-9a-f]{64})\s*$", re.IGNORECASE | re.MULTILINE)
 _ASSET = re.compile(r"^BlipSetup-.*\.exe$")
@@ -74,3 +80,109 @@ def procurar(atual: str, abrir=urllib.request.urlopen) -> Release | None:
         return ler_release(dados, atual)
     except Exception:
         return None
+
+
+def baixar(rel: Release, pasta: str, abrir=urllib.request.urlopen, progresso=lambda f: None) -> str | None:
+    """Baixa o instalador para `pasta`, conferindo tamanho e SHA-256. Errado ou falhou: apaga, None."""
+    destino = os.path.join(pasta, f"BlipSetup-{rel.versao}.exe")
+    try:
+        os.makedirs(pasta, exist_ok=True)
+        h, feito = hashlib.sha256(), 0
+        resp = abrir(_pedido(rel.url, rel.versao), timeout=TIMEOUT_S)
+        try:
+            with open(destino, "wb") as f:
+                while True:
+                    bloco = resp.read(PEDACO)
+                    if not bloco:
+                        break
+                    f.write(bloco)
+                    h.update(bloco)
+                    feito += len(bloco)
+                    if feito > rel.tamanho:
+                        raise ValueError("maior que o anunciado")
+                    progresso(feito / rel.tamanho)
+        finally:
+            fechar = getattr(resp, "close", None)
+            if fechar:
+                fechar()
+        if feito != rel.tamanho or h.hexdigest() != rel.sha256:
+            raise ValueError("arquivo diferente do release")
+        return destino
+    except Exception:
+        try:
+            os.remove(destino)
+        except OSError:
+            pass
+        return None
+
+
+class Atualizador:
+    """Quando procurar, e o andamento: ociosa / procurando / baixando / pronto (e os fins
+    falhou / nada, entregues uma vez por consumir_fim). O trabalho de rede roda numa thread."""
+
+    def __init__(self, atual: str, pasta: str, procurar=procurar, baixar=baixar, iniciar_thread: bool = True):
+        self.atual, self.pasta = atual, pasta
+        self._procurar, self._baixar, self._thread = procurar, baixar, iniciar_thread
+        self.fase = "ociosa"
+        self.fracao = 0.0
+        self.versao: str | None = None
+        self.caminho: str | None = None
+        self._inicio: float | None = None
+        self._proxima: float | None = None
+        self._fim: str | None = None
+        self._trava = threading.Lock()
+
+    @property
+    def ocupado(self) -> bool:
+        return self.fase in ("procurando", "baixando", "pronto")
+
+    def tick(self, agora: float) -> None:
+        if self._inicio is None:
+            self._inicio, self._proxima = agora, agora + PRIMEIRA_S
+        if self._proxima is not None and agora >= self._proxima and not self.ocupado:
+            self._proxima = agora + INTERVALO_S
+            self._comecar(manual=False)
+
+    def procurar_agora(self) -> None:
+        if not self.ocupado:
+            self._comecar(manual=True)
+
+    def consumir_fim(self) -> str | None:
+        with self._trava:
+            fim, self._fim = self._fim, None
+        return fim
+
+    def _comecar(self, manual: bool) -> None:
+        self.fase = "procurando"
+        if self._thread:
+            threading.Thread(target=self._trabalho, args=(manual,), daemon=True, name="BlipUpdate").start()
+        else:
+            self._trabalho(manual)
+
+    def _acabar(self, fim: str | None) -> None:
+        with self._trava:
+            self._fim = fim
+        self.fase = "ociosa"
+
+    def _trabalho(self, manual: bool) -> None:
+        try:
+            rel = self._procurar(self.atual)
+        except Exception:
+            rel = None
+        if rel is None:
+            self._acabar("nada" if manual else None)
+            return
+        self.versao, self.fracao = rel.versao, 0.0
+        self.fase = "baixando"
+
+        def progresso(f: float) -> None:
+            self.fracao = f
+        try:
+            caminho = self._baixar(rel, self.pasta, progresso=progresso)
+        except Exception:
+            caminho = None
+        if caminho is None:
+            self._acabar("falhou")
+            return
+        self.caminho, self.fracao = caminho, 1.0
+        self.fase = "pronto"

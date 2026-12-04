@@ -3,7 +3,7 @@ import io
 import json
 
 from blip_desktop import __version__
-from blip_desktop.atualizacao import Release, ler_release, procurar, versao_tupla
+from blip_desktop.atualizacao import Atualizador, Release, baixar, ler_release, procurar, versao_tupla
 
 
 def test_versao_do_pacote():
@@ -61,3 +61,103 @@ def test_procurar_manda_user_agent_e_le_json():
         return io.BytesIO(json.dumps(_json()).encode())
     assert procurar("1.0.0", abrir=falso).versao == "1.1.0"
     assert visto == {"ua": "BlipDesktop/1.0.0", "t": 10}
+
+
+# ------------------------------------------------------------------ download e agenda
+def test_baixar_confere_hash(tmp_path):
+    dados = b"x" * 200_000
+    rel = Release("1.1.0", "https://x/s.exe", len(dados), hashlib.sha256(dados).hexdigest())
+    fr = []
+    cam = baixar(rel, str(tmp_path / "up"), abrir=lambda req, timeout: io.BytesIO(dados), progresso=fr.append)
+    assert cam == str(tmp_path / "up" / "BlipSetup-1.1.0.exe")
+    assert open(cam, "rb").read() == dados
+    assert fr[-1] == 1.0 and all(0.0 <= f <= 1.0 for f in fr)
+
+
+def test_baixar_hash_errado_apaga(tmp_path):
+    rel = Release("1.1.0", "https://x/s.exe", 3, "00" * 32)
+    assert baixar(rel, str(tmp_path), abrir=lambda req, timeout: io.BytesIO(b"abc")) is None
+    assert not list(tmp_path.iterdir())
+
+
+def test_baixar_tamanho_errado_apaga(tmp_path):
+    rel = Release("1.1.0", "https://x/s.exe", 4, hashlib.sha256(b"abc").hexdigest())
+    assert baixar(rel, str(tmp_path), abrir=lambda req, timeout: io.BytesIO(b"abc")) is None
+    assert not list(tmp_path.iterdir())
+
+
+def test_baixar_rede_cai_apaga(tmp_path):
+    class Quebra(io.BytesIO):
+        def read(self, n=-1):
+            if self.tell() > 0:
+                raise OSError("caiu")
+            return super().read(n)
+    rel = Release("1.1.0", "https://x/s.exe", 200_000, "00" * 32)
+    assert baixar(rel, str(tmp_path), abrir=lambda req, timeout: Quebra(b"x" * 200_000)) is None
+    assert not list(tmp_path.iterdir())
+
+
+def test_agenda_60s_e_4h():
+    chamadas = []
+    a = Atualizador("1.0.0", "p", procurar=lambda v: chamadas.append(v) or None, iniciar_thread=False)
+    a.tick(0.0)
+    a.tick(59.0)
+    assert chamadas == []
+    a.tick(60.0)
+    a.tick(61.0)
+    assert len(chamadas) == 1
+    a.tick(60.0 + 14399)
+    assert len(chamadas) == 1
+    a.tick(60.0 + 14400)
+    assert len(chamadas) == 2
+
+
+def test_achou_baixa_e_fica_pronto():
+    rel = Release("1.1.0", "https://x/s.exe", 1, "x")
+    a = Atualizador("1.0.0", "p", procurar=lambda v: rel, baixar=lambda r, p, progresso: "p/s.exe",
+                    iniciar_thread=False)
+    a.tick(0.0)
+    a.tick(60.0)
+    assert (a.fase, a.versao, a.caminho) == ("pronto", "1.1.0", "p/s.exe")
+    a.tick(60.0 + 14400)                      # pronto: não procura de novo
+    assert a.fase == "pronto"
+
+
+def test_falha_no_download():
+    a = Atualizador("1.0.0", "p", procurar=lambda v: Release("1.1.0", "https://x/s.exe", 1, "x"),
+                    baixar=lambda r, p, progresso: None, iniciar_thread=False)
+    a.tick(0.0)
+    a.tick(60.0)
+    assert a.consumir_fim() == "falhou" and a.fase == "ociosa" and a.consumir_fim() is None
+
+
+def test_nada_so_na_procura_manual():
+    a = Atualizador("1.0.0", "p", procurar=lambda v: None, iniciar_thread=False)
+    a.tick(0.0)
+    a.tick(60.0)
+    assert a.consumir_fim() is None
+    a.procurar_agora()
+    assert a.consumir_fim() == "nada"
+
+
+def test_procura_manual_nao_duplica_quando_ocupado():
+    rel = Release("1.1.0", "https://x/s.exe", 1, "x")
+    chamadas = []
+    a = Atualizador("1.0.0", "p", procurar=lambda v: chamadas.append(v) or rel,
+                    baixar=lambda r, p, progresso: "s.exe", iniciar_thread=False)
+    a.procurar_agora()
+    assert a.fase == "pronto"
+    a.procurar_agora()
+    assert len(chamadas) == 1
+
+
+def test_com_thread_termina_pronto():
+    import time
+    rel = Release("1.1.0", "https://x/s.exe", 1, "x")
+    a = Atualizador("1.0.0", "p", procurar=lambda v: rel, baixar=lambda r, p, progresso: "s.exe")
+    a.procurar_agora()
+    for _ in range(200):
+        if a.fase == "pronto":
+            break
+        time.sleep(0.01)
+    assert a.fase == "pronto"
