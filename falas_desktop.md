@@ -3375,6 +3375,12 @@ Estranho.
 Devia acontecer.
 ```
 
+```text
+Lê o LOG,|
+é só ler...|
+~Será que ele sabe ler?~
+```
+
 ## app_chat
 
 ```text
