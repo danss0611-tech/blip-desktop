@@ -17,7 +17,7 @@ LETRA_PENSA_S = 0.020
 VIRGULA_S = 0.17
 PONTO_S = 0.38
 PAUSA_S = 0.54
-LEITURA_BASE, LEITURA_LETRA, LEITURA_MIN, LEITURA_MAX = 1.6, 0.06, 2.5, 7.0
+LEITURA_BASE, LEITURA_LETRA, LEITURA_MIN, LEITURA_MAX = 0.1, 0.06, 1.0, 5.5   # 1,5 s a menos que antes
 
 _TAG = re.compile(r"\[([^\]\n]{1,24})\]")
 _VOGAIS = set("aeiouáàâãéêíóôõúü")

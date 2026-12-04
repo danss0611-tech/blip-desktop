@@ -274,6 +274,12 @@ class Mundo:
         self.x, self.y = x, y
         self._hist.append((t, x, y))
 
+    def saltar(self, vx: float, vy: float) -> None:
+        """Impulso sem dono (sair da caixa): cai com a física normal."""
+        self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
+        self.vx, self.vy = vx, vy
+        self.estado, self._sobre = "ar", None
+
     def soltar(self, t: float) -> None:
         if self.estado != "arrastado":
             return

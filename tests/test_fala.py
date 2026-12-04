@@ -95,8 +95,8 @@ def test_completar_mostra_tudo_e_dispara_marcas():
 
 
 def test_tempo_leitura_limites():
-    assert tempo_leitura(preparar("Oi.")) == 2.5
-    assert tempo_leitura(preparar("a" * 200)) == 7.0
+    assert tempo_leitura(preparar("Oi.")) == 1.0
+    assert tempo_leitura(preparar("a" * 200)) == 5.5
 
 
 def test_acaba_depois_da_leitura():

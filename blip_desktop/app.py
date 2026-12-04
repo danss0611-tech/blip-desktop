@@ -16,6 +16,7 @@ from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
 from .inventario import JanelaInventario
 from .janela_adereco import JanelaAdereco
+from .janela_caixa import JanelaCaixa
 from .janela_linha import JanelaLinha
 from .janela_mancha import JanelaMancha
 from .ponte import PonteNula
@@ -67,6 +68,7 @@ class Motor(QObject):
         self._soltos: dict[int, JanelaAdereco] = {}
         self._manchas: dict[int, JanelaMancha] = {}
         self._linhas: dict[int, JanelaLinha] = {}
+        self._caixa: JanelaCaixa | None = None
         self._inventario = JanelaInventario(comp)
         janela.menu_pedido.connect(self.abrir_inventario)
         comp.zona_guardar = self._inventario.contem
@@ -107,6 +109,7 @@ class Motor(QObject):
         self._aplicar_soltos(s)
         self._aplicar_manchas(s)
         self._aplicar_linhas(s)
+        self._aplicar_caixa(s, area)
         cab = QRect(*(round(v) for v in comp.cabeca()))
         inv = self._inventario
         if inv.aberto:
@@ -137,7 +140,7 @@ class Motor(QObject):
 
     def proprias(self) -> set[int]:
         """As janelas do próprio Blip (nunca são "a janela ativa" dele)."""
-        ws = [self._janela, self._balao, self._inventario, *self._soltos.values(), *self._manchas.values(),
+        ws = [self._janela, self._balao, self._inventario, *([self._caixa] if self._caixa else []), *self._soltos.values(), *self._manchas.values(),
               *self._linhas.values()]
         return {int(w.winId()) for w in ws}
 
@@ -169,6 +172,17 @@ class Motor(QObject):
         except OSError:
             return
         self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias)
+
+    def _aplicar_caixa(self, s, area: QRect) -> None:
+        """A caixa da abertura: uma janela enquanto ela existe."""
+        if s.caixa is not None:
+            if self._caixa is None:
+                self._caixa = JanelaCaixa(self._comp)
+            self._caixa.aplicar(s.caixa, area.top())
+        elif self._caixa is not None:
+            self._caixa.close()
+            self._caixa.deleteLater()
+            self._caixa = None
 
     def _aplicar_manchas(self, s) -> None:
         """Uma janelinha (transparente ao mouse) por mancha de tinta; em tela cheia, nenhuma."""
@@ -234,6 +248,7 @@ def main() -> int:
     comp.silenciar(cfg.silenciado)
     comp.definir_frequencia(cfg.frequencia)
     comp.definir_agitacao(cfg.agitacao)
+    comp.abrir_caixa()                                  # chega numa caixa que cai do alto
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
     comp.ocasioes.ao_marcar = lambda: _guardar_rotina(caminho, cfg, comp)
     janela = JanelaBlip(comp)

@@ -10,6 +10,7 @@ import math
 import random
 from dataclasses import dataclass, field
 
+from .caixa import Caixa
 from .aderecos import FABRICAS, PIPA_LINHA, SKATE_ALTO, SKATE_MEIO, BombaTinta, Pipa, Skate, Solto
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
@@ -97,6 +98,7 @@ class Saida:
     mao: tuple | None = None
     manchas: list = field(default_factory=list)          # Mancha (manchas.py)
     linhas: list = field(default_factory=list)           # Linha (linhas.py): a linha da pipa
+    caixa: object | None = None                          # Caixa (caixa.py) da abertura
     escondido: bool = False
     repouso: bool = False
 
@@ -239,6 +241,7 @@ class Comportamento:
         self._fora_desde: float | None = None
         self._tela_cheia = False
         self._espiada = 0.0
+        self.caixa: Caixa | None = None
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -1017,6 +1020,7 @@ class Comportamento:
         self.mundo.definir_lado(self.lado)
 
     def chamar(self) -> None:
+        self.caixa = None
         self.diretora.cancelar("chamar")
         self._botao = None
         self._sono = "acordado"
@@ -1029,6 +1033,39 @@ class Comportamento:
         self._chegada = motivo
         self._chegada_espera = CHEGADA_ESPERA_S
         self._espiada = 0.0
+
+    def abrir_caixa(self) -> None:
+        """Abertura do app: em vez de subir pela borda, chega numa caixa que cai do alto."""
+        x = self.area[0] + self.area[2] / 2
+        self.mundo.colocar(x)
+        self.mundo.sumir(1.0, "baixo", ja=True)
+        self.caixa = Caixa(self.mundo.x, self.mundo.y, self.area[1] - 0.2 * self.lado, self.lado, self._rng)
+        self._chegada = "caixa"
+        self._chegada_espera = 0.0
+
+    def clicar_caixa(self, gx: float, gy: float) -> bool:
+        if self.caixa is None or not self.caixa.acerta(gx, gy):
+            return False
+        self.caixa.abrir()
+        return True
+
+    def _caixa_passo(self, dt: float) -> None:
+        cx = self.caixa
+        if cx is None:
+            return
+        if cx.passo(dt):                         # abriu: ele pula para fora
+            self.mundo.colocar(cx.x)
+            self.mundo.y = cx.y - 0.4 * self.lado
+            self.mundo.sumir(0.0, ja=True)
+            lado = -1 if self._rng.randrange(2) else 1
+            self.mundo.saltar(lado * 260 * self.k, -900 * self.k)
+            self._chegada = None
+            self.animador.pular()
+            self._reagir(Humor.SURPRESO, 0.6)
+            if not self.dizer("caixa"):
+                self.dizer("abrir")
+        if cx.acabou:
+            self.caixa = None
 
     def dizer(self, gatilho: str) -> bool:
         if self.silenciado or self._tela_cheia:
@@ -1349,7 +1386,7 @@ class Comportamento:
                     self.dizer("jogado")
 
     def _chegada_passo(self, dt: float) -> None:
-        if self._chegada is None:
+        if self._chegada is None or self._chegada == "caixa":
             return
         if self._chegada_espera > 0:
             self._chegada_espera -= dt
@@ -1436,6 +1473,7 @@ class Comportamento:
         self.manchas.passo(dt)
         self.animador.helice = self.mundo.estado == "helice"
         self._chegada_passo(dt)
+        self._caixa_passo(dt)
         self._humor_passo()
         u = self._u()
         ax, ay = self.mundo.acel
@@ -1454,7 +1492,8 @@ class Comportamento:
                    and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
                    and m.recorte() is None and mao is None
                    and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
-                   and self.manchas.repouso and not self._linhas and not self._linhas_fade)
+                   and self.manchas.repouso and not self._linhas and not self._linhas_fade
+                   and self.caixa is None)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
-                     manchas=self.manchas.lista(), linhas=self.linhas())
+                     manchas=self.manchas.lista(), linhas=self.linhas(), caixa=self.caixa)
