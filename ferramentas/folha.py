@@ -4,6 +4,7 @@
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
                                                     ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
+                                                    ATUALIZAR: a atualização fingida (rodinha, falas, subida)
   python ferramentas/folha.py balao SAIDA.png       o balão em todas as posições, entrada e saída
   python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]
                                                     um objeto do inventário: solto parado, jogado
@@ -160,15 +161,24 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
         comp.locutor.calar()
         comp.soltar_solto(ident, x, y)
         assert comp.diretora.ativa == Evento.PIPA, "não pegou a pipa"
+    elif evento.upper() == "ATUALIZAR":               # finge o download: 4 s baixando, depois pronto
+        comp.definir_atualizacao("baixando", "9.9.9")
+        comp.tick(1 / 60, None)
+        assert comp.diretora.ativa == Evento.ATUALIZAR, "a atualização não começou"
     else:
         assert comp.encenar(Evento[evento.upper()]), "o Blip não está livre"
+    atualizar = evento.upper() == "ATUALIZAR"
     larg, alt = 1000, (460 if evento.upper() == "PIPA" else 300)
+    if atualizar:                                      # a tela toda em altura: ele sai pelo topo
+        larg, alt = 600, area[3] + 140
     x0, y0 = comp.mundo.x - larg / 2, area[3] - alt + 20
     quadros, depois = [], None
     while depois is None or depois > 0:
         for _ in range(60 // fps):
             s = comp.tick(1 / 60, None)
-        if comp.diretora.ativa is None:
+        if atualizar and comp.agora >= 14.0 and comp.fase_atualizacao == "baixando":
+            comp.definir_atualizacao("pronto", "9.9.9")
+        if comp.diretora.ativa is None or (atualizar and comp.pedido_instalar):
             depois = (fps // 2) if depois is None else depois - 1
         img = QImage(larg, alt, QImage.Format.Format_ARGB32)
         img.fill(FUNDO)

@@ -3,6 +3,23 @@
 O Blip na tela do PC: pequeno, sempre por cima, sem moldura e sem atrapalhar.
 O clique nos pixels transparentes passa para o que estiver embaixo; só a cabeça dele é clicável.
 
+## Instalar (nos PCs)
+
+1. Baixe o `BlipSetup-X.Y.Z.exe` mais novo em
+   <https://github.com/danss0611-tech/blip-desktop/releases/latest>.
+2. Dois cliques nele. Não pede administrador: instala só para quem está usando o PC.
+   O Windows pode avisar "O Windows protegeu o computador" (o instalador não tem assinatura
+   digital): clique em **Mais informações** → **Executar assim mesmo**.
+3. Pronto: atalho no menu Iniciar e, se a caixinha ficou marcada, ele abre junto com o Windows.
+   Para desinstalar: Configurações → Aplicativos instalados → Blip.
+
+**Atualiza sozinho.** O Blip instalado procura versão nova um minuto depois de abrir e depois a
+cada 4 horas. Achou: os olhos viram uma rodinha, ele avisa, baixa, sobe de hélice pela borda de
+cima da tela e volta na caixa de papelão já atualizado. Sem internet (ou com o GitHub bloqueado)
+ele só não atualiza. Em tela cheia ele espera ela acabar.
+
+## Rodar pelo código
+
 **Abrir:** dê dois cliques em `abrir_blip_desktop.bat` (instala o PySide6 na primeira vez).
 Ou, nesta pasta: `python -m blip_desktop`.
 
@@ -83,6 +100,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - **Agitação**: calmo, normal ou agitado (quantas cenas por hora).
 - **Tamanho**: pequeno (48 px), médio (64 px) ou grande (88 px).
 - **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
+- No topo, a **versão** que está rodando (ajuda a saber o que cada PC tem).
+- Só na versão instalada: **Abrir com o Windows** (liga e desliga) e **Procurar atualização**
+  (procura agora; se não tiver nada, ele diz).
 - **Sair**.
 
 As escolhas ficam em `%APPDATA%\BlipDesktop\config.json`.
@@ -105,6 +125,13 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
 ## Para quem mexe no código
 
 - **Testes:** `python -m pytest tests -q`
+- **Publicar uma versão** (os PCs instalados se atualizam sozinhos): uma vez, instale o Inno Setup
+  (`winget install JRSoftware.InnoSetup`). Depois, no branch `main` e sem nada por commitar:
+  `python ferramentas/publicar.py 1.1.0 "o que mudou"`. Ele grava a versão em
+  `blip_desktop/__init__.py`, roda os testes, gera o executável e o `dist/BlipSetup-1.1.0.exe`
+  (`ferramentas/blip.iss`), commita, cria a tag `v1.1.0`, envia e cria o release no GitHub com o
+  SHA-256 do instalador nas notas (o Blip confere o arquivo baixado por ele). A atualização em
+  si é `blip_desktop/atualizacao.py` (procura, baixa, agenda) e a cena `ATUALIZAR` em `cenas.py`.
 - **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
   `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
   `... balao SAIDA.png` (o balão em todas as posições, entrada e saída) e
@@ -112,7 +139,8 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
   inventário: solto parado, arremessado, clicado ou levado num vaivém antes de soltar — a pipa
   na linha; ex.: `... solto skate.gif skate jogar 8 1.0`). Cenas que precisam de objeto:
   `... cena SAIDA.gif SKATE`, `... cena SAIDA.gif PIPA` (pipa entregue) e
-  `... cena SAIDA.gif GUARDAR:NOME` (um objeto esquecido ao lado).
+  `... cena SAIDA.gif GUARDAR:NOME` (um objeto esquecido ao lado) e
+  `... cena SAIDA.gif ATUALIZAR` (a atualização fingida: rodinha, falas e a subida).
 - Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
   `aderecos`, `tela_win`, `ocasioes`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
   `janela_adereco`, `janela_mancha`, `janela_linha`, `inventario`, `bandeja`, `app`). A linha da
