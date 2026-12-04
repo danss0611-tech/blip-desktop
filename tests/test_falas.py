@@ -43,7 +43,7 @@ def test_quantidades(falas):
     assert len(por(falas, "papo")) >= 30
     assert len(por(falas, "pensamento")) >= 12
     assert len(por(falas, "abrir")) >= 5 and len(por(falas, "noite")) >= 7   # 40% das sozinhas à noite
-    assert len(por(falas, "sonho")) >= 3 and len(por(falas, "carinho")) == 3
+    assert len(por(falas, "sonho")) >= 6 and len(por(falas, "carinho")) >= 6
     ins = por(falas, "insistente")
     assert len(ins) == 4 and ins[0].texto.startswith("Já ouvi.")
     assert "[hal]" in por(falas, "hal")[0].texto
@@ -74,6 +74,18 @@ def test_gatilho_com_maiuscula_vale(tmp_path):
     md = tmp_path / "f.md"
     md.write_text("## Papo\n\n```text\nOi.\n```\n\n## NOITE (22h)\n\n```text\nZz.\n```\n", encoding="utf-8")
     assert [(f.id, f.gatilho) for f in carregar_falas(str(md))] == [("papo-1", "papo"), ("noite-1", "noite")]
+
+
+def test_todo_gatilho_tem_variedade(falas):
+    """Cada gatilho tem pelo menos 6 falas (o insistente tem 4, ditas em ordem)."""
+    for g in {f.gatilho for f in falas} - {"insistente"}:
+        assert len(por(falas, g)) >= 6, g
+
+
+def test_numeros_do_banco_sao_validos(falas):
+    for f in falas:
+        for a, b in re.findall(r"\{(\d+)-(\d+)\}", f.texto):
+            assert int(a) <= int(b), f.texto
 
 
 def test_cabecalho_lista_as_caras_que_existem():
@@ -127,3 +139,25 @@ def test_arquivo_salvo_em_ansi_abre(tmp_path):
 
 def test_arquivo_faltando_usa_embutidas():
     assert carregar_falas(os.path.join(RAIZ, "nao_existe.md")) == list(FALAS_EMBUTIDAS)
+
+
+def test_numero_sorteado_a_cada_vez(tmp_path):
+    md = tmp_path / "f.md"
+    md.write_text("## jogado\n\n```text\nMuito bom.|\nNota {2-6}.\n```\n", encoding="utf-8")
+    falas = carregar_falas(str(md))
+    assert [f.texto for f in falas] == ["Muito bom.|\nNota {2-6}."]
+    b = Banco(falas, random.Random(3), memoria=0)
+    notas = {int(re.search(r"Nota (\d+)\.", b.sortear("jogado").texto).group(1)) for _ in range(60)}
+    assert notas == {2, 3, 4, 5, 6}
+    assert b.sortear("jogado").id == "jogado-1"
+
+
+def test_numero_tambem_em_ordem():
+    b = Banco([Fala("I-0", "insistente", "COMUM", "Clique {7-7}.")], random.Random(1))
+    assert b.em_ordem("insistente", 0).texto == "Clique 7."
+
+
+def test_chave_que_nao_e_numero_continua_ignorada(tmp_path):
+    md = tmp_path / "f.md"
+    md.write_text("## papo\n\n```text\nOi, {nome}.\n```\n\n```text\nOi.\n```\n", encoding="utf-8")
+    assert [f.texto for f in carregar_falas(str(md))] == ["Oi."]

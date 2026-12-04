@@ -4,12 +4,14 @@ falas_desktop.md: `## gatilho` + blocos ```text; um subtítulo `### RARA` ou
 `### ÚNICA` (ou `### COMUM`) vale para os blocos seguintes da seção. Sem o
 arquivo (ou sem fala nele), ficam as embutidas.
 O texto fica bruto (com marcações); quem diz é fala.preparar + Locutor.
+`{2-6}` vira um número sorteado de 2 a 6 cada vez que a fala sai.
 """
 from __future__ import annotations
 
 import random
+import re
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -25,6 +27,8 @@ FALAS_EMBUTIDAS: list[Fala] = [
     Fala("EMB-02", "papo", "COMUM", "Eu faço tudo que você pede.|\nReclamando.\nMas faço."),
     Fala("EMB-03", "papo", "COMUM", "Estou aqui.|\nNão precisa agradecer."),
 ]
+
+_NUMERO = re.compile(r"\{(\d+)-(\d+)\}")
 
 _RARIDADES = ("ÚNICA", "EASTER_EGG", "RARA", "COMUM")
 
@@ -84,7 +88,7 @@ def carregar_falas(caminho: str | None) -> list[Fala]:
     contagem: dict[str, int] = {}
     for secao, rar, texto in _blocos(md):
         g = secao.split()[0].lower() if secao else ""      # `## Papo` também é papo
-        if not g or not texto or "{" in texto:
+        if not g or not texto or "{" in _NUMERO.sub("", texto):
             continue
         n = contagem[g] = contagem.get(g, 0) + 1
         falas.append(Fala(f"{g}-{n}", g, rar, texto))
@@ -119,8 +123,17 @@ class Banco:
             self._recentes.append(f.id)
         if f.raridade == "RARA":
             self._raras_ditas.add(f.id)
-        return f
+        return self._com_numeros(f)
 
     def em_ordem(self, gatilho: str, i: int) -> Fala | None:
         lista = self._por.get(gatilho, [])
-        return lista[i] if 0 <= i < len(lista) else None
+        return self._com_numeros(lista[i]) if 0 <= i < len(lista) else None
+
+    def _com_numeros(self, f: Fala) -> Fala:
+        """Troca cada `{a-b}` por um número sorteado entre a e b."""
+        if "{" not in f.texto:
+            return f
+        def numero(m: re.Match) -> str:
+            a, b = sorted((int(m.group(1)), int(m.group(2))))
+            return str(self._rng.randint(a, b))
+        return replace(f, texto=_NUMERO.sub(numero, f.texto))
