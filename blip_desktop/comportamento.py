@@ -323,6 +323,7 @@ class Comportamento:
         return self.diretora.iniciar(evento, self)
 
     def fim_de_cena(self, motivo: str) -> None:
+        self._skate_para_guardar = self._skate_ja_em_cima = False   # valiam só para esta cena
         if self._recolhendo:                     # pausa sorteada até o próximo item
             self._recolhendo = False
             self._recolher_em = self._t + self._rng.uniform(*RECOLHE_PAUSA)
@@ -704,7 +705,7 @@ class Comportamento:
         self.mundo.altura_extra = (SKATE_ALTO + SKATE_DECK) * self._u()
         return self.segurar("skate", "pes", ja=True, rodas=0.0)
 
-    def desmontar_skate(self) -> int | None:
+    def desmontar_skate(self, terminou: bool = False) -> int | None:
         """Desce: o skate volta a ser um objeto solto do inventário, no chão ao lado."""
         if "skate" not in self._reservados:
             return None
@@ -722,9 +723,9 @@ class Comportamento:
         sk.no_chao = True
         ident = self.soltar(sk)
         self._soltos[ident].do_menu = True
-        if self._skate_para_guardar:             # a volta antes de guardar: guarda já em seguida
-            self._skate_para_guardar = False
+        if self._skate_para_guardar and terminou:   # a volta antes de guardar: guarda em seguida
             self._soltos[ident].parado_s, self._soltos[ident].ja_andou = RECOLHE_S, True
+        self._skate_para_guardar = False
         return ident
 
     def _skate_passando(self, s: _Solto) -> None:

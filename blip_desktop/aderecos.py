@@ -698,7 +698,8 @@ class Pipa(_Pegavel):
         self.segura: tuple[float, float] | None = None
         self.comprimento = PIPA_LINHA * 26.0 * u
         self._sentido = 1.0
-        self._mao_v = 0.0                     # velocidade (suavizada) de quem segura
+        self._mao_v = 0.0                     # velocidade (suavizada, px/s) de quem segura
+        self._mao_ant: tuple[float, float] | None = None   # onde a mão estava no passo anterior
         self._t = 0.0
         self._quieta = 0.0
         self._lado_cauda = -1.0
@@ -730,11 +731,10 @@ class Pipa(_Pegavel):
         """Quem segura a linha diz, a cada quadro, onde está a mão."""
         if self.segura is not None:
             dx = px - self.segura[0]
-            self._mao_v += (dx * 60.0 - self._mao_v) * 0.1
             if abs(dx) > 0.3:
                 self._sentido = _sinal(dx)
         else:
-            self._mao_v = 0.0
+            self._mao_v, self._mao_ant = 0.0, None
         self.segura = (float(px), float(py))
         if self.no_chao:
             self.no_chao = False
@@ -781,9 +781,20 @@ class Pipa(_Pegavel):
             self._quieta = 0.0
 
     # ---------------------------------------------------------- física
+    def _medir_mao(self, dt: float) -> None:
+        """Velocidade de quem segura, por segundo e medida a cada passo (cai quando a mão para)."""
+        if self.segura is None:
+            self._mao_v, self._mao_ant = 0.0, None
+            return
+        if self._mao_ant is not None and dt > 0:
+            v = (self.segura[0] - self._mao_ant[0]) / dt
+            self._mao_v += (v - self._mao_v) * (1 - math.exp(-dt / 0.15))
+        self._mao_ant = self.segura
+
     def passo(self, dt: float, area) -> None:
         dt = max(0.0, min(float(dt), MAX_DT))
         self._t += dt
+        self._medir_mao(dt)
         if not self.parada:
             n = max(1, math.ceil(dt / SUBPASSO))
             for _ in range(n):

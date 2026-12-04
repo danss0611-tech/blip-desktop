@@ -669,7 +669,7 @@ def _skate(ator):
             sentido = -sentido
         m.parar()
         yield segundos(0.3)
-        ator.desmontar_skate()
+        ator.desmontar_skate(terminou=True)
         montado = False
         if ator.rng.randrange(2) == 0 and ator.dizer("skate_desce"):
             yield ate_parar_de_falar(6.0)

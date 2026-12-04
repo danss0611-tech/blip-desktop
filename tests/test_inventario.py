@@ -842,6 +842,55 @@ def test_clique_cancela_o_recolhimento(comp):
     assert comp._soltos[ident].parado_s < 1.0
 
 
+def test_correr_com_a_pipa_parar_e_entregar_devagar(comp):
+    x, y = comp.mundo.x, comp.mundo.y - 20
+    ident = comp.pegar_do_menu("pipa", x - 400, y)
+    for i in range(1, 21):                              # rápido até ele
+        comp.mover_solto(ident, x - 400 + 20 * i, y)
+        comp.tick(DT, None)
+    rodar(comp, 2.0)                                    # parou do lado dele
+    comp.soltar_solto(ident, x, y)
+    assert comp.diretora.ativa == Evento.PIPA
+
+
+def _ate_montar(comp, s=120.0):
+    for _ in range(round(s / DT)):
+        comp.tick(DT, None)
+        if comp.mundo.altura_extra > 0:
+            return True
+    return False
+
+
+def test_volta_antes_de_guardar_cancelada_nao_guarda_logo(comp, monkeypatch):
+    x = comp.mundo.x + 300
+    _largar(comp, "skate", x)
+    monkeypatch.setattr(comp._rng, "random", lambda: 0.1)
+    assert _ate_montar(comp)
+    hx, hy, w, h = comp.cabeca()
+    comp.apertar(hx + w / 2, hy + h / 2)
+    comp.tick(DT, None)
+    comp.soltar_botao(hx + w / 2, hy + h / 2)
+    rodar(comp, 15.0)
+    assert "skate" in comp.nomes_fora()
+
+
+def test_volta_antes_cancelada_na_caminhada_nao_marca_o_proximo_skate(comp, monkeypatch):
+    x = comp.mundo.x + 600
+    _largar(comp, "skate", x)
+    monkeypatch.setattr(comp._rng, "random", lambda: 0.1)
+    for _ in range(round(70.0 / DT)):
+        comp.tick(DT, None)
+        if comp.diretora.ativa == Evento.SKATE:
+            break
+    assert comp.diretora.ativa == Evento.SKATE and comp.mundo.altura_extra == 0
+    hx, hy, w, h = comp.cabeca()
+    comp.apertar(hx + w / 2, hy + h / 2)
+    comp.tick(DT, None)
+    comp.soltar_botao(hx + w / 2, hy + h / 2)
+    comp.tick(DT, None)
+    assert not comp._skate_para_guardar and not comp._skate_ja_em_cima
+
+
 # ------------------------------------------------------------------ bomba de tinta e manchas
 def test_bomba_do_menu_deixa_mancha_e_volta_ao_inventario(comp):
     x = comp.mundo.x + 500

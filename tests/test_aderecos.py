@@ -491,6 +491,36 @@ def test_parado_a_pipa_baixa_um_pouco_mas_nao_cai():
     assert y_andando < p.y < p.segura[1] - 0.5 * L
 
 
+def test_velocidade_da_mao_cai_quando_a_mao_para():
+    p = Pipa(900, 900, U, 1.0)
+    _empinar(p, 900, 900, passos=60, dx=8.0)          # ~480 px/s
+    assert p.velocidade_mao > 200
+    for _ in range(60):                                 # o mouse parou: nenhum evento novo
+        p.passo(DT, AREA)
+    assert abs(p.velocidade_mao) < 30
+
+
+def test_velocidade_da_mao_e_por_segundo_nao_por_evento():
+    p = Pipa(900, 900, U, 1.0)
+    p.pegar(900, 900)
+    x = 900.0
+    for _ in range(60):                                 # mouse rápido: 8 eventos de 1 px por quadro
+        for _ in range(8):
+            x += 1
+            p.arrastar(x, 900)
+        p.passo(DT, AREA)
+    assert p.velocidade_mao > 300                       # 480 px/s
+
+
+def test_mao_parada_sem_eventos_a_pipa_baixa():
+    p = Pipa(900, 900, U, 1.0)
+    _empinar(p, 900, 900, dx=6.0)
+    y_andando = p.y
+    for _ in range(240):
+        p.passo(DT, AREA)
+    assert p.y > y_andando + 5
+
+
 def test_soltar_a_linha_derruba_a_pipa():
     p = Pipa(900, 900, U, 1.0)
     _empinar(p, 900, 900)
