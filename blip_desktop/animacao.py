@@ -307,7 +307,7 @@ class Animador:
                 mola_passo(m, a, dt, *MOLA_OLHO)
                 parado &= mola_parada(m, a)
                 setattr(o_saida, campo, m.x)
-            o_saida.forma, o_saida.brilho = o_alvo.forma, o_alvo.brilho
+            o_saida.forma, o_saida.brilho, o_saida.giro = o_alvo.forma, o_alvo.brilho, o_alvo.giro
         virar_antes = self._virar_m.x
         for m, a, (fz, am) in ((self._virar_m, alvo.virar, MOLA_VIRAR), (self._sx_m, alvo.sx, MOLA_CAB),
                                (self._sy_m, alvo.sy, MOLA_CAB), (self._pop_m, alvo.pop, MOLA_POP)):

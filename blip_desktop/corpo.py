@@ -216,6 +216,12 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         return
     if o.forma == Forma.NENHUM:
         return
+    if o.forma == Forma.CARREGANDO:     # rodinha: arco de 270° começando no giro
+        raio = 0.5 * min(w, h) - 0.35 * ue
+        _traco(p, cor, max(0.5, 0.7 * ue))
+        inicio = -math.degrees(o.giro)              # Qt: graus anti-horário; o giro anda no horário
+        p.drawArc(QRectF(cx - raio, cy - raio, 2 * raio, 2 * raio), int(inicio * 16), int(270 * 16))
+        return
 
     # pílula; piscar: a altura cai e a largura sobe ~14%
     hh = max(0.25, h * ab)

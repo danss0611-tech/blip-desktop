@@ -74,3 +74,18 @@ def test_todos_os_humores_desenham_sem_erro(h):
     for helice in (0.0, 2.0):
         img = render(quadro(h, helice=helice))
         assert conta(img, COR_VISOR, 10, 54, 28, 50) > 50
+
+
+def test_carregando_rodinha_gira():
+    a = Animador(random.Random(3))
+    a.definir_ja(Humor.CARREGANDO)
+    q1 = dataclasses.replace(a.passo(1 / 60), bob=0.0)
+    for _ in range(12):
+        a.passo(1 / 60)
+    q2 = dataclasses.replace(a.passo(1 / 60), bob=0.0)
+    assert q1.rosto.olhos[0].giro != q2.rosto.olhos[0].giro      # o giro chega ao quadro
+    i1, i2 = render(q1), render(q2)
+    assert conta(i1, COR_OLHOS, 8, 30, 28, 50) > 10                # a rodinha tem a cor dos olhos
+    assert conta(i1, COR_OLHOS, 34, 56, 28, 50) > 10
+    difere = sum(i1.pixel(x, y) != i2.pixel(x, y) for x in range(8, 56) for y in range(28, 50))
+    assert difere > 5                                              # e gira

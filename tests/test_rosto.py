@@ -109,3 +109,18 @@ def test_sortear_olhar_centro():
     assert sortear_olhar(r, 0.5, 0.5, 0.0) == (0, r.base_y)
     x, y = sortear_olhar(r, 1.0, 1.0, 0.99)
     assert -1 <= x <= 1 and -1 <= y <= 1
+
+
+def test_carregando_rodinha():
+    import math
+    from blip_desktop.rosto import PODE_PISCAR, humor_vivo
+    r = rosto_do_humor(Humor.CARREGANDO)
+    assert all(o.forma == Forma.CARREGANDO for o in r.olhos)
+    humor_vivo(Humor.CARREGANDO, 0.25, r)
+    assert r.olhos[0].giro == r.olhos[1].giro == aprox(0.25 * 2 * math.pi * 1.2)
+    assert Humor.CARREGANDO not in PODE_PISCAR
+
+
+def test_cara_carregando():
+    from blip_desktop.reacoes import reacao
+    assert reacao("carregando").humor == Humor.CARREGANDO

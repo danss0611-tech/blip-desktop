@@ -14,7 +14,7 @@ fora desta lista sai escrito no balão): `normal`, `feliz`, `triste`, `bravo`,
 `animado`, `entediado`, `sonolento`, `comemorando`, `acenando`, `orgulhoso`,
 `recusando`, `pensando`, `dancando`, `pulo`, `tramando`, `pego`, `cedendo`,
 `murchou`, `alivio`, `encantado`, `segredo`, `pergunta`, `exclamacao`,
-`cantarolando`, `assobiando`, `hal`, `bocejo`, `indisposto`; e `volta`, que
+`cantarolando`, `assobiando`, `hal`, `bocejo`, `indisposto`, `carregando`; e `volta`, que
 volta ao rosto de sempre.
 
 Raridade: um subtítulo `### RARA` vale para os blocos seguintes da seção, até o

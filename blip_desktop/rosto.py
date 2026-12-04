@@ -39,7 +39,7 @@ class Humor(Enum):
     BRILHO = auto()
     CONFUSO = auto()
     PISCADELA = auto()
-    CARREGANDO = auto()
+    CARREGANDO = auto()   # atualizando: olhos em rodinha (já vinha do aparelho, sem rosto)
     ENTEDIADO = auto()
     SONOLENTO = auto()
     ANIMADO = auto()
@@ -62,6 +62,7 @@ class Forma(Enum):
     CORACAO = auto()
     XIS = auto()
     NENHUM = auto()      # HAL: um olho só
+    CARREGANDO = auto()  # rodinha de carregamento (arco de 270° girando)
 
 
 class Efeito(Enum):
@@ -90,6 +91,7 @@ class Olho:                 # medidas em "unidade de olho" (olho normal = 3 x 4)
     dy: float = 0.0
     forma: Forma = Forma.PILULA
     brilho: bool = False
+    giro: float = 0.0       # rad: ângulo da rodinha (não interpola)
 
 
 OLHO_CAMPOS = ("w", "h", "palp_cima", "inclina", "palp_baixo", "dx", "dy")
@@ -181,6 +183,8 @@ def rosto_do_humor(h: Humor) -> Rosto:
         _ambos(r, w=3.8, h=4.8, brilho=True); r.sy = 1.05; _queda(r, -1)
     elif h == H.SEGREDO:
         _ambos(r, palp_cima=0.25, inclina=0.3); r.virar = 0.45; _queda(r, 0.2)
+    elif h == H.CARREGANDO:
+        _ambos(r, forma=Forma.CARREGANDO, w=3.6, h=3.6)
     return r
 
 
@@ -213,6 +217,7 @@ EFEITO_DURACAO: dict[Efeito, float] = {
 }
 
 DOIS_PI = 2 * math.pi
+RODINHA_HZ = 1.2                         # voltas por segundo da rodinha de carregamento
 
 
 def _misturar(a: float, b: float, f: float) -> float:
@@ -277,6 +282,9 @@ def humor_vivo(h: Humor, t: float, r: Rosto) -> None:
         r.sy *= 1 - 0.03 * (0.5 + 0.5 * math.sin(t * DOIS_PI / 4.0))     # cochila
     elif h == Humor.ENTEDIADO:
         r.virar += 0.12 * math.sin(t * 0.6)                              # tomba de lado
+    elif h == Humor.CARREGANDO:
+        for o in r.olhos:
+            o.giro = t * DOIS_PI * RODINHA_HZ                            # rodinha girando
 
 
 # ---------- ritmo do olhar ----------

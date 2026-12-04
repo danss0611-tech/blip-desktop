@@ -60,6 +60,7 @@ _TABELA: dict[str, Reacao] = {
     "hal": Reacao(H.HAL, None, 4.0),
     "bocejo": Reacao(efeito=E.BOCEJO),
     "indisposto": Reacao(H.INDISPOSTO, None, 2.5),
+    "carregando": Reacao(H.CARREGANDO, None, 2.0),
 }
 
 
