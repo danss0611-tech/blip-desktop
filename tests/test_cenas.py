@@ -527,3 +527,87 @@ def test_buscar_chapeu_desiste_se_o_dono_pega_no_caminho(falas):
     rodar(c, 0.5)
     assert c.diretora.ativa != Evento.BUSCAR_CHAPEU and c.chapeu.lugar == "fora"
     c.soltar_solto(ident, o.x - 300, o.y - 200)
+
+
+# ------------------------------------------------------------------ chapéus novos e trocas
+def test_chapeu_novo_cai_na_cabeca(falas):
+    c = ator(falas)
+    c.colecao.ganhar("touca")
+    vistos = set()
+    for _ in range(round(10 / DT)):
+        c.tick(DT, None)
+        vistos.add(c.diretora.ativa)
+        if c.chapeu.lugar == "cabeca":
+            break
+    assert Evento.CHAPEU_NOVO in vistos
+    assert c.chapeu.modelo == "touca" and c.colecao.cabeca == "touca" and c.colecao.pendentes == []
+    assert c.colecao.dono == ""                               # não muda o chapéu do dono
+    c.tick(DT, None)
+    assert c.ultima_fala.gatilho == "chapeu_novo_touca"
+    rodar(c, 1)
+    assert not [s for s in c.tick(DT, None).soltos if s.nome == "chapeu"]
+
+
+def test_chapeu_novo_cancelado_vai_para_a_cabeca(falas):
+    c = ator(falas)
+    c.colecao.ganhar("touca")
+    for _ in range(round(3 / DT)):
+        c.tick(DT, None)
+        if c.diretora.ativa == Evento.CHAPEU_NOVO:
+            break
+    assert c.diretora.ativa == Evento.CHAPEU_NOVO
+    rodar(c, 0.7)                                            # o chapéu já está caindo
+    assert c.chapeu.lugar == "fora"
+    tocar(c)
+    c.tick(DT, None)
+    assert c.diretora.ativa != Evento.CHAPEU_NOVO
+    assert c.chapeu.modelo == "touca" and c.chapeu.lugar == "cabeca"
+    assert c.colecao.pendentes == [] and c.colecao.cabeca == "touca"
+    assert not [s for s in c.tick(DT, None).soltos if s.nome == "chapeu"]
+
+
+def test_coroa_cai_longe_e_ele_vai_buscar(falas):
+    c = ator(falas)
+    x0 = c.mundo.x
+    c.colecao.ganhar("coroa")
+    longe = False
+    for _ in range(round(15 / DT)):
+        s = c.tick(DT, None)
+        for o in s.soltos:
+            if o.nome == "chapeu" and abs(o.x - x0) >= 64:
+                longe = True
+        if c.chapeu.lugar == "cabeca":
+            break
+    assert longe and c.chapeu.modelo == "coroa" and c.colecao.pendentes == []
+    assert abs(c.mundo.x - x0) >= 0.5 * 64                    # andou até ela
+
+
+def test_troca_sozinho_veste_outro_chapeu(falas):
+    c = ator(falas)
+    for id in ("touca", "coroa"):
+        c.colecao.ganhar(id); c.colecao.cena_feita(id, c.dia)
+    c.vestir_chapeu("coroa", pop=False)
+    assert c.encenar(Evento.TROCAR_CHAPEU)
+    for _ in range(round(8 / DT)):
+        c.tick(DT, None)
+        if c.diretora.ativa is None:
+            break
+    assert c.diretora.ativa is None
+    assert c.chapeu.modelo == "touca" and c.colecao.cabeca == "touca"
+    assert c.ultima_fala.gatilho == "chapeu_troca"
+
+
+def test_troca_so_no_sorteio_com_dois_chapeus(falas):
+    c = ator(falas)
+    assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos
+    c.colecao.ganhar("touca"); c.colecao.ganhar("chapeu_do_futuro")
+    assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos     # o desconhecido não conta
+    c.colecao.ganhar("coroa")
+    assert Evento.TROCAR_CHAPEU in c._contexto().permitidos
+
+
+def test_troca_no_catalogo_rara_e_uma_por_dia():
+    from blip_desktop.diretor import CATALOGO, Categoria
+    e = next(e for e in CATALOGO if e.ev == Evento.TROCAR_CHAPEU)
+    assert e.cat == Categoria.ATO and e.peso == 3 and e.uma_por_dia
+    assert all(e.ev != Evento.CHAPEU_NOVO for e in CATALOGO)

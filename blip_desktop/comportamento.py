@@ -10,9 +10,13 @@ import math
 import random
 import re
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 
 from .caixa import Caixa
 from . import correio
+from . import segredos as _segredos
+from .datas import chapeu_do_dia
+from .memoria import SONO_LONGO_S, Memoria
 from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
@@ -73,6 +77,11 @@ CHEGADA_ESPERA_S = 0.5      # escondido um instante antes de subir
 CHAPEU_CAI_VY = 600.0       # × k: jogado para cima mais rápido que isso, o chapéu cai
 CHAPEU_EMPURRAO = 250.0     # × k: o chapéu que cai sai um pouco mais para cima que ele
 CHAPEU_BUSCAR_S = 2.5       # o chapéu dele parado no chão esse tempo: vai buscar
+# memória e segredos
+AGORA_PADRAO = datetime(2026, 7, 1, 12)   # sem `definir_agora` (testes): um dia qualquer, sem data especial
+SEGREDOS_PRIMEIRO_S = 5.0   # a primeira checagem, logo depois de abrir
+SEGREDOS_S = 60.0           # depois, uma por minuto
+MARCO_GAP_S = 600.0         # entre dois comentários de marco ("décima vez que você me joga")
 # sono
 SONOLENTO_S, DORMINDO_S = 90.0, 180.0
 SONHO_S, ACORDAR_S = 40.0, 2.0
@@ -217,6 +226,15 @@ class Comportamento:
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
         self._buscar_alvo: int | None = None
+        self._chapeu_novo_alvo: str | None = None     # o chapéu que a cena CHAPEU_NOVO vai dar
+        self._troca: tuple[str, str, bool] | None = None   # (alvo, fala, guarda o atual) da TROCAR_CHAPEU
+        self.memoria = Memoria()                      # contadores (o app troca pela da config)
+        self._agora = AGORA_PADRAO                    # data e hora local (o app informa a cada quadro)
+        self._agora_definido = False
+        self._segredos_em = SEGREDOS_PRIMEIRO_S
+        self._marco_em = -MARCO_GAP_S                 # o último comentário de marco
+        self._dormiu_em: float | None = None          # quando pegou no sono (o sono em curso)
+        self._sono_longo_contado = False
         self.agitacao = "normal"
         self.hora = 12
         self.ultima_fala: Fala | None = None
@@ -504,6 +522,8 @@ class Comportamento:
             permitidos -= {Evento.SKATE}
         if not self.pode_pista():
             permitidos -= {Evento.PISTA}
+        if sum(1 for c in _chapeus.CHAPEUS if c.id in self.colecao.ganhos) < 2:
+            permitidos -= {Evento.TROCAR_CHAPEU}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
@@ -793,7 +813,11 @@ class Comportamento:
     def _derrubar_chapeu(self) -> None:
         """Jogado para cima: o chapéu sai da cabeça com a velocidade dele (e um pouco mais para
         cima) e cai no chão como objeto. Ele vai buscar depois (`colecao.cabeca` não muda)."""
-        x, y, w, h = self.caixa_chapeu()
+        caixa = self.caixa_chapeu()
+        if caixa is None:                             # modelo sem desenho: sai do topo da cabeça
+            hx, hy, hw, _ = self.cabeca()
+            caixa = (hx, hy - 4 * self._u(), hw, 4 * self._u())
+        x, y, w, h = caixa
         modelo = self.chapeu.tirar()
         k = self.k
         obj = Chapeu(x + w / 2, y + h / 2, self._u(), k, modelo)
@@ -863,6 +887,146 @@ class Comportamento:
         cands = [(s.parado_s, i) for i, s in self._soltos.items()
                  if s.do_chapeu and s.parado_s >= CHAPEU_BUSCAR_S]
         return bool(cands) and self._buscar(max(cands)[1])
+
+    # ------------------------------------------------------------ chapéu novo e trocas (cenas)
+    def consumir_chapeu_novo(self) -> str | None:
+        id, self._chapeu_novo_alvo = self._chapeu_novo_alvo, None
+        return id
+
+    def chapeu_do_ceu(self, id: str, x: float) -> int:
+        """O chapéu novo nasce acima da tela, em x, e cai (a física o traz para dentro)."""
+        obj = Chapeu(x, self.area[1] - self.lado, self._u(), self.k, id)
+        ident = self.soltar(obj)
+        self._soltos[ident].do_menu = True
+        return ident
+
+    def chapeu_novo_feito(self, id: str, ident: int | None) -> None:
+        """Fim da cena do chapéu novo (inteira ou cancelada): o que caiu some e ele está com o
+        chapéu na cabeça; a coleção tira da fila."""
+        if ident is not None and self._soltos.pop(ident, None) is not None:
+            if self._arrasto is not None and self._arrasto.ident == ident:
+                self._arrasto = None
+        self.vestir_chapeu(id)
+        self.colecao.cena_feita(id, self.dia)
+
+    def consumir_troca(self) -> tuple[str, str, bool] | None:
+        """(alvo, fala, guarda o atual) da troca: a do dia, se tem; senão sorteia outro chapéu
+        ganho e conhecido (fora o da cabeça e os que estão na tela)."""
+        t, self._troca = self._troca, None
+        if t is not None:
+            return t
+        atual = self.chapeu.modelo if self.chapeu.lugar != "fora" else ""
+        fora, ganhos = self.nomes_fora(), self.colecao.ganhos
+        cands = [c.id for c in _chapeus.CHAPEUS
+                 if c.id in ganhos and c.id != atual and _chapeus.menu_de(c.id) not in fora]
+        return (self._rng.choice(cands), "chapeu_troca", True) if cands else None
+
+    def tirar_chapeu_para_mao(self) -> bool:
+        """Tira o chapéu da cabeça para a mão (a cena guarda depois)."""
+        if self.chapeu.lugar != "cabeca":
+            return False
+        self.segurar("chapeu", "dir", modelo=self.chapeu.tirar())
+        return True
+
+    def trocar_chapeu(self, id: str) -> None:
+        """Veste `id` (ou fica sem, com ""), na cabeça e na coleção."""
+        self.colecao.vestir(id, self.dia)
+        if id:
+            self.vestir_chapeu(id)
+        elif self.chapeu.lugar != "fora":
+            self.chapeu.tirar()
+
+    def _na_cabeca_dele(self, id: str) -> bool:
+        return self.chapeu.lugar != "fora" and self.chapeu.modelo == id
+
+    def _fora_da_cabeca(self, id: str) -> bool:
+        """O chapéu `id` saiu do inventário, mas não está com ele (solto, numa carta...)."""
+        return not self._na_cabeca_dele(id) and _chapeus.menu_de(id) in self.nomes_fora()
+
+    def _chapeu_novo_passo(self) -> bool:
+        """Livre e no chão, com um chapéu ganho esperando a cena: ela começa. O que o dono já
+        tirou do inventário sai da fila sem cena; o que já está na cabeça conta como feito."""
+        if not self.colecao.pendentes or self.mundo.estado != "chao":
+            return False
+        col = self.colecao
+        for id in list(col.pendentes):
+            if not _chapeus.conhecido(id):
+                continue
+            if self._na_cabeca_dele(id):
+                col.cena_feita(id, self.dia)
+                continue
+            if self._fora_da_cabeca(id):
+                col.pendentes.remove(id)
+                col.mudou = True
+                continue
+            self._chapeu_novo_alvo = id
+            if self.diretora.iniciar(Evento.CHAPEU_NOVO, self):
+                return True
+            self._chapeu_novo_alvo = None
+            return False
+        return False
+
+    def _troca_do_dia_passo(self) -> bool:
+        """O dia virou (ou é data especial): na primeira vez livre do dia, troca de chapéu."""
+        data = chapeu_do_dia(self._agora.date())
+        alvo = self.colecao.troca_do_dia(self.dia, data)
+        if alvo is None or (alvo and self._fora_da_cabeca(alvo)):
+            return False
+        if not self.memoria.primeira_vez_hoje("dia_cena_data", self.dia):
+            return False
+        fala = f"chapeu_data_{alvo}" if alvo and alvo == data else ("chapeu_troca" if alvo else "")
+        self._troca = (alvo, fala, False)
+        if self.diretora.iniciar(Evento.TROCAR_CHAPEU, self):
+            return True
+        self._troca = None
+        return False
+
+    def _marco_passo(self) -> bool:
+        """Um marco novo na memória ("décima vez que você me joga"): comenta, um por vez."""
+        if self._t - self._marco_em < MARCO_GAP_S:
+            return False
+        p = self.memoria.marco_pendente()
+        if p is None:
+            return False
+        nome, marco = p
+        self._marco_em = self._t
+        self.memoria.marco_comentado(nome, marco)
+        return self.dizer(f"memoria_{nome}", quantos=marco)
+
+    # ------------------------------------------------------------ memória e segredos
+    def definir_agora(self, agora: datetime) -> None:
+        """O app informa a data e hora local a cada quadro (antes do `tick`)."""
+        self._agora = agora
+        self._agora_definido = True
+
+    def _contar(self, nome: str, n: int = 1) -> None:
+        self.memoria.contar(nome, n)
+
+    def _segredos_passo(self, evento: str | None = None) -> None:
+        """Confere os segredos (num evento ou na checagem de minuto); cada um que valeu dá o
+        prêmio, que fica pendente até a cena."""
+        for s in _segredos.checar(self.memoria, self._agora, evento, self.colecao.ganhos,
+                                  self._rng.random):
+            tipo, id = s.premio
+            if tipo == "chapeu":
+                self.colecao.ganhar(id)
+
+    def _memoria_passo(self) -> None:
+        """A cada quadro: o dia de convivência, o sono em curso e a checagem dos segredos."""
+        self.memoria.abrir_dia(self.dia)
+        if self._sono == "dormindo":
+            if self._dormiu_em is None:
+                self._dormiu_em = self._t
+            dur = self._t - self._dormiu_em
+            if dur >= SONO_LONGO_S and not self._sono_longo_contado:   # vale sem acordar
+                self._sono_longo_contado = True
+                self.memoria.dormiu(dur, self.dia)
+        elif self._dormiu_em is not None:                              # acordou
+            self.memoria.dormiu(self._t - self._dormiu_em, self.dia)
+            self._dormiu_em, self._sono_longo_contado = None, False
+        if self._t >= self._segredos_em:
+            self._segredos_em += SEGREDOS_S
+            self._segredos_passo(None)
 
     def _chapeu_voo_passo(self) -> None:
         """Na hélice, o chapéu vai para a mão; de volta ao chão (ou à janela), para a cabeça."""
@@ -1114,6 +1278,8 @@ class Comportamento:
                         self._fala_solto_em = self._t
             elif tipo == "fala":
                 falou = True
+                if aviso[1] == "skate_kickflip":
+                    self._contar("manobras")
                 if s.do_menu:
                     self._falar_solto(aviso[1], aviso[2])
             elif tipo == "acabou" and not s.sumindo:
@@ -1494,6 +1660,7 @@ class Comportamento:
             ident = self.soltar(av)
             self._soltos[ident].fica = True
             self._fala_rede("aviao_chegou", nome=de)
+            self._contar("cartas")
             return True
         margem = 0.1 * a[2]
         x = self._rng.uniform(a[0] + margem, a[0] + a[2] - margem)
@@ -1505,6 +1672,7 @@ class Comportamento:
         obj.vy = 200 * k
         ident = self.soltar(obj)
         self._soltos[ident].fica = True
+        self._contar("cartas")
         return True
 
     def _por_dentro(self, ident: int, s: _Solto, gx: float, gy: float) -> bool:
@@ -1967,6 +2135,8 @@ class Comportamento:
             self.mundo.arrastar(gx, gy, self._t)
             self.mundo.soltar(self._t)
             self._voo = math.hypot(*self.mundo.vel)
+            if self._voo > JOGADA_FORTE * self.mundo.k:
+                self._contar("arremessos")
             if self.mundo.vel[1] < -CHAPEU_CAI_VY * self.mundo.k and self.chapeu.lugar == "cabeca":
                 self._derrubar_chapeu()
             self._freio_pendente = self._voo > JOGADO_VEL * self.mundo.k and self._sortear_freio()
@@ -1994,6 +2164,7 @@ class Comportamento:
             self.dizer("freio")
 
     def _toque(self) -> None:
+        self._contar("cutucadas")
         if self.locutor.falando:
             self.locutor.completar()
             return
@@ -2012,11 +2183,13 @@ class Comportamento:
                 self._falar(f)
         elif n == 7:
             self.expressao("comemorando")
-            self.dizer("easter")
+            self.dizer("easter")                      # "absolutamente nada"... e o boné cai logo depois
+            self._segredos_passo("cutucada_7")
         else:
             self.expressao("recusando")
 
     def _carinho(self) -> None:
+        self._contar("carinhos")
         self._reagir(Humor.FELIZ, CARINHO_DURA)
         self._corar_ate = self._t + CARINHO_DURA
         self.animador.corar = True
@@ -2250,10 +2423,13 @@ class Comportamento:
     def tick(self, dt: float, mouse=None, hora: int = 12, dia: int = 0) -> Saida:
         dt = max(0.0, min(float(dt), 0.1))
         self._t += dt
+        if self._agora_definido:                 # o dia segue a data informada (o app manda os dois)
+            dia = self._agora.toordinal()
         self.hora, self.dia = hora, dia
         mexeu = self._ler_mouse(dt, mouse)
         self._botao_passo()
         self._sono_passo(mexeu)
+        self._memoria_passo()
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
         if not self._tela_cheia:
             self._espontanea_passo(dt)
@@ -2268,6 +2444,9 @@ class Comportamento:
         elif self._recolher_passo():
             pass
         elif self._voo_passo():
+            pass
+        elif self.livre and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
+                             or self._marco_passo()):
             pass
         elif self.livre:
             oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao)

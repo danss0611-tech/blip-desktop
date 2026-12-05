@@ -48,6 +48,8 @@ class Evento(Enum):
     GUARDAR = auto()            # recolhe um item esquecido no chão (fora do sorteio)
     AVIAO_REDE = auto()         # joga o aviãozinho de papel para outro PC (fora do sorteio)
     BUSCAR_CHAPEU = auto()      # vai até o chapéu caído e veste de novo (fora do sorteio)
+    CHAPEU_NOVO = auto()        # ganhou um chapéu: cai do céu na cabeça (fora do sorteio)
+    TROCAR_CHAPEU = auto()      # troca de chapéu sozinho (raro, só com 2+ chapéus) ou no dia que virou
     GLITCH = auto()
     FALSO_ERRO = auto()
     HAL = auto()
@@ -105,6 +107,7 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.PASSEIO_VOANDO, A, "voo", 45),
     Entrada(E.SKATE, A, "adereco", 6),
     Entrada(E.PISTA, A, "skate", 7),
+    Entrada(E.TROCAR_CHAPEU, A, "chapeu", 3, uma_por_dia=True),
     Entrada(E.GLITCH, A, "glitch", 60, 200, True),
     Entrada(E.FALSO_ERRO, A, "glitch", 60, 200, True),
     Entrada(E.HAL, A, "glitch", 60, 500, True),

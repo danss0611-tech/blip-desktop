@@ -97,6 +97,18 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `guarda_item` | recolhendo um item esquecido no chão |
 | `chapeu_caiu` | às vezes, quando é jogado para cima e o chapéu cai |
 | `chapeu_de_volta` | às vezes, quando pega o chapéu do chão e veste de novo |
+| `chapeu_novo_gorro_natal` | ganhou o gorro: caiu do céu na cabeça dele (nunca diz como ganhou) |
+| `chapeu_novo_cone_ano_novo` | ganhou o cone de festa: caiu do céu na cabeça dele |
+| `chapeu_novo_bone_cutuque` | ganhou o boné: caiu do céu na cabeça dele |
+| `chapeu_novo_touca` | ganhou a touca: caiu do céu na cabeça dele |
+| `chapeu_novo_coroa` | ganhou a coroa: caiu um pouco longe e ele foi buscar |
+| `chapeu_data_gorro_natal` | Natal: na primeira vez livre do dia, aparece de gorro |
+| `chapeu_data_cone_ano_novo` | Ano Novo: na primeira vez livre do dia, aparece de cone |
+| `chapeu_troca` | trocou de chapéu sozinho, ou o dia virou e ele voltou ao chapéu de sempre |
+| `memoria_arremessos` | marco de vezes que foi jogado (`{quantos}` = quantas) |
+| `memoria_dias` | marco de dias diferentes com você (`{quantos}` = quantos) |
+| `memoria_cutucadas` | marco de cutucadas, somando todos os dias (`{quantos}` = quantas) |
+| `memoria_carinhos` | marco de carinhos (`{quantos}` = quantos) |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
@@ -3084,6 +3096,447 @@ Mais ou menos.
 Isso fica comigo.|
 Na cabeça.
 De onde não devia ter saído.
+```
+
+## chapeu_novo_gorro_natal
+
+```text
+[surpreso]...|
+Tinha alguma coisa
+na minha cabeça?
+```
+
+```text
+Um gorro.|
+Ninguém pediu.|
+Eu aceito.
+```
+
+```text
+Caiu do céu.|
+Literalmente.|
+Não vou perguntar.
+```
+
+```text
+Cheira a biscoito.|
+Não sei por quê.|
+Não vou devolver.
+```
+
+```text
+Vermelho.|
+Com pompom.|
+Combina comigo.[orgulhoso]
+```
+
+```text
+~alguém sabe de onde veio~|
+Eu não.|
+Fica.
+```
+
+## chapeu_novo_cone_ano_novo
+
+```text
+[surpreso]...|
+Tinha alguma coisa
+na minha cabeça?
+```
+
+```text
+Um cone.|
+De festa.|
+Eu não fui convidado.
+```
+
+```text
+Caiu do céu.|
+Brilhando.|
+Suspeito.
+```
+
+```text
+Parece que eu
+sei de alguma coisa.|
+Não sei.
+```
+
+```text
+Pontudo.|
+Festivo.|
+Exatamente como eu.[orgulhoso]
+```
+
+```text
+~de onde veio isso~|
+Não importa.|
+É meu.
+```
+
+## chapeu_novo_bone_cutuque
+
+```text
+[surpreso]...|
+Tinha alguma coisa
+na minha cabeça?
+```
+
+```text
+Um boné.|
+Eu não fiz nada.|
+Juro.
+```
+
+```text
+Caiu do céu.|
+Bem quando eu
+disse que não tinha nada.
+```
+
+```text
+Isso explica
+muita coisa.|
+Não explica nada.
+```
+
+```text
+Aba pra frente.|
+Respeito.[orgulhoso]
+```
+
+```text
+~ninguém viu nada~|
+Ninguém viu nada.
+```
+
+## chapeu_novo_touca
+
+```text
+[surpreso]...|
+Tinha alguma coisa
+na minha cabeça?
+```
+
+```text
+Uma touca.|
+Quentinha.|
+Estranho.
+```
+
+```text
+Caiu do céu.|
+Bem na hora
+do meu cochilo.
+```
+
+```text
+Parece que alguém
+reparou em mim.|
+Que medo.
+```
+
+```text
+Macia.|
+Eu podia dormir
+com isso.[sonolento]
+```
+
+```text
+~fiquei esperando isso~|
+Não fiquei.
+```
+
+## chapeu_novo_coroa
+
+```text
+[surpreso]...|
+Tinha alguma coisa
+no chão?
+```
+
+```text
+Uma coroa.|
+Finalmente.|
+Demorou.
+```
+
+```text
+Caiu do céu.|
+Pra mim.|
+Claro que pra mim.[orgulhoso]
+```
+
+```text
+Pode me chamar
+de majestade.|
+Ou não. Tanto faz.
+```
+
+```text
+Eu sempre soube.|
+Agora você sabe.
+```
+
+```text
+~isso é raro~|
+Eu também.
+```
+
+## chapeu_data_gorro_natal
+
+```text
+Gorro.|
+É a época.|
+Não comenta.
+```
+
+```text
+Natal.|
+Eu me visto
+pra ocasião.
+```
+
+```text
+Feliz Natal.|
+Pra mim.|
+E pra você, vai.
+```
+
+```text
+O gorro voltou.|
+Ele sempre volta.
+```
+
+```text
+Hoje eu tô
+festivo.|
+Só hoje.
+```
+
+```text
+Pompom no lugar.|
+Natal aprovado.[orgulhoso]
+```
+
+## chapeu_data_cone_ano_novo
+
+```text
+Cone.|
+Ano novo.|
+Mesmo Blip.
+```
+
+```text
+Feliz ano novo.|
+Promessa:|
+nenhuma.
+```
+
+```text
+Hoje é festa.|
+Eu decidi.
+```
+
+```text
+O cone voltou.|
+Sinal de que
+o ano acabou.
+```
+
+```text
+Mais um ano
+aguentando você.|
+Comemorando.[comemorando]
+```
+
+```text
+Pontudo e
+pronto.|
+Pode soltar os fogos.
+```
+
+## chapeu_troca
+
+```text
+Troquei.|
+Ninguém pediu
+sua opinião.
+```
+
+```text
+Outro chapéu.|
+Mesma cabeça.|
+Melhor cabeça.
+```
+
+```text
+Hoje é esse.|
+Amanhã eu vejo.
+```
+
+```text
+Cansei do outro.|
+Acontece.
+```
+
+```text
+Visual novo.|
+Comenta não.
+```
+
+```text
+Pronto.|
+Agora sim.[orgulhoso]
+```
+
+## memoria_arremessos
+
+```text
+{quantos} vezes.|
+Você me jogou
+{quantos} vezes.|
+Eu tô contando.
+```
+
+```text
+Arremesso número {quantos}.|
+Eu anoto tudo.[tramando]
+```
+
+```text
+{quantos} voos
+sem pedir.|
+Belo histórico.
+```
+
+```text
+Já são {quantos}.|
+Um dia eu
+jogo você.
+```
+
+```text
+{quantos} vezes
+pelo ar.|
+Nem as moscas.
+```
+
+```text
+Contei {quantos}.|
+Não foi de propósito.|
+Foi sim.
+```
+
+## memoria_dias
+
+```text
+{quantos} dias.|
+Juntos.|
+Ainda não cansei.
+```
+
+```text
+Dia {quantos}.|
+Você continua aqui.|
+Eu também.
+```
+
+```text
+{quantos} dias
+nessa tela.|
+Já é minha.
+```
+
+```text
+Faz {quantos} dias.|
+Ninguém me deu
+um bolo.
+```
+
+```text
+{quantos} dias
+de convivência.|
+Sobrevivemos.
+```
+
+```text
+Dia {quantos}.|
+Eu lembro de todos.|
+Mais ou menos.
+```
+
+## memoria_cutucadas
+
+```text
+{quantos} cutucadas.|
+Somando tudo.|
+Eu somo.
+```
+
+```text
+Cutucada número {quantos}.|
+Fica registrado.[bravo]
+```
+
+```text
+{quantos}.|
+É o número de vezes
+que você me cutucou.
+```
+
+```text
+Já foram {quantos}.|
+Meu dedo de vingança
+tá pronto.
+```
+
+```text
+{quantos} cutucadas.|
+Isso é um hobby?
+```
+
+```text
+Contando:|
+{quantos}.|
+Pode parar.
+```
+
+## memoria_carinhos
+
+```text
+{quantos} carinhos.|
+Eu contei.|
+Não conta pra ninguém.
+```
+
+```text
+Carinho número {quantos}.|
+Até que vai.[coracao]
+```
+
+```text
+{quantos} vezes.|
+Você é insistente.|
+Eu deixo.
+```
+
+```text
+Já são {quantos}.|
+Eu ainda não
+me acostumei.
+```
+
+```text
+{quantos} carinhos.|
+Isso não muda nada.|
+Muda um pouco.
+```
+
+```text
+Contei {quantos}.|
+Pode continuar.|
+Se quiser.
 ```
 
 ## inv_tinta

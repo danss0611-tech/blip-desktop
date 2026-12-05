@@ -39,6 +39,19 @@ def test_todo_gatilho_do_codigo_tem_fala(falas):
         assert por(falas, g), g
 
 
+def test_gatilhos_montados_no_codigo_tem_fala(falas):
+    """Os que o código monta com f-string (o grep de cima não vê)."""
+    from blip_desktop.chapeus import CHAPEUS
+    from blip_desktop.datas import DATAS
+    from blip_desktop.memoria import MARCOS
+    gatilhos = ([f"chapeu_novo_{c.id}" for c in CHAPEUS] + [f"chapeu_data_{d.chapeu}" for d in DATAS]
+                + [f"memoria_{n}" for n in MARCOS] + ["chapeu_troca"])
+    for g in gatilhos:
+        assert por(falas, g), g
+    for n in MARCOS:
+        assert all("{quantos}" in f.texto for f in por(falas, f"memoria_{n}")), n
+
+
 def test_quantidades(falas):
     assert len(por(falas, "papo")) >= 30
     assert len(por(falas, "pensamento")) >= 12

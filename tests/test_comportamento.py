@@ -1,4 +1,5 @@
 import random
+from datetime import datetime
 
 import pytest
 
@@ -534,3 +535,141 @@ def test_guardar_segundo_chapeu_mostra_o_chapeu_na_mao():
             break
     assert ("chapeu", "coroa") in vistos
     assert c.chapeu.modelo == "touca" and c.chapeu.lugar == "cabeca"
+
+
+# ------------------------------------------------------------------ memória, segredos e cenas de chapéu
+def test_setima_cutucada_da_bone():
+    c = novo()
+    for _ in range(7):
+        tocar(c); rodar(c, 1.0)                        # (com menos, o toque só completa a fala)
+    assert c.ultima_fala.gatilho == "easter"          # o 7º continua dizendo "absolutamente nada"
+    assert "bone_cutuque" in c.colecao.ganhos
+    rodar(c, 15)
+    assert c.chapeu.modelo == "bone_cutuque" and c.colecao.pendentes == []
+    assert c.colecao.cabeca == "bone_cutuque"
+
+
+def test_natal_ganha_gorro_quando_livre():
+    c = novo(); c.definir_agora(datetime(2026, 12, 25, 9))
+    rodar(c, 70)
+    assert "gorro_natal" in c.colecao.ganhos and c.chapeu.modelo == "gorro_natal"
+
+
+def test_pendente_espera_acordar():
+    c = novo(); c._sono = "dormindo"
+    c.colecao.ganhar("touca")
+    rodar(c, 5, mouse=None)
+    assert c.colecao.pendentes == ["touca"]
+
+
+def test_meia_noite_conta_dia_e_troca_chapeu():
+    c = novo(); c.colecao.ganhar("gorro_natal"); c.colecao.cena_feita("gorro_natal", 0)
+    c.colecao.ganhar("touca"); c.colecao.cena_feita("touca", 0); c.colecao.dar("touca", 0)
+    c.definir_agora(datetime(2026, 12, 23, 23, 59)); rodar(c, 2)
+    dias = c.memoria.valor("dias")
+    c.definir_agora(datetime(2026, 12, 24, 0, 1)); rodar(c, 30)
+    assert c.memoria.valor("dias") == dias + 1 and c.chapeu.modelo == "gorro_natal"
+    assert c.colecao.cabeca == "gorro_natal" and c.colecao.dono == "touca"
+
+
+def test_arremesso_conta_e_comenta_marco():
+    c = novo(); c.memoria.contar("arremessos", 9)
+    jogar_de_lado(c, forte=True); rodar(c, 15)
+    assert c.memoria.valor("arremessos") == 10
+    rodar(c, 30)
+    assert c.memoria.marco_pendente() is None
+
+
+def test_marco_fala_com_o_numero():
+    c = novo()
+    c.banco = Banco([Fala("M", "memoria_carinhos", "COMUM", "Carinho {quantos}.")], random.Random(1))
+    c.memoria.contar("carinhos", 10)
+    rodar(c, 3)
+    assert c.ultima_fala is not None and c.ultima_fala.texto == "Carinho 10."
+    assert c.memoria.marco_pendente() is None
+
+
+def test_um_marco_por_vez_com_folga():
+    c = novo()
+    c.memoria.contar("arremessos", 10); c.memoria.contar("carinhos", 10)
+    rodar(c, 5)
+    assert c.memoria.marco_pendente() == ("carinhos", 10)       # o segundo espera a folga
+    c._marco_em -= 600                                          # (passaram os 10 min)
+    rodar(c, 1)
+    assert c.memoria.marco_pendente() is None
+
+
+def test_cutucadas_e_carinhos_contam():
+    c = novo()
+    tocar(c); rodar(c, 1)
+    assert c.memoria.valor("cutucadas") == 1
+    x, y = centro(c)
+    c.apertar(x, y); rodar(c, 1); c.soltar_botao(x, y)
+    assert c.memoria.valor("carinhos") == 1
+
+
+def test_carta_aceita_conta():
+    c = novo()
+    assert c.chegou_carta("ana", [], "carta")
+    assert c.memoria.valor("cartas") == 1
+
+
+def test_sono_conta_ao_acordar_e_sono_longo_sem_acordar():
+    from blip_desktop.memoria import SONO_LONGO_S
+    c = novo(); c._sono = "dormindo"
+    rodar(c, 1, mouse=None)
+    c._dormiu_em -= SONO_LONGO_S                          # dormindo há meia hora
+    rodar(c, 0.5, mouse=None)
+    assert c._sono == "dormindo" and c.memoria.valor("dias_sono_longo") == 1
+    rodar(c, 1, mouse=(500.0, 500.0)); rodar(c, 3, mouse=(520.0, 500.0))
+    assert c._sono != "dormindo" and c.memoria.valor("sono_seguido_s") >= SONO_LONGO_S
+    assert c.memoria.valor("dias_sono_longo") == 1
+
+
+def test_segredos_checados_logo_depois_de_abrir_e_a_cada_minuto():
+    c = criar()
+    vistos = []
+    original = c._segredos_passo
+    c._segredos_passo = lambda evento=None: vistos.append((round(c.agora), evento)) or original(evento)
+    rodar(c, 130)
+    assert [t for t, _ in vistos] == [5, 65, 125] and all(e is None for _, e in vistos)
+
+
+def test_derrubar_chapeu_sem_caixa_nao_quebra():
+    c = novo()
+    c.vestir_chapeu("chapeu_do_futuro", pop=False)          # modelo sem desenho (versão mais nova)
+    rodar(c, 0.5)
+    jogar_para_cima(c)
+    assert c.chapeu.lugar == "fora" and any(s.nome == "chapeu" for s in c.tick(DT, LONGE).soltos)
+
+
+def test_chapeu_no_chao_sobrevive_a_tela_cheia():
+    from blip_desktop.tela_win import InfoJanela
+    c = com_chapeu()
+    jogar_para_cima(c)
+    rodar(c, 1.5)
+    assert len(chapeus_soltos(c)) == 1
+    c.definir_janela_ativa(InfoJanela(20, c.monitor, False, False, "UnityWndClass"))
+    rodar(c, 2)
+    assert len(chapeus_soltos(c)) == 1 and c.colecao.cabeca == "touca"
+
+
+def test_pendente_que_ja_esta_na_tela_sai_da_fila():
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.colecao.ganhar("coroa")
+    ident = c.pegar_do_menu("chapeu:coroa", c.mundo.x + 300, 900)
+    c.soltar_solto(ident, c.mundo.x + 300, 900)
+    rodar(c, 3)
+    assert c.colecao.pendentes == [] and c.colecao.cabeca == ""
+    assert c.diretora.ativa != Evento.CHAPEU_NOVO
+
+
+def test_pendente_que_ja_esta_na_cabeca_conta_como_feito():
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.colecao.ganhar("touca")
+    c.vestir_chapeu("touca", pop=False)
+    rodar(c, 1)
+    assert c.colecao.pendentes == [] and c.colecao.cabeca == "touca"
+    assert c.diretora.ativa != Evento.CHAPEU_NOVO

@@ -74,7 +74,7 @@ CENAS: dict[Evento, Cena] = {}
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
 # precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
 SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE, Evento.PIPA,
-                        Evento.GUARDAR, Evento.PISTA, Evento.BUSCAR_CHAPEU})
+                        Evento.GUARDAR, Evento.PISTA, Evento.BUSCAR_CHAPEU, Evento.CHAPEU_NOVO})
 
 
 def cena(ev: Evento):
@@ -870,6 +870,7 @@ def _pista(ator):
                         est.pop("giro", None)
                         a.maos_cena(None, None)
                         manobra = None
+                        ator._contar("manobras")
                         ator.reagir(Humor.FELIZ, 0.8)
                         if rng.random() < 0.3 and not ator.falando:
                             ator.dizer("pista_manobra")
@@ -1320,6 +1321,89 @@ def _buscar_chapeu(ator):
         m.parar()
         if not feito:
             ator.zerar_esquecido(ident)
+
+
+CHAPEU_LONGE = frozenset({"coroa"})   # cai um pouco longe e ele vai buscar
+CHAPEU_LONGE_L = 1.5                  # a quantos corpos dele
+CHAPEU_QUEDA_S = 6.0                  # nenhuma queda do céu demora tanto
+
+
+@cena(Evento.CHAPEU_NOVO)
+def _chapeu_novo(ator):
+    """Ganhou um chapéu: para, olha para cima e o chapéu cai do céu na cabeça (a coroa cai um
+    pouco longe e ele vai buscar); comemora e diz uma fala enigmática. Cancelada no meio, o
+    chapéu vai direto para a cabeça e a cena conta como feita (não repete)."""
+    m, a, lado = ator.mundo, ator.animador, ator.lado
+    id = ator.consumir_chapeu_novo()
+    if id is None:
+        return
+    ident, feito = None, False
+    try:
+        m.parar()
+        a.olhar_para(0.0, -1.0, 1.5)
+        yield segundos(0.6)
+        longe = id in CHAPEU_LONGE
+        x = m.x
+        if longe:
+            x += _sentido_livre(ator, m.x, (CHAPEU_LONGE_L + 0.5) * lado) * CHAPEU_LONGE_L * lado
+        ident = ator.chapeu_do_ceu(id, x)
+        t0, topo = ator.agora, ator.cabeca()[1]
+        while ator.agora - t0 < CHAPEU_QUEDA_S:
+            o = ator.solto(ident)
+            if o is None or o.pego:
+                break
+            if longe:
+                ator.olhar_ponto(o.x, o.y, 0.3)
+                if ator.ainda_esquecido(ident):          # assentou no chão
+                    break
+            elif o.y + o.meia_h >= topo:                 # encostou na cabeça
+                break
+            yield quadro()
+        if longe and not (yield from _ir_ate(ator, ident)):
+            return
+        feito = True
+        ator.chapeu_novo_feito(id, ident)                # (pego no ar pelo dono: vai para a cabeça)
+        ator.expressao("comemorando")
+        if ator.dizer(f"chapeu_novo_{id}"):
+            yield ate_parar_de_falar()
+        else:
+            yield segundos(1.5)
+    finally:
+        m.parar()
+        if not feito:
+            ator.chapeu_novo_feito(id, ident)
+
+
+@cena(Evento.TROCAR_CHAPEU)
+def _trocar_chapeu(ator):
+    """Troca de chapéu: no dia que virou (ou na data especial) é uma troca escondida, só o pop
+    na cabeça; sozinho, tira o atual, guarda com um pop e veste outro. Comenta nos dois.
+    Cancelada no meio, a troca acontece assim mesmo."""
+    m = ator.mundo
+    troca = ator.consumir_troca()
+    if troca is None:
+        return
+    alvo, gatilho, guardar = troca
+    feito = False
+    try:
+        m.parar()
+        if guardar and ator.tirar_chapeu_para_mao():
+            yield segundos(0.6)
+            ator.guardar()
+            yield segundos(0.4)
+        else:
+            yield segundos(0.3)
+        ator.trocar_chapeu(alvo)
+        feito = True
+        ator.expressao("comemorando")
+        if gatilho and ator.dizer(gatilho):
+            yield ate_parar_de_falar()
+        else:
+            yield segundos(1.2)
+    finally:
+        m.parar()
+        if not feito:
+            ator.trocar_chapeu(alvo)
 
 
 # ------------------------------------------------------------------ atualização
