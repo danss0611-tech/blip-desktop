@@ -81,7 +81,7 @@ def test_registro_monta_o_adereco_de_volta():
 def test_anuncio_ida_e_volta():
     a = ler_anuncio(montar_anuncio("abc123def456", "Ana[feliz]", "PC-SALA", 5000))
     assert a == {"id": "abc123def456", "nome": "Ana feliz", "pc": "PC-SALA", "porta": 5000, "sai": False,
-                 "estado": ""}
+                 "estado": "", "chapeu": ""}
     assert ler_anuncio(b"lixo") is None
     assert ler_anuncio(b'{"m": "outro", "id": "abc123def456", "porta": 1}') is None
     assert ler_anuncio(montar_anuncio("curto", "", "", 5000)) is None
@@ -606,3 +606,68 @@ def test_presente_nao_esvazia_sem_rasgar(comp):
     ident, s = next((i, s) for i, s in comp._soltos.items() if isinstance(s.obj, CaixaPapelao))
     comp.esvaziar_carta(ident)
     assert s.obj.conteudo == [{"tipo": "bola"}]
+
+
+# ------------------------------------------------------------ chapéu na rede
+def test_anuncio_leva_chapeu():
+    d = ler_anuncio(montar_anuncio("abc12345", "Ana", "PC", 5000, chapeu="touca"))
+    assert d["chapeu"] == "touca"
+    assert ler_anuncio(montar_anuncio("abc12345", "Ana", "PC", 5000))["chapeu"] == ""
+
+
+def test_anuncio_chapeu_lixo_ignorado():
+    bruto = json.loads(montar_anuncio("abc12345", "Ana", "PC", 5000))
+    bruto["chapeu"] = "X" * 300
+    assert ler_anuncio(json.dumps(bruto).encode())["chapeu"] == ""
+
+
+def test_anuncio_nao_manda_chapeu_invalido():
+    assert "chapeu" not in json.loads(montar_anuncio("abc12345", "Ana", "PC", 5000, chapeu="Ab c"))
+
+
+def _novo_rede(monkeypatch):
+    c = Comportamento(AREA, 64, Banco(carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))), random.Random(3))
+    c.diretor.tick = lambda agora, ctx: None
+    ditos = []
+    monkeypatch.setattr(c, "_fala_rede", lambda g, **v: ditos.append(g))
+    c._rng.random = lambda: 0.0
+    rodar(c, 12)
+    return c, ditos
+
+
+def test_pista_do_chapeu_que_nao_tem(monkeypatch):
+    c, ditos = _novo_rede(monkeypatch)
+    c.definir_rede([("p1", "Ana", "", "")]); rodar(c, 1)
+    c.definir_rede([("p1", "Ana", "", "gorro_natal")])
+    assert ditos[-1] == "pista_gorro_natal"
+
+
+def test_uma_pista_por_dia_por_chapeu(monkeypatch):
+    c, ditos = _novo_rede(monkeypatch)
+    for chapeu in ("gorro_natal", "", "gorro_natal", "", "gorro_natal"):
+        c.definir_rede([("p1", "Ana", "", chapeu)]); rodar(c, 400)
+    assert ditos.count("pista_gorro_natal") == 1
+
+
+def test_chapeu_desconhecido_e_igual(monkeypatch):
+    c, ditos = _novo_rede(monkeypatch)
+    c.colecao.ganhar("touca")
+    c.definir_rede([("p1", "Ana", "", "cartola")]); rodar(c, 400)
+    c.definir_rede([("p1", "Ana", "", "touca")])
+    assert ditos[-2:] == ["rede_chapeu_novo", "rede_chapeu_igual"]
+
+
+def test_par_antigo_de_tres_valores_continua_valendo(monkeypatch):
+    c, ditos = _novo_rede(monkeypatch)
+    c.definir_rede([("p1", "Ana", "dormindo")])
+    assert c.pares_rede == [("p1", "Ana")]
+
+
+def test_chapeu_rede_so_na_cabeca_ou_mao(comp):
+    assert comp.chapeu_rede == ""
+    comp.chapeu.modelo, comp.chapeu.lugar = "touca", "cabeca"
+    assert comp.chapeu_rede == "touca"
+    comp.chapeu.lugar = "mao"
+    assert comp.chapeu_rede == "touca"
+    comp.chapeu.lugar = "fora"
+    assert comp.chapeu_rede == ""

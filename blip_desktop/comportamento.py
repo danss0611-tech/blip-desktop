@@ -324,6 +324,8 @@ class Comportamento:
         self._pedido_menu: tuple[int | None, str] | None = None   # (solto, "destinos"/"escrever"/"nome")
         self._estados_rede: dict[str, str] = {}     # id -> o que o outro Blip está fazendo
         self._estado_fala_em = -1e9
+        self._chapeus_rede: dict[str, str] = {}     # id -> o chapéu do outro Blip
+        self._pistas_dia: dict[str, int] = {}       # chapéu -> dia da última pista (só na sessão)
         self._cena_pendente: tuple[Evento, float] | None = None   # dançar junto, quando ficar livre
         self._envios: list[tuple[str, str, list[dict], str]] = []  # (par, tipo, itens, rótulo) prontos
         self._aviao_rede: dict | None = None        # o aviãozinho que a cena vai jogar
@@ -1846,6 +1848,8 @@ class Comportamento:
                 self._fala_rede("rede_chegou", nome=novos[0])
             else:
                 self._fala_rede("rede_chegaram", quantos=len(novos), nomes=", ".join(novos[:3]))
+        self._chapeus_passo({str(p[0]): (correio.limpar_nome(p[1]) or "Blip", p[3] if len(p) > 3 else "")
+                             for p in pares})
 
     def _estados_passo(self, estados: dict[str, tuple[str, str]]) -> None:
         mudou = []
@@ -1863,6 +1867,40 @@ class Comportamento:
         self._fala_rede("rede_" + estado, nome=rotulo)
         if estado == "dancando":                     # o do outro está dançando: dança junto
             self._cena_pendente = (Evento.DANCAR, self._t + CENA_PENDENTE_S)
+
+    def _chapeus_passo(self, chapeus: dict[str, tuple[str, str]]) -> None:
+        """Repara no chapéu dos outros: igual ao dele, um que ele não tem (pista) ou um que não conhece."""
+        mudou = []
+        for i, (rotulo, chapeu) in chapeus.items():
+            chapeu = _chapeus.conferir_id(chapeu)
+            if chapeu and chapeu != self._chapeus_rede.get(i):
+                mudou.append((rotulo, chapeu))
+        self._chapeus_rede = {i: _chapeus.conferir_id(c) for i, (_, c) in chapeus.items()}
+        ganhos = self.colecao.ganhos
+        candidatos = []
+        for rotulo, chapeu in mudou:
+            if chapeu in ganhos:
+                candidatos.append((rotulo, chapeu, "rede_chapeu_igual"))
+            elif _chapeus.conhecido(chapeu):
+                if self._pistas_dia.get(chapeu) != self.dia:
+                    candidatos.append((rotulo, chapeu, f"pista_{chapeu}"))
+            else:
+                candidatos.append((rotulo, chapeu, "rede_chapeu_novo"))
+        if not candidatos or self._t - self._estado_fala_em < ESTADO_FALA_GAP_S:
+            return
+        if self._rng.random() >= ESTADO_FALA_CHANCE:
+            return
+        rotulo, chapeu, gatilho = self._rng.choice(candidatos)
+        self._estado_fala_em = self._t
+        if gatilho.startswith("pista_"):
+            self._pistas_dia[chapeu] = self.dia
+        self._fala_rede(gatilho, nome=rotulo)
+
+    @property
+    def chapeu_rede(self) -> str:
+        """O chapéu que vai no anúncio da rede: só se estiver na cabeça ou na mão."""
+        c = self.chapeu
+        return c.modelo if c.lugar in ("cabeca", "mao") else ""
 
     @property
     def estado_rede(self) -> str:

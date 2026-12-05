@@ -23,6 +23,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 
+from .chapeus import conferir_id
 from .correio import MAX_NOME, conferir_carta, conferir_presente, conferir_tipo, limpar_nome, para_envio
 
 PORTA = 47231
@@ -47,6 +48,7 @@ class Par:
     porta: int
     visto: float
     estado: str = ""
+    chapeu: str = ""
 
     @property
     def rotulo(self) -> str:
@@ -59,11 +61,13 @@ def conferir_estado(e) -> str:
 
 
 def montar_anuncio(meu_id: str, nome: str, pc: str, porta: int, sai: bool = False,
-                   estado: str = "") -> bytes:
+                   estado: str = "", chapeu: str = "") -> bytes:
     d = {"m": MARCA, "v": 1, "id": meu_id, "nome": limpar_nome(nome), "pc": limpar_nome(pc),
          "porta": int(porta)}
     if conferir_estado(estado):
         d["estado"] = estado
+    if conferir_id(chapeu):
+        d["chapeu"] = chapeu
     if sai:
         d["sai"] = True
     return json.dumps(d, ensure_ascii=False).encode("utf-8")
@@ -85,7 +89,8 @@ def ler_anuncio(dados: bytes) -> dict | None:
     if not isinstance(porta, int) or isinstance(porta, bool) or not (0 < porta < 65536):
         return None
     return {"id": ident, "nome": limpar_nome(d.get("nome")), "pc": limpar_nome(d.get("pc")),
-            "porta": porta, "sai": d.get("sai") is True, "estado": conferir_estado(d.get("estado"))}
+            "porta": porta, "sai": d.get("sai") is True, "estado": conferir_estado(d.get("estado")),
+            "chapeu": conferir_id(d.get("chapeu"))}
 
 
 def montar_carta(meu_id: str, objetos: list[dict], tipo: str = "carta", presente: int | None = None) -> bytes:
@@ -138,6 +143,7 @@ class Rede:
         self.pc = pc
         self._nome = limpar_nome(nome)
         self._estado = ""
+        self._chapeu = ""
         self._porta_udp = porta_udp
         self._porta_tcp = 0
         self._lock = threading.Lock()
@@ -190,6 +196,14 @@ class Rede:
             if self.ativa:
                 self._gritar()
 
+    def definir_chapeu(self, id: str) -> None:
+        """O chapéu que ele está usando agora ("" = nenhum); mudou, grita na hora."""
+        id = conferir_id(id)
+        if id != self._chapeu:
+            self._chapeu = id
+            if self.ativa:
+                self._gritar()
+
     def pares(self) -> list[Par]:
         """Os Blips vivos na rede, em ordem de nome."""
         agora = time.monotonic()
@@ -226,7 +240,7 @@ class Rede:
         udp = self._udp
         if udp is None:
             return
-        dados = montar_anuncio(self.meu_id, self._nome, self.pc, self._porta_tcp, sai, self._estado)
+        dados = montar_anuncio(self.meu_id, self._nome, self.pc, self._porta_tcp, sai, self._estado, self._chapeu)
         for alvo in _destinos_broadcast():
             try:
                 udp.sendto(dados, (alvo, self._porta_udp))
@@ -258,7 +272,7 @@ class Rede:
                     self._pares.pop(a["id"], None)
                 elif a["id"] in self._pares or len(self._pares) < MAX_PARES:
                     self._pares[a["id"]] = Par(a["id"], a["nome"], a["pc"], ip, a["porta"],
-                                               time.monotonic(), a["estado"])
+                                               time.monotonic(), a["estado"], a["chapeu"])
 
     def _aceitar(self) -> None:
         tcp = self._tcp

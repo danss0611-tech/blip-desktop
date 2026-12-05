@@ -45,7 +45,8 @@ def test_gatilhos_montados_no_codigo_tem_fala(falas):
     from blip_desktop.datas import DATAS
     from blip_desktop.memoria import MARCOS
     gatilhos = ([f"chapeu_novo_{c.id}" for c in CHAPEUS] + [f"chapeu_data_{d.chapeu}" for d in DATAS]
-                + [f"memoria_{n}" for n in MARCOS] + ["chapeu_troca"])
+                + [f"memoria_{n}" for n in MARCOS] + ["chapeu_troca"]
+                + [f"pista_{c.id}" for c in CHAPEUS])
     for g in gatilhos:
         assert por(falas, g), g
     for n in MARCOS:

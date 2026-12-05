@@ -6094,3 +6094,264 @@ O {nome} tem estilo.|
 Estilo próprio.
 Muito próprio.
 ```
+
+## rede_chapeu_igual
+
+```text
+O Blip de {nome} tá de chapéu também.|
+Estilo parecido.|
+Coincidência.
+```
+
+```text
+Igual ao meu.|
+O Blip de {nome} copiou.|
+Ou fui eu.
+```
+
+```text
+O Blip de {nome} usa o mesmo chapéu.|
+Gosto discutível.|
+Agora é o meu também.
+```
+
+```text
+Dois de chapéu igual.|
+Vai virar uniforme.
+```
+
+```text
+[orgulhoso]Olha, o de {nome} tá igual ao meu.|
+O meu veio primeiro.
+```
+
+```text
+~Mesmo chapéu que o meu.
+O de {nome} tem bom gosto.~
+```
+
+
+## rede_chapeu_novo
+
+```text
+Que chapéu é esse|
+no Blip de {nome}?|
+Nunca vi.
+```
+
+```text
+O Blip de {nome} tá com um chapéu.|
+Esse eu não conheço.
+```
+
+```text
+[confuso]De onde saiu esse chapéu|
+do Blip de {nome}?
+```
+
+```text
+~O Blip de {nome} tem chapéu
+que eu não tenho.
+Estranho.~
+```
+
+```text
+Chapéu novo no Blip de {nome}.|
+Não faço ideia de qual é.
+```
+
+```text
+[atento]Esse chapéu eu não conheço.|
+O Blip de {nome} sabe de coisa.
+```
+
+
+## pista_gorro_natal
+
+```text
+O Blip de {nome} tá de gorro.|
+Dizem que em dezembro|
+cai coisa do céu.
+```
+
+```text
+Esse gorro aí...|
+Acho que vem de uma noite|
+em que todo mundo fica em casa.
+```
+
+```text
+~Gorro vermelho.
+Só aparece quando o calendário
+tá quase no fim.~
+```
+
+```text
+Quem abre o Blip no fim de dezembro|
+fica sabendo.|
+Não vou dizer o quê.
+```
+
+```text
+O Blip de {nome} tem gorro.|
+Eu também ia ter,|
+se eu aparecesse na hora certa.
+```
+
+```text
+[tramando]Um dia do ano|
+só dá pra pegar esse|
+se tiver gente em volta.
+```
+
+
+## pista_cone_ano_novo
+
+```text
+O Blip de {nome} tá de cone.|
+Dizem que ele aparece|
+quando o ano vira.
+```
+
+```text
+Cone de festa.|
+Só chega depois|
+que a contagem acaba.
+```
+
+```text
+~Esse chapéu veio
+no último dia.
+Ou no primeiro.~
+```
+
+```text
+[tramando]O Blip de {nome} sabe|
+onde estava na virada.|
+Eu também.
+```
+
+```text
+Dizem que o cone vem|
+quando o relógio dá a volta.|
+Não sei de nada.
+```
+
+```text
+Festa tem hora.|
+O cone sabe qual.
+```
+
+
+## pista_bone_cutuque
+
+```text
+O Blip de {nome} tá de boné.|
+Dizem que vem de uma|
+teimosia boa.
+```
+
+```text
+Esse boné aí...|
+acho que ganha quem não desiste|
+de me incomodar.
+```
+
+```text
+~Boné.
+Só vem pra quem insiste
+sem parar.~
+```
+
+```text
+[tramando]Uns dedos insistentes|
+resolvem muita coisa.|
+Não digo mais nada.
+```
+
+```text
+O Blip de {nome} tem boné.|
+Tudo isso por ter sido|
+incomodado direitinho.
+```
+
+```text
+Paciência não rende boné.|
+Persistência talvez.
+```
+
+
+## pista_touca
+
+```text
+O Blip de {nome} tá de touca.|
+Dizem que vem de muita noite|
+bem dormida.
+```
+
+```text
+Touca.|
+Ganha quem dorme|
+sem ninguém atrapalhar.
+```
+
+```text
+~Esse chapéu é de quem
+repetiu o sono
+várias vezes.~
+```
+
+```text
+[sonolento]Touca é coisa de descanso.|
+De vários, não de um.
+```
+
+```text
+O Blip de {nome} tem touca.|
+Dormiu direito.|
+Várias vezes.
+```
+
+```text
+Pra ganhar touca|
+tem que me deixar em paz|
+mais de uma noite.
+```
+
+
+## pista_coroa
+
+```text
+O Blip de {nome} tá de coroa.|
+Dizem que é só sorte.|
+Muita.
+```
+
+```text
+Coroa.|
+Não tem como ganhar|
+de propósito.
+```
+
+```text
+~Coroa.
+Um dia, de repente,
+era para ser.~
+```
+
+```text
+[tramando]Tem dia que o acaso|
+acorda generoso.|
+Poucas vezes.
+```
+
+```text
+O Blip de {nome} tem coroa.|
+Ninguém merece uma.|
+É rifa.
+```
+
+```text
+Pra isso não existe receita.|
+Só um dia de sorte.
+```

@@ -210,8 +210,9 @@ class Motor(QObject):
         rede, comp = self.rede, self._comp
         if rede is None:
             return
-        comp.definir_rede([(p.id, p.rotulo, p.estado) for p in rede.pares()], rede.ativa)
+        comp.definir_rede([(p.id, p.rotulo, p.estado, p.chapeu) for p in rede.pares()], rede.ativa)
         rede.definir_estado(comp.estado_rede)
+        rede.definir_chapeu(comp.chapeu_rede)
         for ev in rede.eventos():
             if ev[0] == "chegou":
                 comp.chegou_carta(ev[1], ev[2], ev[3], presente=ev[4])
