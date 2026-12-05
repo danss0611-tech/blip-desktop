@@ -671,3 +671,28 @@ def test_chapeu_rede_so_na_cabeca_ou_mao(comp):
     assert comp.chapeu_rede == "touca"
     comp.chapeu.lugar = "fora"
     assert comp.chapeu_rede == ""
+
+
+def test_vizinho_trocando_de_chapeu_comenta_so_uma_vez(monkeypatch):
+    c, ditos = _novo_rede(monkeypatch)
+    c.definir_rede([("p1", "Ana", "", "")]); rodar(c, 1)
+    antes = len(ditos)
+    for chapeu in ("gorro_natal", "touca", "coroa", "cartola", "bone_cutuque"):
+        c.definir_rede([("p1", "Ana", "", chapeu)]); rodar(c, 1)
+    assert len(ditos) - antes == 1
+
+
+def test_pista_volta_em_outro_dia(monkeypatch):
+    c, ditos = _novo_rede(monkeypatch)
+    c.definir_rede([("p1", "Ana", "", "gorro_natal")]); rodar(c, 400)
+    c.definir_rede([("p1", "Ana", "", "")])
+    c.dia += 1
+    c.definir_rede([("p1", "Ana", "", "gorro_natal")])
+    assert ditos.count("pista_gorro_natal") == 2
+
+
+@pytest.mark.parametrize("lixo", [None, 7, "X" * 300, ["touca"], "Ab c"])
+def test_chapeu_malformado_na_tupla_e_ignorado(monkeypatch, lixo):
+    c, ditos = _novo_rede(monkeypatch)
+    c.definir_rede([("p1", "Ana", "", lixo)])
+    assert not [d for d in ditos if d.startswith(("pista_", "rede_chapeu"))]

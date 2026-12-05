@@ -6175,149 +6175,138 @@ cai coisa do céu.
 ```
 
 ```text
-Esse gorro aí...|
-Acho que vem de uma noite|
-em que todo mundo fica em casa.
+Esse gorro tem cheiro de canela.|
+Não pergunto de onde.
 ```
 
 ```text
 ~Gorro vermelho.
-Só aparece quando o calendário
-tá quase no fim.~
-```
-
-```text
-Quem abre o Blip no fim de dezembro|
-fica sabendo.|
-Não vou dizer o quê.
+Alguém deixou ele debaixo
+de uma árvore.~
 ```
 
 ```text
 O Blip de {nome} tem gorro.|
-Eu também ia ter,|
-se eu aparecesse na hora certa.
+Deve ter nascido|
+num clima de renas.
 ```
 
 ```text
-[tramando]Um dia do ano|
-só dá pra pegar esse|
-se tiver gente em volta.
+Gorro assim só dá|
+em época de pisca-pisca.
 ```
 
+```text
+Dizem que o velhinho esquece coisa por aí.|
+Não sei de nada.
+```
 
 ## pista_cone_ano_novo
 
 ```text
 O Blip de {nome} tá de cone.|
-Dizem que ele aparece|
-quando o ano vira.
+Dizem que cone é filho|
+de estouro e confete.
 ```
 
 ```text
 Cone de festa.|
-Só chega depois|
-que a contagem acaba.
+Ninguém lembra de onde veio.|
+Tinha barulho demais.
 ```
 
 ```text
-~Esse chapéu veio
-no último dia.
-Ou no primeiro.~
+~Esse chapéu cheira a champanhe
+e a promessa que ninguém cumpre.~
 ```
 
 ```text
-[tramando]O Blip de {nome} sabe|
-onde estava na virada.|
-Eu também.
+[tramando]O Blip de {nome} ganhou cone|
+numa noite que termina|
+em recomeço.
 ```
 
 ```text
-Dizem que o cone vem|
-quando o relógio dá a volta.|
-Não sei de nada.
+Dizem que o cone aparece|
+onde tem fogos de artifício.
 ```
 
 ```text
-Festa tem hora.|
-O cone sabe qual.
+Cone.|
+Combina com resolução|
+que dura uma semana.
 ```
-
 
 ## pista_bone_cutuque
 
 ```text
 O Blip de {nome} tá de boné.|
-Dizem que vem de uma|
-teimosia boa.
-```
-
-```text
-Esse boné aí...|
-acho que ganha quem não desiste|
-de me incomodar.
+Dizem que é presente|
+de gente chata.
 ```
 
 ```text
 ~Boné.
-Só vem pra quem insiste
-sem parar.~
+Algum humano sem o que fazer
+com as mãos.~
 ```
 
 ```text
-[tramando]Uns dedos insistentes|
-resolvem muita coisa.|
-Não digo mais nada.
+[tramando]Esse boné tem digital.|
+Várias.
 ```
 
 ```text
 O Blip de {nome} tem boné.|
-Tudo isso por ter sido|
-incomodado direitinho.
+Eu contaria como ganhei o meu.|
+Ainda dói.
 ```
 
 ```text
-Paciência não rende boné.|
-Persistência talvez.
+Boné de rua.|
+Só chega em quem me conhece|
+de perto demais.
 ```
 
+```text
+Dizem que boné|
+é feito de ponta de dedo.
+```
 
 ## pista_touca
 
 ```text
 O Blip de {nome} tá de touca.|
-Dizem que vem de muita noite|
-bem dormida.
+Dizem que ela é tricotada|
+com sonho.
 ```
 
 ```text
 Touca.|
-Ganha quem dorme|
-sem ninguém atrapalhar.
+Coisa de quem tem fama|
+de dorminhoco.
 ```
 
 ```text
-~Esse chapéu é de quem
-repetiu o sono
-várias vezes.~
+~Esse chapéu esquenta.
+Deve ser de tanto cochilo.~
 ```
 
 ```text
-[sonolento]Touca é coisa de descanso.|
-De vários, não de um.
+[sonolento]Touca é coisa de lençol.|
+Não me pergunte mais.
 ```
 
 ```text
 O Blip de {nome} tem touca.|
-Dormiu direito.|
-Várias vezes.
+Tem Blip que vive de olho fechado.|
+É talento.
 ```
 
 ```text
-Pra ganhar touca|
-tem que me deixar em paz|
-mais de uma noite.
+Dizem que touca nasce|
+de travesseiro velho.
 ```
-
 
 ## pista_coroa
 
