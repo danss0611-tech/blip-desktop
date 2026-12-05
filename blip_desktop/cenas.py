@@ -74,7 +74,7 @@ CENAS: dict[Evento, Cena] = {}
 TRAVESSURAS = frozenset({Evento.TRAMAR, Evento.CACAR_CURSOR, Evento.VASSOURA})
 # precisam do chão (a bola rola, a vassoura varre, o avião pousa nele)
 SO_NO_CHAO = frozenset({Evento.BOLA, Evento.VASSOURA, Evento.AVIAO, Evento.SKATE, Evento.PIPA,
-                        Evento.GUARDAR, Evento.PISTA})
+                        Evento.GUARDAR, Evento.PISTA, Evento.BUSCAR_CHAPEU})
 
 
 def cena(ev: Evento):
@@ -1250,31 +1250,40 @@ def _pipa(ator):
             ator.largar_pipa()
 
 
+def _ir_ate(ator, ident):
+    """Anda até o objeto solto `ident` no chão. Devolve False (desiste) se ele sumiu, se o
+    dono pegou, se deixou de estar esquecido ou se o caminho demorou demais."""
+    m, lado = ator.mundo, ator.lado
+    o = ator.solto(ident)
+    if o is None:
+        return False
+    limite = 3.0 + abs(o.x - m.x) / (40.0 * ator.k)
+    t0 = ator.agora
+    while True:
+        o = ator.solto(ident)
+        if o is None or o.pego or not ator.ainda_esquecido(ident) or ator.agora - t0 > limite:
+            return False
+        ator.olhar_ponto(o.x, o.y, 0.3)
+        if abs(m._limita_x(o.x) - m.x) < 0.5 * lado:
+            break
+        m.andar_para(o.x)
+        yield quadro()
+    m.parar()
+    return True
+
+
 @cena(Evento.GUARDAR)
 def _guardar(ator):
     """Um item esquecido no chão: anda até ele, pega, reclama às vezes e guarda. Desiste se
     o dono mexer no item no caminho; cancelado, o item fica e a contagem recomeça."""
-    m, lado = ator.mundo, ator.lado
+    m = ator.mundo
     ident = ator.consumir_guardar_alvo()
     if ident is None:
         return
     feito = False
     try:
-        o = ator.solto(ident)
-        if o is None:
+        if not (yield from _ir_ate(ator, ident)):
             return
-        limite = 3.0 + abs(o.x - m.x) / (40.0 * ator.k)
-        t0 = ator.agora
-        while True:
-            o = ator.solto(ident)
-            if o is None or o.pego or not ator.ainda_esquecido(ident) or ator.agora - t0 > limite:
-                return
-            ator.olhar_ponto(o.x, o.y, 0.3)
-            if abs(m._limita_x(o.x) - m.x) < 0.5 * lado:
-                break
-            m.andar_para(o.x)
-            yield quadro()
-        m.parar()
         yield segundos(0.3)
         if not ator.ainda_esquecido(ident) or not ator.recolher_item(ident):
             return
@@ -1282,6 +1291,31 @@ def _guardar(ator):
         yield segundos(0.6)
         ator.guardar()
         yield segundos(0.4)
+    finally:
+        m.parar()
+        if not feito:
+            ator.zerar_esquecido(ident)
+
+
+@cena(Evento.BUSCAR_CHAPEU)
+def _buscar_chapeu(ator):
+    """O chapéu ficou no chão (caiu, foi puxado ou esquecido): anda até ele, pega e veste.
+    Desiste como a GUARDAR (o dono mexeu no chapéu no caminho)."""
+    m = ator.mundo
+    ident = ator.consumir_buscar_alvo()
+    if ident is None:
+        return
+    feito = False
+    try:
+        if not (yield from _ir_ate(ator, ident)):
+            return
+        yield segundos(0.3)
+        if not ator.ainda_esquecido(ident) or not ator.vestir_do_chao(ident):
+            return
+        feito = True
+        yield segundos(0.5)
+        if ator.rng.random() < 0.5 and ator.dizer("chapeu_de_volta"):
+            yield ate_parar_de_falar()
     finally:
         m.parar()
         if not feito:

@@ -29,10 +29,13 @@ class ChapeuCabeca:
         self._ang = Mola()
         self._antenas = Mola(x=1.0)
 
-    def vestir(self, modelo: str) -> None:
+    def vestir(self, modelo: str, pop: bool = True) -> None:
+        """Na cabeça: com um pop, ou (sem pop) já assentado e com as antenas escondidas."""
         self.modelo = modelo
         self.lugar = "cabeca"
-        self._dy.x, self._dy.v = POP, 0.0
+        self._dy.x, self._dy.v = (POP if pop else 0.0), 0.0
+        if not pop:
+            self._antenas.x, self._antenas.v = 0.0, 0.0
 
     def tirar(self) -> str:
         modelo = self.modelo
@@ -41,11 +44,13 @@ class ChapeuCabeca:
         return modelo
 
     def para_mao(self) -> None:
-        if self.modelo:
+        """Da cabeça para a mão (o tirado continua fora)."""
+        if self.modelo and self.lugar != "fora":
             self.lugar = "mao"
 
     def para_cabeca(self) -> None:
-        if self.modelo:
+        """Da mão de volta para a cabeça (o tirado continua fora)."""
+        if self.modelo and self.lugar != "fora":
             self.lugar = "cabeca"
 
     def passo(self, dt: float, ay_u: float, ax_u: float, dormindo: bool) -> None:

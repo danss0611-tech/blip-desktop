@@ -17,6 +17,7 @@ from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKA
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
 from . import chapeus as _chapeus
+from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
@@ -28,7 +29,7 @@ from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
 from .ocasioes import Ocasioes, categoria_app
 from .reacoes import Reacao, reacao
-from .rosto import BASE_U, CAB_L, CAB_Y, CENTRO_X, EFEITO_DURACAO, OLHO_Y, QUADRO_U, Efeito, Humor
+from .rosto import BASE_U, CAB_A, CAB_BASE, CAB_L, CAB_Y, CENTRO_X, EFEITO_DURACAO, OLHO_Y, QUADRO_U, Efeito, Humor
 from .tela_win import InfoJanela, comum, elegivel, tela_cheia
 
 # mouse por perto (px × k, segundos)
@@ -68,6 +69,10 @@ JOGADO_VEL = 600.0
 FREIO_CHANCE, FREIO_ALTURA = 3, 200.0   # jogado com força e alto: 1 em 3 freia com a hélice
 MENEIO_CURTO_S = 0.7
 CHEGADA_ESPERA_S = 0.5      # escondido um instante antes de subir
+# chapéu
+CHAPEU_CAI_VY = 600.0       # × k: jogado para cima mais rápido que isso, o chapéu cai
+CHAPEU_EMPURRAO = 250.0     # × k: o chapéu que cai sai um pouco mais para cima que ele
+CHAPEU_BUSCAR_S = 2.5       # o chapéu dele parado no chão esse tempo: vai buscar
 # sono
 SONOLENTO_S, DORMINDO_S = 90.0, 180.0
 SONHO_S, ACORDAR_S = 40.0, 2.0
@@ -162,6 +167,7 @@ class _Solto:
     ja_andou: bool = False                   # skate: já deu a volta antes de ser guardado
     fica: bool = False                       # não é do inventário, mas o dono arrasta (a pista)
     sem_carta_ate: float = 0.0               # acabou de sair de uma carta: não volta para dentro já
+    do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
 
 
 @dataclass
@@ -208,6 +214,9 @@ class Comportamento:
         self.locutor = Locutor()
         self.silenciado = False
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
+        self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
+        self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
+        self._buscar_alvo: int | None = None
         self.agitacao = "normal"
         self.hora = 12
         self.ultima_fala: Fala | None = None
@@ -326,11 +335,41 @@ class Comportamento:
         return qx + CENTRO_X * u, qy + OLHO_Y * u
 
     def acerta(self, gx: float, gy: float) -> bool:
+        """O clique cai na cabeça ou no chapéu na cabeça."""
         if self.mundo.sumido:
             return False
+        return self._na_cabeca(gx, gy) or self._no_chapeu(gx, gy)
+
+    def _na_cabeca(self, gx: float, gy: float) -> bool:
         x, y, w, h = self.cabeca()
         m = self._u()
         return x - m <= gx <= x + w + m and y - m <= gy <= y + h + m
+
+    def caixa_chapeu(self) -> tuple[float, float, float, float] | None:
+        """Retângulo do chapéu na cabeça, na tela (x, y, largura, altura); None sem chapéu."""
+        c = self.chapeu
+        if c.lugar != "cabeca":
+            return None
+        from .desenho_chapeus import CAIXA          # (o desenho puxa o Qt: só quando precisa)
+        caixa = CAIXA.get(c.modelo)
+        if caixa is None:
+            return None
+        bx, by, bw, bh = caixa
+        u = self._u()
+        qx, qy = self._canto()
+        q = self._quadro
+        topo, dx = CAB_Y, 0.0
+        if q is not None:
+            topo = CAB_BASE - CAB_A * q.rosto.sy + q.bob + q.chapeu_dy
+            dx = q.rosto.virar
+        return qx + (CENTRO_X + dx + bx) * u, qy + (topo + by) * u, bw * u, bh * u
+
+    def _no_chapeu(self, gx: float, gy: float) -> bool:
+        cx = self.caixa_chapeu()
+        if cx is None:
+            return False
+        x, y, w, h = cx
+        return x <= gx <= x + w and y <= gy <= y + h
 
     @property
     def livre(self) -> bool:
@@ -631,8 +670,8 @@ class Comportamento:
         """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
         fora = {self._nome_menu(s.obj) for s in self._soltos.values() if s.do_menu and not s.sumindo}
         fora |= self._reservados
-        if self.colecao.cabeca:                      # na cabeça ou na mão (a Task 9 refina)
-            fora.add(_chapeus.menu_de(self.colecao.cabeca))
+        if self.chapeu.lugar != "fora" and self.chapeu.modelo:      # na cabeça ou na mão
+            fora.add(_chapeus.menu_de(self.chapeu.modelo))
         for s in self._soltos.values():             # o que está dentro de uma carta ou caixa na tela
             if isinstance(s.obj, (Carta, CaixaPapelao)) and not s.sumindo:
                 fora |= correio.menus_dentro(s.obj.conteudo)
@@ -727,6 +766,9 @@ class Comportamento:
         if (isinstance(o, Pipa) and s.do_menu and self._perto_do_blip(gx, gy)
                 and abs(o.velocidade_mao) < ENTREGA_MAX * self.k and self._entregar_pipa(ident)):
             return
+        if (isinstance(o, Chapeu) and s.do_menu and self._perto_do_blip(gx, gy)
+                and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k and self._dar_chapeu(ident)):
+            return
         falou = self._tratar_avisos(s)
         if not falou and math.hypot(o.vx, o.vy) > JOGADA_FORTE * self.k:
             self._falar_solto("jogou", 0.6)
@@ -738,7 +780,97 @@ class Comportamento:
         s.sumindo = True
         if self._arrasto is not None and self._arrasto.ident == ident:
             self._arrasto = None
+        o = s.obj
+        if isinstance(o, Chapeu) and o.modelo == self.colecao.cabeca and self.chapeu.lugar == "fora":
+            self.colecao.tirar()                      # guardou o chapéu dele: fica sem nenhum
         self._falar_solto("inv_guarda", 0.7)
+
+    # ------------------------------------------------------------ chapéu
+    def vestir_chapeu(self, id: str, pop: bool = True) -> None:
+        """Põe o chapéu `id` na cabeça (com um pop; sem pop, já assentado)."""
+        self.chapeu.vestir(id, pop)
+
+    def _derrubar_chapeu(self) -> None:
+        """Jogado para cima: o chapéu sai da cabeça com a velocidade dele (e um pouco mais para
+        cima) e cai no chão como objeto. Ele vai buscar depois (`colecao.cabeca` não muda)."""
+        x, y, w, h = self.caixa_chapeu()
+        modelo = self.chapeu.tirar()
+        k = self.k
+        obj = Chapeu(x + w / 2, y + h / 2, self._u(), k, modelo)
+        obj.vx, obj.vy = self.mundo.vel
+        obj.vy -= CHAPEU_EMPURRAO * k
+        ident = self.soltar(obj)
+        self._soltos[ident].do_menu = self._soltos[ident].do_chapeu = True
+        if self._rng.random() < 0.5:
+            self.dizer("chapeu_caiu")
+
+    def _puxar_chapeu(self, gx: float, gy: float) -> None:
+        """O dono pegou o chapéu da cabeça: vira o objeto na mão do mouse (como do inventário).
+        Os botões seguintes (`mover`/`soltar_botao`) vão para ele."""
+        x, y, w, h = self.caixa_chapeu()
+        modelo = self.chapeu.tirar()
+        obj = Chapeu(x + w / 2, y + h / 2, self._u(), self.k, modelo)
+        obj.pegar(gx, gy)
+        ident = self.soltar(obj)
+        self._soltos[ident].do_menu = self._soltos[ident].do_chapeu = True
+        self._arrasto = _Arrasto(ident, gx, gy, True)
+        self._puxando = ident
+        if self._sono == "acordado":
+            self._reagir(Humor.SURPRESO, 0.6)
+
+    def _dar_chapeu(self, ident: int) -> bool:
+        """O dono soltou um chapéu devagar em cima dele: veste esse; o que estava na cabeça
+        volta para o inventário."""
+        if not self._pode_receber():
+            return False
+        o = self._soltos.pop(ident).obj
+        self.colecao.dar(o.modelo, self.dia)
+        self.vestir_chapeu(o.modelo)
+        self.animador.pular()
+        self._reagir(Humor.FELIZ, 1.2)
+        return True
+
+    def vestir_do_chao(self, ident: int) -> bool:
+        """Pega o chapéu do chão e veste (a cena BUSCAR_CHAPEU chama)."""
+        s = self._soltos.get(ident)
+        if s is None or s.sumindo or not isinstance(s.obj, Chapeu) or s.obj.pego:
+            return False
+        del self._soltos[ident]
+        if self._arrasto is not None and self._arrasto.ident == ident:
+            self._arrasto = None
+        modelo = s.obj.modelo
+        if self.colecao.cabeca != modelo:
+            self.colecao.vestir(modelo, self.dia)
+        self.vestir_chapeu(modelo)
+        return True
+
+    def consumir_buscar_alvo(self) -> int | None:
+        ident, self._buscar_alvo = self._buscar_alvo, None
+        return ident
+
+    def _buscar(self, ident: int) -> bool:
+        self._buscar_alvo = ident
+        if self.diretora.iniciar(Evento.BUSCAR_CHAPEU, self):
+            return True
+        self._buscar_alvo = None
+        return False
+
+    def _buscar_chapeu_passo(self) -> bool:
+        """Livre, no chão e sem chapéu: o dele parado no chão há CHAPEU_BUSCAR_S, vai buscar."""
+        if (self.chapeu.lugar != "fora" or not self.livre or self.mundo.estado != "chao"
+                or self._arrasto is not None):
+            return False
+        cands = [(s.parado_s, i) for i, s in self._soltos.items()
+                 if s.do_chapeu and s.parado_s >= CHAPEU_BUSCAR_S]
+        return bool(cands) and self._buscar(max(cands)[1])
+
+    def _chapeu_voo_passo(self) -> None:
+        """Na hélice, o chapéu vai para a mão; de volta ao chão (ou à janela), para a cabeça."""
+        estado = self.mundo.estado
+        if estado == "helice" and self.chapeu.lugar == "cabeca":
+            self.chapeu.para_mao()
+        elif estado in ("chao", "janela") and self.chapeu.lugar == "mao":
+            self.chapeu.para_cabeca()
 
     # ------------------------------------------------------------ skate
     def _perto_do_blip(self, gx: float, gy: float) -> bool:
@@ -1072,6 +1204,11 @@ class Comportamento:
         if ident is None:
             return False
         s = self._soltos[ident]
+        if isinstance(s.obj, Chapeu) and self.chapeu.lugar == "fora":    # sem chapéu: veste
+            if self._buscar(ident):
+                self._recolhendo = True
+                return True
+            return False
         if isinstance(s.obj, Skate) and not s.ja_andou and self._rng.random() < SKATE_ANTES:
             self._skate_entregue, self._skate_para_guardar = ident, True
             if self.diretora.iniciar(Evento.SKATE, self):
@@ -1092,11 +1229,14 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or s.obj.pego:
             return False
-        nome = s.obj.nome
+        o = s.obj
         del self._soltos[ident]
         if self._arrasto is not None and self._arrasto.ident == ident:
             self._arrasto = None
-        self.segurar(nome, "dir")
+        if isinstance(o, Chapeu):
+            self.segurar(o.nome, "dir", modelo=o.modelo)
+        else:
+            self.segurar(o.nome, "dir")
         if self._rng.random() < 0.5:
             self.dizer("guarda_item")
         return True
@@ -1765,10 +1905,18 @@ class Comportamento:
         self._pouso_skate = False
         flagra = False
         ativa = self.diretora.ativa
+        self._puxando = None
         if self._em_atualizacao:                 # atualizando: o clique não interrompe
             self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=True)
             if not self._preso_para_sair:
                 self.animador.pular()
+            return
+        if self._no_chapeu(gx, gy) and not self._na_cabeca(gx, gy):   # pegou o chapéu, não ele
+            if ativa is not None:
+                self.diretora.cancelar("clique")
+            if self._sono != "acordado":
+                self._sono = "acordado"
+            self._puxar_chapeu(gx, gy)
             return
         if ativa in TRAVESSURAS:                 # pego no flagra: a cena acaba e o clique é isso
             self.diretora.cancelar("flagra")
@@ -1790,6 +1938,9 @@ class Comportamento:
         self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=acordou or flagra)
 
     def mover(self, gx: float, gy: float) -> None:
+        if self._puxando is not None:            # o mouse está com o chapéu puxado
+            self.mover_solto(self._puxando, gx, gy)
+            return
         b = self._botao
         if b is None:
             return
@@ -1805,6 +1956,10 @@ class Comportamento:
                 self.dizer("arrastado")
 
     def soltar_botao(self, gx: float, gy: float) -> None:
+        puxado, self._puxando = self._puxando, None
+        if puxado is not None:
+            self.soltar_solto(puxado, gx, gy)
+            return
         b, self._botao = self._botao, None
         if b is None:
             return
@@ -1812,6 +1967,8 @@ class Comportamento:
             self.mundo.arrastar(gx, gy, self._t)
             self.mundo.soltar(self._t)
             self._voo = math.hypot(*self.mundo.vel)
+            if self.mundo.vel[1] < -CHAPEU_CAI_VY * self.mundo.k and self.chapeu.lugar == "cabeca":
+                self._derrubar_chapeu()
             self._freio_pendente = self._voo > JOGADO_VEL * self.mundo.k and self._sortear_freio()
             return
         if b.ignorar or b.carinho or self._t - b.t0 >= TOQUE_S:
@@ -2106,6 +2263,8 @@ class Comportamento:
             self.diretora.passo(dt)
         elif self.atualizando:                   # esperando a hora da cena: nada de novo
             pass
+        elif self._buscar_chapeu_passo():
+            pass
         elif self._recolher_passo():
             pass
         elif self._voo_passo():
@@ -2139,6 +2298,9 @@ class Comportamento:
         u = self._u()
         ax, ay = self.mundo.acel
         quadro = self.animador.passo(dt if dt > 0 else 1e-4, self.mundo.andando, (ax / u, ay / u))
+        self._chapeu_voo_passo()
+        self.chapeu.passo(dt, ay / u, ax / u, self._sono == "dormindo")
+        quadro = replace(quadro, **self.chapeu.campos())
         self._quadro = quadro
         return self._saida(quadro)
 

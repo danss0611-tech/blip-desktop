@@ -95,6 +95,8 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `pipa_recolhe` | recolhendo a linha para guardar |
 | `pipa_cortou` | cortaram a linha da pipa dele |
 | `guarda_item` | recolhendo um item esquecido no chão |
+| `chapeu_caiu` | às vezes, quando é jogado para cima e o chapéu cai |
+| `chapeu_de_volta` | às vezes, quando pega o chapéu do chão e veste de novo |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
@@ -3010,6 +3012,78 @@ Guardando.|
 Depois some e
 ninguém sabe onde tá.
 Eu sei.
+```
+
+## chapeu_caiu
+
+```text
+Meu chapéu.|
+Você derrubou
+o meu chapéu.[bravo]
+```
+
+```text
+O chapéu ficou.|
+Eu fui.|
+Péssima ideia.
+```
+
+```text
+Isso custou caro.|
+Não custou nada.|
+Mas podia.
+```
+
+```text
+Primeiro eu.|
+Depois o chapéu.|
+Anotado.[tramando]
+```
+
+```text
+Sem chapéu.|
+Me sinto pelado.|
+Não olha.
+```
+
+```text
+O chapéu subiu
+mais que eu.|
+Ele ganhou.
+```
+
+## chapeu_de_volta
+
+```text
+Pronto.|
+Ninguém viu nada.
+```
+
+```text
+De volta.[orgulhoso]|
+Sem ajuda.
+```
+
+```text
+Bem melhor.|
+A cabeça tava fria.
+```
+
+```text
+Achei.|
+Ele tava fugindo.
+```
+
+```text
+Chapéu no lugar.|
+Dignidade no lugar.|
+Mais ou menos.
+```
+
+```text
+Isso fica comigo.|
+Na cabeça.
+De onde não devia ter saído.
 ```
 
 ## inv_tinta

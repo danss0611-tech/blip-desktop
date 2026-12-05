@@ -501,3 +501,29 @@ def test_passeio_voando_pousa_na_janela_quando_sorteia(falas):
         pousou_em_janela |= c.mundo.estado == "janela"
         assert c.diretora.ativa is None
     assert pousou_em_janela
+
+
+def test_buscar_chapeu_desiste_se_o_dono_pega_no_caminho(falas):
+    c = ator(falas)
+    c.colecao.ganhar("touca"); c.colecao.cena_feita("touca", 0)
+    c.vestir_chapeu("touca", pop=False)
+    rodar(c, 1)
+    x, y, w, h = c.caixa_chapeu()
+    c.apertar(x + w / 2, y + h / 2)
+    longe = c.mundo.x + 700
+    c.mover(longe, 600)
+    rodar(c, 0.5)                                         # parado: o chapéu só cai
+    c.soltar_botao(longe, 600)
+    ident = max(c._soltos)
+    for _ in range(round(15 / DT)):
+        c.tick(DT, None)
+        if c.diretora.ativa == Evento.BUSCAR_CHAPEU:
+            break
+    assert c.diretora.ativa == Evento.BUSCAR_CHAPEU
+    rodar(c, 0.5)
+    o = c.solto(ident)
+    c.apertar_solto(ident, o.x, o.y)
+    c.mover_solto(ident, o.x - 300, o.y - 200)
+    rodar(c, 0.5)
+    assert c.diretora.ativa != Evento.BUSCAR_CHAPEU and c.chapeu.lugar == "fora"
+    c.soltar_solto(ident, o.x - 300, o.y - 200)

@@ -2,7 +2,8 @@
 
 Sem moldura, sempre por cima, sem foco e sem botão na barra de tarefas. O
 fundo é transparente (no Windows o clique em pixel transparente passa para
-quem está embaixo) e, por garantia, o clique só vale dentro da cabeça.
+quem está embaixo) e, por garantia, o clique só vale dentro da cabeça ou do
+chapéu na cabeça (`acerta`; puxar o chapéu tira ele).
 """
 from __future__ import annotations
 

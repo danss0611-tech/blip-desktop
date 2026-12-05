@@ -322,16 +322,29 @@ def test_a_noite_parte_das_falas_espontaneas_e_de_noite():
     assert {c.gatilho_espontaneo() for _ in range(200)} == {"papo"}
 
 
-def jogar_de_lado(c, altura):
-    """Segura o Blip `altura` px acima do chão e dá um peteleco rápido para o lado."""
+def jogar_de_lado(c, altura=400, forte=False):
+    """Segura o Blip `altura` px acima do chão e dá um peteleco rápido para o lado (`forte`:
+    passa de JOGADA_FORTE)."""
     x, y = centro(c)
+    dx = 150 if forte else 60
     c.apertar(x, y)
     c.tick(DT, (x, y))
     c.mover(x, y - altura)
     rodar(c, 0.3, (x, y - altura))
-    c.mover(x + 60, y - altura)
-    c.tick(DT, (x + 60, y - altura))
-    c.soltar_botao(x + 60, y - altura)
+    c.mover(x + dx, y - altura)
+    c.tick(DT, (x + dx, y - altura))
+    c.soltar_botao(x + dx, y - altura)
+
+
+def jogar_para_cima(c):
+    """Arrasto rápido para cima e solta no meio do movimento."""
+    x, y = centro(c)
+    c.apertar(x, y)
+    c.tick(DT, (x, y))
+    for i in range(1, 6):
+        c.mover(x, y - 40 * i)
+        c.tick(DT, (x, y - 40 * i))
+    c.soltar_botao(x, y - 200)
 
 
 def test_jogado_alto_freia_com_a_helice():
@@ -404,3 +417,120 @@ def test_pegar_chapeu_do_menu():
     c.colecao.ganhar("coroa")
     ident = c.pegar_do_menu("chapeu:coroa", 300, 300)
     assert ident is not None and "chapeu:coroa" in c.nomes_fora()
+
+
+# ------------------------------------------------------------------ chapéu na cabeça
+def com_chapeu(id="touca"):
+    c = novo()
+    c.colecao.ganhar(id); c.colecao.cena_feita(id, 0)
+    c.vestir_chapeu(id, pop=False)
+    rodar(c, 1)
+    return c
+
+
+def chapeus_soltos(c):
+    return [s for s in c.tick(DT, LONGE).soltos if s.nome == "chapeu"]
+
+
+def ponto_do_chapeu(c):
+    """Centro da caixa do chapéu na cabeça, na tela."""
+    x, y, w, h = c.caixa_chapeu()
+    return x + w / 2, y + h / 2
+
+
+def ultimo_solto(c):
+    return max(c._soltos)
+
+
+def test_jogado_para_cima_cai_o_chapeu_e_ele_busca():
+    c = com_chapeu()
+    jogar_para_cima(c)
+    assert c.chapeu.lugar == "fora" and len(chapeus_soltos(c)) == 1
+    rodar(c, 20)
+    assert c.chapeu.lugar == "cabeca" and chapeus_soltos(c) == []
+    assert c.colecao.cabeca == "touca"
+
+
+def test_jogado_de_lado_nao_cai():
+    c = com_chapeu()
+    jogar_de_lado(c)
+    assert c.chapeu.lugar in ("cabeca", "mao")
+
+
+def test_voo_leva_na_mao_e_repoe():
+    from blip_desktop.diretor import Evento
+    c = com_chapeu()
+    c.encenar(Evento.PASSEIO_VOANDO)
+    rodar(c, 1.5)
+    assert c.chapeu.lugar == "mao"
+    rodar(c, 40)
+    assert c.chapeu.lugar == "cabeca"
+
+
+def test_dar_chapeu_troca():
+    c = com_chapeu("touca"); c.colecao.ganhar("coroa")
+    ident = c.pegar_do_menu("chapeu:coroa", c.mundo.x, c.mundo.y - 30)
+    c.soltar_solto(ident, c.mundo.x, c.mundo.y - 30)
+    rodar(c, 0.5)
+    assert c.colecao.dono == "coroa" and c.chapeu.modelo == "coroa"
+    assert "chapeu:touca" not in c.nomes_fora()
+
+
+def test_tirar_e_guardar_deixa_sem_chapeu():
+    c = com_chapeu()
+    c.zona_guardar = lambda gx, gy: gy < 50
+    x, y = ponto_do_chapeu(c)
+    assert c.acerta(x, y)
+    c.apertar(x, y); c.mover(x, 20); c.soltar_botao(x, 20)
+    rodar(c, 30)
+    assert c.colecao.dono == "" and c.colecao.cabeca == "" and c.chapeu.lugar == "fora"
+
+
+def test_chapeu_na_cabeca_e_na_mao_esta_fora_do_inventario():
+    c = com_chapeu()
+    assert "chapeu:touca" in c.nomes_fora()
+    c.chapeu.para_mao()
+    assert "chapeu:touca" in c.nomes_fora()
+
+
+def test_chapeu_puxado_e_largado_no_chao_ele_busca():
+    c = com_chapeu()
+    x, y = ponto_do_chapeu(c)
+    c.apertar(x, y)
+    longe = c.mundo.x + 400
+    c.mover(longe, 600); rodar(c, 0.5); c.soltar_botao(longe, 600)       # parado: só cai
+    assert c.chapeu.lugar == "fora" and "chapeu:touca" in c.nomes_fora()
+    rodar(c, 20)
+    assert c.chapeu.lugar == "cabeca" and chapeus_soltos(c) == []
+    assert c.colecao.cabeca == "touca"
+
+
+def test_chapeu_do_menu_esquecido_ele_veste_se_esta_sem():
+    c = novo()
+    c.colecao.ganhar("coroa")
+    x = c.mundo.x + 300
+    ident = c.pegar_do_menu("chapeu:coroa", x, 900)
+    c.mover_solto(ident, x, 900)
+    c.soltar_solto(ident, x, 900)
+    rodar(c, 30)
+    assert c.chapeu.lugar == "fora"
+    rodar(c, 30)
+    assert c.chapeu.lugar == "cabeca" and c.chapeu.modelo == "coroa"
+    assert c.colecao.cabeca == "coroa" and c.colecao.dono == ""
+
+
+def test_guardar_segundo_chapeu_mostra_o_chapeu_na_mao():
+    c = com_chapeu("touca"); c.colecao.ganhar("coroa")
+    x = c.mundo.x + 300
+    ident = c.pegar_do_menu("chapeu:coroa", x, 900)
+    c.mover_solto(ident, x, 900)
+    c.soltar_solto(ident, x, 900)
+    vistos = set()
+    for _ in range(round(70 / DT)):
+        s = c.tick(DT, LONGE)
+        if s.mao is not None:
+            vistos.add((s.mao[0], s.mao[1].get("modelo")))
+        if "chapeu:coroa" not in c.nomes_fora():
+            break
+    assert ("chapeu", "coroa") in vistos
+    assert c.chapeu.modelo == "touca" and c.chapeu.lugar == "cabeca"

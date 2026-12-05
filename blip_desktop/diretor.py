@@ -47,6 +47,7 @@ class Evento(Enum):
     PIPA = auto()               # só quando entregam a pipa (fora do sorteio)
     GUARDAR = auto()            # recolhe um item esquecido no chão (fora do sorteio)
     AVIAO_REDE = auto()         # joga o aviãozinho de papel para outro PC (fora do sorteio)
+    BUSCAR_CHAPEU = auto()      # vai até o chapéu caído e veste de novo (fora do sorteio)
     GLITCH = auto()
     FALSO_ERRO = auto()
     HAL = auto()

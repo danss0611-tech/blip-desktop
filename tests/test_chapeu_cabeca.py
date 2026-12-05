@@ -52,3 +52,15 @@ def test_campos_batem_com_quadro():
 def test_dormindo_desliza_para_a_frente_dentro_do_limite():
     c = ChapeuCabeca(); c.vestir("touca"); rodar(c, 3, dormindo=True)
     assert 0 < abs(c.campos()["chapeu_ang"]) <= 0.35
+
+
+def test_tirado_nao_volta_pela_mao_nem_pela_cabeca():
+    c = ChapeuCabeca(); c.vestir("touca"); c.tirar()
+    c.para_mao(); c.para_cabeca()
+    assert c.lugar == "fora" and c.campos()["chapeu"] == ""
+
+
+def test_vestir_sem_pop_ja_assentado():
+    c = ChapeuCabeca(); c.vestir("touca", pop=False)
+    f = c.campos()
+    assert f["chapeu_dy"] == 0.0 and f["antenas"] == 0.0
