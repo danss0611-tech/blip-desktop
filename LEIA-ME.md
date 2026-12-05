@@ -154,6 +154,11 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
 ## Para quem mexe no código
 
 - **Testes:** `python -m pytest tests -q`
+- **Menu admin:** `python ferramentas/admin.py` abre o Blip pelo código com um painel ao lado:
+  disparar qualquer cena, cara ou fala, ganhar/vestir chapéus, ativar segredos, mexer na
+  memória, fingir carta/caixa/aviãozinho chegando, fingir a atualização e fingir a data (Natal,
+  Ano-Novo, amanhã). Usa uma config separada (`admin-config.json`); `--config-real` usa a de
+  verdade e `--sem-rede` não aparece para os outros Blips. Não vai no instalador.
 - **Publicar uma versão** (os PCs instalados se atualizam sozinhos): uma vez, instale o Inno Setup
   (`winget install JRSoftware.InnoSetup`). Depois, no branch `main` e sem nada por commitar:
   `python ferramentas/publicar.py 1.1.0 "o que mudou"`. Ele grava a versão em
