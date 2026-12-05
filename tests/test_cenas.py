@@ -601,9 +601,15 @@ def test_troca_so_no_sorteio_com_dois_chapeus(falas):
     c = ator(falas)
     assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos
     c.colecao.ganhar("touca"); c.colecao.ganhar("chapeu_do_futuro")
+    c.colecao.cena_feita("touca", 0); c.colecao.cena_feita("chapeu_do_futuro", 0)
+    c.vestir_chapeu("touca", pop=False)
     assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos     # o desconhecido não conta
     c.colecao.ganhar("coroa")
+    assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos     # o pendente ainda não conta
+    c.colecao.pendentes.remove("coroa")
     assert Evento.TROCAR_CHAPEU in c._contexto().permitidos
+    c.chapeu.tirar()
+    assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos     # sem chapéu: o dono quis assim
 
 
 def test_troca_no_catalogo_rara_e_uma_por_dia():

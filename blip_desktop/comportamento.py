@@ -525,7 +525,8 @@ class Comportamento:
             permitidos -= {Evento.SKATE}
         if not self.pode_pista():
             permitidos -= {Evento.PISTA}
-        if sum(1 for c in _chapeus.CHAPEUS if c.id in self.colecao.ganhos) < 2:
+        if (self.chapeu.lugar != "cabeca"               # sem chapéu = o dono quer ele sem
+                or sum(1 for c in _chapeus.CHAPEUS if c.id in self._revelados()) < 2):
             permitidos -= {Evento.TROCAR_CHAPEU}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
@@ -705,11 +706,15 @@ class Comportamento:
         """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
         return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
 
+    def _revelados(self) -> set[str]:
+        """Chapéus ganhos que já tiveram a cena de chapéu novo (o pendente ainda é surpresa)."""
+        return self.colecao.ganhos - set(self.colecao.pendentes)
+
     def itens_menu(self) -> list[tuple[str, str]]:
         """(nome, rótulo) do que o inventário oferece: os adereços, depois os chapéus
-        ganhos (e conhecidos) na ordem do catálogo."""
+        ganhos (conhecidos e já revelados) na ordem do catálogo."""
         itens = [(nome, rotulo) for nome, (rotulo, _) in FABRICAS.items()]
-        ganhos = self.colecao.ganhos
+        ganhos = self._revelados()
         itens += [(_chapeus.menu_de(c.id), c.rotulo) for c in _chapeus.CHAPEUS if c.id in ganhos]
         return itens
 
@@ -718,7 +723,7 @@ class Comportamento:
         ou None se já está na tela (ou, no caso do chapéu, se não foi ganho)."""
         id_chapeu = _chapeus.id_do_menu(nome)
         if id_chapeu is not None:
-            if (not _chapeus.conhecido(id_chapeu) or id_chapeu not in self.colecao.ganhos
+            if (not _chapeus.conhecido(id_chapeu) or id_chapeu not in self._revelados()
                     or nome in self.nomes_fora()):
                 return None
             obj = Chapeu(gx, gy, self._u(), self.k, id_chapeu)
@@ -914,12 +919,15 @@ class Comportamento:
 
     def consumir_troca(self) -> tuple[str, str, bool] | None:
         """(alvo, fala, guarda o atual) da troca: a do dia, se tem; senão sorteia outro chapéu
-        ganho e conhecido (fora o da cabeça e os que estão na tela)."""
+        ganho, revelado e conhecido (fora o da cabeça e os que estão na tela). Sem chapéu na
+        cabeça não sorteia: o dono deixou ele sem."""
         t, self._troca = self._troca, None
         if t is not None:
             return t
-        atual = self.chapeu.modelo if self.chapeu.lugar != "fora" else ""
-        fora, ganhos = self.nomes_fora(), self.colecao.ganhos
+        if self.chapeu.lugar != "cabeca":
+            return None
+        atual = self.chapeu.modelo
+        fora, ganhos = self.nomes_fora(), self._revelados()
         cands = [c.id for c in _chapeus.CHAPEUS
                  if c.id in ganhos and c.id != atual and _chapeus.menu_de(c.id) not in fora]
         return (self._rng.choice(cands), "chapeu_troca", True) if cands else None
@@ -2124,10 +2132,14 @@ class Comportamento:
         if self._no_chapeu(gx, gy) and not self._na_cabeca(gx, gy):   # pegou o chapéu, não ele
             if ativa is not None:
                 self.diretora.cancelar("clique")
-            if self._sono != "acordado":
-                self._sono = "acordado"
-            self._puxar_chapeu(gx, gy)
-            return
+                ativa = None
+            # a cena cancelada pode ter tirado o chapéu (troca do dia para "sem"): aí é um
+            # aperto normal na cabeça
+            if self.chapeu.lugar == "cabeca" and self.caixa_chapeu() is not None:
+                if self._sono != "acordado":
+                    self._sono = "acordado"
+                self._puxar_chapeu(gx, gy)
+                return
         if ativa in TRAVESSURAS:                 # pego no flagra: a cena acaba e o clique é isso
             self.diretora.cancelar("flagra")
             self.expressao("pego")

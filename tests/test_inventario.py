@@ -924,6 +924,9 @@ def test_inventario_lista_os_chapeus_ganhos_e_refaz_o_carrossel(comp):
     n0 = w.carrossel.n
     comp.colecao.ganhar("touca")
     w.abrir(BLIP, QRect(*AREA), set())
+    assert w.carrossel.n == n0                    # pendente: só aparece depois da cena
+    comp.colecao.cena_feita("touca", 0)
+    w.abrir(BLIP, QRect(*AREA), set())
     assert w.carrossel.n == n0 + 1
     w.carrossel.inicio = n0 - 1
     assert w.item_na_celula(1) == "chapeu:touca"

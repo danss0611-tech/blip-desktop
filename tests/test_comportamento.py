@@ -403,11 +403,17 @@ def test_nao_sai_voando_sozinho_com_o_mouse_largado():
         assert c.diretora.ativa != Evento.PASSEIO_VOANDO
 
 
+def revelado(c, id):
+    """Ganha o chapéu já com a cena de chapéu novo vista (sai da fila sem ir para a cabeça)."""
+    c.colecao.ganhar(id)
+    c.colecao.pendentes.remove(id)
+
+
 def test_inventario_mostra_so_chapeus_ganhos():
     c = novo()
     nomes = [n for n, _ in c.itens_menu()]
     assert not any(n.startswith("chapeu:") for n in nomes)
-    c.colecao.ganhar("touca"); c.colecao.ganhar("cartola")
+    revelado(c, "touca"); revelado(c, "cartola")
     nomes = [n for n, _ in c.itens_menu()]
     assert nomes[-1] == "chapeu:touca" and "chapeu:cartola" not in nomes
 
@@ -415,7 +421,7 @@ def test_inventario_mostra_so_chapeus_ganhos():
 def test_pegar_chapeu_do_menu():
     c = novo()
     assert c.pegar_do_menu("chapeu:coroa", 300, 300) is None          # não ganho
-    c.colecao.ganhar("coroa")
+    revelado(c, "coroa")
     ident = c.pegar_do_menu("chapeu:coroa", 300, 300)
     assert ident is not None and "chapeu:coroa" in c.nomes_fora()
 
@@ -469,7 +475,7 @@ def test_voo_leva_na_mao_e_repoe():
 
 
 def test_dar_chapeu_troca():
-    c = com_chapeu("touca"); c.colecao.ganhar("coroa")
+    c = com_chapeu("touca"); revelado(c, "coroa")
     ident = c.pegar_do_menu("chapeu:coroa", c.mundo.x, c.mundo.y - 30)
     c.soltar_solto(ident, c.mundo.x, c.mundo.y - 30)
     rodar(c, 0.5)
@@ -508,7 +514,7 @@ def test_chapeu_puxado_e_largado_no_chao_ele_busca():
 
 def test_chapeu_do_menu_esquecido_ele_veste_se_esta_sem():
     c = novo()
-    c.colecao.ganhar("coroa")
+    revelado(c, "coroa")
     x = c.mundo.x + 300
     ident = c.pegar_do_menu("chapeu:coroa", x, 900)
     c.mover_solto(ident, x, 900)
@@ -521,7 +527,7 @@ def test_chapeu_do_menu_esquecido_ele_veste_se_esta_sem():
 
 
 def test_guardar_segundo_chapeu_mostra_o_chapeu_na_mao():
-    c = com_chapeu("touca"); c.colecao.ganhar("coroa")
+    c = com_chapeu("touca"); revelado(c, "coroa")
     x = c.mundo.x + 300
     ident = c.pegar_do_menu("chapeu:coroa", x, 900)
     c.mover_solto(ident, x, 900)
@@ -739,9 +745,10 @@ def test_chapeu_no_chao_sobrevive_a_tela_cheia():
 def test_pendente_que_ja_esta_na_tela_sai_da_fila():
     from blip_desktop.diretor import Evento
     c = novo()
-    c.colecao.ganhar("coroa")
-    ident = c.pegar_do_menu("chapeu:coroa", c.mundo.x + 300, 900)
+    revelado(c, "coroa")                               # (o pendente não sai do inventário: aqui
+    ident = c.pegar_do_menu("chapeu:coroa", c.mundo.x + 300, 900)   # ele já estava fora)
     c.soltar_solto(ident, c.mundo.x + 300, 900)
+    c.colecao.pendentes.append("coroa")
     rodar(c, 3)
     assert c.colecao.pendentes == [] and c.colecao.cabeca == ""
     assert c.diretora.ativa != Evento.CHAPEU_NOVO
@@ -755,3 +762,63 @@ def test_pendente_que_ja_esta_na_cabeca_conta_como_feito():
     rodar(c, 1)
     assert c.colecao.pendentes == [] and c.colecao.cabeca == "touca"
     assert c.diretora.ativa != Evento.CHAPEU_NOVO
+
+
+# ------------------------------------------------------------------ revisão final: troca, pendentes e puxão
+def test_troca_sorteada_nao_poe_chapeu_em_quem_o_dono_deixou_sem():
+    from blip_desktop.diretor import Evento
+    c = com_chapeu("touca")
+    c.colecao.ganhar("coroa"); c.colecao.cena_feita("coroa", c.dia)
+    c.colecao.vestir("touca", c.dia)
+    c.vestir_chapeu("touca", pop=False)
+    rodar(c, 1)
+    c.zona_guardar = lambda gx, gy: gy < 50          # o dono puxa o chapéu e larga no inventário
+    x, y = ponto_do_chapeu(c)
+    c.apertar(x, y); c.mover(x, 20); c.soltar_botao(x, 20)
+    rodar(c, 5)
+    assert c.chapeu.lugar == "fora" and c.colecao.cabeca == ""
+    assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos
+    assert c.consumir_troca() is None
+    c.diretora.iniciar(Evento.TROCAR_CHAPEU, c)
+    rodar(c, 5)
+    assert c.chapeu.lugar == "fora" and c.colecao.cabeca == ""
+
+
+def test_troca_sorteada_com_chapeu_na_cabeca_continua():
+    from blip_desktop.diretor import Evento
+    c = com_chapeu("touca")
+    c.colecao.ganhar("coroa"); c.colecao.cena_feita("coroa", c.dia)
+    c.colecao.vestir("touca", c.dia)
+    c.vestir_chapeu("touca", pop=False)
+    rodar(c, 1)
+    assert Evento.TROCAR_CHAPEU in c._contexto().permitidos
+    assert c.consumir_troca() == ("coroa", "chapeu_troca", True)
+
+
+def test_chapeu_pendente_nao_aparece_no_inventario_ate_a_cena():
+    from blip_desktop.diretor import Evento
+    c = com_chapeu("touca")
+    c._sono = "dormindo"                               # a cena espera ele acordar
+    c.colecao.ganhar("coroa")
+    nomes = [n for n, _ in c.itens_menu()]
+    assert "chapeu:coroa" not in nomes and "chapeu:touca" in nomes
+    assert c.pegar_do_menu("chapeu:coroa", c.mundo.x + 300, 900) is None
+    assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos   # só um chapéu revelado
+    assert c.consumir_troca() is None
+    c._sono = "acordado"
+    rodar(c, 15)
+    assert c.colecao.pendentes == [] and c.chapeu.modelo == "coroa"
+    assert "chapeu:coroa" in [n for n, _ in c.itens_menu()]
+
+
+def test_puxar_chapeu_quando_a_cena_cancelada_tira_ele_nao_quebra():
+    from blip_desktop.diretor import Evento
+    c = com_chapeu()
+    c._troca = ("", "", False)                         # troca do dia para "sem chapéu"
+    assert c.diretora.iniciar(Evento.TROCAR_CHAPEU, c)
+    c.tick(DT, LONGE)
+    assert c.chapeu.lugar == "cabeca"
+    x, y = ponto_do_chapeu(c)
+    c.apertar(x, y)                                    # cancela a cena; o finally tira o chapéu
+    assert c._puxando is None and c.diretora.ativa is None
+    c.soltar_botao(x, y)
