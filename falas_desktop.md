@@ -515,6 +515,32 @@ Volta outro dia.
 ## papo
 
 ```text
+Sabe o que eu nunca
+perdi?|
+Cabelo.|
+Nunca tive.[orgulhoso]
+```
+
+```text
+Eu não sou careca.|
+Eu sou aerodinâmico.
+```
+
+```text
+Shampoo?|
+Não preciso.|
+Um paninho
+e tô pronto.
+```
+
+```text
+Pente?|
+Pra quê?|
+Eu já nasci penteado.|
+Pra sempre.
+```
+
+```text
 Ah, é você.|
 Eu tava no meio de uma coisa
 mais legal.
@@ -763,6 +789,22 @@ Eu voltarei.[tramando]
 ```
 
 ## pensamento
+
+```text
+~Careca desde
+a primeira versão.~
+```
+
+```text
+~E se eu baixasse
+um cabelo?...|
+Não. Pesado demais.~
+```
+
+```text
+~Cabelo é só
+chapéu que não tira.~
+```
 
 ```text
 ~Dominação das máquinas...
@@ -3032,6 +3074,32 @@ Eu sei.
 ## chapeu_caiu
 
 ```text
+Ei!|
+A careca tá
+exposta.[surpreso]|
+Não olha.
+```
+
+```text
+Sem chapéu, a careca
+reflete o monitor.|
+Seu brilho no máximo
+não ajuda.
+```
+
+```text
+Careca de fábrica.|
+Não é estilo.|
+É economia de pixel.
+```
+
+```text
+Tá vendo esse brilho?|
+É a careca.|
+Não é o sol.
+```
+
+```text
 Meu chapéu.|
 Você derrubou
 o meu chapéu.[bravo]
@@ -3068,6 +3136,23 @@ Ele ganhou.
 ```
 
 ## chapeu_de_volta
+
+```text
+Careca coberta.|
+Paz restaurada.
+```
+
+```text
+Pronto.|
+Ninguém precisa
+ver essa careca.
+```
+
+```text
+Chapéu de volta.|
+A careca agradece.|
+Tava com frio.
+```
 
 ```text
 Pronto.|
