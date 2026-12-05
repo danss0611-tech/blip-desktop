@@ -60,3 +60,22 @@ def test_rotina_guarda_e_ignora_lixo(tmp_path):
     assert carregar_config(caminho).rotina == {"a": 1}
     (tmp_path / "c.json").write_text('{"rotina": [1, 2]}', encoding="utf-8")
     assert carregar_config(caminho).rotina == {}
+
+
+def test_chapeus_roundtrip(tmp_path):
+    caminho = str(tmp_path / "c.json")
+    cfg = Config(memoria={"dias": 3}, chapeus=["touca", "cartola"], chapeu_dono="touca",
+                 chapeu_cabeca="touca", chapeu_cabeca_dia=740000, pendentes=["coroa"])
+    salvar_config(caminho, cfg)
+    assert carregar_config(caminho) == cfg
+
+
+def test_chapeus_lixo(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text('{"memoria": {"dias": "x", "arremessos": 2, "q": 1}, "chapeus": ["touca", 3, "Mau", "touca"],'
+                 ' "chapeu_dono": "a-b", "chapeu_cabeca": 7, "chapeu_cabeca_dia": true, "pendentes": "coroa"}',
+                 encoding="utf-8")
+    c = carregar_config(str(p))
+    assert c.memoria == {"arremessos": 2}
+    assert c.chapeus == ["touca"]                 # sem lixo e sem repetido
+    assert (c.chapeu_dono, c.chapeu_cabeca, c.chapeu_cabeca_dia, c.pendentes) == ("", "", 0, [])

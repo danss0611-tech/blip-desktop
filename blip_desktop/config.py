@@ -9,6 +9,9 @@ import os
 import uuid
 from dataclasses import asdict, dataclass, field
 
+from .chapeus import conferir_id
+from .memoria import Memoria
+
 FREQUENCIAS = ("pouco", "normal", "muito")
 TAMANHOS = {"pequeno": 48, "medio": 64, "grande": 88}
 AGITACOES = ("calmo", "normal", "agitado")
@@ -24,6 +27,12 @@ class Config:
     atualizando_para: str = ""                      # saiu para instalar esta versão ("" = não)
     nome: str = ""                                  # como os outros Blips da rede te chamam
     id_rede: str = ""                               # id aleatório deste Blip na rede
+    memoria: dict = field(default_factory=dict)     # contadores e marcos (ver memoria.py)
+    chapeus: list = field(default_factory=list)     # ids dos chapéus da coleção, na ordem
+    chapeu_dono: str = ""                           # chapéu que o dono deu ao Blip
+    chapeu_cabeca: str = ""                         # chapéu na cabeça hoje
+    chapeu_cabeca_dia: int = 0                      # dia em que foi escolhido
+    pendentes: list = field(default_factory=list)   # chapéus ganhos ainda sem cena
 
 
 def novo_id_rede() -> str:
@@ -58,6 +67,18 @@ def carregar_config(caminho: str) -> Config:
     para = d.get("atualizando_para")
     nome = d.get("nome")
     ident = d.get("id_rede")
+    def lista_de_ids(nome: str) -> list:
+        v = d.get(nome)
+        if not isinstance(v, list):
+            return []
+        saida: list = []
+        for x in v:
+            i = conferir_id(x)
+            if i and i not in saida:
+                saida.append(i)
+        return saida
+
+    dia_cabeca = d.get("chapeu_cabeca_dia")
     return Config(
         silenciado=sil if isinstance(sil, bool) else padrao.silenciado,
         frequencia=escolha("frequencia", FREQUENCIAS),
@@ -67,6 +88,13 @@ def carregar_config(caminho: str) -> Config:
         atualizando_para=para if isinstance(para, str) else padrao.atualizando_para,
         nome=nome[:24] if isinstance(nome, str) else padrao.nome,
         id_rede=ident if isinstance(ident, str) and 8 <= len(ident) <= 64 and ident.isalnum() else "",
+        memoria=Memoria(d.get("memoria")).para_salvar(),
+        chapeus=lista_de_ids("chapeus"),
+        chapeu_dono=conferir_id(d.get("chapeu_dono")),
+        chapeu_cabeca=conferir_id(d.get("chapeu_cabeca")),
+        chapeu_cabeca_dia=(dia_cabeca if isinstance(dia_cabeca, int) and not isinstance(dia_cabeca, bool)
+                           and dia_cabeca >= 0 else 0),
+        pendentes=lista_de_ids("pendentes"),
     )
 
 
