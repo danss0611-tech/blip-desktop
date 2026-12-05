@@ -1,7 +1,7 @@
 # Ideias do Blip Desktop
 
 Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi descartado.
-(Atualizado em 2026-12-03.)
+(Atualizado em 2026-12-04.)
 
 ## Feito
 
@@ -15,17 +15,19 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Inventário em carrossel: 3 à vista, setas e rodinha, a lista dá a volta; fecha ao afastar o mouse | `carrossel.py`, `inventario.py` |
 | Itens novos: balão (sobe, murcha, estoura), skate (rola, kickflip; o Blip anda nele quando recebe ou acha um no chão), pipa (flutua, cauda, puxão), bomba de tinta (manchas que somem, transparentes ao mouse) | `aderecos.py` (`FABRICAS`), `desenho_aderecos.py`, `manchas.py`, `janela_mancha.py`, cena `SKATE` em `cenas.py` |
 | Pipa com linha (caída por padrão; empinada pelo cursor ou pelo Blip; cortar e agarrar a linha), skate 1,5× e Blip largado em cima dele, inventário que some ao pegar, recolhimento dos esquecidos (40 s) | `aderecos.py` (`Pipa`), `linhas.py`, `janela_linha.py`, cenas `PIPA` e `GUARDAR` em `cenas.py` |
-
-## Próximo: itens, conquistas e chapéus (pedido em 2026-12-03)
-Ordem combinada: voo (feito) → itens novos (feito) → conquistas (com itens raros e temporários) →
-chapéus.
-- **Skate, a parte que ficou para depois**: andar rápido e dar um pulo em cima dele.
-- **Conquistas** liberam itens raros, itens temporários e chapéus.
-- **Chapéus** são o prêmio das conquistas.
-- Falta responder: como a coleção é vivida (descobrir aos poucos, coleção para completar, ou só
-  surpresas).
+| Conquistas e chapéus (primeiro lote): 5 chapéus (gorro de Natal, cone de Ano Novo, boné, touca, coroa), segredos que os dão, chapéu que cai e é buscado, chapéus dos outros Blips na rede, pistas, memória (contadores e marcos) | `chapeus.py`, `colecao.py`, `segredos.py`, `memoria.py`, `datas.py`, `chapeu_cabeca.py`, falas `chapeu_*`, `pista_*`, `memoria_*` |
 
 ## Para depois (aprovadas ou quase)
+
+### Chapéus e segredos: o roteiro
+- **Datas**: Carnaval (máscara com pluma), Páscoa (orelhas de coelho), Festa Junina (palha, junho
+  todo), Dia das Crianças (chapéu de jornal), Halloween (bruxa), aniversário do Blip (coroinha de
+  festa).
+- **Segredos**: capacete (25 arremessos), boné para trás (50 manobras), cartola (30 dias), gorro
+  de pirata (3:33 da madrugada), laço (presente recebido pela rede), auréola (círculo em volta
+  dele com o rabisco).
+- **Mandar chapéu de presente** pelo correio.
+- **Skate, a parte que ficou para depois**: andar rápido e dar um pulo em cima dele.
 
 ### Mais reações ao programa em uso
 Todas cabem no motor de ocasiões: uma categoria nova é uma linha em `EXES`, uma em `APPS` e
@@ -81,9 +83,8 @@ falas em `falas_desktop.md`.
 7. **Mini-jogos de 30 s**: pega-pega com o cursor, jogar a bola no cesto, "quente ou frio".
 8. **Humor que dura**: afeto e energia salvos na config (quem faz carinho todo dia ganha um Blip
    mais carinhoso; quem ignora, um mais dramático).
-9. **Memória**: ele lembra de quantas vezes foi arremessado, clicado, etc., e comenta.
-10. **Conquistas escondidas** que liberam cenas e itens raros.
-11. **Chapéus e acessórios** ganhos por conquista ou tempo de uso.
+9. **Memória** (feita, ver Feito): ele lembra de quantas vezes foi arremessado, clicado, etc., e comenta.
+10. **Conquistas escondidas** que liberam cenas e itens raros (chapéus: primeiro lote feito).
 12. **Sons opcionais** (bipe por letra do balão, "boing" no quique), começando desligados.
 13. **Atalho global** (ex.: Win+B) para chamá-lo.
 14. **Modo comando**: campo de texto no balão; ligado à `ponte.py` com o Blip dispositivo.

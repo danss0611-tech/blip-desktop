@@ -46,6 +46,8 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
     duas, mas não dá para guardá-las no inventário;
   - **arruma a bagunça**: um objeto do inventário esquecido no chão por 40 s, ele vai até ele,
     pega e guarda (um de cada vez, com pausas variadas; às vezes dá uma volta no skate antes);
+  - **chapéus**: às vezes ele ganha chapéus. Como? Ele não conta. Tem o dele, que pode ser
+    trocado por outro; jogue-o para cima e o chapéu voa (ele vai buscar);
   - com a tela: **sentar em cima da janela ativa** (e descer quando você troca de janela ou
     ela fecha), **caçar o cursor** parado, **espiar pela borda** da tela, **se esconder na barra**
     de tarefas.

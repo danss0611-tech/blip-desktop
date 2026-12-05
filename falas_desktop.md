@@ -109,6 +109,9 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `memoria_dias` | marco de dias diferentes com você (`{quantos}` = quantos) |
 | `memoria_cutucadas` | marco de cutucadas, somando todos os dias (`{quantos}` = quantas) |
 | `memoria_carinhos` | marco de carinhos (`{quantos}` = quantos) |
+| `rede_chapeu_igual` | vê no vizinho da rede o mesmo chapéu que o dele |
+| `rede_chapeu_novo` | vê no vizinho da rede um chapéu que não tem |
+| `pista_<chapeu>` | às vezes, uma pista torta e sem explicar nada, sobre um chapéu que ainda não tem |
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |

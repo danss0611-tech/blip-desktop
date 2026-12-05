@@ -16,9 +16,11 @@ from .atualizacao import Atualizador
 from .balao import JanelaBalao
 from .balao_form import BalaoForm, retangulo_alvo
 from .bandeja import Bandeja
+from .colecao import Colecao
 from .comportamento import Comportamento
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
 from .correio import MAX_NOME, limpar_nome
+from .datas import chapeu_do_dia
 from .desenho_aderecos import caixa as meia_caixa
 from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
@@ -27,6 +29,7 @@ from .janela_adereco import JanelaAdereco
 from .janela_caixa import JanelaCaixa
 from .janela_linha import JanelaLinha
 from .janela_mancha import JanelaMancha
+from .memoria import Memoria
 from .ponte import PonteNula
 from .rede import Rede, nome_do_pc
 from .sinais_win import SinaisWin
@@ -37,6 +40,7 @@ ARQUIVO_FALAS = "falas_desktop.md"
 QUADRO_MS, REPOUSO_MS = 16, 33
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 LER_SINAIS_MS = 1000                  # volume, Caps Lock e área de transferência: 1 s basta
+SALVAR_CHAPEUS_S = 10.0               # memória e chapéus vão para o disco no máximo a cada 10 s
 LER_REDE_MS = 500                     # outros Blips e cartas chegando
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
 MAX_DT = 0.1
@@ -132,6 +136,8 @@ class Motor(QObject):
         self._timer.timeout.connect(self.quadro)
         self._timer.start(QUADRO_MS)
         self.rede: Rede | None = None                    # None = sem rede (testes)
+        self.ao_chapeus = None                           # () -> None: guarda memória e chapéus
+        self._t_chapeus = time.monotonic()
         self.ao_nome = None                              # (nome) -> None: guarda na config
         self._form = BalaoForm()
         self._timer_rede = QTimer(self)
@@ -182,7 +188,12 @@ class Motor(QObject):
             comp.definir_area(_tupla(area), _tupla(tela.geometry()))
         self._passo_atualizacao()
         agora = datetime.now()
+        comp.definir_agora(agora)
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
+        if self.ao_chapeus is not None and (comp.memoria.mudou or comp.colecao.mudou):
+            if time.monotonic() - self._t_chapeus >= SALVAR_CHAPEUS_S:
+                self._t_chapeus = time.monotonic()
+                self.ao_chapeus()
         self._janela.aplicar(s)
         self._aplicar_soltos(s)
         self._aplicar_manchas(s)
@@ -463,6 +474,22 @@ def _guardar_rotina(caminho: str, cfg, comp: Comportamento) -> None:
         pass                                            # sem permissão: ele só repete amanhã
 
 
+def _guardar_chapeus(caminho: str, cfg, comp: Comportamento) -> None:
+    col = comp.colecao
+    cfg.memoria = comp.memoria.para_salvar()
+    cfg.chapeus = list(col.chapeus)
+    cfg.chapeu_dono = col.dono
+    cfg.chapeu_cabeca = col.cabeca
+    cfg.chapeu_cabeca_dia = col.cabeca_dia
+    cfg.pendentes = list(col.pendentes)
+    comp.memoria.mudou = False
+    col.mudou = False
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass                                            # sem permissão: tenta de novo na próxima mudança
+
+
 def _instalar(cfg, caminho: str, versao: str, setup: str) -> bool:
     """Ele já saiu pela borda de cima: grava para onde foi, roda o instalador e fecha.
     Se o instalador nem abre, desfaz e devolve False (quem chamou avisa a falha)."""
@@ -507,6 +534,16 @@ def main() -> int:
     comp.silenciar(cfg.silenciado)
     comp.definir_frequencia(cfg.frequencia)
     comp.definir_agitacao(cfg.agitacao)
+    comp.memoria = Memoria(cfg.memoria)
+    comp.colecao = Colecao(cfg.chapeus, cfg.chapeu_dono, cfg.chapeu_cabeca, cfg.chapeu_cabeca_dia,
+                           cfg.pendentes)
+    agora = datetime.now()
+    comp.definir_agora(agora)                           # o dia certo antes de escolher o chapéu
+    hoje = agora.toordinal()
+    de_hoje = comp.colecao.chapeu_do_dia(hoje, chapeu_do_dia(agora.date()))
+    if de_hoje:
+        comp.vestir_chapeu(de_hoje, pop=False)
+        comp.colecao.vestir(de_hoje, hoje)
     comp.abrir_caixa()                                  # chega numa caixa que cai do alto
     comp.anunciar_versao(nova, falhou)                  # voltou de uma atualização?
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
@@ -539,10 +576,12 @@ def main() -> int:
             pass
 
     motor.ao_nome = guardar_nome
+    motor.ao_chapeus = lambda: _guardar_chapeus(caminho, cfg, comp)
     rede = Rede(cfg.id_rede, nome_do_pc(), cfg.nome)
     rede.iniciar()                                      # não abriu: ele só fica sozinho
     motor.rede = rede
     app.aboutToQuit.connect(rede.parar)
+    app.aboutToQuit.connect(lambda: _guardar_chapeus(caminho, cfg, comp))
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor

@@ -73,3 +73,18 @@ def test_instalar_grava_e_fecha(monkeypatch, tmp_path):
     assert A._instalar(Config(), cam, "1.1.0", "s.exe") is True
     assert rodou == [A.comando_instalar("s.exe")] and saiu == [1]
     assert carregar_config(cam).atualizando_para == "1.1.0"
+
+
+def test_guardar_chapeus_salva_e_zera(tmp_path):
+    from blip_desktop.app import _guardar_chapeus
+    from blip_desktop.config import Config, carregar_config
+    import random
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.falas import Banco
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    comp.memoria.contar("dias"); comp.colecao.ganhar("touca")
+    cfg, caminho = Config(), str(tmp_path / "c.json")
+    _guardar_chapeus(caminho, cfg, comp)
+    c = carregar_config(caminho)
+    assert c.memoria == {"dias": 1} and c.chapeus == ["touca"] and c.pendentes == ["touca"]
+    assert not comp.memoria.mudou and not comp.colecao.mudou
