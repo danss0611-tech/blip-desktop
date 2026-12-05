@@ -79,3 +79,27 @@ def test_chapeus_lixo(tmp_path):
     assert c.memoria == {"arremessos": 2}
     assert c.chapeus == ["touca"]                 # sem lixo e sem repetido
     assert (c.chapeu_dono, c.chapeu_cabeca, c.chapeu_cabeca_dia, c.pendentes) == ("", "", 0, [])
+
+
+def test_salvar_e_atomico_sem_tmp(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    salvar_config(caminho, Config(chapeus=["touca"]))
+    assert os.listdir(tmp_path) == ["config.json"]
+    assert carregar_config(caminho).chapeus == ["touca"]
+
+
+def test_salvar_que_falha_no_meio_deixa_o_antigo_intacto(tmp_path, monkeypatch):
+    import json
+    import pytest
+    caminho = str(tmp_path / "config.json")
+    salvar_config(caminho, Config(chapeus=["touca", "coroa"]))
+
+    def quebra(obj, f, *a, **k):
+        f.write('{"chapeus": ["to')                # escreveu metade e o PC desligou
+        raise OSError("disco cheio")
+    monkeypatch.setattr(json, "dump", quebra)
+    with pytest.raises(OSError):
+        salvar_config(caminho, Config(chapeus=[]))
+    monkeypatch.undo()
+    assert carregar_config(caminho).chapeus == ["touca", "coroa"]
+    assert os.listdir(tmp_path) == ["config.json"]

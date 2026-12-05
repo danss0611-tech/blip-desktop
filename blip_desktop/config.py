@@ -99,6 +99,19 @@ def carregar_config(caminho: str) -> Config:
 
 
 def salvar_config(caminho: str, cfg: Config) -> None:
+    """Grava num arquivo ao lado e só então troca pelo de verdade: se o PC desliga no
+    meio, o config.json antigo continua inteiro (a coleção de chapéus não se perde)."""
     os.makedirs(os.path.dirname(caminho), exist_ok=True)
-    with open(caminho, "w", encoding="utf-8") as f:
-        json.dump(asdict(cfg), f)
+    tmp = caminho + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(asdict(cfg), f)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, caminho)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise

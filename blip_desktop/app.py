@@ -482,12 +482,12 @@ def _guardar_chapeus(caminho: str, cfg, comp: Comportamento) -> None:
     cfg.chapeu_cabeca = col.cabeca
     cfg.chapeu_cabeca_dia = col.cabeca_dia
     cfg.pendentes = list(col.pendentes)
-    comp.memoria.mudou = False
-    col.mudou = False
     try:
         salvar_config(caminho, cfg)
     except OSError:
-        pass                                            # sem permissão: tenta de novo na próxima mudança
+        return                                          # não gravou: as marcas ficam e tenta de novo depois
+    comp.memoria.mudou = False
+    col.mudou = False
 
 
 def _instalar(cfg, caminho: str, versao: str, setup: str) -> bool:
