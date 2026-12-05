@@ -8,7 +8,7 @@ from PySide6.QtTest import QTest
 from blip_desktop.aderecos import Aviao, Bola, Livro
 from blip_desktop.comportamento import GATILHOS_SOLTOS, Comportamento
 from blip_desktop.falas import Banco, carregar_falas
-from blip_desktop.inventario import ITENS, JanelaInventario
+from blip_desktop.inventario import JanelaInventario
 from blip_desktop.janela import JanelaBlip
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -156,7 +156,7 @@ def test_inventario_abre_perto_do_blip_e_dentro_da_tela(comp):
 
 def test_inventario_arrastar_do_icone_cria_o_objeto(comp):
     w = _inv(comp)
-    i = [n for n, _ in ITENS].index("livro")
+    i = [n for n, _ in comp.itens_menu()].index("livro")
     centro = w._celula(i).center().toPoint()
     QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=centro)
     assert comp.nomes_fora() == {"livro"} and not w.aberto
@@ -295,10 +295,10 @@ BLIP = QRect(900, 900, 104, 104)
 
 
 @pytest.fixture
-def muitos(monkeypatch):
+def muitos(monkeypatch, comp):
     """Mais itens que células (até os itens novos chegarem, com adereços de cena)."""
-    import blip_desktop.inventario as inv
-    monkeypatch.setattr(inv, "ITENS", inv.ITENS + (("cafe", "Café"), ("lupa", "Lupa")))
+    antes = comp.itens_menu()
+    monkeypatch.setattr(comp, "itens_menu", lambda: antes + [("cafe", "Café"), ("lupa", "Lupa")])
 
 
 def test_seta_mostra_o_proximo_item(comp, muitos):
@@ -308,8 +308,7 @@ def test_seta_mostra_o_proximo_item(comp, muitos):
     assert w.item_na_celula(0) == "livro"
     QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._seta(-1).center().toPoint())
     QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._seta(-1).center().toPoint())
-    import blip_desktop.inventario as inv
-    assert w.item_na_celula(0) == inv.ITENS[-1][0] == "lupa"
+    assert w.item_na_celula(0) == comp.itens_menu()[-1][0] == "lupa"
 
 
 def test_clicar_na_seta_nao_pega_objeto(comp, muitos):
@@ -918,3 +917,14 @@ def test_mancha_no_fade_tira_o_repouso(comp):
     comp.manchas.nova(500, 900, 0, 1)
     rodar(comp, 6.3)
     assert not comp.tick(DT, None).repouso
+
+
+def test_inventario_lista_os_chapeus_ganhos_e_refaz_o_carrossel(comp):
+    w = _inv(comp)
+    n0 = w.carrossel.n
+    comp.colecao.ganhar("touca")
+    w.abrir(BLIP, QRect(*AREA), set())
+    assert w.carrossel.n == n0 + 1
+    w.carrossel.inicio = n0 - 1
+    assert w.item_na_celula(1) == "chapeu:touca"
+    w.grab()                                      # desenha o ícone do chapéu sem estourar

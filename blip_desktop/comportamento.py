@@ -13,9 +13,11 @@ from dataclasses import dataclass, field, replace
 
 from .caixa import Caixa
 from . import correio
-from .aderecos import (FABRICAS, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
+from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
+from . import chapeus as _chapeus
+from .colecao import Colecao
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -205,6 +207,7 @@ class Comportamento:
         self.animador = Animador(self._rng)
         self.locutor = Locutor()
         self.silenciado = False
+        self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.agitacao = "normal"
         self.hora = 12
         self.ultima_fala: Fala | None = None
@@ -626,18 +629,41 @@ class Comportamento:
 
     def nomes_fora(self) -> set[str]:
         """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
-        fora = {s.obj.nome for s in self._soltos.values() if s.do_menu and not s.sumindo} | self._reservados
+        fora = {self._nome_menu(s.obj) for s in self._soltos.values() if s.do_menu and not s.sumindo}
+        fora |= self._reservados
+        if self.colecao.cabeca:                      # na cabeça ou na mão (a Task 9 refina)
+            fora.add(_chapeus.menu_de(self.colecao.cabeca))
         for s in self._soltos.values():             # o que está dentro de uma carta ou caixa na tela
             if isinstance(s.obj, (Carta, CaixaPapelao)) and not s.sumindo:
                 fora |= correio.menus_dentro(s.obj.conteudo)
         return fora
 
+    @staticmethod
+    def _nome_menu(obj) -> str:
+        """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
+        return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
+
+    def itens_menu(self) -> list[tuple[str, str]]:
+        """(nome, rótulo) do que o inventário oferece: os adereços, depois os chapéus
+        ganhos (e conhecidos) na ordem do catálogo."""
+        itens = [(nome, rotulo) for nome, (rotulo, _) in FABRICAS.items()]
+        ganhos = self.colecao.ganhos
+        itens += [(_chapeus.menu_de(c.id), c.rotulo) for c in _chapeus.CHAPEUS if c.id in ganhos]
+        return itens
+
     def pegar_do_menu(self, nome: str, gx: float, gy: float) -> int | None:
         """Tira o objeto do inventário: nasce na mão do mouse, em (gx, gy). Devolve o id,
-        ou None se já está na tela."""
-        if nome not in NOMES_MENU or nome in self.nomes_fora():
+        ou None se já está na tela (ou, no caso do chapéu, se não foi ganho)."""
+        id_chapeu = _chapeus.id_do_menu(nome)
+        if id_chapeu is not None:
+            if (not _chapeus.conhecido(id_chapeu) or id_chapeu not in self.colecao.ganhos
+                    or nome in self.nomes_fora()):
+                return None
+            obj = Chapeu(gx, gy, self._u(), self.k, id_chapeu)
+        elif nome not in NOMES_MENU or nome in self.nomes_fora():
             return None
-        obj = FABRICAS[nome][1](gx, gy, self._u(), self.k, self.area)
+        else:
+            obj = FABRICAS[nome][1](gx, gy, self._u(), self.k, self.area)
         if hasattr(obj, "cor"):
             obj.cor = self._rng.randrange(N_CORES)
         if hasattr(obj, "estampa"):
@@ -647,7 +673,8 @@ class Comportamento:
         self._soltos[ident].do_menu = True
         self._arrasto = _Arrasto(ident, gx, gy, True)
         self._interagiu()
-        self._falar_solto("inv_" + nome, 0.7)
+        if id_chapeu is None:
+            self._falar_solto("inv_" + nome, 0.7)
         return ident
 
     def apertar_solto(self, ident: int, gx: float, gy: float) -> None:

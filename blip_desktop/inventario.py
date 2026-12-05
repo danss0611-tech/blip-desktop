@@ -18,12 +18,12 @@ from .balao import (COR_TEXTO, COR_TEXTO_PENSA, MARGEM, SOMBRA_ALFA, SOMBRA_DY, 
 from .carrossel import Carrossel, longe_demais
 from .balao_anim import ENTRADA_S, ESCALA_INICIO, POP_MOLA, SAIDA_ESCALA, SAIDA_S, lado
 from .corpo import COR_CABECA
-from .aderecos import FABRICAS
+from . import chapeus as _chapeus
 from .comportamento import ARRASTO_PX
 from .desenho_aderecos import desenhar_adereco
+from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
 from .mola import Mola, mola_passo
 
-ITENS = tuple((nome, rotulo) for nome, (rotulo, _) in FABRICAS.items())
 CELULA = QSize(52, 58)
 ENTRE = 4
 FOLGA = (10, 8)                      # lados, cima/embaixo
@@ -54,7 +54,8 @@ class JanelaInventario(QWidget):
         fonte.setFamilies(["Segoe UI Variable Text", "Segoe UI"])
         fonte.setPointSizeF(8)
         self._fonte = fonte
-        self.carrossel = Carrossel(len(ITENS), VISIVEIS)        # fica entre aberturas
+        self._itens: list[tuple[str, str]] = list(comportamento.itens_menu())
+        self.carrossel = Carrossel(len(self._itens), VISIVEIS)  # fica entre aberturas
         n = self.carrossel.visiveis
         w = 2 * (FOLGA[0] + SETA) + n * CELULA.width() + (n - 1) * ENTRE
         h = 2 * FOLGA[1] + CELULA.height()
@@ -94,7 +95,7 @@ class JanelaInventario(QWidget):
         return QRectF(MARGEM + x, MARGEM + FOLGA[1], SETA, CELULA.height())
 
     def item_na_celula(self, i: int) -> str:
-        return ITENS[self.carrossel.indices()[i]][0]
+        return self._itens[self.carrossel.indices()[i]][0]
 
     def _dentro(self, r: QRectF, pos: QPointF) -> bool:
         return r.translated(self._pos.x() % 1, self._pos.y() % 1).contains(pos)
@@ -125,6 +126,9 @@ class JanelaInventario(QWidget):
         return QRectF(self._pos, QSize(self._tam)).adjusted(-4, -4, 4, 4).contains(gx, gy)
 
     def abrir(self, blip: QRect, tela: QRect, fora: set[str]) -> None:
+        self._itens = list(self._comp.itens_menu())              # chapéus novos entram na lista
+        if len(self._itens) != self.carrossel.n:
+            self.carrossel = Carrossel(len(self._itens), VISIVEIS)
         p = posicao_balao(blip, self._tam, tela)
         self._pos = QPointF(p)
         self._cab, self._fora = QRectF(blip), set(fora)
@@ -289,7 +293,7 @@ class JanelaInventario(QWidget):
         passo = CELULA.width() + ENTRE
         extra = 1 if car.animando else 0
         for i in range(-extra, car.visiveis + extra):
-            nome, rotulo = ITENS[(car.inicio + i) % car.n]
+            nome, rotulo = self._itens[(car.inicio + i) % car.n]
             p.save()
             p.translate(car.desliza * passo, 0)
             self._celula_desenho(p, i, nome, rotulo, sobre=(i == self._sobre and not car.animando))
@@ -319,7 +323,9 @@ class JanelaInventario(QWidget):
         p.save()
         p.setOpacity(p.opacity() * (0.28 if fora else 1.0))
         p.translate(c.center().x(), c.top() + c.height() * 0.40)
-        if nome == "livro":
+        if _chapeus.id_do_menu(nome) is not None:
+            self._icone_chapeu(p, _chapeus.id_do_menu(nome))
+        elif nome == "livro":
             desenhar_adereco(p, nome, U_ICONE, {"aberto": False, "solto": True})
         else:
             desenhar_adereco(p, nome, U_ICONE, {"lado": 1, "icone": True})
@@ -328,3 +334,11 @@ class JanelaInventario(QWidget):
         p.setPen(_cor(COR_TEXTO_PENSA if fora else COR_TEXTO, 1.0))
         p.setOpacity(p.opacity() * (0.5 if fora else 1.0))
         p.drawText(QRectF(c.left(), c.bottom() - 18, c.width(), 16), Qt.AlignmentFlag.AlignCenter, rotulo)
+
+    @staticmethod
+    def _icone_chapeu(p: QPainter, id: str) -> None:
+        """O chapéu no ícone: centrado na caixa dele (a origem do desenho é a aba)."""
+        x, y, w, h = _CAIXA_CHAPEU.get(id, (0.0, 0.0, 0.0, 0.0))
+        p.scale(U_ICONE, U_ICONE)
+        p.translate(-(x + w / 2), -(y + h / 2))
+        desenhar_chapeu(p, id)

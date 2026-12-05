@@ -701,3 +701,11 @@ def test_desenho_rabisco_e_presente(qapp, nome, estado):
     desenhar_adereco(p, nome, 64 / 26, estado)
     p.end()
     assert any(img.pixel(x, y) >> 24 for x in range(0, 200, 4) for y in range(0, 200, 4))
+
+
+def test_chapeu_cai_e_assenta():
+    from blip_desktop.aderecos import Chapeu
+    c = Chapeu(500, 100, 2.5, 1.0, "touca")
+    for _ in range(600):
+        c.passo(1 / 60, (0, 0, 1920, 1040))
+    assert c.no_chao and c.parada and c.estado_desenho()["modelo"] == "touca"

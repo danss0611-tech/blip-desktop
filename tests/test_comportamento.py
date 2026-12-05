@@ -387,3 +387,20 @@ def test_nao_sai_voando_sozinho_com_o_mouse_largado():
     for _ in range(round(150 / DT)):
         c.tick(DT, (130.0, 100.0))
         assert c.diretora.ativa != Evento.PASSEIO_VOANDO
+
+
+def test_inventario_mostra_so_chapeus_ganhos():
+    c = novo()
+    nomes = [n for n, _ in c.itens_menu()]
+    assert not any(n.startswith("chapeu:") for n in nomes)
+    c.colecao.ganhar("touca"); c.colecao.ganhar("cartola")
+    nomes = [n for n, _ in c.itens_menu()]
+    assert nomes[-1] == "chapeu:touca" and "chapeu:cartola" not in nomes
+
+
+def test_pegar_chapeu_do_menu():
+    c = novo()
+    assert c.pegar_do_menu("chapeu:coroa", 300, 300) is None          # não ganho
+    c.colecao.ganhar("coroa")
+    ident = c.pegar_do_menu("chapeu:coroa", 300, 300)
+    assert ident is not None and "chapeu:coroa" in c.nomes_fora()

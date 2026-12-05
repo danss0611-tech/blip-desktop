@@ -19,6 +19,7 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygon
 
 from . import rabisco as _grade
 from .aderecos import BALAO_R, BOLA_R
+from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
 
 COR_CONTORNO = (52, 58, 74)
 COR_BOLA, COR_FAIXA = (236, 98, 84), (250, 246, 240)
@@ -77,7 +78,7 @@ def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
             "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0, "pista": 33.0,
-            "papel": 6.5, "carta": 7.5, "caixa": 9.5, "rabisco": 6.5, "embrulho": 6.5}.get(nome, 6.0)
+            "chapeu": 10.0, "papel": 6.5, "carta": 7.5, "caixa": 9.5, "rabisco": 6.5, "embrulho": 6.5}.get(nome, 6.0)
 
 
 def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
@@ -849,7 +850,14 @@ def _embrulho(p: QPainter, e: dict) -> None:
     p.restore()
 
 
+def _chapeu(p: QPainter, e: dict) -> None:
+    """A origem do chapéu na cabeça é a aba; aqui a origem é o centro do objeto."""
+    x, y, w, h = _CAIXA_CHAPEU.get(e.get("modelo", ""), (0.0, 0.0, 0.0, 0.0))
+    p.translate(-(x + w / 2), -(y + h / 2))
+    desenhar_chapeu(p, e.get("modelo", ""))
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
              "pista": _pista, "celular": _celular, "papel": _papel, "carta": _carta,
-             "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho}
+             "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho, "chapeu": _chapeu}

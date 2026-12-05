@@ -1609,6 +1609,43 @@ class CaixaPapelao(_Assenta):
             dt -= h
 
 
+class Chapeu(_Assenta):
+    """Chapéu solto: cai com um quiquezinho e fica no chão. Não está em `FABRICAS`: o
+    inventário dos chapéus vem da coleção. `modelo` é o id em `chapeus`."""
+    nome = "chapeu"
+    surpreende = False
+    arrastavel = True
+    menu = ""
+
+    def __init__(self, x: float, y: float, u: float, k: float, modelo: str):
+        from .desenho_chapeus import CAIXA          # (o desenho puxa o Qt: só quando precisa)
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.modelo = modelo
+        _, _, w, h = CAIXA.get(modelo, (0.0, 0.0, 14.0, 9.0))
+        self.meia_w, self.meia_h = w / 2 * u, h / 2 * u
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+
+    def estado_desenho(self) -> dict:
+        return {"modelo": self.modelo, "inclina": self.angulo}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        if self.pego:
+            self._seguir(dt)
+            alvo = max(-0.4, min(0.4, self.vx / (900.0 * self.k)))
+            self.angulo += (alvo - self.angulo) * (1 - math.exp(-dt / 0.1))
+            return
+        self.angulo *= math.exp(-dt / 0.08)
+        if self.parada:
+            return
+        while dt > 1e-9:
+            h = min(dt, SUBPASSO)
+            self._chao(h, area, GRAVIDADE, None, 0.3, 300.0)
+            dt -= h
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
     "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
