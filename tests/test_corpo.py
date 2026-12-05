@@ -89,3 +89,28 @@ def test_carregando_rodinha_gira():
     assert conta(i1, COR_OLHOS, 34, 56, 28, 50) > 10
     difere = sum(i1.pixel(x, y) != i2.pixel(x, y) for x in range(8, 56) for y in range(28, 50))
     assert difere > 5                                              # e gira
+
+
+def test_chapeu_aparece_acima_da_cabeca():
+    sem, com = render(quadro()), render(quadro(chapeu="cone_ano_novo", antenas=0.0))
+    topo = lambda img: min((y for y in range(LADO) for x in range(LADO) if img.pixelColor(x, y).alpha() > 200), default=LADO)
+    assert topo(com) <= topo(sem)
+    # id desconhecido não desenha nada: igual ao quadro sem chapéu
+    assert render(quadro(chapeu="cartola")) == sem
+
+
+def test_chapeu_na_mao():
+    q = quadro(chapeu="touca", chapeu_lugar="mao")
+    sem, com = render(quadro()), render(q)
+    mx, my = q.maos[1]
+    k = LADO / 26.0
+    cx, cy = int(mx * k), int(my * k)
+
+    def opacos(img):
+        return {(x, y) for x in range(max(0, cx - 8), min(LADO, cx + 8))
+                for y in range(max(0, cy - 8), min(LADO, cy + 8)) if img.pixelColor(x, y).alpha() > 200}
+    assert len(opacos(com) - opacos(sem)) > 10
+
+
+def test_antenas_zero_some_com_as_antenas():
+    assert render(quadro(antenas=0.0)) != render(quadro())

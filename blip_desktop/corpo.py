@@ -12,6 +12,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
 
 from .animacao import Quadro
+from .desenho_chapeus import desenhar_chapeu
 from .rosto import (
     ANT_DX, ANT_LEN, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
     OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, olho_virado, palp_cobre,
@@ -99,9 +100,10 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     # antenas (atrás da cabeça)
     if q.helice > 0:
         _helice(p, q, cy_)
-    else:
+    elif q.antenas > 0:
         for s in (-1, 1):
             b, t = base_antena(R, s), ponta_antena(q, s)
+            t = QPointF(b.x() + (t.x() - b.x()) * q.antenas, b.y() + (t.y() - b.y()) * q.antenas)
             _traco(p, COR_MEMBROS, 0.8)
             p.drawLine(b, t)
             _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
@@ -135,6 +137,22 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
         _ret(p, vx + 1.1, by, 3.2, 1.1, 0.5)
         _ret(p, vx + vl - 4.3, by, 3.2, 1.1, 0.5)
     p.restore()
+
+    if q.chapeu and q.chapeu_lugar == "cabeca":
+        p.save()
+        p.translate(CENTRO_X + R.virar, cy_ + q.chapeu_dy)
+        p.rotate(math.degrees(q.chapeu_ang))
+        p.scale(R.sx, R.sy)
+        desenhar_chapeu(p, q.chapeu)
+        p.restore()
+    elif q.chapeu and q.chapeu_lugar == "mao":
+        mx, my = q.maos[1]
+        p.save()
+        p.translate(mx, my)
+        p.scale(0.8, 0.8)
+        p.translate(0, 4.0)             # centra o chapéu (a caixa vai de y = -10 a 0) na mão
+        desenhar_chapeu(p, q.chapeu)
+        p.restore()
 
     if na_mao is not None:
         p.save()

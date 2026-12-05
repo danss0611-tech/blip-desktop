@@ -79,6 +79,11 @@ class Quadro:
     notas_t: float | None
     bolha_t: float | None
     falando: bool
+    chapeu: str = ""                    # id do chapéu ("" = nenhum)
+    chapeu_lugar: str = "cabeca"        # "cabeca" | "mao"
+    chapeu_dy: float = 0.0              # deslocamento vertical do chapéu na cabeça, em u
+    chapeu_ang: float = 0.0             # giro do chapéu, em radianos
+    antenas: float = 1.0                # 0 = escondidas sob o chapéu, 1 = de pé, >1 = "boing"
 
 
 def _maos_repouso() -> list[float]:
