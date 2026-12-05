@@ -234,7 +234,8 @@ class Comportamento:
         self._segredos_em = SEGREDOS_PRIMEIRO_S
         self._marco_em = -MARCO_GAP_S                 # o último comentário de marco
         self._dormiu_em: float | None = None          # quando pegou no sono (o sono em curso)
-        self._sono_longo_contado = False
+        self._sono_longo_dia: int | None = None       # o dia em que o sono em curso passou da meia hora
+        self._sortear = self._rng.random              # o sorteio dos segredos (a coroa)
         self.agitacao = "normal"
         self.hora = 12
         self.ultima_fala: Fala | None = None
@@ -1006,7 +1007,7 @@ class Comportamento:
         """Confere os segredos (num evento ou na checagem de minuto); cada um que valeu dá o
         prêmio, que fica pendente até a cena."""
         for s in _segredos.checar(self.memoria, self._agora, evento, self.colecao.ganhos,
-                                  self._rng.random):
+                                  self._sortear):
             tipo, id = s.premio
             if tipo == "chapeu":
                 self.colecao.ganhar(id)
@@ -1018,12 +1019,15 @@ class Comportamento:
             if self._dormiu_em is None:
                 self._dormiu_em = self._t
             dur = self._t - self._dormiu_em
-            if dur >= SONO_LONGO_S and not self._sono_longo_contado:   # vale sem acordar
-                self._sono_longo_contado = True
+            if dur >= SONO_LONGO_S and self._sono_longo_dia is None:   # vale sem acordar
+                self._sono_longo_dia = self.dia
                 self.memoria.dormiu(dur, self.dia)
         elif self._dormiu_em is not None:                              # acordou
-            self.memoria.dormiu(self._t - self._dormiu_em, self.dia)
-            self._dormiu_em, self._sono_longo_contado = None, False
+            # o sono longo conta no dia em que passou da meia hora (acordar depois da
+            # meia-noite não vale outro dia); o maior sono seguido atualiza assim mesmo
+            dia = self.dia if self._sono_longo_dia is None else self._sono_longo_dia
+            self.memoria.dormiu(self._t - self._dormiu_em, dia)
+            self._dormiu_em, self._sono_longo_dia = None, None
         if self._t >= self._segredos_em:
             self._segredos_em += SEGREDOS_S
             self._segredos_passo(None)

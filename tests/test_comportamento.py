@@ -555,11 +555,93 @@ def test_natal_ganha_gorro_quando_livre():
     assert "gorro_natal" in c.colecao.ganhos and c.chapeu.modelo == "gorro_natal"
 
 
+def inicios_da_cena(c, segundos, ev_nome="CHAPEU_NOVO", mouse=LONGE, ver=None):
+    """Roda e conta quantas vezes a cena começou (ver(saida) a cada quadro)."""
+    n, antes = 0, None
+    for _ in range(round(segundos / DT)):
+        s = c.tick(DT, mouse)
+        agora = c.diretora.ativa.name if c.diretora.ativa is not None else None
+        if agora == ev_nome and antes != ev_nome:
+            n += 1
+        antes = agora
+        if ver is not None:
+            ver(s)
+    return n
+
+
 def test_pendente_espera_acordar():
     c = novo(); c._sono = "dormindo"
     c.colecao.ganhar("touca")
     rodar(c, 5, mouse=None)
     assert c.colecao.pendentes == ["touca"]
+    tocar(c)                                          # acorda
+    assert inicios_da_cena(c, 20) == 1                # roda uma vez só
+    assert c.chapeu.modelo == "touca" and c.chapeu.lugar == "cabeca"
+    assert c.colecao.pendentes == [] and c.colecao.cabeca == "touca"
+
+
+def test_pendente_espera_arrasto_e_tela_cheia():
+    from blip_desktop.tela_win import InfoJanela
+    c = novo()
+    c.colecao.ganhar("touca")
+    x, y = centro(c)
+    c.apertar(x, y); c.tick(DT, (x, y)); c.mover(x, y - 100)
+    rodar(c, 3, (x, y - 100))                         # pendurado no mouse
+    assert c.colecao.pendentes == ["touca"] and c.diretora.ativa is None
+    c.soltar_botao(x, y - 100)
+    c.definir_janela_ativa(InfoJanela(20, c.monitor, False, False, "UnityWndClass"))
+    rodar(c, 5)
+    assert c.colecao.pendentes == ["touca"] and c.diretora.ativa is None
+    c.definir_janela_ativa(None)                      # a tela cheia acabou
+    assert inicios_da_cena(c, 20) == 1
+    assert c.chapeu.modelo == "touca" and c.colecao.pendentes == []
+
+
+def test_chapeu_novo_silenciado_sem_balao():
+    c = novo()
+    c.banco = Banco([Fala("N", "chapeu_novo_touca", "COMUM", "Hm.")], random.Random(1))
+    c.silenciar(True)
+    c.colecao.ganhar("touca")
+    baloes = []
+    assert inicios_da_cena(c, 10, ver=lambda s: baloes.append(s.balao)) == 1
+    assert c.diretora.ativa is None and all(b is None for b in baloes)
+    assert c.chapeu.modelo == "touca" and c.colecao.pendentes == []
+
+
+def test_virada_do_ano_com_ele_aberto():
+    c = criar(); c.definir_agora(datetime(2026, 12, 31, 23, 58))
+    rodar(c, 25)                                      # checagem dos 5 s: ganha o cone; a cena roda
+    assert c.chapeu.modelo == "cone_ano_novo" and c.colecao.cabeca == "cone_ano_novo"
+    dias = c.memoria.valor("dias")
+    c.definir_agora(datetime(2027, 1, 1, 0, 1)); rodar(c, 20)
+    assert c.memoria.valor("dias") == dias + 1
+    assert c.chapeu.modelo == "cone_ano_novo" and c.colecao.cabeca == "cone_ano_novo"
+
+
+def test_sorteio_da_coroa_volta_no_dia_seguinte_sem_reabrir():
+    c = criar(); c.definir_agora(datetime(2026, 7, 1, 23, 50))
+    c._sortear = lambda: 0.5                          # o sorteio do dia não sai
+    rodar(c, 70)
+    c._sortear = lambda: 0.0                          # sairia, mas hoje já sorteou
+    rodar(c, 60)
+    assert "coroa" not in c.colecao.ganhos
+    c.definir_agora(datetime(2026, 7, 2, 0, 1))       # meia-noite: sorteio novo
+    rodar(c, 60)
+    assert "coroa" in c.colecao.ganhos
+
+
+def test_sono_longo_que_cruza_a_meia_noite_conta_um_dia():
+    from blip_desktop.memoria import SONO_LONGO_S
+    c = novo(); c.definir_agora(datetime(2026, 7, 1, 23, 50))
+    c._sono = "dormindo"
+    rodar(c, 1, mouse=None)
+    c._dormiu_em -= SONO_LONGO_S                      # passou da meia hora antes da meia-noite
+    rodar(c, 0.5, mouse=None)
+    assert c.memoria.valor("dias_sono_longo") == 1
+    c.definir_agora(datetime(2026, 7, 2, 0, 10)); rodar(c, 0.5, mouse=None)
+    rodar(c, 1, mouse=(500.0, 500.0)); rodar(c, 3, mouse=(520.0, 500.0))   # acorda no outro dia
+    assert c._sono != "dormindo" and c.memoria.valor("sono_seguido_s") >= SONO_LONGO_S
+    assert c.memoria.valor("dias_sono_longo") == 1
 
 
 def test_meia_noite_conta_dia_e_troca_chapeu():
