@@ -20,6 +20,7 @@ from .memoria import SONO_LONGO_S, Memoria
 from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
+from . import arara as _arara
 from . import chapeus as _chapeus
 from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
@@ -210,6 +211,7 @@ def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
 
 class Comportamento:
     voo_espontaneo = True                          # sai voando sozinho de tempos em tempos (testes desligam)
+    inventario_aberto = False                      # o app avisa: com o inventário aberto ele não começa nada
 
     def __init__(self, area, lado: float, banco: Banco, rng: random.Random | None = None,
                  monitor=None):
@@ -394,8 +396,9 @@ class Comportamento:
 
     @property
     def livre(self) -> bool:
-        """Acordado, sem cena, sem fala, sem reação, sem botão e com os pés no chão."""
-        return (self._botao is None and self._chegada is None and self._sono == "acordado"
+        """Acordado, sem cena, sem fala, sem reação, sem botão, com os pés no chão e sem
+        ninguém mexendo no inventário (senão ele sai andando ou voando com ele aberto)."""
+        return (not self.inventario_aberto and self._botao is None and self._chegada is None and self._sono == "acordado"
                 and not self._tela_cheia                and self.diretora.ativa is None and not self.locutor.ativo
                 and self._reacao_humor is None and self._hover < HOVER_S
                 and self.mundo.estado in ("chao", "janela") and not self.mundo.no_ar)
@@ -711,12 +714,18 @@ class Comportamento:
         return self.colecao.ganhos - set(self.colecao.pendentes)
 
     def itens_menu(self) -> list[tuple[str, str]]:
-        """(nome, rótulo) do que o inventário oferece: os adereços, depois os chapéus
-        ganhos (conhecidos e já revelados) na ordem do catálogo."""
+        """(nome, rótulo) do carrossel do inventário: os adereços e, se já tem algum
+        acessório, o cabide no fim (ele abre a arara com os acessórios)."""
         itens = [(nome, rotulo) for nome, (rotulo, _) in FABRICAS.items()]
-        ganhos = self._revelados()
-        itens += [(_chapeus.menu_de(c.id), c.rotulo) for c in _chapeus.CHAPEUS if c.id in ganhos]
+        if self.itens_acessorios():
+            itens.append((_arara.CABIDE, "Acessórios"))
         return itens
+
+    def itens_acessorios(self) -> list[tuple[str, str]]:
+        """(nome, rótulo) dos acessórios que a arara mostra: os chapéus ganhos (conhecidos
+        e já revelados) na ordem do catálogo. Fones e fantasias entram aqui."""
+        ganhos = self._revelados()
+        return [(_chapeus.menu_de(c.id), c.rotulo) for c in _chapeus.CHAPEUS if c.id in ganhos]
 
     def pegar_do_menu(self, nome: str, gx: float, gy: float) -> int | None:
         """Tira o objeto do inventário: nasce na mão do mouse, em (gx, gy). Devolve o id,

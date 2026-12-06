@@ -411,11 +411,11 @@ def revelado(c, id):
 
 def test_inventario_mostra_so_chapeus_ganhos():
     c = novo()
-    nomes = [n for n, _ in c.itens_menu()]
-    assert not any(n.startswith("chapeu:") for n in nomes)
+    assert c.itens_acessorios() == [] and "acessorios" not in [n for n, _ in c.itens_menu()]
     revelado(c, "touca"); revelado(c, "cartola")
     nomes = [n for n, _ in c.itens_menu()]
-    assert nomes[-1] == "chapeu:touca" and "chapeu:cartola" not in nomes
+    assert nomes[-1] == "acessorios" and not any(n.startswith("chapeu:") for n in nomes)
+    assert [n for n, _ in c.itens_acessorios()] == ["chapeu:touca"]          # cartola: desconhecido
 
 
 def test_pegar_chapeu_do_menu():
@@ -800,7 +800,7 @@ def test_chapeu_pendente_nao_aparece_no_inventario_ate_a_cena():
     c = com_chapeu("touca")
     c._sono = "dormindo"                               # a cena espera ele acordar
     c.colecao.ganhar("coroa")
-    nomes = [n for n, _ in c.itens_menu()]
+    nomes = [n for n, _ in c.itens_acessorios()]
     assert "chapeu:coroa" not in nomes and "chapeu:touca" in nomes
     assert c.pegar_do_menu("chapeu:coroa", c.mundo.x + 300, 900) is None
     assert Evento.TROCAR_CHAPEU not in c._contexto().permitidos   # só um chapéu revelado
@@ -808,7 +808,7 @@ def test_chapeu_pendente_nao_aparece_no_inventario_ate_a_cena():
     c._sono = "acordado"
     rodar(c, 15)
     assert c.colecao.pendentes == [] and c.chapeu.modelo == "coroa"
-    assert "chapeu:coroa" in [n for n, _ in c.itens_menu()]
+    assert "chapeu:coroa" in [n for n, _ in c.itens_acessorios()]
 
 
 def test_puxar_chapeu_quando_a_cena_cancelada_tira_ele_nao_quebra():
@@ -822,3 +822,16 @@ def test_puxar_chapeu_quando_a_cena_cancelada_tira_ele_nao_quebra():
     c.apertar(x, y)                                    # cancela a cena; o finally tira o chapéu
     assert c._puxando is None and c.diretora.ativa is None
     c.soltar_botao(x, y)
+
+
+def test_com_o_inventario_aberto_ele_nao_sai_voando_sozinho():
+    c = novo()
+    c.voo_espontaneo = True
+    c._voar_em = 0.0
+    c.inventario_aberto = True
+    assert not c.livre
+    rodar(c, 3)
+    assert c.diretora.ativa is None and c.mundo.estado == "chao"
+    c.inventario_aberto = False
+    rodar(c, 0.2)
+    assert c.diretora.ativa is not None                  # fechou: aí sim

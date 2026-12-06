@@ -476,6 +476,27 @@ def test_voo_curto_decola_e_pousa_longe(falas, seed):
     assert c.mundo.estado in ("chao", "janela") and not c.mundo.no_ar and c.livre
 
 
+@pytest.mark.parametrize("ativa", [None, InfoJanela(7, (0, 0, 1920, 1040), True, False, "Chrome_WidgetWin_1", False, "chrome.exe")])
+def test_passeio_voando_sobe_com_janela_maximizada_ou_sem_janela(falas, ativa):
+    """O app lê a janela ativa a cada 100 ms; maximizada ou área de trabalho não derrubam o voo."""
+    c = ator(falas)
+    c.monitor = (0, 0, 1920, 1080)
+    c.definir_janela_ativa(ativa)
+    assert c.encenar(Evento.PASSEIO_VOANDO)
+    mais_alto, t = 0.0, 0.0
+    for _ in range(round(60 / DT)):
+        c.tick(DT, None)
+        t += DT
+        if t >= 0.1:
+            t = 0.0
+            c.definir_janela_ativa(ativa)
+        mais_alto = max(mais_alto, c.mundo.acima_do_chao)
+        if c.diretora.ativa is None:
+            break
+    assert c.diretora.ativa is None
+    assert mais_alto > 3 * 64                             # saiu do chão de verdade
+
+
 def test_clique_no_meio_do_voo_desce_e_nao_fica_pairando(falas):
     c = ator(falas)
     assert c.encenar(Evento.PASSEIO_VOANDO)

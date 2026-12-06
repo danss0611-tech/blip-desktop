@@ -189,6 +189,7 @@ class Motor(QObject):
         self._passo_atualizacao()
         agora = datetime.now()
         comp.definir_agora(agora)
+        comp.inventario_aberto = self._inventario.aberto       # aberto: ele espera (não sai voando)
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         if self.ao_chapeus is not None and (comp.memoria.mudou or comp.colecao.mudou):
             if time.monotonic() - self._t_chapeus >= SALVAR_CHAPEUS_S:

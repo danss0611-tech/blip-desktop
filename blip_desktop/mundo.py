@@ -153,6 +153,13 @@ class Mundo:
                     self._cair_da_janela()
         elif self._sair_topo:
             pass                                          # saindo pela borda de cima: janela não importa
+        elif self.estado == "helice" and self._voo_livre:
+            # passeio voando: a janela só importa se ele ia pousar no topo dela. Sumiu ou
+            # trocou: segue voando e pousa no chão embaixo do ponto (nunca despenca).
+            alvo = self._helice_alvo
+            if alvo is not None and antes is not None and abs(alvo[1] - antes.y) < 1 \
+                    and (sup is None or sup.dono != antes.dono):
+                self._helice_alvo = (alvo[0], self._chao_y())
         elif self._helice_alvo is not None and (sup is None or (antes and sup.dono != antes.dono)):
             self._helice_alvo = None if sup is None else self._helice_alvo
             if sup is None:

@@ -2,7 +2,7 @@ import os
 import random
 
 import pytest
-from PySide6.QtCore import QPoint, QPointF, QRect, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
 from PySide6.QtTest import QTest
 
 from blip_desktop.aderecos import Aviao, Bola, Livro
@@ -919,15 +919,169 @@ def test_mancha_no_fade_tira_o_repouso(comp):
     assert not comp.tick(DT, None).repouso
 
 
-def test_inventario_lista_os_chapeus_ganhos_e_refaz_o_carrossel(comp):
+def test_inventario_mostra_o_cabide_quando_tem_chapeu_e_refaz_o_carrossel(comp):
     w = _inv(comp)
     n0 = w.carrossel.n
+    assert "acessorios" not in [n for n, _ in comp.itens_menu()]     # sem acessório, sem cabide
     comp.colecao.ganhar("touca")
     w.abrir(BLIP, QRect(*AREA), set())
     assert w.carrossel.n == n0                    # pendente: só aparece depois da cena
     comp.colecao.cena_feita("touca", 0)
     w.abrir(BLIP, QRect(*AREA), set())
+    assert w.carrossel.n == n0 + 1                # o cabide, não um item por chapéu
+    comp.colecao.ganhar("coroa"); comp.colecao.cena_feita("coroa", 0)
+    w.abrir(BLIP, QRect(*AREA), set())
     assert w.carrossel.n == n0 + 1
+    assert not any(n.startswith("chapeu:") for n, _ in comp.itens_menu())
+    assert comp.itens_acessorios() == [("chapeu:touca", "Touca"), ("chapeu:coroa", "Coroa")]
     w.carrossel.inicio = n0 - 1
-    assert w.item_na_celula(1) == "chapeu:touca"
-    w.grab()                                      # desenha o ícone do chapéu sem estourar
+    assert w.item_na_celula(1) == "acessorios"
+    w.grab()                                      # desenha o cabide sem estourar
+
+
+def _com_arara(comp, *chapeus):
+    for c in chapeus or ("touca", "coroa"):
+        comp.colecao.ganhar(c); comp.colecao.cena_feita(c, 0)
+    w = _inv(comp)
+    w.carrossel.inicio = w.carrossel.n - 2        # o cabide na célula do meio
+    assert w.item_na_celula(1) == "acessorios"
+    return w
+
+
+def _passos(w, s=1.0, cursor=QPointF(950, 880), segurando=False):
+    for _ in range(round(s / DT)):
+        w.passo(DT, BLIP, QRect(*AREA), w._comp.nomes_fora(), cursor, segurando)
+
+
+def _clicar_cabide(w):
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._celula(1).center().toPoint())
+
+
+def test_clicar_no_cabide_abre_a_coluna_em_cima_dele_e_nao_pega_nada(comp):
+    w = _com_arara(comp)
+    caixa_antes = QRectF(w._pos, w._tam.toSizeF())
+    _clicar_cabide(w)
+    assert w.arara_aberta and comp.nomes_fora() == set()
+    _passos(w, 1.2)
+    assert abs(w.arara.abertura - 1.0) < 0.02
+    col = w.caixa_coluna()
+    assert col.bottom() == pytest.approx(w._pos.y()) and col.top() < w._pos.y() - 150   # sobe do inventário
+    cab = w._celula(1).translated(w._pos.x() - 26, w._pos.y() - w._topo)
+    assert abs(col.center().x() - cab.center().x()) < 1                                  # em cima do cabide
+    assert QRectF(w._pos, w._tam.toSizeF()) == caixa_antes                             # o inventário não sai do lugar
+    assert w.geometry().top() <= col.top()                                             # a janela cresceu para caber
+    assert [l.nome for l in w.linhas_arara] == ["chapeu", "chapeu:touca", "chapeu:coroa"]
+    w.grab()
+
+
+def test_clicar_de_novo_no_cabide_recolhe_e_a_janela_volta_ao_tamanho(comp):
+    w = _com_arara(comp)
+    alto = w.height()
+    _clicar_cabide(w)
+    _passos(w, 1.0)
+    assert w.height() > alto
+    _clicar_cabide(w)
+    assert not w.arara_aberta and w.caixa_coluna() is not None     # recolhe animando
+    _passos(w, 1.0)
+    assert w.caixa_coluna() is None and w.height() == alto and w.aberto
+
+
+def test_pegar_chapeu_na_coluna_nasce_na_mao_e_soltar_larga(comp):
+    from blip_desktop.aderecos import Chapeu
+    w = _com_arara(comp)
+    _clicar_cabide(w)
+    _passos(w, 1.2)
+    i = [l.nome for l in w.linhas_arara].index("chapeu:coroa")
+    pos = w.centro_da_linha(i).toPoint()
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=pos)
+    assert "chapeu:coroa" in comp.nomes_fora() and w.segurando_objeto
+    ident = w._pegado
+    assert isinstance(comp.solto(ident), Chapeu) and comp.solto(ident).pego
+    QTest.mouseRelease(w, Qt.MouseButton.LeftButton, pos=pos)
+    assert not w.segurando_objeto and not w.isVisible()
+    assert not comp.solto(ident).pego
+
+
+def test_chapeu_fora_aparece_apagado_e_nao_pega_de_novo(comp):
+    w = _com_arara(comp)
+    comp.pegar_do_menu("chapeu:touca", 300, 300)
+    w.abrir(BLIP, QRect(*AREA), comp.nomes_fora())
+    w.carrossel.inicio = w.carrossel.n - 2
+    _clicar_cabide(w)
+    _passos(w, 1.2)
+    i = [l.nome for l in w.linhas_arara].index("chapeu:touca")
+    QTest.mousePress(w, Qt.MouseButton.LeftButton, pos=w.centro_da_linha(i).toPoint())
+    assert not w.segurando_objeto
+
+
+def _muitos(comp, monkeypatch, n=9):
+    monkeypatch.setattr(comp, "itens_acessorios", lambda: [(f"chapeu:c{i}", f"C{i}") for i in range(n)])
+
+
+def test_coluna_com_muitos_itens_rola_com_a_rodinha(comp, monkeypatch):
+    w = _com_arara(comp)
+    _muitos(comp, monkeypatch)
+    _clicar_cabide(w)
+    _passos(w, 1.0)
+    assert w._col_rolagem_max() > 0
+    centro = w.centro_da_linha(2)
+    ev = QWheelEvent(centro, w.mapToGlobal(centro), _P(0, 0), _P(0, -120), Qt.MouseButton.NoButton,
+                     Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False)
+    QApplication.sendEvent(w, ev)
+    assert w.arara.rolagem_alvo > 0 and w.carrossel.indices()[0] == w.carrossel.n - 2   # não andou o carrossel
+    _passos(w, 0.8)
+    assert abs(w.arara.rolagem - w.arara.rolagem_alvo) < 0.5
+    w.grab()
+
+
+def test_setinha_do_alto_mostra_os_proximos_e_volta_ao_comeco(comp, monkeypatch):
+    w = _com_arara(comp)
+    _muitos(comp, monkeypatch, 5)
+    _clicar_cabide(w)
+    _passos(w, 1.0)
+    maximo = w._col_rolagem_max()
+    seta = w._col_seta().center().toPoint()
+    alvos = []
+    for _ in range(4):
+        QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._col_seta().center().toPoint())
+        alvos.append(w.arara.rolagem_alvo)
+        _passos(w, 0.6)
+    assert maximo in alvos and alvos[-1] < maximo and 0.0 in alvos      # chegou ao fim e deu a volta
+    assert w.arara_aberta and seta
+
+
+def test_setinha_do_alto_sem_mais_itens_recolhe(comp):
+    w = _com_arara(comp)
+    _clicar_cabide(w)
+    _passos(w, 1.0)
+    assert w._col_rolagem_max() == 0
+    QTest.mouseClick(w, Qt.MouseButton.LeftButton, pos=w._col_seta().center().toPoint())
+    assert not w.arara_aberta
+
+
+def test_andar_o_carrossel_tirando_o_cabide_de_vista_recolhe_a_coluna(comp):
+    w = _com_arara(comp)
+    _clicar_cabide(w)
+    _passos(w, 0.5)
+    for _ in range(2):
+        w._andar(+1)
+    _passos(w, 1.0)
+    assert w._col_x() is None
+    assert not w.arara_aberta and w.caixa_coluna() is None
+
+
+def test_soltar_chapeu_em_cima_da_coluna_guarda(comp):
+    w = _com_arara(comp)
+    _clicar_cabide(w)
+    _passos(w, 1.2)
+    c = w.caixa_coluna().center()
+    assert w.contem(c.x(), c.y())
+
+
+def test_inventario_nao_fecha_com_o_mouse_em_cima_da_coluna(comp):
+    w = _com_arara(comp)
+    _clicar_cabide(w)
+    _passos(w, 0.8)
+    topo = w.caixa_coluna().center()
+    _passos(w, 7.0, cursor=topo)
+    assert w.aberto and w.arara_aberta

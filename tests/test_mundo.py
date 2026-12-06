@@ -425,3 +425,25 @@ def test_sair_pelo_topo_ignora_a_leitura_de_janela():
         if ("saiu_topo", 0.0) in eventos:
             break
     assert ("saiu_topo", 0.0) in eventos and m.fora_do_topo
+
+
+def test_voo_livre_nao_cai_sem_janela_ativa():
+    """Janela maximizada ou área de trabalho em foco: o app manda definir_janela(None) a cada
+    100 ms. O passeio voando não pode ser derrubado por isso."""
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.voar_para(1200, 500)
+    for _ in range(60):
+        m.definir_janela(None)
+        m.passo(1 / 60)
+    assert m.estado == "helice" and m.y < 1040 - 100
+
+
+def test_voo_livre_para_a_janela_que_sumiu_desce_ao_chao():
+    m = Mundo((0, 0, 1920, 1040), 64)
+    m.definir_janela(Superficie(500, 1300, 300, "j"))
+    m.voar_para(900, 300)
+    m.passo(1 / 60)
+    m.definir_janela(None)
+    assert m.estado == "helice" and m.voando
+    _voar(m)
+    assert m.estado == "chao" and m.y == 1040

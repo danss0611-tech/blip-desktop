@@ -92,6 +92,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Deixar o mouse parado em cima | fica curioso |
 | Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
 | Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa, Tinta, Papel, Carta e Caixa |
+| **Cabide** no inventário (quando já tem chapéu) | clicar nele (ou na setinha) abre a **arara de acessórios**: uma coluna que cresce do próprio inventário, em cima do cabide, com os chapéus ganhos; arraste um dali como qualquer objeto. Clicar de novo recolhe. A setinha `^` no alto (ou a rodinha) mostra os próximos |
 | Afastar o mouse do inventário | ele fecha (também fecha sozinho depois de uns segundos sem uso) |
 | Arrastar um objeto do inventário até o desktop | ele nasce na mão do mouse e o inventário some (soltar em cima do Blip não guarda mais); soltando, cai com física (soltando em movimento, é arremessado) |
 | Clicar no livro | abre ou fecha; arrastado e jogado, ele gira e tomba |
