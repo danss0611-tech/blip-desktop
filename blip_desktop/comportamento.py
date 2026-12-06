@@ -30,6 +30,8 @@ from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
 from .textos import t as texto
 from .guarda_roupa import GuardaRoupa
+from . import skate as _skate
+from .skate import SkateDoBlip
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -285,8 +287,7 @@ class Comportamento:
         self._arrasto: _Arrasto | None = None
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
-        self._skate_entregue: int | None = None
-        self._skate_ja_em_cima = False             # largado em cima do skate: pula a caminhada
+        self.skate = SkateDoBlip()                 # o pedido da cena do skate (entregue, em cima, antes de guardar)
         self._pouso_skate = False                  # solto pelo dono: confere o skate ao assentar
         self._linhas: dict[int, Linha] = {}         # pipa (id do solto) -> a linha que alguém segura
         self._linhas_fade: list[Linha] = []         # largadas ou cortadas, sumindo
@@ -297,7 +298,6 @@ class Comportamento:
         self._voar_em: float | None = None         # o próximo passeio voando por conta própria
         self._guardar_alvo: int | None = None
         self._recolhendo = False                   # a cena em curso veio do recolhimento
-        self._skate_para_guardar = False           # a volta de skate é antes de guardá-lo
         self.manchas = Manchas()
         self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
@@ -486,7 +486,7 @@ class Comportamento:
 
     def fim_de_cena(self, motivo: str) -> None:
         self.versao.fim_de_cena(motivo)
-        self._skate_para_guardar = self._skate_ja_em_cima = False   # valiam só para esta cena
+        self.skate.fim_de_cena()
         if self._recolhendo:                     # pausa sorteada até o próximo item
             self._recolhendo = False
             self._recolher_em = self._t + self._rng.uniform(*RECOLHE_PAUSA)
@@ -1101,7 +1101,7 @@ class Comportamento:
             return
         self.locutor.calar()
         self._reacao_humor, self._reacao_ate = None, 0.0
-        self._skate_entregue = ident
+        self.skate.entregar(ident)
         self.diretora.iniciar(Evento.SKATE, self)
 
     def _pousou_no_skate(self) -> bool:
@@ -1113,11 +1113,11 @@ class Comportamento:
             o = s.obj
             if (isinstance(o, Skate) and s.do_menu and not s.sumindo and not o.pego and o.no_chao
                     and o.em_repouso and abs(self.mundo.x - o.x) < SKATE_MEIO * u):
-                self._skate_entregue, self._skate_ja_em_cima = ident, True
+                self.skate.pousou(ident)
                 self.locutor.calar()
                 self._reacao_humor, self._reacao_ate = None, 0.0
                 if not self.diretora.iniciar(Evento.SKATE, self):
-                    self._skate_entregue, self._skate_ja_em_cima = None, False
+                    self.skate.nao_comecou()
                     return False
                 if self._rng.randrange(2) == 0:
                     self.dizer("skate_em_cima")
@@ -1126,12 +1126,11 @@ class Comportamento:
 
     def consumir_skate_ja_em_cima(self) -> bool:
         """A cena do skate pergunta uma vez se ele já está em cima (pula a caminhada)."""
-        ja, self._skate_ja_em_cima = self._skate_ja_em_cima, False
-        return ja
+        return self.skate.pegar_ja_em_cima()
 
     def skate_largado(self, so_parado: bool = False) -> int | None:
         """O skate do inventário que ele pode pegar: o recém-entregue ou um parado no chão."""
-        e = self._skate_entregue
+        e = self.skate.entregue
         if not so_parado and e is not None:
             s = self._soltos.get(e)
             if s is not None and not s.sumindo and not s.obj.pego:
@@ -1150,7 +1149,7 @@ class Comportamento:
         del self._soltos[ident]
         if self._arrasto is not None and self._arrasto.ident == ident:
             self._arrasto = None
-        self._skate_entregue = None
+        self.skate.montou()
         self._reservados.add("skate")
         self.mundo.altura_extra = (SKATE_ALTO + SKATE_DECK) * self._u()
         return self.segurar("skate", "pes", ja=True, rodas=0.0)
@@ -1164,18 +1163,13 @@ class Comportamento:
         if self._mao is not None and self._mao.nome == "skate":
             self._mao = None
         u = self._u()
-        x0, x1 = self.area[0] + SKATE_MEIO * u, self.area[0] + self.area[2] - SKATE_MEIO * u
-        x = self.mundo.x + 0.8 * self.lado
-        if x > x1:
-            x = self.mundo.x - 0.8 * self.lado
-        x = min(max(x, x0), x1)
+        x = _skate.lugar_ao_descer(self.mundo.x, self.lado, self.area, SKATE_MEIO * u)
         sk = Skate(x, self.area[1] + self.area[3] - SKATE_ALTO * u, u, self.k)
         sk.no_chao = True
         ident = self.soltar(sk)
         self._soltos[ident].do_menu = True
-        if self._skate_para_guardar and terminou:   # a volta antes de guardar: guarda em seguida
+        if self.skate.desceu(terminou):              # a volta antes de guardar: guarda em seguida
             self._soltos[ident].parado_s, self._soltos[ident].ja_andou = RECOLHE_S, True
-        self._skate_para_guardar = False
         return ident
 
     # ------------------------------------------------------------ pista de skate
@@ -1222,16 +1216,11 @@ class Comportamento:
 
     def _skate_passando(self, s: _Solto) -> None:
         """Skate arremessado cruzando o Blip: susto, uma vez por passagem."""
-        o, m = s.obj, self.mundo
-        dx = abs(o.x - m.x)
-        if dx > self.lado:
-            s.passou = False
+        o = s.obj
+        s.passou, assusta = _skate.susto(s.passou, abs(o.x - self.mundo.x), self.lado, o.pego, o.vx,
+                                         self.k, o.y, self.area[1] + self.area[3])
+        if not assusta:
             return
-        chao = self.area[1] + self.area[3]
-        if (s.passou or o.pego or abs(o.vx) < 300.0 * self.k or dx > 0.4 * self.lado
-                or o.y < chao - self.lado):
-            return
-        s.passou = True
         if self._sono == "acordado" and self._reacao_humor is None:
             self._reagir(Humor.SURPRESO, 0.6)
             self.olhar_ponto(o.x, o.y, 0.8)
@@ -1368,11 +1357,11 @@ class Comportamento:
                 return True
             return False
         if isinstance(s.obj, Skate) and not s.ja_andou and self._rng.random() < SKATE_ANTES:
-            self._skate_entregue, self._skate_para_guardar = ident, True
+            self.skate.volta_antes_de_guardar(ident)
             if self.diretora.iniciar(Evento.SKATE, self):
                 self._recolhendo = True
                 return True
-            self._skate_entregue, self._skate_para_guardar = None, False
+            self.skate.nao_comecou()
             return False
         self._guardar_alvo = ident
         if self.diretora.iniciar(Evento.GUARDAR, self):

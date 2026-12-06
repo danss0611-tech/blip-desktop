@@ -888,7 +888,7 @@ def test_volta_antes_cancelada_na_caminhada_nao_marca_o_proximo_skate(comp, monk
     comp.tick(DT, None)
     comp.soltar_botao(hx + w / 2, hy + h / 2)
     comp.tick(DT, None)
-    assert not comp._skate_para_guardar and not comp._skate_ja_em_cima
+    assert not comp.skate.para_guardar and not comp.skate.ja_em_cima
 
 
 # ------------------------------------------------------------------ bomba de tinta e manchas

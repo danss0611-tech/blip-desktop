@@ -148,3 +148,8 @@ Do `docs/diagnostico-steam.md`.
   "Economizar bateria"); os micro (piscar, olhar) e os pensamentos seguem iguais, porque são
   baratos e é o que faz ele parecer vivo — custo se errado: ainda gasta mais do que devia
   (aí vale espaçar os micro também).
+- **Do skate, saiu o pedido e as contas** (`skate.py`: entregue / caiu em cima / volta antes de
+  guardar, lugar ao descer, susto); subir, descer, a pista e o skate nos pés ficaram no
+  `Comportamento` (mão, objetos soltos, altura do chão). Os três caminhos que falham agora
+  limpam o pedido do mesmo jeito (`nao_comecou`) — antes cada um zerava só os seus campos, mas
+  os outros já estavam zerados fora da cena — custo se errado: um pedido velho some antes da hora.
