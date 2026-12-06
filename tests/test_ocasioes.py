@@ -265,3 +265,16 @@ def test_cada_ocasiao_tem_roteiro_e_fala_conhecidos():
         if o.roteiro == "comentar":
             from blip_desktop.reacoes import conhecida
             assert conhecida(o.cara), o
+
+
+def test_programas_de_reuniao_nao_sao_chat():
+    for exe in ("Teams.exe", "ms-teams.exe", "Zoom.exe", "webexmta.exe"):
+        assert categoria_app(exe) == "reuniao"
+    assert categoria_app("discord.exe") == "chat"
+    assert "reuniao" not in APPS                    # na frente de uma reunião ele não comenta
+
+
+def test_reuniao_na_frente_nao_rende_ocasiao():
+    o = motor()
+    ver_app(o, 0.0, "reuniao", 400)
+    assert o.tick(400.0, 10, QUA) is None

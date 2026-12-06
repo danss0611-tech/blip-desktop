@@ -413,7 +413,8 @@ class Motor(QObject):
             leitura = self.sinais.ler()
         except OSError:
             return
-        self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias, leitura.spotify)
+        self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias, leitura.spotify,
+                                  leitura.microfone, leitura.camera, leitura.aviso)
 
     def _aplicar_caixa(self, s, area: QRect) -> None:
         """A caixa da abertura: uma janela enquanto ela existe."""

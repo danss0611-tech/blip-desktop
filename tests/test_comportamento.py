@@ -11,7 +11,7 @@ AREA = (0, 0, 1920, 1040)
 DT = 1 / 60
 LONGE = (100.0, 100.0)
 GATILHOS = ("easter carinho arrastado jogado tonto pousou_longe dormir sonho acordou "
-            "abrir chamado hover noite freio").split()
+            "abrir chamado hover noite freio reuniao_fim").split()
 
 
 def banco():
@@ -835,3 +835,46 @@ def test_com_o_inventario_aberto_ele_nao_sai_voando_sozinho():
     c.inventario_aberto = False
     rodar(c, 0.2)
     assert c.diretora.ativa is not None                  # fechou: aí sim
+
+
+# ------------------------------------------------------------ recolhimento (reunião)
+def test_microfone_em_uso_sem_balao_nem_cena():
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.diretor.tick = lambda agora, ctx: Evento.OLHAR_EM_VOLTA
+    c.definir_sinais(microfone=True)
+    rodar(c, 30)
+    assert c.diretora.ativa is None                 # nada começa sozinho
+    tocar(c)
+    assert rodar(c, 0.5).balao is None
+    assert not c.dizer("papo")
+
+
+def test_reuniao_corta_a_cena_e_a_fala():
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.dizer("papo")
+    c.diretora.iniciar(Evento.OLHAR_EM_VOLTA, c)
+    c.definir_sinais(aviso="apresentacao")
+    s = rodar(c, 0.2)
+    assert c.diretora.ativa is None and s.balao is None
+
+
+def test_teams_na_frente_recolhe():
+    from blip_desktop.tela_win import InfoJanela
+    c = novo()
+    c.definir_janela_ativa(InfoJanela(30, (100, 100, 800, 600), False, False, "x", exe="ms-teams.exe"))
+    rodar(c, 0.2)
+    assert c.recolhimento.quieto and not c.dizer("papo")
+
+
+def test_saindo_de_reuniao_longa_ele_comenta():
+    from blip_desktop.recolhimento import MIN_REUNIAO_S, SAIDA_S
+    c = novo()
+    c.definir_sinais(microfone=True)
+    for i in range(int(MIN_REUNIAO_S) + 2):         # a pessoa mexe no mouse na reunião: acordado
+        rodar(c, 1, mouse=(100.0 + 40 * (i % 2), 100.0))
+    c.definir_sinais(microfone=False)
+    rodar(c, SAIDA_S + 0.5)
+    assert not c.recolhimento.quieto
+    assert c.ultima_fala is not None and c.ultima_fala.gatilho == "reuniao_fim"

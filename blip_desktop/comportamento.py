@@ -17,6 +17,7 @@ from . import correio
 from . import segredos as _segredos
 from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
+from .recolhimento import Recolhimento
 from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
@@ -224,6 +225,7 @@ class Comportamento:
         self.animador = Animador(self._rng)
         self.locutor = Locutor()
         self.silenciado = False
+        self.recolhimento = Recolhimento()          # reunião/apresentação: quieto (sistema próprio)
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
@@ -485,8 +487,8 @@ class Comportamento:
         if not self._atualizar_pendente or self._em_atualizacao:
             return
         m = self.mundo
-        if (self._tela_cheia or self.caixa is not None or self._chegada is not None or m.sumido
-                or m.estado not in ("chao", "janela") or m.no_ar or self._botao is not None):
+        if (self._tela_cheia or self.recolhimento.quieto or self.caixa is not None
+                or self._chegada is not None or m.sumido or m.estado not in ("chao", "janela") or m.no_ar or self._botao is not None):
             return
         if self._sono != "acordado":
             self._sono, self._parado = "acordado", 0.0
@@ -554,10 +556,9 @@ class Comportamento:
     def definir_janela_ativa(self, info: InfoJanela | None) -> None:
         """O app chama a cada 100 ms com a janela em primeiro plano."""
         self._ativa = info
-        if comum(info):
-            self.ocasioes.app(self._t, categoria_app(info.exe, info.classe), info.hwnd, self.agitacao)
-        else:
-            self.ocasioes.app(self._t, None, None, self.agitacao)
+        cat = categoria_app(info.exe, info.classe) if comum(info) else None
+        self.ocasioes.app(self._t, cat, info.hwnd if comum(info) else None, self.agitacao)
+        self.recolhimento.definir_app(cat)
         cheia = tela_cheia(info, self.monitor)
         if cheia != self._tela_cheia:
             self._tela_cheia = cheia
@@ -1988,9 +1989,13 @@ class Comportamento:
         self._falta = self._intervalo() * self._mult
 
     def definir_sinais(self, volume: float | None = None, caps: bool | None = None,
-                       copias: int | None = None, spotify: bool | None = None) -> None:
+                       copias: int | None = None, spotify: bool | None = None,
+                       microfone: bool | None = None, camera: bool | None = None,
+                       aviso: str | None = None) -> None:
         """Leitura do sistema (a cada ~1 s): volume mestre 0..1, Caps Lock ligado, número de
-        sequência da área de transferência. None = não conseguiu ler."""
+        sequência da área de transferência; microfone/câmera em uso e o estado de avisos do
+        Windows vão para o recolhimento. None = não conseguiu ler."""
+        self.recolhimento.definir_sinais(microfone, camera, aviso)
         t, o = self._t, self.ocasioes
         o.volume(t, volume)
         if caps is not None:
@@ -2066,7 +2071,7 @@ class Comportamento:
     def dizer(self, gatilho: str, **valores) -> bool:
         """Diz uma fala do gatilho. `{nome}`, `{nomes}`, `{quantos}` e `{eu}` no texto viram os
         valores dados (ou, sem eles, os da rede: o primeiro Blip, todos, quantos, o seu nome)."""
-        if self.silenciado or self._tela_cheia:
+        if self.silenciado or self._tela_cheia or self.recolhimento.quieto:
             return False
         f = self.banco.sortear(gatilho)
         if f is None:
@@ -2493,6 +2498,7 @@ class Comportamento:
         self._botao_passo()
         self._sono_passo(mexeu)
         self._memoria_passo()
+        self._recolhimento_passo(dt)
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
         if not self._tela_cheia:
             self._espontanea_passo(dt)
@@ -2501,6 +2507,8 @@ class Comportamento:
         if self.diretora.ativa is not None:
             self.diretora.passo(dt)
         elif self.atualizando:                   # esperando a hora da cena: nada de novo
+            pass
+        elif self.recolhimento.quieto:           # reunião: só respira e olha de canto
             pass
         elif self._buscar_chapeu_passo():
             pass
@@ -2545,6 +2553,15 @@ class Comportamento:
         quadro = replace(quadro, **self.chapeu.campos())
         self._quadro = quadro
         return self._saida(quadro)
+
+    def _recolhimento_passo(self, dt: float) -> None:
+        aviso = self.recolhimento.passo(dt)
+        if aviso == "entrou":
+            self.locutor.calar()
+            if self.diretora.ativa is not None:
+                self.diretora.cancelar("reuniao")
+        elif aviso == "saiu_reuniao" and self._sono == "acordado":
+            self.dizer("reuniao_fim")
 
     def _saida(self, quadro: Quadro) -> Saida:
         x, y = self._canto()

@@ -39,8 +39,10 @@ for _cat, _nomes in {
     "planilha": "excel.exe scalc.exe",
     "apresentacao": "powerpnt.exe simpress.exe",
     "terminal": "windowsterminal.exe cmd.exe powershell.exe pwsh.exe mintty.exe",
-    "chat": "discord.exe whatsapp.exe whatsapp.root.exe telegram.exe slack.exe teams.exe "
-            "ms-teams.exe signal.exe",
+    "chat": "discord.exe whatsapp.exe whatsapp.root.exe telegram.exe slack.exe signal.exe",
+    # reunião: sem reação (sem APPS) e o Blip fica quieto (recolhimento.py)
+    "reuniao": "teams.exe ms-teams.exe zoom.exe webexmta.exe ciscowebexstart.exe "
+               "googlemeet.exe gotomeeting.exe",
     "gerenciador": "taskmgr.exe",
     "paint": "mspaint.exe paintstudio.view.exe",
 }.items():

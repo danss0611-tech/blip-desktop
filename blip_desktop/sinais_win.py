@@ -6,6 +6,11 @@ o estado da luz; da área de transferência vem só um contador que sobe a cada 
 conteúdo nunca é aberto); do Spotify, só se a janela dele tem " - " no título (é assim que
 ele mostra a música tocando; o título é comparado e esquecido na hora). Sem dependências além do ctypes (a API de áudio é chamada pela
 tabela de métodos do COM). Tudo que falhar vira None: o Blip só não reage àquilo.
+
+Para o recolhimento (reunião): se **algum** programa usa o microfone ou a câmera agora (o
+registro de "quem usou" do próprio Windows: só os horários de início e fim, nada é gravado
+nem escutado; o nome do programa é passado e esquecido) e o estado de avisos do Windows
+(apresentação, "Não incomodar"/horário silencioso).
 """
 from __future__ import annotations
 
@@ -25,6 +30,44 @@ class Leitura:
     caps: bool | None
     copias: int | None
     spotify: bool | None = None          # o Spotify está tocando (None = não deu para ler)
+    microfone: bool | None = None        # algum programa usando o microfone agora
+    camera: bool | None = None           # algum programa usando a câmera agora
+    aviso: str | None = None             # estado de avisos do Windows (ver AVISOS)
+
+
+CONSENTIMENTO = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore"
+# SHQueryUserNotificationState -> nome que o recolhimento entende
+AVISOS = {1: "ausente", 2: "tela_cheia", 3: "tela_cheia", 4: "apresentacao", 5: "livre",
+          6: "nao_incomodar", 7: "livre"}
+
+
+def aviso_do_estado(estado: int) -> str | None:
+    return AVISOS.get(estado)
+
+
+def em_uso(horarios) -> bool:
+    """(início, fim) de cada programa no registro: está usando agora quem começou e ainda
+    não terminou (fim 0)."""
+    return any(ini and not fim for ini, fim in horarios)
+
+
+def _horarios(winreg, raiz, caminho: str):
+    """Os (LastUsedTimeStart, LastUsedTimeStop) das subchaves, entrando em NonPackaged."""
+    with winreg.OpenKey(raiz, caminho) as k:
+        n = winreg.QueryInfoKey(k)[0]
+        for i in range(n):
+            nome = winreg.EnumKey(k, i)
+            sub = caminho + "\\" + nome
+            if nome == "NonPackaged":
+                yield from _horarios(winreg, raiz, sub)
+                continue
+            try:
+                with winreg.OpenKey(raiz, sub) as s:
+                    ini = winreg.QueryValueEx(s, "LastUsedTimeStart")[0]
+                    fim = winreg.QueryValueEx(s, "LastUsedTimeStop")[0]
+            except OSError:
+                continue
+            yield ini, fim
 
 
 class SinaisWin:
@@ -159,5 +202,24 @@ class SinaisWin:
             return None
         return achou[0]
 
+    # ------------------------------------------------------------ reunião
+    def usando(self, recurso: str) -> bool | None:
+        """`recurso`: "microphone" ou "webcam"."""
+        import winreg
+        try:
+            return em_uso(_horarios(winreg, winreg.HKEY_CURRENT_USER, CONSENTIMENTO + "\\" + recurso))
+        except OSError:
+            return None
+
+    def aviso(self) -> str | None:
+        try:
+            estado = self._ct.c_int(0)
+            if self._ct.windll.shell32.SHQueryUserNotificationState(self._ct.byref(estado)) != 0:
+                return None
+            return aviso_do_estado(estado.value)
+        except (OSError, AttributeError):
+            return None
+
     def ler(self) -> Leitura:
-        return Leitura(self.volume(), self.caps_lock(), self.copias(), self.spotify_tocando())
+        return Leitura(self.volume(), self.caps_lock(), self.copias(), self.spotify_tocando(),
+                       self.usando("microphone"), self.usando("webcam"), self.aviso())
