@@ -7,6 +7,8 @@ de outro Blip): sem interação e sem os botões.
 """
 from __future__ import annotations
 
+from .textos import t
+
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
@@ -120,12 +122,12 @@ class PainelRabisco(QWidget):
             linha.addWidget(b)
         linha.addStretch(1)
         borracha = QPushButton("⌫")
-        borracha.setToolTip("Borracha (ou o botão direito)")
+        borracha.setToolTip(t("rabisco.borracha"))
         borracha.setCursor(Qt.CursorShape.PointingHandCursor)
         borracha.clicked.connect(lambda: self.escolher_cor(0))
         self._cores.insert(0, borracha)
         linha.addWidget(borracha)
-        limpar = QPushButton("Limpar")
+        limpar = QPushButton(t("rabisco.limpar"))
         limpar.setCursor(Qt.CursorShape.PointingHandCursor)
         limpar.clicked.connect(self.limpar)
         linha.addWidget(limpar)

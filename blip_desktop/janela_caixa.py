@@ -6,6 +6,8 @@ clique nos pixels transparentes passa para quem está embaixo.
 """
 from __future__ import annotations
 
+from .textos import t
+
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -150,7 +152,7 @@ class JanelaCaixa(QWidget):
         f2.setBold(True)
         p.setFont(f2)
         p.drawText(QRectF(r.left(), r.top() + r.height() * 0.58, r.width(), r.height() * 0.36),
-                   Qt.AlignmentFlag.AlignCenter, "FRÁGIL")
+                   Qt.AlignmentFlag.AlignCenter, t("caixa.fragil"))
         p.restore()
 
     def _isopor(self, p: QPainter, cx, atras: bool) -> None:

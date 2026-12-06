@@ -19,6 +19,7 @@ from .bandeja import Bandeja
 from .colecao import Colecao
 from .comportamento import Comportamento
 from . import registro
+from .textos import t
 from .atalho_win import AtalhoWin
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
 from .correio import MAX_NOME, limpar_nome
@@ -288,9 +289,9 @@ class Motor(QObject):
                     self.rede.definir_nome(nome)
                 comp.nome_escolhido(nome)
 
-        self._form.abrir(cab, area, "Como os outros Blips da rede te chamam?", escolheu, campo="linha",
-                         texto=comp.nome_rede, maximo=MAX_NOME, acoes=[("Pronto", "ok")],
-                         aviso="Sem nome, aparece o nome do computador.")
+        self._form.abrir(cab, area, t("form.nome_titulo"), escolheu, campo="linha",
+                         texto=comp.nome_rede, maximo=MAX_NOME, acoes=[(t("form.pronto"), "ok")],
+                         aviso=t("form.nome_aviso"))
 
     def _abrir_papel(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
         comp = self._comp
@@ -298,9 +299,9 @@ class Motor(QObject):
             def leu(chave: str, _texto: str) -> None:
                 if chave == "jogar":
                     comp.jogar_fora(ident)
-            self._form.abrir(alvo, area, f"De: {info['de']}", leu, campo="texto",
-                             texto=info["texto"] or "(em branco)", so_ler=True,
-                             acoes=[("Jogar fora", "jogar")], contexto=ident)
+            self._form.abrir(alvo, area, t("form.papel_de", nome=info["de"]), leu, campo="texto",
+                             texto=info["texto"] or t("form.em_branco"), so_ler=True,
+                             acoes=[(t("form.jogar_fora"), "jogar")], contexto=ident)
             return
 
         pares = list(comp.pares_rede) if self.rede is not None and comp.rede_ativa else []
@@ -312,11 +313,10 @@ class Motor(QObject):
                 par = chave[6:]
                 comp.mandar_aviao(ident, par, rotulos.get(par, "ele"))
 
-        aviso = ("Jogue numa carta aberta, ou mande de aviãozinho:" if pares
-                 else "Depois, jogue o papel numa carta aberta.")
-        self._form.abrir(alvo, area, "Escreva no papel", escreveu, campo="texto", texto=info["texto"],
+        aviso = t("form.papel_aviso_rede") if pares else t("form.papel_aviso")
+        self._form.abrir(alvo, area, t("form.papel_titulo"), escreveu, campo="texto", texto=info["texto"],
                          opcoes=[("✈ " + r, "aviao:" + i) for i, r in pares],
-                         acoes=[("Pronto", "ok")], contexto=ident, aviso=aviso)
+                         acoes=[(t("form.pronto"), "ok")], contexto=ident, aviso=aviso)
 
     def _abrir_rabisco(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
         comp = self._comp
@@ -326,31 +326,29 @@ class Motor(QObject):
                     comp.jogar_fora(ident)
                 else:
                     comp.rabisco_visto(ident)
-            self._form.abrir(alvo, area, f"Rabisco de {info['de']}", viu, campo="rabisco",
-                             texto=info["pontos"], so_ler=True, acoes=[("Jogar fora", "jogar")],
+            self._form.abrir(alvo, area, t("form.rabisco_de", nome=info["de"]), viu, campo="rabisco",
+                             texto=info["pontos"], so_ler=True, acoes=[(t("form.jogar_fora"), "jogar")],
                              contexto=ident)
             return
 
         def rabiscou(_chave: str, pontos: str) -> None:
             comp.rabiscar(ident, pontos)
 
-        self._form.abrir(alvo, area, "Rabisco", rabiscou, campo="rabisco", texto=info["pontos"],
-                         acoes=[("Pronto", "ok")], contexto=ident,
-                         aviso="Botão direito apaga. Depois, jogue numa carta ou caixa aberta.")
+        self._form.abrir(alvo, area, t("form.rabisco_titulo"), rabiscou, campo="rabisco", texto=info["pontos"],
+                         acoes=[(t("form.pronto"), "ok")], contexto=ident, aviso=t("form.rabisco_aviso"))
 
     def _abrir_destinos(self, ident: int, info: dict, alvo: QRect, area: QRect) -> None:
         comp = self._comp
         pares = list(comp.pares_rede)
         rotulos = dict(pares)
         if self.rede is None:
-            aviso = "A rede está desligada. Ligue em \"Achar outros Blips na rede\", na bandeja."
+            aviso = t("form.rede_desligada")
         elif not comp.rede_ativa:
-            aviso = "A rede não abriu (o firewall pode ter bloqueado)."
+            aviso = t("form.rede_nao_abriu")
         elif not pares:
-            aviso = "Nenhum outro Blip na rede agora."
+            aviso = t("form.rede_ninguem")
         else:
-            vazia = ("A caixa está vazia. Abra e jogue algo do inventário nela." if info["nome"] == "caixa"
-                     else "A carta está vazia. Abra e jogue um papel nela.")
+            vazia = t("form.caixa_vazia") if info["nome"] == "caixa" else t("form.carta_vazia")
             aviso = "" if info["conteudo"] or info["embrulho"] is not None else vazia
         tipo = "caixa" if info["nome"] == "caixa" else "carta"
 
@@ -367,10 +365,10 @@ class Motor(QObject):
             elif chave == "jogar":
                 comp.jogar_fora(ident)
 
-        acoes = [("Esvaziar", "esvaziar")] if info["conteudo"] and info["embrulho"] is None else []
+        acoes = [(t("form.esvaziar"), "esvaziar")] if info["conteudo"] and info["embrulho"] is None else []
         if not info["do_menu"]:                      # a do inventário volta quando ele recolhe
-            acoes.append(("Jogar fora", "jogar"))
-        self._form.abrir(alvo, area, "Mandar para quem?", escolheu,
+            acoes.append((t("form.jogar_fora"), "jogar"))
+        self._form.abrir(alvo, area, t("form.mandar_titulo"), escolheu,
                          opcoes=[(r, "para:" + i) for i, r in pares], acoes=acoes, aviso=aviso,
                          contexto=ident)
 

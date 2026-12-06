@@ -9,6 +9,8 @@ do que veio de outro Blip, aparece quem mandou.
 """
 from __future__ import annotations
 
+from .textos import t
+
 import math
 
 from PySide6.QtCore import QPointF, Qt
@@ -69,9 +71,9 @@ class JanelaAdereco(QWidget):
     def enterEvent(self, _ev) -> None:
         de = self._solto.estado.get("de") if self._solto is not None else ""
         if de:
-            texto = {"caixa": f"Caixa de {de}. Clique para abrir.",
-                     "carta": f"Carta de {de}. Clique para abrir.",
-                     "aviao": f"Aviãozinho de {de}. Clique para ler."}.get(self._nome, f"De: {de}")
+            chave = {"caixa": "dica.caixa_de", "carta": "dica.carta_de",
+                     "aviao": "dica.aviao_de"}.get(self._nome, "form.papel_de")
+            texto = t(chave, nome=de)
             QToolTip.showText(QCursor.pos(), texto, self)
 
     def leaveEvent(self, _ev) -> None:

@@ -14,16 +14,20 @@ from . import inicio_win
 from .animacao import Animador
 from .config import TAMANHOS, Config, salvar_config
 from .corpo import desenhar_blip
+from .textos import t
 
-OPCOES_FALA = (("pouco", "Pouco"), ("normal", "Normal"), ("muito", "Muito"))
-OPCOES_AGITACAO = (("calmo", "Calmo"), ("normal", "Normal"), ("agitado", "Agitado"))
-OPCOES_TAMANHO = (("pequeno", "Pequeno"), ("medio", "Médio"), ("grande", "Grande"))
-ROTULO_REDE = "Achar outros Blips na rede"
-ROTULO_BLOQUEAR = "Bloquear um Blip da rede"
-ROTULO_DESBLOQUEAR = "Desbloquear todos"
-ROTULO_NINGUEM = "Nenhum Blip na rede agora"
-ROTULO_ESCONDER = "Esconder / trazer de volta (Ctrl+Alt+B)"
-ROTULO_SPOTIFY = "Comentar a música do Spotify (olha o título da janela)"
+# rótulos são chaves da tabela de textos (textos.t)
+OPCOES_FALA = (("pouco", "opcao.fala.pouco"), ("normal", "opcao.fala.normal"), ("muito", "opcao.fala.muito"))
+OPCOES_AGITACAO = (("calmo", "opcao.agitacao.calmo"), ("normal", "opcao.agitacao.normal"),
+                   ("agitado", "opcao.agitacao.agitado"))
+OPCOES_TAMANHO = (("pequeno", "opcao.tamanho.pequeno"), ("medio", "opcao.tamanho.medio"),
+                  ("grande", "opcao.tamanho.grande"))
+ROTULO_REDE = "bandeja.rede"
+ROTULO_BLOQUEAR = "bandeja.bloquear"
+ROTULO_DESBLOQUEAR = "bandeja.desbloquear"
+ROTULO_NINGUEM = "bandeja.ninguem"
+ROTULO_ESCONDER = "bandeja.esconder"
+ROTULO_SPOTIFY = "bandeja.spotify"
 
 
 def icone() -> QIcon:
@@ -50,42 +54,42 @@ class Bandeja(QSystemTrayIcon):
         topo.setEnabled(False)
         menu.addAction(topo)
         menu.addSeparator()
-        silenciar = QAction("Silenciar", menu, checkable=True, checked=cfg.silenciado)
+        silenciar = QAction(t("bandeja.silenciar"), menu, checkable=True, checked=cfg.silenciado)
         silenciar.toggled.connect(self._ao_silenciar)
         menu.addAction(silenciar)
-        self._submenu(menu, "Fala", OPCOES_FALA, cfg.frequencia, self._ao_frequencia)
-        self._submenu(menu, "Agitação", OPCOES_AGITACAO, cfg.agitacao, self._ao_agitacao)
-        self._submenu(menu, "Tamanho", OPCOES_TAMANHO, cfg.tamanho, self._ao_tamanho)
+        self._submenu(menu, t("bandeja.fala"), OPCOES_FALA, cfg.frequencia, self._ao_frequencia)
+        self._submenu(menu, t("bandeja.agitacao"), OPCOES_AGITACAO, cfg.agitacao, self._ao_agitacao)
+        self._submenu(menu, t("bandeja.tamanho"), OPCOES_TAMANHO, cfg.tamanho, self._ao_tamanho)
         menu.addSeparator()
-        chamar = QAction("Chamar o Blip", menu)
+        chamar = QAction(t("bandeja.chamar"), menu)
         chamar.triggered.connect(self._comp.chamar)
         menu.addAction(chamar)
-        esconder = QAction(ROTULO_ESCONDER, menu)
+        esconder = QAction(t(ROTULO_ESCONDER), menu)
         esconder.triggered.connect(lambda: ao_esconder and ao_esconder())
         menu.addAction(esconder)
-        rede = QAction(ROTULO_REDE, menu, checkable=True, checked=cfg.rede_ligada)
+        rede = QAction(t(ROTULO_REDE), menu, checkable=True, checked=cfg.rede_ligada)
         rede.toggled.connect(self._ao_ligar_rede)
         menu.addAction(rede)
-        spotify = QAction(ROTULO_SPOTIFY, menu, checkable=True, checked=cfg.ler_spotify)
+        spotify = QAction(t(ROTULO_SPOTIFY), menu, checkable=True, checked=cfg.ler_spotify)
         spotify.toggled.connect(self._ao_ler_spotify)
         menu.addAction(spotify)
-        self._bloquear = menu.addMenu(ROTULO_BLOQUEAR)
+        self._bloquear = menu.addMenu(t(ROTULO_BLOQUEAR))
         self._bloquear.aboutToShow.connect(self._montar_bloquear)
-        nome = QAction("Meu nome na rede...", menu)
+        nome = QAction(t("bandeja.nome"), menu)
         nome.triggered.connect(self._comp.pedir_nome_agora)
         menu.addAction(nome)
         self._win: QAction | None = None
         if instalado:
             menu.addSeparator()
-            self._win = QAction("Abrir com o Windows", menu, checkable=True)
+            self._win = QAction(t("bandeja.abrir_com_windows"), menu, checkable=True)
             self._win.triggered.connect(self._ao_iniciar_com_windows)
             menu.addAction(self._win)
             menu.aboutToShow.connect(self._reler_inicio)
-            procurar = QAction("Procurar atualização", menu)
+            procurar = QAction(t("bandeja.procurar"), menu)
             procurar.triggered.connect(lambda: ao_procurar and ao_procurar())
             menu.addAction(procurar)
             menu.addSeparator()
-        sair = QAction("Sair", menu)
+        sair = QAction(t("bandeja.sair"), menu)
         sair.triggered.connect(QApplication.quit)
         menu.addAction(sair)
         self._menu = menu
@@ -95,7 +99,7 @@ class Bandeja(QSystemTrayIcon):
         sub = menu.addMenu(titulo)
         grupo = QActionGroup(sub)
         for nome, rotulo in opcoes:
-            a = QAction(rotulo, sub, checkable=True, checked=(nome == atual))
+            a = QAction(t(rotulo), sub, checkable=True, checked=(nome == atual))
             a.triggered.connect(lambda _=False, n=nome: ao_escolher(n))
             grupo.addAction(a)
             sub.addAction(a)
@@ -134,7 +138,7 @@ class Bandeja(QSystemTrayIcon):
         pares = [(i, r) for i, r in (self._pares_rede() if self._pares_rede else [])
                  if i not in self._cfg.bloqueados]
         if not pares:
-            vazio = QAction(ROTULO_NINGUEM, sub)
+            vazio = QAction(t(ROTULO_NINGUEM), sub)
             vazio.setEnabled(False)
             sub.addAction(vazio)
         for ident, rotulo in pares:
@@ -143,7 +147,7 @@ class Bandeja(QSystemTrayIcon):
             sub.addAction(a)
         if self._cfg.bloqueados:
             sub.addSeparator()
-            desb = QAction(f"{ROTULO_DESBLOQUEAR} ({len(self._cfg.bloqueados)})", sub)
+            desb = QAction(t(ROTULO_DESBLOQUEAR, quantos=len(self._cfg.bloqueados)), sub)
             desb.triggered.connect(lambda: self._mudar_bloqueados([]))
             sub.addAction(desb)
 

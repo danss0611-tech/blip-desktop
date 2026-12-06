@@ -63,6 +63,7 @@ def main() -> None:
         "--noconfirm", "--clean",
         "--icon", icone,
         "--add-data", f"{falas}{os.pathsep}.",   # cópia embutida, se a do lado sumir
+        "--add-data", f"{os.path.join(RAIZ, 'blip_desktop', 'textos')}{os.pathsep}blip_desktop/textos",
         "--paths", RAIZ,
         "--distpath", SAIDA,
         "--workpath", TRABALHO,
