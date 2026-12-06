@@ -103,3 +103,34 @@ def test_salvar_que_falha_no_meio_deixa_o_antigo_intacto(tmp_path, monkeypatch):
     monkeypatch.undo()
     assert carregar_config(caminho).chapeus == ["touca", "coroa"]
     assert os.listdir(tmp_path) == ["config.json"]
+
+
+def test_salvar_guarda_copia_do_anterior(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    salvar_config(caminho, Config(chapeus=["touca"]))
+    salvar_config(caminho, Config(chapeus=["touca", "coroa"]))
+    assert sorted(os.listdir(tmp_path)) == ["config.bak.json", "config.json"]
+    assert carregar_config(str(tmp_path / "config.bak.json")).chapeus == ["touca"]
+
+
+def test_config_corrompida_volta_pela_copia(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    salvar_config(caminho, Config(chapeus=["touca"]))
+    salvar_config(caminho, Config(chapeus=["touca", "coroa"]))
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write('{"chapeus": ["to')                     # corrompeu
+    assert carregar_config(caminho).chapeus == ["touca"]
+
+
+def test_config_corrompida_nao_apaga_a_copia_boa(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    salvar_config(caminho, Config(chapeus=["touca"]))
+    salvar_config(caminho, Config(chapeus=["coroa"]))
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write("lixo")
+    salvar_config(caminho, Config(chapeus=["coroa"]))   # gravou por cima do estragado
+    assert carregar_config(str(tmp_path / "config.bak.json")).chapeus == ["touca"]
+
+
+def test_sem_config_nem_copia_usa_padrao(tmp_path):
+    assert carregar_config(str(tmp_path / "config.json")) == Config()

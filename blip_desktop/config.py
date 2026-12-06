@@ -44,13 +44,28 @@ def caminho_padrao() -> str:
     return os.path.join(base, "BlipDesktop", "config.json")
 
 
-def carregar_config(caminho: str) -> Config:
+def caminho_copia(caminho: str) -> str:
+    """config.json -> config.bak.json (a gravação anterior, que estava boa)."""
+    raiz, ext = os.path.splitext(caminho)
+    return raiz + ".bak" + ext
+
+
+def _ler_json(caminho: str) -> dict | None:
     try:
         with open(caminho, encoding="utf-8") as f:
             d = json.load(f)
     except (OSError, ValueError):
-        return Config()
-    if not isinstance(d, dict):
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def carregar_config(caminho: str) -> Config:
+    """Estragado ou sumido, tenta a cópia da gravação anterior antes de voltar ao padrão
+    (senão a próxima gravação apagaria a coleção)."""
+    d = _ler_json(caminho)
+    if d is None:
+        d = _ler_json(caminho_copia(caminho))
+    if d is None:
         return Config()
     padrao = Config()
 
@@ -100,7 +115,8 @@ def carregar_config(caminho: str) -> Config:
 
 def salvar_config(caminho: str, cfg: Config) -> None:
     """Grava num arquivo ao lado e só então troca pelo de verdade: se o PC desliga no
-    meio, o config.json antigo continua inteiro (a coleção de chapéus não se perde)."""
+    meio, o config.json antigo continua inteiro (a coleção de chapéus não se perde).
+    O anterior, se estava bom, vira config.bak.json; estragado, a cópia velha fica."""
     os.makedirs(os.path.dirname(caminho), exist_ok=True)
     tmp = caminho + ".tmp"
     try:
@@ -108,6 +124,8 @@ def salvar_config(caminho: str, cfg: Config) -> None:
             json.dump(asdict(cfg), f)
             f.flush()
             os.fsync(f.fileno())
+        if _ler_json(caminho) is not None:
+            os.replace(caminho, caminho_copia(caminho))
         os.replace(tmp, caminho)
     except BaseException:
         try:
