@@ -21,7 +21,7 @@ DT = 1 / 60
 @pytest.fixture
 def comp():
     falas = carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
-    c = Comportamento(AREA, 64, Banco(falas), random.Random(3))
+    c = Comportamento(AREA, 64, Banco(falas, random.Random(3)), random.Random(3))
     c.diretor.tick = lambda agora, ctx: None
     c.ocasioes.tick = lambda *a, **k: None
     for _ in range(300):
@@ -373,7 +373,10 @@ def test_blip_comenta_quando_outro_vai_dormir(comp, monkeypatch):
     rodar(comp, 3.0)
     comp.locutor.calar()
     comp.definir_rede([("a1", "Ana", "dormindo")])
-    rodar(comp, 0.5)
+    for _ in range(round(3 / DT)):                        # fala quando ele fica livre
+        comp.tick(DT, None)
+        if comp.ultima_fala.gatilho == "rede_dormindo":
+            break
     assert comp.ultima_fala.gatilho == "rede_dormindo" and "Ana" in comp.locutor.prep.letras
 
 

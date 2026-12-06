@@ -313,7 +313,7 @@ def test_janela_linha_clique_na_faixa_corta():
     from blip_desktop.janela_linha import JanelaLinha
     from blip_desktop.linhas import ponto
     raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    comp = Comportamento((0, 0, 1920, 1040), 64, Banco(carregar_falas(os.path.join(raiz, "falas_desktop.md"))),
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco(carregar_falas(os.path.join(raiz, "falas_desktop.md")), _r.Random(3)),
                          _r.Random(3))
     for _ in range(300):
         comp.tick(1 / 60, None)
