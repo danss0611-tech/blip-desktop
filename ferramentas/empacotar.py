@@ -24,6 +24,7 @@ from PySide6.QtGui import QGuiApplication, QImage, QPainter  # noqa: E402
 from blip_desktop.animacao import Animador  # noqa: E402
 from blip_desktop.app import ARQUIVO_FALAS  # noqa: E402
 from blip_desktop.corpo import desenhar_blip  # noqa: E402
+from sobras import podar  # noqa: E402
 
 NOME = "Blip"
 TRABALHO = os.path.join(RAIZ, "build")
@@ -69,6 +70,8 @@ def main() -> None:
     ])
     pasta = os.path.join(SAIDA, NOME)
     shutil.copy2(falas, os.path.join(pasta, ARQUIVO_FALAS))
+    tirou = podar(os.path.join(pasta, "_internal", "PySide6"))
+    print(f"Sobras do Qt fora: {tirou / 2**20:.0f} MB")
     print(f"\nPronto: {os.path.join(pasta, NOME + '.exe')}")
 
 
