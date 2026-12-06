@@ -1822,6 +1822,16 @@ class Comportamento:
         e, self._envios = self._envios, []
         return e
 
+    def avisos(self) -> list[tuple]:
+        """A fila do que o app tem de fazer neste quadro (lida uma vez, esvazia):
+        ("envio", par, tipo, itens, rótulo) — mandar pela rede; ("menu", solto|None, tipo) —
+        abrir o balão ("destinos", "escrever", "rabiscar" ou, sem objeto, "nome")."""
+        fila: list[tuple] = [("envio", *e) for e in self.consumir_envios()]
+        p = self.consumir_pedido_menu()
+        if p is not None:
+            fila.append(("menu", *p))
+        return fila
+
     def _desdobrar(self, ident: int) -> None:
         """O aviãozinho de outro Blip vira papel de novo e abre para ler."""
         s = self._soltos.get(ident)

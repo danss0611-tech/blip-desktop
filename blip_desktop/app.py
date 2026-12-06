@@ -212,8 +212,13 @@ class Motor(QObject):
         self._aplicar_linhas(s)
         self._aplicar_caixa(s, area)
         cab = QRect(*(round(v) for v in comp.cabeca()))
-        self._mandar_envios()
-        self._passo_form(cab, area)
+        pedido = None
+        for aviso in comp.avisos():
+            if aviso[0] == "envio":
+                self._mandar(*aviso[1:])
+            elif aviso[0] == "menu":
+                pedido = aviso[1:]
+        self._passo_form(cab, area, pedido)
         inv = self._inventario
         if inv.aberto:
             if s.escondido:
@@ -243,20 +248,17 @@ class Motor(QObject):
             elif ev[0] in ("enviada", "falhou"):
                 comp.carta_resultado(ev[0] == "enviada", ev[1], ev[2])
 
-    def _mandar_envios(self) -> None:
+    def _mandar(self, par: str, tipo: str, itens: list, rotulo: str) -> None:
         """O aviãozinho passou da borda: agora vai pela rede."""
-        comp = self._comp
-        for par, tipo, itens, rotulo in comp.consumir_envios():
-            if not (self.rede is not None and self.rede.enviar(par, itens, tipo)):
-                comp.carta_resultado(False, rotulo, tipo)
+        if not (self.rede is not None and self.rede.enviar(par, itens, tipo)):
+            self._comp.carta_resultado(False, rotulo, tipo)
 
-    def _passo_form(self, cab: QRect, area: QRect) -> None:
+    def _passo_form(self, cab: QRect, area: QRect, pedido=None) -> None:
         """Abre o balão que o Blip pediu; fecha o de um objeto que sumiu."""
         comp, form = self._comp, self._form
         if form.aberto and isinstance(form.contexto, int) and comp.info_solto(form.contexto) is None:
             form.fechar(avisar=False)
         form.vigiar(QCursor.pos(), comp.k, longe=isinstance(form.contexto, int))
-        pedido = comp.consumir_pedido_menu()
         if pedido is None:
             return
         ident, tipo = pedido

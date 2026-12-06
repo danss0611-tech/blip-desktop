@@ -16,7 +16,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 ## Mapa
 
 - **O relógio**: `app.py` → o `Motor` roda 30–60 vezes por segundo (20 na bateria, 10 escondido),
-  chama `Comportamento.tick` e entrega a `Saida` às janelas. O `Aplicador` (também em `app.py`)
+  chama `Comportamento.tick` e entrega a `Saida` às janelas. O que não é desenho (mandar um
+  aviãozinho pela rede, abrir um balão) vem numa fila só, `Comportamento.avisos()`, lida uma
+  vez por quadro. O `Aplicador` (também em `app.py`)
   recebe toda mudança de opção — da bandeja, da janela de opções e da primeira abertura —,
   confere (`opcoes.py`), grava (`config.py`) e aplica.
 - **O cérebro**: `comportamento.py` decide o que acontece em cada quadro (mouse, sono, fala,

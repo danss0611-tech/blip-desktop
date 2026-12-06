@@ -48,6 +48,28 @@ Antes de fazer uma cena, fala, item ou reação, responder **sim** às quatro:
   a pessoa faz, nunca quem ela é. Ele mora no PC: nada de bateria, bolso ou botão.
 - Nada de personagem, marca ou frase famosa de terceiros nas falas e nas caras.
 
+### 4.1 Fala, cara, ação e ambiente contam a mesma coisa
+
+A fala é sorteada só pelo gatilho: ela não sabe o que está na tela. Quem escreve (ou mexe numa
+cena) tem que garantir que as quatro coisas batem:
+
+1. **Fala × ação.** Ela não contradiz o que o corpo está fazendo naquele instante. Se a cena
+   mostra ele bebendo, nada de "eu não bebo"; se ele está no ar, nada de "pousei".
+2. **Fala × cara.** A marca `[nome]` combina com o sentido da frase e com a cara que o código já
+   pôs no gatilho (ver o `_reagir`/`expressao` antes do `dizer`). Ex.: em `tonto` o código põe
+   `confuso`, então nenhuma fala ali termina `[feliz]`. Fala sem marca herda a cara da cena:
+   conferir se essa cara serve para o texto.
+3. **Fala × ambiente.** Não afirma nada sobre o mundo que possa estar falso na tela: objeto que
+   não está lá, chapéu que ele pode não estar usando, hora, vapor, chão/janela. Se a fala só
+   vale num estado, ela vai para um gatilho só desse estado (ou o estado entra no código),
+   em vez de torcer para o sorteio acertar.
+4. **Pensamento × situação.** `~pensamento~` e `pensamento`/`sonho` seguem o que ele está
+   vivendo (dormindo sonha, lendo pensa no livro), sem voz e sem cara que pareça fala.
+
+Ao criar ou mudar gatilho, cena ou reação: reler **todas** as falas daquele gatilho contra o que
+o código mostra no momento do `dizer`, e anotar na tabela de gatilhos do `falas_desktop.md`
+o estado em que ele é dito (cara, pose, objeto na mão) quando não for óbvio.
+
 ## 5. Peso
 
 - Parado: até ~5% de **um** núcleo; escondido em tela cheia: < 1%. Mediu mais, investiga antes

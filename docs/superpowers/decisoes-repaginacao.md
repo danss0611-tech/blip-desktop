@@ -136,3 +136,7 @@ Do `docs/diagnostico-steam.md`.
   custo se errado: refazer as cenas (estão no histórico do git). Ficaram a cara `erro` (olhos
   em X, hoje sem uso) e o mecanismo de bilhete diário do diretor (sem evento raro no catálogo),
   para eventos raros novos, como os de data.
+- **Fila de avisos só do lado do app** (`Comportamento.avisos()`: `("envio", ...)` e
+  `("menu", solto, tipo)`); os `consumir_*` que as cenas chamam no ator ficaram como estão,
+  porque são a conversa cena↔ator, não ↔app; o pedido de balão continua "o último vale" —
+  custo se errado: dois pedidos no mesmo quadro abrem só o último (como antes).

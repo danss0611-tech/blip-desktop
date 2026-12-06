@@ -696,3 +696,19 @@ def test_chapeu_malformado_na_tupla_e_ignorado(monkeypatch, lixo):
     c, ditos = _novo_rede(monkeypatch)
     c.definir_rede([("p1", "Ana", "", lixo)])
     assert not [d for d in ditos if d.startswith(("pista_", "rede_chapeu"))]
+
+
+# ------------------------------------------------------------------ fila de avisos para o app
+def test_avisos_junta_envios_e_pedido_de_balao_numa_fila(comp):
+    assert comp.avisos() == []
+    c = do_menu(comp, "carta", 800, CHAO - 100)
+    comp.botao_direito_solto(c)
+    comp._envios.append(("abc", "aviao", [{"tipo": "papel", "texto": "oi"}], "Bia"))
+    assert comp.avisos() == [("envio", "abc", "aviao", [{"tipo": "papel", "texto": "oi"}], "Bia"),
+                             ("menu", c, "destinos")]
+    assert comp.avisos() == []                            # a fila esvazia ao ler
+
+
+def test_avisos_pedido_de_nome_vem_sem_objeto(comp):
+    comp.pedir_nome_agora()
+    assert ("menu", None, "nome") in comp.avisos()
