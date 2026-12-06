@@ -19,6 +19,7 @@ from .bandeja import Bandeja
 from .colecao import Colecao
 from .comportamento import Comportamento
 from . import registro
+from .atalho_win import AtalhoWin
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
 from .correio import MAX_NOME, limpar_nome
 from .datas import chapeu_do_dia
@@ -39,6 +40,7 @@ from .tela_win import TelaWin
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # pasta do blip-desktop
 ARQUIVO_FALAS = "falas_desktop.md"
 QUADRO_MS, REPOUSO_MS = 16, 33
+BATERIA_MS, BATERIA_REPOUSO_MS = 50, 66   # na bateria: teto de 20 q/s, 15 parado
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 LER_SINAIS_MS = 1000                  # volume, Caps Lock e área de transferência: 1 s basta
 SALVAR_CHAPEUS_S = 10.0               # memória e chapéus vão para o disco no máximo a cada 10 s
@@ -62,12 +64,16 @@ def caminho_falas() -> str:
     return os.path.join(RAIZ, ARQUIVO_FALAS)
 
 
-def intervalo_relogio(escondido_tela_cheia: bool, repouso: bool, balao_saindo: bool) -> int:
+def intervalo_relogio(escondido_tela_cheia: bool, repouso: bool, balao_saindo: bool,
+                      bateria: bool = False) -> int:
     """Só a tela cheia baixa o relógio a 10 q/s: a volta dela vem de ler_tela, que zera o
     relógio; nas outras (cenas, chegada) a volta nasce num tick e um dt longo viraria salto.
-    Em repouso, 30 q/s, menos enquanto o balão sai (a saída anima a 60)."""
+    Em repouso, 30 q/s, menos enquanto o balão sai (a saída anima a 60). Na bateria, no
+    máximo 20 q/s (15 em repouso)."""
     if escondido_tela_cheia:
         return ESCONDIDO_MS
+    if bateria:
+        return BATERIA_REPOUSO_MS if repouso and not balao_saindo else BATERIA_MS
     return REPOUSO_MS if repouso and not balao_saindo else QUADRO_MS
 
 
@@ -136,6 +142,7 @@ class Motor(QObject):
         self._timer.setTimerType(Qt.TimerType.PreciseTimer)
         self._timer.timeout.connect(self.quadro)
         self._timer.start(QUADRO_MS)
+        self.na_bateria = False                          # notebook fora da tomada: relógio mais lento
         self.rede: Rede | None = None                    # None = sem rede (testes)
         self.ao_chapeus = None                           # () -> None: guarda memória e chapéus
         self._t_chapeus = time.monotonic()
@@ -214,7 +221,8 @@ class Motor(QObject):
             self._balao.mostrar(s.balao, cab, area, dt)
         else:
             self._balao.esconder(dt, ja=s.escondido)
-        intervalo = intervalo_relogio(s.escondido and comp.tela_cheia, s.repouso, self._balao.saindo)
+        intervalo = intervalo_relogio(s.escondido and comp.tela_cheia, s.repouso, self._balao.saindo,
+                                      self.na_bateria)
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
 
@@ -386,6 +394,15 @@ class Motor(QObject):
               *self._linhas.values()]
         return {int(w.winId()) for w in ws}
 
+    def alternar_guardado(self) -> None:
+        """Atalho global / bandeja: some já; de novo, volta (o relógio não salta)."""
+        comp = self._comp
+        estava = comp.tela_cheia
+        comp.alternar_guardado()
+        if estava and not comp.tela_cheia:
+            self._relogio.restart()
+            self._timer.start(QUADRO_MS)
+
     def ler_tela(self) -> None:
         if self.tela is None:
             return
@@ -415,6 +432,9 @@ class Motor(QObject):
             return
         self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias, leitura.spotify,
                                   leitura.microfone, leitura.camera, leitura.aviso)
+        self._comp.definir_ocioso(leitura.ocioso)
+        if leitura.bateria is not None:
+            self.na_bateria = leitura.bateria
 
     def _aplicar_caixa(self, s, area: QRect) -> None:
         """A caixa da abertura: uma janela enquanto ela existe."""
@@ -570,6 +590,7 @@ def main() -> int:
         """A rede só abre se a pessoa ligar (em rede de empresa: firewall, TI, quem manda o quê)."""
         if sim and motor.rede is None:
             rede = Rede(cfg.id_rede, nome_do_pc(), cfg.nome)
+            rede.definir_bloqueados(cfg.bloqueados)
             rede.iniciar()                              # não abriu: ele só fica sozinho
             motor.rede = rede
             comp.definir_nome(cfg.nome, perguntar=True)
@@ -580,11 +601,15 @@ def main() -> int:
 
     bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=instalado,
                       ao_procurar=atualizador.procurar_agora if atualizador else None,
-                      ao_rede=ligar_rede)
+                      ao_rede=ligar_rede, ao_esconder=motor.alternar_guardado,
+                      pares_rede=lambda: [(p.id, p.rotulo) for p in motor.rede.pares()] if motor.rede else [],
+                      ao_bloquear=lambda ids: motor.rede is not None and motor.rede.definir_bloqueados(ids),
+                      ao_spotify=lambda sim: motor.sinais is not None and setattr(motor.sinais, "ler_spotify", sim))
     bandeja.show()
     if sys.platform == "win32":
         motor.tela = TelaWin(motor.proprias)
         motor.sinais = SinaisWin()
+        motor.sinais.ler_spotify = cfg.ler_spotify
     motor.atualizador = atualizador
     motor.ao_instalar = lambda versao, setup: _instalar(cfg, caminho, versao, setup)
 
@@ -598,6 +623,10 @@ def main() -> int:
     motor.ao_nome = guardar_nome
     motor.ao_chapeus = lambda: _guardar_chapeus(caminho, cfg, comp)
     ligar_rede(cfg.rede_ligada)
+    atalho = AtalhoWin(motor.alternar_guardado)
+    atalho.registrar(app)                               # combinação ocupada: segue sem atalho
+    app.aboutToQuit.connect(atalho.soltar)
+    app.atalho = atalho
     app.aboutToQuit.connect(lambda: ligar_rede(False))
     app.aboutToQuit.connect(lambda: _guardar_chapeus(caminho, cfg, comp))
     motor.quadro()

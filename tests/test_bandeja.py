@@ -72,3 +72,48 @@ def test_achar_outros_blips_vem_desmarcado_e_avisa(tmp_path):
 def test_achar_outros_blips_lembra_a_escolha():
     b = B.Bandeja(CompFalso(), Config(rede_ligada=True), "x.json", versao="1.0.0")
     assert acao(b, B.ROTULO_REDE).isChecked()
+
+
+def test_spotify_vem_desmarcado_e_avisa(tmp_path):
+    escolhas = []
+    cfg = Config()
+    b = B.Bandeja(CompFalso(), cfg, str(tmp_path / "c.json"), versao="1.0.0",
+                  ao_spotify=escolhas.append)
+    sp = acao(b, B.ROTULO_SPOTIFY)
+    assert sp.isCheckable() and not sp.isChecked()
+    sp.trigger()
+    assert escolhas == [True] and cfg.ler_spotify is True
+
+
+def test_esconder_pela_bandeja():
+    apertos = []
+    b = B.Bandeja(CompFalso(), Config(), "x.json", versao="1.0.0", ao_esconder=lambda: apertos.append(1))
+    acao(b, B.ROTULO_ESCONDER).trigger()
+    assert apertos == [1]
+    assert "Ctrl+Alt+B" in B.ROTULO_ESCONDER
+
+
+def test_bloquear_um_blip_da_lista(tmp_path):
+    cfg = Config(rede_ligada=True)
+    bloqueou = []
+    b = B.Bandeja(CompFalso(), cfg, str(tmp_path / "c.json"), versao="1.0.0",
+                  pares_rede=lambda: [("abcdef1234", "Ana"), ("bbbbbb1234", "Bia")],
+                  ao_bloquear=bloqueou.append)
+    sub = acao(b, B.ROTULO_BLOQUEAR).menu()
+    sub.aboutToShow.emit()
+    nomes = [a.text() for a in sub.actions()]
+    assert "Ana" in nomes and "Bia" in nomes
+    next(a for a in sub.actions() if a.text() == "Ana").trigger()
+    assert cfg.bloqueados == ["abcdef1234"] and bloqueou == [cfg.bloqueados]
+    sub.aboutToShow.emit()
+    assert "Ana" not in [a.text() for a in sub.actions()]
+    desb = next(a for a in sub.actions() if a.text().startswith(B.ROTULO_DESBLOQUEAR))
+    desb.trigger()
+    assert cfg.bloqueados == [] and bloqueou[-1] == []
+
+
+def test_bloquear_sem_ninguem_na_rede(tmp_path):
+    b = B.Bandeja(CompFalso(), Config(), str(tmp_path / "c.json"), versao="1.0.0")
+    sub = acao(b, B.ROTULO_BLOQUEAR).menu()
+    sub.aboutToShow.emit()
+    assert all(not a.isEnabled() for a in sub.actions())

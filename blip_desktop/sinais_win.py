@@ -33,6 +33,8 @@ class Leitura:
     microfone: bool | None = None        # algum programa usando o microfone agora
     camera: bool | None = None           # algum programa usando a câmera agora
     aviso: str | None = None             # estado de avisos do Windows (ver AVISOS)
+    ocioso: float | None = None          # segundos desde a última tecla/mouse (nunca qual tecla)
+    bateria: bool | None = None          # notebook fora da tomada
 
 
 CONSENTIMENTO = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore"
@@ -71,6 +73,8 @@ def _horarios(winreg, raiz, caminho: str):
 
 
 class SinaisWin:
+    ler_spotify = False             # título de janela é dado pessoal: só com a opção ligada
+
     def __init__(self):
         if sys.platform != "win32":
             raise OSError("SinaisWin só existe no Windows")
@@ -220,6 +224,38 @@ class SinaisWin:
         except (OSError, AttributeError):
             return None
 
+    def ocioso(self) -> float | None:
+        """GetLastInputInfo: só o horário da última entrada, comparado com o relógio."""
+        ct, wt = self._ct, self._wt
+
+        class LASTINPUTINFO(ct.Structure):
+            _fields_ = [("cbSize", wt.UINT), ("dwTime", wt.DWORD)]
+        try:
+            info = LASTINPUTINFO(ct.sizeof(LASTINPUTINFO), 0)
+            if not self._u32.GetLastInputInfo(ct.byref(info)):
+                return None
+            agora = ct.windll.kernel32.GetTickCount() & 0xFFFFFFFF
+            return ((agora - info.dwTime) & 0xFFFFFFFF) / 1000.0
+        except (OSError, AttributeError):
+            return None
+
+    def na_bateria(self) -> bool | None:
+        ct = self._ct
+
+        class SYSTEM_POWER_STATUS(ct.Structure):
+            _fields_ = [("ACLineStatus", ct.c_ubyte), ("BatteryFlag", ct.c_ubyte),
+                        ("BatteryLifePercent", ct.c_ubyte), ("SystemStatusFlag", ct.c_ubyte),
+                        ("BatteryLifeTime", ct.c_ulong), ("BatteryFullLifeTime", ct.c_ulong)]
+        try:
+            st = SYSTEM_POWER_STATUS()
+            if not ct.windll.kernel32.GetSystemPowerStatus(ct.byref(st)):
+                return None
+            return st.ACLineStatus == 0             # 1 = na tomada, 255 = não sabe (desktop)
+        except (OSError, AttributeError):
+            return None
+
     def ler(self) -> Leitura:
-        return Leitura(self.volume(), self.caps_lock(), self.copias(), self.spotify_tocando(),
-                       self.usando("microphone"), self.usando("webcam"), self.aviso())
+        spotify = self.spotify_tocando() if self.ler_spotify else None
+        return Leitura(self.volume(), self.caps_lock(), self.copias(), spotify,
+                       self.usando("microphone"), self.usando("webcam"), self.aviso(), self.ocioso(),
+                       self.na_bateria())

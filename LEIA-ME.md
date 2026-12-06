@@ -65,8 +65,12 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
     almoço, café da tarde, espreguiçar no fim do expediente, comemorar na sexta à noite, bocejar à
     noite e, de madrugada, mandar você dormir (a cada 45 min);
   - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
-    esquecido, muito copiar e colar, **Spotify tocando** (ele pensa no seu gosto musical; do
-    Spotify só olha se o título da janela é de música tocando, nada é guardado).
+    esquecido, muito copiar e colar, **Spotify tocando** (só com a opção ligada na bandeja: ele
+    pensa no seu gosto musical; do Spotify só olha se o título da janela é de música tocando,
+    nada é guardado).
+  - **sono**: ele não dorme enquanto você digita com o mouse parado (do teclado o Windows só diz
+    há quanto tempo foi a última tecla, nunca qual) e acorda quando você volta a digitar;
+  - **bateria**: no notebook fora da tomada ele anima a no máximo 20 quadros por segundo.
 - **Blips na rede** (vem **desligado**; ligue em **Achar outros Blips na rede**, na bandeja):
   acha os outros PCs da rede local com o Blip aberto, comenta quem chegou,
   quantos são e o nome deles, e troca **cartas**, **caixas** e **aviõezinhos** com eles. Cada
@@ -135,7 +139,14 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - **Agitação**: calmo, normal ou agitado (quantas cenas por hora).
 - **Tamanho**: pequeno (48 px), médio (64 px) ou grande (88 px).
 - **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
+- **Esconder / trazer de volta (Ctrl+Alt+B)**: some na hora, como na tela cheia; de novo, volta.
+  O atalho **Ctrl+Alt+B** funciona de qualquer programa (se outro programa já usa a
+  combinação, só a bandeja vale).
 - **Achar outros Blips na rede**: liga e desliga a rede local (vem desligada).
+- **Bloquear um Blip da rede**: lista quem está na rede agora; o bloqueado some da lista e nada
+  dele chega. "Desbloquear todos" desfaz.
+- **Comentar a música do Spotify**: vem desligado; ligado, ele olha se o título da janela do
+  Spotify é de música tocando (o título é comparado e esquecido).
 - **Meu nome na rede...**: o nome que os outros Blips da rede veem.
 - No topo, a **versão** que está rodando (ajuda a saber o que cada PC tem).
 - Só na versão instalada: **Abrir com o Windows** (liga e desliga) e **Procurar atualização**

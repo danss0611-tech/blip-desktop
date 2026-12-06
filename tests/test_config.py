@@ -144,3 +144,18 @@ def test_rede_vem_desligada_e_guarda_a_escolha(tmp_path):
     with open(caminho, "w", encoding="utf-8") as f:
         f.write('{"rede_ligada": "sim"}')
     assert carregar_config(caminho).rede_ligada is False
+
+
+def test_ler_spotify_vem_desligado(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    assert Config().ler_spotify is False
+    salvar_config(caminho, Config(ler_spotify=True))
+    assert carregar_config(caminho).ler_spotify is True
+
+
+def test_bloqueados_guarda_ids_validos(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    assert Config().bloqueados == []
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write('{"bloqueados": ["abcdef1234", "abcdef1234", "x", 5, "../../etc"]}')
+    assert carregar_config(caminho).bloqueados == ["abcdef1234"]

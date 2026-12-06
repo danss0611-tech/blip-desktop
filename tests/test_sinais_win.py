@@ -68,3 +68,14 @@ def test_leitura_de_verdade_nao_quebra():
     l = S.SinaisWin().ler()
     assert l.microfone in (True, False, None) and l.camera in (True, False, None)
     assert l.aviso in (None, *S.AVISOS.values())
+    assert l.ocioso is None or 0 <= l.ocioso < 10 ** 7
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="só no Windows")
+def test_spotify_desligado_nem_olha_os_titulos(monkeypatch):
+    s = S.SinaisWin()
+    olhou = []
+    monkeypatch.setattr(s, "spotify_tocando", lambda: olhou.append(1) or True)
+    assert s.ler().spotify is None and olhou == []
+    s.ler_spotify = True
+    assert s.ler().spotify is True

@@ -150,6 +150,7 @@ class Rede:
         self._pares: dict[str, Par] = {}
         self._eventos: deque = deque(maxlen=32)
         self._ultima_carta: dict[str, float] = {}
+        self._bloqueados: frozenset[str] = frozenset()
         self._parar = threading.Event()
         self._udp: socket.socket | None = None
         self._tcp: socket.socket | None = None
@@ -204,13 +205,19 @@ class Rede:
             if self.ativa:
                 self._gritar()
 
+    def definir_bloqueados(self, ids) -> None:
+        """Blips que a pessoa bloqueou: somem da lista e o que eles mandam não entra."""
+        with self._lock:
+            self._bloqueados = frozenset(ids)
+
     def pares(self) -> list[Par]:
-        """Os Blips vivos na rede, em ordem de nome."""
+        """Os Blips vivos na rede (menos os bloqueados), em ordem de nome."""
         agora = time.monotonic()
         with self._lock:
             for i in [i for i, p in self._pares.items() if agora - p.visto > VIVO_S]:
                 del self._pares[i]
-            return sorted(self._pares.values(), key=lambda p: p.rotulo.lower())
+            return sorted((p for p in self._pares.values() if p.id not in self._bloqueados),
+                          key=lambda p: p.rotulo.lower())
 
     def eventos(self) -> list[tuple]:
         """("chegou", rótulo de quem mandou, itens, tipo, presente) / ("enviada", rótulo, tipo) /
@@ -309,7 +316,7 @@ class Rede:
             agora = time.monotonic()
             with self._lock:
                 par = self._pares.get(de_id)
-                if par is None or par.ip != ip:           # só de quem está na lista
+                if par is None or par.ip != ip or de_id in self._bloqueados:   # só de quem está na lista
                     return
                 if agora - self._ultima_carta.get(de_id, -1e9) < CARTA_GAP_S:
                     return

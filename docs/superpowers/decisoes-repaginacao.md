@@ -116,3 +116,18 @@ Do `docs/diagnostico-steam.md`.
 - **Sobras do Qt saem depois do PyInstaller** (`ferramentas/sobras.py`), não por
   `--exclude-module` — as DLLs vêm pelos hooks do PySide6 — conferido abrindo o .exe podado —
   custo se errado: se um dia usar Quick/QML/rede do Qt, tirar a linha da lista.
+- **Esconder pelo atalho reaproveita o caminho da tela cheia** (`guardado` entra no cálculo de
+  `cheia`) — já sabia sumir, esconder os objetos e voltar espiando — custo se errado: escondido,
+  ele se comporta igual à tela cheia (relógio a 10 q/s), o que é o desejado.
+- **Atalho por `RegisterHotKey` + filtro nativo do Qt** (mensagem chega como
+  `windows_generic_MSG` no PySide6 6.x, não `windows_dispatcher_MSG`) — custo se errado: o
+  atalho não dispara; a bandeja continua funcionando.
+- **Bloquear pela bandeja, da lista de quem está na rede agora**, em vez de um botão na carta
+  recebida — não precisa levar o id do remetente por todo o `Comportamento` — custo se errado:
+  quem já saiu da rede não dá para bloquear até voltar.
+- **Teclado só como "há quanto tempo"** (`GetLastInputInfo`), num sistema próprio
+  (`atividade.py`); o `_parado` do mouse continua mandando nas falas e caçadas — só o sono
+  passou a olhar o teclado — custo se errado: ele ainda fala com você digitando (como antes).
+- **Fase 1 entrou num commit só** (sono, Spotify, bateria, atalho, bloqueio) — os cinco
+  mexem nos mesmos arquivos (`app.py`, `bandeja.py`, `sinais_win.py`) — custo se errado: revert
+  mais grosso.

@@ -878,3 +878,59 @@ def test_saindo_de_reuniao_longa_ele_comenta():
     rodar(c, SAIDA_S + 0.5)
     assert not c.recolhimento.quieto
     assert c.ultima_fala is not None and c.ultima_fala.gatilho == "reuniao_fim"
+
+
+# ------------------------------------------------------------ teclado (atividade)
+def _digitando(c, segundos):
+    for _ in range(int(segundos)):
+        c.definir_ocioso(0.3)                       # alguém digitando, mouse parado
+        rodar(c, 1)
+
+
+def test_digitando_com_mouse_parado_nao_dorme():
+    from blip_desktop.comportamento import DORMINDO_S
+    c = novo()
+    _digitando(c, DORMINDO_S + 20)
+    assert c._sono == "acordado"
+
+
+def test_sem_digitar_dorme_como_antes():
+    from blip_desktop.comportamento import DORMINDO_S
+    c = novo()
+    for _ in range(int(DORMINDO_S) + 20):
+        c.definir_ocioso(None)
+        rodar(c, 1)
+    assert c._sono == "dormindo"
+
+
+def test_voltar_a_digitar_acorda():
+    from blip_desktop.comportamento import DORMINDO_S
+    c = novo()
+    rodar(c, DORMINDO_S + 20)
+    assert c._sono == "dormindo"
+    c.definir_ocioso(500.0)
+    rodar(c, 1)
+    c.definir_ocioso(0.1)
+    rodar(c, 3)
+    assert c._sono != "dormindo"
+
+
+# ------------------------------------------------------------ atalho: esconder já
+def test_guardar_esconde_na_hora_e_chamar_traz():
+    c = novo()
+    c.dizer("papo")
+    assert c.alternar_guardado() is True
+    s = rodar(c, 1.5)
+    assert s.escondido and s.balao is None and c.guardado
+    assert not c.dizer("papo")
+    assert c.alternar_guardado() is False
+    s = rodar(c, 4)
+    assert not s.escondido and not c.guardado
+
+
+def test_guardado_sobrevive_a_leitura_da_janela():
+    from blip_desktop.tela_win import InfoJanela
+    c = novo()
+    c.alternar_guardado()
+    c.definir_janela_ativa(InfoJanela(30, (100, 100, 800, 600), False, False, "x", exe="notepad.exe"))
+    assert rodar(c, 1.5).escondido

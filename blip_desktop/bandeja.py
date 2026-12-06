@@ -19,6 +19,11 @@ OPCOES_FALA = (("pouco", "Pouco"), ("normal", "Normal"), ("muito", "Muito"))
 OPCOES_AGITACAO = (("calmo", "Calmo"), ("normal", "Normal"), ("agitado", "Agitado"))
 OPCOES_TAMANHO = (("pequeno", "Pequeno"), ("medio", "Médio"), ("grande", "Grande"))
 ROTULO_REDE = "Achar outros Blips na rede"
+ROTULO_BLOQUEAR = "Bloquear um Blip da rede"
+ROTULO_DESBLOQUEAR = "Desbloquear todos"
+ROTULO_NINGUEM = "Nenhum Blip na rede agora"
+ROTULO_ESCONDER = "Esconder / trazer de volta (Ctrl+Alt+B)"
+ROTULO_SPOTIFY = "Comentar a música do Spotify (olha o título da janela)"
 
 
 def icone() -> QIcon:
@@ -34,10 +39,11 @@ def icone() -> QIcon:
 
 class Bandeja(QSystemTrayIcon):
     def __init__(self, comportamento, cfg: Config, caminho_cfg: str, versao: str = "",
-                 instalado: bool = False, ao_procurar=None, ao_rede=None, parent=None):
+                 instalado: bool = False, ao_procurar=None, ao_rede=None, ao_spotify=None, ao_esconder=None, pares_rede=None, ao_bloquear=None, parent=None):
         super().__init__(icone(), parent)
         self._comp, self._cfg, self._caminho = comportamento, cfg, caminho_cfg
-        self._ao_rede = ao_rede
+        self._ao_rede, self._ao_spotify = ao_rede, ao_spotify
+        self._pares_rede, self._ao_bloquear = pares_rede, ao_bloquear
         self.setToolTip(f"Blip {versao}".strip())
         menu = QMenu()
         topo = QAction(f"Blip {versao}".strip(), menu)
@@ -54,9 +60,17 @@ class Bandeja(QSystemTrayIcon):
         chamar = QAction("Chamar o Blip", menu)
         chamar.triggered.connect(self._comp.chamar)
         menu.addAction(chamar)
+        esconder = QAction(ROTULO_ESCONDER, menu)
+        esconder.triggered.connect(lambda: ao_esconder and ao_esconder())
+        menu.addAction(esconder)
         rede = QAction(ROTULO_REDE, menu, checkable=True, checked=cfg.rede_ligada)
         rede.toggled.connect(self._ao_ligar_rede)
         menu.addAction(rede)
+        spotify = QAction(ROTULO_SPOTIFY, menu, checkable=True, checked=cfg.ler_spotify)
+        spotify.toggled.connect(self._ao_ler_spotify)
+        menu.addAction(spotify)
+        self._bloquear = menu.addMenu(ROTULO_BLOQUEAR)
+        self._bloquear.aboutToShow.connect(self._montar_bloquear)
         nome = QAction("Meu nome na rede...", menu)
         nome.triggered.connect(self._comp.pedir_nome_agora)
         menu.addAction(nome)
@@ -112,6 +126,42 @@ class Bandeja(QSystemTrayIcon):
         self._salvar()
         if self._ao_rede is not None:
             self._ao_rede(sim)
+
+    def _montar_bloquear(self) -> None:
+        """Quem está na rede agora (quem mandou algo ruim acabou de aparecer): clicar bloqueia."""
+        sub = self._bloquear
+        sub.clear()
+        pares = [(i, r) for i, r in (self._pares_rede() if self._pares_rede else [])
+                 if i not in self._cfg.bloqueados]
+        if not pares:
+            vazio = QAction(ROTULO_NINGUEM, sub)
+            vazio.setEnabled(False)
+            sub.addAction(vazio)
+        for ident, rotulo in pares:
+            a = QAction(rotulo, sub)
+            a.triggered.connect(lambda _=False, i=ident: self._bloquear_id(i))
+            sub.addAction(a)
+        if self._cfg.bloqueados:
+            sub.addSeparator()
+            desb = QAction(f"{ROTULO_DESBLOQUEAR} ({len(self._cfg.bloqueados)})", sub)
+            desb.triggered.connect(lambda: self._mudar_bloqueados([]))
+            sub.addAction(desb)
+
+    def _bloquear_id(self, ident: str) -> None:
+        if ident not in self._cfg.bloqueados:
+            self._mudar_bloqueados([*self._cfg.bloqueados, ident])
+
+    def _mudar_bloqueados(self, ids: list) -> None:
+        self._cfg.bloqueados = list(ids)
+        self._salvar()
+        if self._ao_bloquear is not None:
+            self._ao_bloquear(self._cfg.bloqueados)
+
+    def _ao_ler_spotify(self, sim: bool) -> None:
+        self._cfg.ler_spotify = sim
+        self._salvar()
+        if self._ao_spotify is not None:
+            self._ao_spotify(sim)
 
     def _ao_frequencia(self, nome: str) -> None:
         self._cfg.frequencia = nome

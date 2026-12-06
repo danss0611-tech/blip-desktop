@@ -202,11 +202,14 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
   câmera, apresentação, horário silencioso e Teams/Zoom na frente), Teams fora de `chat`,
   Bíblia sem "o que você digita".
 
-**Falta na Fase 1:** atalho global para esconder; bloquear um Blip da rede; rever falso
-erro/glitch/HAL (não mexi: é decisão de produto); sono ciente do teclado (`GetLastInputInfo`);
-economia na bateria; conferir se o "Não incomodar" do Windows 11 aparece no
-`SHQueryUserNotificationState` (se não, falta outra leitura); leitura do título do Spotify só
-com opção ligada.
+- Depois, ainda na Fase 1: atalho global Ctrl+Alt+B (e item na bandeja), bloquear um Blip da
+  rede (pela bandeja), sono ciente do teclado (`atividade.py`), teto de 20 q/s na bateria,
+  título do Spotify só com opção ligada.
+
+**Falta na Fase 1:** rever falso erro/glitch/HAL (decisão de produto); menos cenas por hora na
+bateria; conferir se o "Não incomodar" do Windows 11 aparece no
+`SHQueryUserNotificationState` (se não, falta outra leitura). Opções de economia, reunião e
+atalho vão para a janela de opções da Fase 2.
 
 ## 8. Como ler o projeto (mapa rápido)
 

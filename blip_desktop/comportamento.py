@@ -17,6 +17,7 @@ from . import correio
 from . import segredos as _segredos
 from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
+from .atividade import Atividade
 from .recolhimento import Recolhimento
 from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
@@ -226,6 +227,7 @@ class Comportamento:
         self.locutor = Locutor()
         self.silenciado = False
         self.recolhimento = Recolhimento()          # reunião/apresentação: quieto (sistema próprio)
+        self.atividade = Atividade()                # teclado: não dorme com você digitando
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
@@ -304,6 +306,7 @@ class Comportamento:
         self._ativa: InfoJanela | None = None
         self._fora_desde: float | None = None
         self._tela_cheia = False
+        self.guardado = False                   # o dono escondeu pelo atalho (fica como na tela cheia)
         self._espiada = 0.0
         self.caixa: Caixa | None = None
         # atualização (o app informa a fase; a cena ATUALIZAR encena)
@@ -559,13 +562,8 @@ class Comportamento:
         cat = categoria_app(info.exe, info.classe) if comum(info) else None
         self.ocasioes.app(self._t, cat, info.hwnd if comum(info) else None, self.agitacao)
         self.recolhimento.definir_app(cat)
-        cheia = tela_cheia(info, self.monitor)
-        if cheia != self._tela_cheia:
-            self._tela_cheia = cheia
-            if cheia:
-                self._esconder_tela_cheia()
-            else:
-                self._voltar_espiando("tela_cheia")
+        cheia = tela_cheia(info, self.monitor) or self.guardado
+        self._mudar_tela_cheia(cheia)
         self.superficie = None if cheia else elegivel(info, self.monitor, self.area, self.lado)
         m = self.mundo
         apoio = m.apoio
@@ -577,6 +575,22 @@ class Comportamento:
             self._fora_desde = None
         elif self._fora_desde is None:
             self._fora_desde = self._t
+
+    def _mudar_tela_cheia(self, cheia: bool) -> None:
+        if cheia != self._tela_cheia:
+            self._tela_cheia = cheia
+            if cheia:
+                self._esconder_tela_cheia()
+            else:
+                self._voltar_espiando("tela_cheia")
+
+    def alternar_guardado(self) -> bool:
+        """Atalho global (chefe chegando): some já, como na tela cheia; de novo, volta."""
+        self.guardado = not self.guardado
+        if not self.guardado:
+            self.superficie = None
+        self._mudar_tela_cheia(self.guardado or tela_cheia(self._ativa, self.monitor))
+        return self.guardado
 
     def definir_janela_apoio(self, info: InfoJanela | None) -> None:
         """A janela em que ele está sentado, quando ela não é a ativa."""
@@ -2339,17 +2353,22 @@ class Comportamento:
             a.seguir(None)
 
     # ------------------------------------------------------------ sono
+    def definir_ocioso(self, segundos: float | None) -> None:
+        """Segundos desde a última tecla ou mouse no Windows (~1×/s). None = não leu."""
+        self.atividade.definir_ocioso(segundos)
+
     def _sono_passo(self, mexeu: bool) -> None:
         t, s = self._t, self._sono
+        parado = min(self._parado, self.atividade.ocioso)    # digitando com o mouse parado: acordado
         if s == "acordado":
-            if (self._parado >= SONOLENTO_S and self._botao is None and self._chegada is None
+            if (parado >= SONOLENTO_S and self._botao is None and self._chegada is None
                     and self.diretora.ativa is None
                     and not self.mundo.no_ar and self.mundo.estado != "arrastado"):
                 self._sono = "sonolento"
         elif s == "sonolento":
             if mexeu or self._botao is not None:
                 self._sono = "acordado"
-            elif self._parado >= DORMINDO_S:
+            elif parado >= DORMINDO_S:
                 self._sono = "dormindo"
                 self._prox_sonho = t + SONHO_S
                 self.dizer("dormir")
@@ -2495,8 +2514,9 @@ class Comportamento:
             dia = self._agora.toordinal()
         self.hora, self.dia = hora, dia
         mexeu = self._ler_mouse(dt, mouse)
+        self.atividade.passo(dt)
         self._botao_passo()
-        self._sono_passo(mexeu)
+        self._sono_passo(mexeu or self.atividade.consumir_entrada())
         self._memoria_passo()
         self._recolhimento_passo(dt)
         self._atencao_passo(dt, self.cursor if mouse is not None else None)

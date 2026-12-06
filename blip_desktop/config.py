@@ -34,6 +34,25 @@ class Config:
     chapeu_cabeca_dia: int = 0                      # dia em que foi escolhido
     pendentes: list = field(default_factory=list)   # chapéus ganhos ainda sem cena
     rede_ligada: bool = False                       # achar outros Blips na rede (só se a pessoa ligar)
+    ler_spotify: bool = False                       # olhar o título da janela do Spotify (só se ligar)
+    bloqueados: list = field(default_factory=list)  # ids de Blips da rede que a pessoa bloqueou
+
+
+MAX_BLOQUEADOS = 200
+
+
+def id_rede_valido(v) -> bool:
+    return isinstance(v, str) and 8 <= len(v) <= 64 and v.isalnum()
+
+
+def _ids_rede(v) -> list:
+    if not isinstance(v, list):
+        return []
+    saida: list = []
+    for x in v:
+        if id_rede_valido(x) and x not in saida:
+            saida.append(x)
+    return saida[:MAX_BLOQUEADOS]
 
 
 def novo_id_rede() -> str:
@@ -103,7 +122,7 @@ def carregar_config(caminho: str) -> Config:
         rotina=rotina,
         atualizando_para=para if isinstance(para, str) else padrao.atualizando_para,
         nome=nome[:24] if isinstance(nome, str) else padrao.nome,
-        id_rede=ident if isinstance(ident, str) and 8 <= len(ident) <= 64 and ident.isalnum() else "",
+        id_rede=ident if id_rede_valido(ident) else "",
         memoria=Memoria(d.get("memoria")).para_salvar(),
         chapeus=lista_de_ids("chapeus"),
         chapeu_dono=conferir_id(d.get("chapeu_dono")),
@@ -112,6 +131,8 @@ def carregar_config(caminho: str) -> Config:
                            and dia_cabeca >= 0 else 0),
         pendentes=lista_de_ids("pendentes"),
         rede_ligada=d.get("rede_ligada") is True,
+        ler_spotify=d.get("ler_spotify") is True,
+        bloqueados=_ids_rede(d.get("bloqueados")),
     )
 
 

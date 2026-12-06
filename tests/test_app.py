@@ -108,3 +108,14 @@ def test_guardar_chapeus_que_falha_deixa_para_tentar_de_novo(tmp_path, monkeypat
     A._guardar_chapeus(caminho, cfg, comp)
     assert carregar_config(caminho).chapeus == ["touca"]
     assert not comp.memoria.mudou and not comp.colecao.mudou
+
+
+def test_intervalo_do_relogio_na_bateria():
+    from blip_desktop.app import (BATERIA_MS, BATERIA_REPOUSO_MS, ESCONDIDO_MS, QUADRO_MS, REPOUSO_MS,
+                                  intervalo_relogio)
+    assert intervalo_relogio(False, False, False) == QUADRO_MS
+    assert intervalo_relogio(False, True, False) == REPOUSO_MS
+    assert intervalo_relogio(False, False, False, bateria=True) == BATERIA_MS      # teto 20 q/s
+    assert intervalo_relogio(False, True, False, bateria=True) == BATERIA_REPOUSO_MS
+    assert intervalo_relogio(True, False, False, bateria=True) == ESCONDIDO_MS
+    assert 1000 / BATERIA_MS <= 20
