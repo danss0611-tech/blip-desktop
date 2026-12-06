@@ -211,10 +211,21 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
 - Fase 2 em andamento: textos da interface numa tabela (`textos/pt-BR.json`), janela de
   opções e primeira abertura, LEIA-ME/ARQUITETURA/CHANGELOG separados, `ponte` fora do app.
 
-**Falta na Fase 1:** menos cenas por hora na
-bateria; conferir se o "Não incomodar" do Windows 11 aparece no
-`SHQueryUserNotificationState` (se não, falta outra leitura). Opções de economia, reunião e
-atalho vão para a janela de opções da Fase 2.
+**2026-12-06**:
+- Fase 1: na bateria (opção "Economizar bateria"), metade das cenas por hora
+  (`diretor.ECONOMIA_COTA`). As opções de economia, reunião e atalho já estão na janela de opções.
+- Fase 2: o `Comportamento` foi de ~2.540 para ~2.500 linhas, com sistemas próprios para
+  reunião (`recolhimento`), teclado (`atividade`), outros Blips (`vizinhos`), atualização
+  (`versao_nova`), escolha dos chapéus (`guarda_roupa`) e skate (`skate`). O app lê uma fila só
+  de avisos (`Comportamento.avisos()`: envios e balões). Nomes de itens, chapéus e da arara
+  foram para a tabela de textos. Um teste instável (frase sorteada sem semente) foi corrigido.
+
+**Falta na Fase 1:** conferir se o "Não incomodar" do Windows 11 aparece no
+`SHQueryUserNotificationState` (precisa ligar e desligar o modo à mão e medir; se não aparecer,
+falta outra leitura).
+
+**Falta na Fase 2:** seguir tirando sistemas do `Comportamento` (pipa, correio, rede, o resto
+dos chapéus junto com os objetos soltos); `JanelaInventario` e `Mundo` vêm depois.
 
 ## 8. Como ler o projeto
 
