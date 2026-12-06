@@ -30,7 +30,8 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `versao_nova.py` (estado da cena de atualização: esperando, rodando, recomeça, instala),
   `guarda_roupa.py` (qual cena de chapéu vem agora: chapéu novo, troca do dia, troca sorteada),
   `skate.py` (o pedido da cena do skate, onde ele larga o skate ao descer e o susto do skate
-  arremessado). Coisa nova vira sistema; o `Comportamento` não cresce mais.
+  arremessado), `linhas.LinhasPipa` (a linha de cada pipa: quem segura, cortar, agarrar, o
+  pedaço que some). Coisa nova vira sistema; o `Comportamento` não cresce mais.
 - **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose),
   `corpo.py` (desenho).
 - **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),

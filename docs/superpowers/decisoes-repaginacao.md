@@ -153,3 +153,7 @@ Do `docs/diagnostico-steam.md`.
   `Comportamento` (mão, objetos soltos, altura do chão). Os três caminhos que falham agora
   limpam o pedido do mesmo jeito (`nao_comecou`) — antes cada um zerava só os seus campos, mas
   os outros já estavam zerados fora da cena — custo se errado: um pedido velho some antes da hora.
+- **Da pipa, saíram as linhas** (`linhas.LinhasPipa`, no módulo que já desenhava a conta da
+  linha); quem segura a pipa (`pipa_do_blip`), empinar, largar e recolher ficaram no
+  `Comportamento`, porque as cenas leem e mudam isso no ator — custo se errado: a pipa ainda
+  tem pedaços dos dois lados até sair o resto, junto com os objetos soltos.

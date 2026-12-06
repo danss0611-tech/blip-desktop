@@ -32,7 +32,7 @@ from .textos import t as texto
 from .guarda_roupa import GuardaRoupa
 from . import skate as _skate
 from .skate import SkateDoBlip
-from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
+from .linhas import Linha, LinhasPipa
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
@@ -289,9 +289,7 @@ class Comportamento:
         self._fala_solto_em = -1e9
         self.skate = SkateDoBlip()                 # o pedido da cena do skate (entregue, em cima, antes de guardar)
         self._pouso_skate = False                  # solto pelo dono: confere o skate ao assentar
-        self._linhas: dict[int, Linha] = {}         # pipa (id do solto) -> a linha que alguém segura
-        self._linhas_fade: list[Linha] = []         # largadas ou cortadas, sumindo
-        self._id_linha = 0
+        self.linhas_pipa = LinhasPipa()             # a linha de cada pipa e os pedaços sumindo
         self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
         self._pipa_entregue: int | None = None
         self._recolher_em = 0.0                    # antes disso não recolhe (a pausa entre itens)
@@ -1301,7 +1299,7 @@ class Comportamento:
         """Conta para o recolhimento: do inventário, parado no chão, sem ninguém usando."""
         o = s.obj
         return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso
-                and not isinstance(o, BombaTinta) and ident not in self._linhas
+                and not isinstance(o, BombaTinta) and not self.linhas_pipa.tem(ident)
                 and ident != self.pipa_do_blip
                 and o.y >= self.area[1] + self.area[3] - 0.5 * self.lado)
 
@@ -1425,59 +1423,27 @@ class Comportamento:
 
     # ------------------------------------------------------------ linha da pipa
     def _linhas_passo(self, dt: float) -> None:
-        """Uma linha para cada pipa com a linha na mão de alguém; a largada vira fade."""
-        for l in self._linhas_fade:
-            l.alfa -= dt / LINHA_FADE_S
-        self._linhas_fade = [l for l in self._linhas_fade if l.alfa > 0]
-        for ident in list(self._linhas):
-            s = self._soltos.get(ident)
-            o = None if s is None else s.obj
-            if o is not None and s.sumindo and o.segura is not None:
-                o.soltar_linha()                        # guardaram voando: a linha some junto
-            if o is None or (o.segura is None and (s.sumindo or o.ponta_solta is None)):
-                l = self._linhas.pop(ident)
-                l.dono = "fade"
-                self._linhas_fade.append(l)
-        for ident, s in self._soltos.items():
-            o = s.obj
-            if not isinstance(o, Pipa) or s.sumindo:
-                continue
-            mao = o.segura if o.segura is not None else o.ponta_solta
-            if mao is None:
-                continue
-            l = self._linhas.get(ident)
-            if l is None:
-                self._id_linha += 1
-                l = self._linhas[ident] = Linha(self._id_linha, 0, 0, 0, 0, 1.0, "cursor")
-            l.x0, l.y0 = mao
-            l.x1, l.y1 = o.x, o.y
-            if o.segura is None:
-                l.dono = "solta"
-            else:
-                l.dono = "blip" if ident == self.pipa_do_blip else "cursor"
+        self.linhas_pipa.passo(dt, self._soltos, self.pipa_do_blip, lambda o: isinstance(o, Pipa))
 
     def pipa_da_linha(self, lid: int) -> int | None:
         """A pipa (id do solto) presa à linha viva `lid`."""
-        return next((i for i, l in self._linhas.items() if l.id == lid), None)
+        return self.linhas_pipa.da_linha(lid)
 
     def clicar_linha(self, lid: int, gx: float, gy: float) -> str:
         """Clique na linha: corta a do Blip, agarra a solta. Devolve "cortou", "agarrou" ou ""."""
         ident = self.pipa_da_linha(lid)
         if ident is None:
             return ""
-        l, s = self._linhas[ident], self._soltos.get(ident)
+        lp, s = self.linhas_pipa, self._soltos.get(ident)
         if s is None or s.sumindo:
             return ""
         o = s.obj
         self._interagiu()
-        if l.dono == "blip":
-            _, t = dist_param(l, gx, gy)
-            cx, cy = ponto(l, t)
-            self._id_linha += 1
-            self._linhas_fade.append(Linha(self._id_linha, l.x0, l.y0, cx, cy, 1.0, "fade"))
+        dono = lp.dono(ident)
+        if dono == "blip":
+            cx, cy = lp.cortar(ident, gx, gy)
             o.cortar((cx, cy))
             self.pipa_do_blip = None
-            l.x0, l.y0, l.dono = cx, cy, "solta"
             if self.diretora.ativa is not None:
                 self.diretora.cancelar("corte")
             if self._sono == "acordado":
@@ -1486,15 +1452,15 @@ class Comportamento:
                 self._reagir(Humor.SURPRESO, 0.8)
                 self.dizer("pipa_cortou")
             return "cortou"
-        if l.dono == "solta" and s.do_menu:
+        if dono == "solta" and s.do_menu:
             self._arrasto = _Arrasto(ident, gx, gy, True)
             o.pegar(gx, gy)
-            l.x0, l.y0, l.dono = gx, gy, "cursor"
+            lp.agarrar(ident, gx, gy)
             return "agarrou"
         return ""
 
     def linhas(self) -> list[Linha]:
-        return [Linha(**vars(l)) for l in (*self._linhas.values(), *self._linhas_fade)]
+        return self.linhas_pipa.copias()
 
     def _saida_aderecos(self, q: Quadro) -> tuple[tuple | None, list[Solto]]:
         mao = None
@@ -2495,7 +2461,7 @@ class Comportamento:
                    and m.estado in ("chao", "janela") and m.vel == (0.0, 0.0)
                    and m.recorte() is None and mao is None
                    and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
-                   and self.manchas.repouso and not self._linhas and not self._linhas_fade
+                   and self.manchas.repouso and self.linhas_pipa.vazio
                    and self.caixa is None)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
