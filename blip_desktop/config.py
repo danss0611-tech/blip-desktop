@@ -36,6 +36,12 @@ class Config:
     rede_ligada: bool = False                       # achar outros Blips na rede (só se a pessoa ligar)
     ler_spotify: bool = False                       # olhar o título da janela do Spotify (só se ligar)
     bloqueados: list = field(default_factory=list)  # ids de Blips da rede que a pessoa bloqueou
+    idioma: str = "pt-BR"                           # textos da interface (textos/<idioma>.json)
+    reuniao: bool = True                            # fica quieto em reunião/apresentação
+    atalho: bool = True                             # Ctrl+Alt+B esconde e traz de volta
+    economia: bool = True                           # na bateria, relógio mais lento
+    ler_programa: bool = True                       # olhar que tipo de programa está na frente
+    primeira_vez_feita: bool = False                # já respondeu as perguntas da primeira abertura
 
 
 MAX_BLOQUEADOS = 200
@@ -53,6 +59,13 @@ def _ids_rede(v) -> list:
         if id_rede_valido(x) and x not in saida:
             saida.append(x)
     return saida[:MAX_BLOQUEADOS]
+
+
+def _idioma(v) -> str:
+    """"pt-BR", "en", "es"...: letras e hífen, curto (vira nome de arquivo)."""
+    if isinstance(v, str) and 2 <= len(v) <= 10 and all(c.isalpha() or c == "-" for c in v):
+        return v
+    return "pt-BR"
 
 
 def novo_id_rede() -> str:
@@ -114,6 +127,10 @@ def carregar_config(caminho: str) -> Config:
         return saida
 
     dia_cabeca = d.get("chapeu_cabeca_dia")
+
+    def sim_nao(nome: str) -> bool:
+        v = d.get(nome)
+        return v if isinstance(v, bool) else getattr(padrao, nome)
     return Config(
         silenciado=sil if isinstance(sil, bool) else padrao.silenciado,
         frequencia=escolha("frequencia", FREQUENCIAS),
@@ -133,6 +150,12 @@ def carregar_config(caminho: str) -> Config:
         rede_ligada=d.get("rede_ligada") is True,
         ler_spotify=d.get("ler_spotify") is True,
         bloqueados=_ids_rede(d.get("bloqueados")),
+        idioma=_idioma(d.get("idioma")),
+        reuniao=sim_nao("reuniao"),
+        atalho=sim_nao("atalho"),
+        economia=sim_nao("economia"),
+        ler_programa=sim_nao("ler_programa"),
+        primeira_vez_feita=sim_nao("primeira_vez_feita"),
     )
 
 

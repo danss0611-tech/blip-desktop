@@ -53,8 +53,25 @@ def test_toda_chave_usada_no_codigo_existe():
     assert sorted(usadas - set(tabela)) == []
 
 
+def _chaves_montadas():
+    """Chaves que o código monta a partir da tabela de opções (texto.valor, secao, idioma)."""
+    from blip_desktop import opcoes
+    ks = {f"opcoes.secao.{s}" for s in opcoes.SECOES} | {f"idioma.{i}" for i in textos.idiomas()}
+    for o in opcoes.OPCOES:
+        if o.escolhas and o.campo != "idioma":
+            ks |= {f"{o.texto}.{v}" for v in o.escolhas}
+    return ks
+
+
+def test_chaves_montadas_existem():
+    tabela = json.load(open(os.path.join(textos.PASTA, "pt-BR.json"), encoding="utf-8"))
+    assert sorted(_chaves_montadas() - set(tabela)) == []
+
+
 def test_tabela_sem_chave_sobrando():
     tabela = json.load(open(os.path.join(textos.PASTA, "pt-BR.json"), encoding="utf-8"))
     codigo = "".join(open(p, encoding="utf-8").read()
                      for p in glob.glob(os.path.join(RAIZ, "blip_desktop", "*.py")))
-    assert sorted(k for k in tabela if f'"{k}"' not in codigo and not k.startswith("_")) == []
+    montadas = _chaves_montadas()
+    assert sorted(k for k in tabela if f'"{k}"' not in codigo and not k.startswith("_")
+                  and k not in montadas) == []

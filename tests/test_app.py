@@ -119,3 +119,70 @@ def test_intervalo_do_relogio_na_bateria():
     assert intervalo_relogio(False, True, False, bateria=True) == BATERIA_REPOUSO_MS
     assert intervalo_relogio(True, False, False, bateria=True) == ESCONDIDO_MS
     assert 1000 / BATERIA_MS <= 20
+
+
+class _Comp:
+    lado = 64.0
+
+    def __init__(self):
+        from blip_desktop.recolhimento import Recolhimento
+        self.recolhimento = Recolhimento()
+        self.feito = []
+
+    def silenciar(self, v):
+        self.feito.append(("silenciar", v))
+
+    def definir_frequencia(self, v):
+        self.feito.append(("freq", v))
+
+    def definir_agitacao(self, v):
+        self.feito.append(("agit", v))
+
+    def definir_lado(self, v):
+        self.feito.append(("lado", v))
+
+
+class _Motor:
+    def __init__(self):
+        self.sinais = type("S", (), {"ler_spotify": False})()
+        self.tela = type("T", (), {"ler_programa": True})()
+        self.economia = True
+
+
+class _Atalho:
+    def __init__(self):
+        self.ligado = False
+
+    def registrar(self, app):
+        self.ligado = True
+
+    def soltar(self):
+        self.ligado = False
+
+
+def _aplicador(tmp_path):
+    from blip_desktop.config import Config
+    redes = []
+    cfg = Config()
+    ap = A.Aplicador(cfg, str(tmp_path / "c.json"), _Comp(), _Motor(), redes.append, _Atalho(), None)
+    return ap, cfg, redes
+
+
+def test_aplicador_grava_e_aplica(tmp_path):
+    from blip_desktop.config import carregar_config
+    ap, cfg, redes = _aplicador(tmp_path)
+    assert ap.mudar("rede_ligada", True) and redes == [True]
+    assert ap.mudar("reuniao", False) and not ap.comp.recolhimento.ligado
+    assert ap.mudar("ler_programa", False) and ap.motor.tela.ler_programa is False
+    assert ap.mudar("economia", False) and ap.motor.economia is False
+    assert ap.mudar("tamanho", "grande") and ("lado", 88) in ap.comp.feito
+    assert not ap.mudar("tamanho", "gigante")
+    c = carregar_config(str(tmp_path / "c.json"))
+    assert c.rede_ligada and not c.reuniao and not c.ler_programa and c.tamanho == "grande"
+
+
+def test_aplicador_na_abertura_poe_tudo_em_vigor(tmp_path):
+    ap, cfg, redes = _aplicador(tmp_path)
+    ap.aplicar_tudo()
+    assert redes == [False] and ap.atalho.ligado and ap.comp.recolhimento.ligado
+    assert ("silenciar", False) in ap.comp.feito

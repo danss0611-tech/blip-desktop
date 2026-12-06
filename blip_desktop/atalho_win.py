@@ -23,13 +23,18 @@ class AtalhoWin(QAbstractNativeEventFilter):
         self._ao_apertar = ao_apertar
         self._mods, self._tecla = modificadores | MOD_NOREPEAT, tecla
         self.registrado = False
+        self._filtro = False
 
     def registrar(self, app) -> bool:
         """Liga o atalho e o filtro (chamar na thread do Qt)."""
         if sys.platform != "win32":
             return False
         import ctypes
-        app.installNativeEventFilter(self)
+        if self.registrado:
+            return True
+        if not self._filtro:
+            app.installNativeEventFilter(self)
+            self._filtro = True
         self.registrado = bool(ctypes.windll.user32.RegisterHotKey(None, ID_ATALHO, self._mods, self._tecla))
         return self.registrado
 

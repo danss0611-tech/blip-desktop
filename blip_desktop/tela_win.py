@@ -99,6 +99,7 @@ class TelaFalsa:
 
 class TelaWin:
     """Lê a janela em primeiro plano pelo Win32 (ctypes)."""
+    ler_programa = True             # desligado: nem pergunta o nome do programa ao Windows
 
     def __init__(self, proprias: Callable[[], set[int]]):
         if sys.platform != "win32":
@@ -139,7 +140,7 @@ class TelaWin:
             proprias = set()
         return InfoJanela(hwnd, para_logico((r.left, r.top, r.right, r.bottom), escala, origem),
                           bool(u32.IsZoomed(h)), bool(u32.IsIconic(h)), buf.value, hwnd in proprias,
-                          self._exe(h))
+                          self._exe(h) if self.ler_programa else "")
 
     def _exe(self, h) -> str:
         """Nome do programa dono da janela ("notepad.exe"); vazio se o Windows não deixa ler.

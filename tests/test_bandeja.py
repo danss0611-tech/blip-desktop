@@ -57,33 +57,23 @@ def test_instalado_abrir_com_windows_e_procurar(monkeypatch):
     assert procurou == [1]
 
 
-def test_achar_outros_blips_vem_desmarcado_e_avisa(tmp_path):
-    escolhas = []
+def test_silenciar_passa_pelo_app_e_rele_ao_abrir():
+    mud = []
     cfg = Config()
-    b = B.Bandeja(CompFalso(), cfg, str(tmp_path / "c.json"), versao="1.0.0",
-                  ao_rede=escolhas.append)
-    rede = acao(b, t(B.ROTULO_REDE))
-    assert rede.isCheckable() and not rede.isChecked()
-    rede.trigger()
-    assert escolhas == [True] and cfg.rede_ligada is True
-    rede.trigger()
-    assert escolhas == [True, False] and cfg.rede_ligada is False
+    b = B.Bandeja(CompFalso(), cfg, "x.json", versao="1.0.0", ao_mudar=lambda c, v: mud.append((c, v)))
+    acao(b, t("bandeja.silenciar")).trigger()
+    assert mud == [("silenciado", True)]
+    cfg.silenciado = False                          # a janela de opções desfez
+    b._menu.aboutToShow.emit()
+    assert not acao(b, t("bandeja.silenciar")).isChecked()
+    assert len(mud) == 1                            # reler não dispara mudança
 
 
-def test_achar_outros_blips_lembra_a_escolha():
-    b = B.Bandeja(CompFalso(), Config(rede_ligada=True), "x.json", versao="1.0.0")
-    assert acao(b, t(B.ROTULO_REDE)).isChecked()
-
-
-def test_spotify_vem_desmarcado_e_avisa(tmp_path):
-    escolhas = []
-    cfg = Config()
-    b = B.Bandeja(CompFalso(), cfg, str(tmp_path / "c.json"), versao="1.0.0",
-                  ao_spotify=escolhas.append)
-    sp = acao(b, t(B.ROTULO_SPOTIFY))
-    assert sp.isCheckable() and not sp.isChecked()
-    sp.trigger()
-    assert escolhas == [True] and cfg.ler_spotify is True
+def test_opcoes_abre_a_janela():
+    abriu = []
+    b = B.Bandeja(CompFalso(), Config(), "x.json", versao="1.0.0", ao_opcoes=lambda: abriu.append(1))
+    acao(b, t(B.ROTULO_OPCOES)).trigger()
+    assert abriu == [1]
 
 
 def test_esconder_pela_bandeja():

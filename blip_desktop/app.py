@@ -18,7 +18,9 @@ from .balao_form import BalaoForm, retangulo_alvo
 from .bandeja import Bandeja
 from .colecao import Colecao
 from .comportamento import Comportamento
-from . import registro
+from . import opcoes, registro, textos
+from .janela_opcoes import JanelaOpcoes
+from .janela_primeira_vez import JanelaPrimeiraVez
 from .textos import t
 from .atalho_win import AtalhoWin
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
@@ -33,7 +35,6 @@ from .janela_caixa import JanelaCaixa
 from .janela_linha import JanelaLinha
 from .janela_mancha import JanelaMancha
 from .memoria import Memoria
-from .ponte import PonteNula
 from .rede import Rede, nome_do_pc
 from .sinais_win import SinaisWin
 from .tela_win import TelaWin
@@ -144,6 +145,7 @@ class Motor(QObject):
         self._timer.timeout.connect(self.quadro)
         self._timer.start(QUADRO_MS)
         self.na_bateria = False                          # notebook fora da tomada: relógio mais lento
+        self.economia = True                             # opção: na bateria, relógio mais lento
         self.rede: Rede | None = None                    # None = sem rede (testes)
         self.ao_chapeus = None                           # () -> None: guarda memória e chapéus
         self._t_chapeus = time.monotonic()
@@ -223,7 +225,7 @@ class Motor(QObject):
         else:
             self._balao.esconder(dt, ja=s.escondido)
         intervalo = intervalo_relogio(s.escondido and comp.tela_cheia, s.repouso, self._balao.saindo,
-                                      self.na_bateria)
+                                      self.na_bateria and self.economia)
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
 
@@ -489,6 +491,60 @@ class Motor(QObject):
             j.deleteLater()
 
 
+class Aplicador:
+    """Uma opção mudou (bandeja, janela de opções, primeira abertura): confere, grava e
+    aplica o efeito. `aplicar_tudo` na abertura põe a config inteira em vigor."""
+
+    def __init__(self, cfg, caminho: str, comp, motor, ligar_rede, atalho, app):
+        self.cfg, self.caminho, self.comp, self.motor = cfg, caminho, comp, motor
+        self.ligar_rede, self.atalho, self.app = ligar_rede, atalho, app
+
+    def mudar(self, campo: str, valor) -> bool:
+        if not opcoes.mudar(self.cfg, campo, valor):
+            return False
+        try:
+            salvar_config(self.caminho, self.cfg)
+        except OSError:
+            pass
+        self.aplicar(campo)
+        return True
+
+    def aplicar_tudo(self) -> None:
+        for o in opcoes.OPCOES:
+            self.aplicar(o.campo)
+
+    def aplicar(self, campo: str) -> None:
+        v, comp, motor = getattr(self.cfg, campo), self.comp, self.motor
+        if campo == "silenciado":
+            comp.silenciar(v)
+        elif campo == "frequencia":
+            comp.definir_frequencia(v)
+        elif campo == "agitacao":
+            comp.definir_agitacao(v)
+        elif campo == "tamanho":
+            if comp.lado != TAMANHOS[v]:
+                comp.definir_lado(TAMANHOS[v])
+        elif campo == "rede_ligada":
+            self.ligar_rede(v)
+        elif campo == "ler_spotify":
+            if motor.sinais is not None:
+                motor.sinais.ler_spotify = v
+        elif campo == "ler_programa":
+            if motor.tela is not None:
+                motor.tela.ler_programa = v
+        elif campo == "reuniao":
+            comp.recolhimento.ligado = v
+        elif campo == "economia":
+            motor.economia = v
+        elif campo == "atalho":
+            if v:
+                self.atalho.registrar(self.app)     # combinação ocupada: segue sem atalho
+            else:
+                self.atalho.soltar()
+        elif campo == "idioma":
+            textos.definir_idioma(v)                # menus já abertos mudam ao reabrir o Blip
+
+
 def _guardar_rotina(caminho: str, cfg, comp: Comportamento) -> None:
     cfg.rotina = dict(comp.ocasioes.feitos)
     try:
@@ -544,6 +600,7 @@ def main() -> int:
     app.setQuitOnLastWindowClosed(False)
     caminho = caminho_padrao()
     cfg = carregar_config(caminho)
+    textos.definir_idioma(cfg.idioma)                   # antes de qualquer menu ou balão
     nova, falhou = versao_na_abertura(cfg, __version__)
     if cfg.atualizando_para:
         cfg.atualizando_para = ""
@@ -597,17 +654,19 @@ def main() -> int:
             motor.rede = None
             comp.definir_rede([], False)
 
-    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=instalado,
-                      ao_procurar=atualizador.procurar_agora if atualizador else None,
-                      ao_rede=ligar_rede, ao_esconder=motor.alternar_guardado,
-                      pares_rede=lambda: [(p.id, p.rotulo) for p in motor.rede.pares()] if motor.rede else [],
-                      ao_bloquear=lambda ids: motor.rede is not None and motor.rede.definir_bloqueados(ids),
-                      ao_spotify=lambda sim: motor.sinais is not None and setattr(motor.sinais, "ler_spotify", sim))
-    bandeja.show()
     if sys.platform == "win32":
         motor.tela = TelaWin(motor.proprias)
         motor.sinais = SinaisWin()
-        motor.sinais.ler_spotify = cfg.ler_spotify
+    atalho = AtalhoWin(motor.alternar_guardado)
+    aplicador = Aplicador(cfg, caminho, comp, motor, ligar_rede, atalho, app)
+    janela_opcoes = JanelaOpcoes(cfg, aplicador.mudar)
+    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=instalado,
+                      ao_procurar=atualizador.procurar_agora if atualizador else None,
+                      ao_mudar=aplicador.mudar, ao_esconder=motor.alternar_guardado,
+                      ao_opcoes=janela_opcoes.abrir,
+                      pares_rede=lambda: [(p.id, p.rotulo) for p in motor.rede.pares()] if motor.rede else [],
+                      ao_bloquear=lambda ids: motor.rede is not None and motor.rede.definir_bloqueados(ids))
+    bandeja.show()
     motor.atualizador = atualizador
     motor.ao_instalar = lambda versao, setup: _instalar(cfg, caminho, versao, setup)
 
@@ -620,14 +679,21 @@ def main() -> int:
 
     motor.ao_nome = guardar_nome
     motor.ao_chapeus = lambda: _guardar_chapeus(caminho, cfg, comp)
-    ligar_rede(cfg.rede_ligada)
-    atalho = AtalhoWin(motor.alternar_guardado)
-    atalho.registrar(app)                               # combinação ocupada: segue sem atalho
+    aplicador.aplicar_tudo()                            # rede, atalho, reunião, privacidade...
     app.aboutToQuit.connect(atalho.soltar)
-    app.atalho = atalho
+    app.atalho, app.opcoes = atalho, janela_opcoes
     app.aboutToQuit.connect(lambda: ligar_rede(False))
     app.aboutToQuit.connect(lambda: _guardar_chapeus(caminho, cfg, comp))
+    if not cfg.primeira_vez_feita:
+
+        def terminou() -> None:
+            cfg.primeira_vez_feita = True
+            try:
+                salvar_config(caminho, cfg)
+            except OSError:
+                pass
+        app.primeira = JanelaPrimeiraVez(cfg, aplicador.mudar, terminou)
+        app.primeira.abrir()
     motor.quadro()
-    app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo
     app.motor = motor
     return app.exec()
