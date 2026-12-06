@@ -19,6 +19,7 @@ from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
 from .atividade import Atividade
 from .recolhimento import Recolhimento
+from . import vizinhos as _vizinhos
 from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
@@ -107,15 +108,10 @@ ESPIADA_S = 1.2             # voltando da tela cheia: espia antes de subir
 SO_NO_CHAO_TELA = frozenset({Evento.ESPIAR_BORDA, Evento.ESCONDER_BARRA, Evento.CACAR_CURSOR})
 # rede e correio
 MAX_CAIXINHAS = 4           # cartas, caixas e aviões de fora esperando na tela (mais que isso, recusa)
-ESTADO_FALA_GAP_S = 150.0   # entre dois comentários sobre o que os outros Blips estão fazendo
-ESTADO_FALA_CHANCE = 0.6    # nem toda mudança de estado de outro Blip rende comentário
 CENA_PENDENTE_S = 25.0      # "vou dançar junto": espera ele ficar livre por até isso
 BOMBA_VOO_S = (0.9, 1.5)    # a bomba que veio de outro Blip voa isso até estourar
 PAPEL_PULO_DESDOBRA = 260.0  # × k: o aviãozinho desdobrado vira papel com um pulinho
-# o que os outros Blips estão fazendo que rende comentário (rede_<estado> em falas_desktop.md)
-ESTADOS_FALA = ("dormindo", "dancando", "skate", "voando", "lendo", "pipa", "cafe")
 REDE_PAPO_CHANCE = 0.2      # com outros Blips na rede, essa parte das falas sozinho é sobre eles
-REDE_CHEGOU_GAP_S = 120.0   # entre dois "chegou um Blip na rede"
 FALA_PENDENTE_S = 60.0      # uma fala de rede espera o Blip ficar livre por até isso
 PERGUNTA_NOME_S = 45.0      # depois de chegar, pergunta o nome (se ainda não sabe)
 _VARIAVEL = re.compile(r"\{(nome|nomes|quantos|eu)\}")
@@ -322,17 +318,12 @@ class Comportamento:
         # rede e correio (o app informa; o cérebro só decide o que dizer e o que aparece)
         self.rede_ativa = False
         self.pares_rede: list[tuple[str, str]] = []  # (id, rótulo) dos outros Blips na rede
-        self._pares_vistos: set[str] = set()
-        self._rede_chegou_em = -1e9
+        self.vizinhos = _vizinhos.Vizinhos(self._rng)   # repara nos outros Blips (sistema próprio)
         self._falas_pendentes: list[tuple[str, dict, float]] = []
         self.nome_rede = ""                         # o nome que a pessoa escolheu ("" = não disse)
         self._nome_fase = "nada"                    # nada / esperando / falando / feito
         self._nome_em = 0.0
         self._pedido_menu: tuple[int | None, str] | None = None   # (solto, "destinos"/"escrever"/"nome")
-        self._estados_rede: dict[str, str] = {}     # id -> o que o outro Blip está fazendo
-        self._estado_fala_em = -1e9
-        self._chapeus_rede: dict[str, str] = {}     # id -> o chapéu do outro Blip
-        self._pistas_dia: dict[str, int] = {}       # chapéu -> dia da última pista (só na sessão)
         self._cena_pendente: tuple[Evento, float] | None = None   # dançar junto, quando ficar livre
         self._envios: list[tuple[str, str, list[dict], str]] = []  # (par, tipo, itens, rótulo) prontos
         self._aviao_rede: dict | None = None        # o aviãozinho que a cena vai jogar
@@ -1869,64 +1860,12 @@ class Comportamento:
         """Os outros Blips na rede agora: (id, rótulo) ou (id, rótulo, estado). Quem é novo
         pode render um comentário; quem mudou de estado (foi dormir, dançar...) também."""
         self.rede_ativa = bool(ativa)
-        self.pares_rede = [(str(p[0]), correio.limpar_nome(p[1]) or "Blip") for p in pares]
-        self._estados_passo({str(p[0]): (correio.limpar_nome(p[1]) or "Blip", p[2] if len(p) > 2 else "")
-                             for p in pares})
-        novos = [r for i, r in self.pares_rede if i not in self._pares_vistos]
-        self._pares_vistos |= {i for i, _ in self.pares_rede}
-        if novos and self._t - self._rede_chegou_em >= REDE_CHEGOU_GAP_S:
-            self._rede_chegou_em = self._t
-            if len(novos) == 1:
-                self._fala_rede("rede_chegou", nome=novos[0])
-            else:
-                self._fala_rede("rede_chegaram", quantos=len(novos), nomes=", ".join(novos[:3]))
-        self._chapeus_passo({str(p[0]): (correio.limpar_nome(p[1]) or "Blip", p[3] if len(p) > 3 else "")
-                             for p in pares})
-
-    def _estados_passo(self, estados: dict[str, tuple[str, str]]) -> None:
-        mudou = []
-        for i, (rotulo, estado) in estados.items():
-            antes = self._estados_rede.get(i)
-            if antes is not None and estado and estado != antes and estado in ESTADOS_FALA:
-                mudou.append((rotulo, estado))
-        self._estados_rede = {i: e for i, (_, e) in estados.items()}
-        if not mudou or self._t - self._estado_fala_em < ESTADO_FALA_GAP_S:
-            return
-        if self._rng.random() >= ESTADO_FALA_CHANCE:
-            return
-        rotulo, estado = self._rng.choice(mudou)
-        self._estado_fala_em = self._t
-        self._fala_rede("rede_" + estado, nome=rotulo)
-        if estado == "dancando":                     # o do outro está dançando: dança junto
-            self._cena_pendente = (Evento.DANCAR, self._t + CENA_PENDENTE_S)
-
-    def _chapeus_passo(self, chapeus: dict[str, tuple[str, str]]) -> None:
-        """Repara no chapéu dos outros: igual ao dele, um que ele não tem (pista) ou um que não conhece."""
-        mudou = []
-        for i, (rotulo, chapeu) in chapeus.items():
-            chapeu = _chapeus.conferir_id(chapeu)
-            if chapeu and chapeu != self._chapeus_rede.get(i):
-                mudou.append((rotulo, chapeu))
-        self._chapeus_rede = {i: _chapeus.conferir_id(c) for i, (_, c) in chapeus.items()}
-        ganhos = self.colecao.ganhos
-        candidatos = []
-        for rotulo, chapeu in mudou:
-            if chapeu in ganhos:
-                candidatos.append((rotulo, chapeu, "rede_chapeu_igual"))
-            elif _chapeus.conhecido(chapeu):
-                if self._pistas_dia.get(chapeu) != self.dia:
-                    candidatos.append((rotulo, chapeu, f"pista_{chapeu}"))
-            else:
-                candidatos.append((rotulo, chapeu, "rede_chapeu_novo"))
-        if not candidatos or self._t - self._estado_fala_em < ESTADO_FALA_GAP_S:
-            return
-        if self._rng.random() >= ESTADO_FALA_CHANCE:
-            return
-        rotulo, chapeu, gatilho = self._rng.choice(candidatos)
-        self._estado_fala_em = self._t
-        if gatilho.startswith("pista_"):
-            self._pistas_dia[chapeu] = self.dia
-        self._fala_rede(gatilho, nome=rotulo)
+        self.pares_rede = [(str(p[0]), _vizinhos.rotulo(p[1])) for p in pares]
+        for aviso in self.vizinhos.ver(self._t, pares, self.dia, self.colecao.ganhos):
+            if aviso[0] == "fala":
+                self._fala_rede(aviso[1], **aviso[2])
+            elif aviso[0] == "dancar":               # o do outro está dançando: dança junto
+                self._cena_pendente = (Evento.DANCAR, self._t + CENA_PENDENTE_S)
 
     @property
     def chapeu_rede(self) -> str:

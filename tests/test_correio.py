@@ -368,7 +368,7 @@ def test_anuncio_leva_o_estado():
 
 
 def test_blip_comenta_quando_outro_vai_dormir(comp, monkeypatch):
-    monkeypatch.setattr("blip_desktop.comportamento.ESTADO_FALA_CHANCE", 1.0)
+    monkeypatch.setattr("blip_desktop.vizinhos.ESTADO_FALA_CHANCE", 1.0)
     comp.definir_rede([("a1", "Ana", "")])
     rodar(comp, 3.0)
     comp.locutor.calar()
@@ -378,7 +378,7 @@ def test_blip_comenta_quando_outro_vai_dormir(comp, monkeypatch):
 
 
 def test_outro_dancando_ele_danca_junto(comp, monkeypatch):
-    monkeypatch.setattr("blip_desktop.comportamento.ESTADO_FALA_CHANCE", 1.0)
+    monkeypatch.setattr("blip_desktop.vizinhos.ESTADO_FALA_CHANCE", 1.0)
     comp.definir_rede([("a1", "João", "")])
     rodar(comp, 3.0)
     comp.locutor.calar()
