@@ -18,6 +18,7 @@ from .balao_form import BalaoForm, retangulo_alvo
 from .bandeja import Bandeja
 from .colecao import Colecao
 from .comportamento import Comportamento
+from . import registro
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
 from .correio import MAX_NOME, limpar_nome
 from .datas import chapeu_do_dia
@@ -517,6 +518,7 @@ def main() -> int:
     instalado = getattr(sys, "frozen", False)
     if instalado and not instancia_unica():
         return 0                                        # já tem um Blip aberto
+    registro.iniciar(registro.pasta_padrao(), __version__)   # erro sem console vai para o log
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     caminho = caminho_padrao()
