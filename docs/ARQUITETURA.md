@@ -1,0 +1,86 @@
+# Arquitetura do Blip Desktop
+
+Para quem mexe no código. O manual de quem usa é o `LEIA-ME.md`; as regras do projeto estão no
+`CLAUDE.md`; o que mudou em cada versão, no `CHANGELOG.md`; o rumo para a Steam, em
+`docs/diagnostico-steam.md`.
+
+## Rodar pelo código
+
+**Abrir:** dê dois cliques em `abrir_blip_desktop.bat` (instala o PySide6 na primeira vez).
+Ou, nesta pasta: `python -m blip_desktop`.
+
+**Executável (sem precisar de Python):** `python ferramentas/empacotar.py` gera `dist/Blip/`
+com o `Blip.exe`. Leve a pasta `Blip` inteira (o .exe precisa da `_internal` ao lado). As falas
+ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
+
+## Mapa
+
+- **O relógio**: `app.py` → o `Motor` roda 30–60 vezes por segundo (20 na bateria, 10 escondido),
+  chama `Comportamento.tick` e entrega a `Saida` às janelas. O `Aplicador` (também em `app.py`)
+  recebe toda mudança de opção — da bandeja, da janela de opções e da primeira abertura —,
+  confere (`opcoes.py`), grava (`config.py`) e aplica.
+- **O cérebro**: `comportamento.py` decide o que acontece em cada quadro (mouse, sono, fala,
+  cenas, objetos, rede). `diretor.py` sorteia a próxima cena; `cenas.py` tem os roteiros;
+  `ocasioes.py` reage ao programa na frente e à hora do dia.
+- **Sistemas** (Python puro, um `passo(dt)` cada, o `Comportamento` só chama e junta):
+  `recolhimento.py` (quieto em reunião/apresentação), `atividade.py` (teclado: não dormir
+  digitando). Coisa nova vira sistema; o `Comportamento` não cresce mais.
+- **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose),
+  `corpo.py` (desenho).
+- **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),
+  `inventario.py`/`carrossel.py`/`arara.py` (o balão de itens e a arara de acessórios).
+- **O Windows** (só leitura): `tela_win.py` (janela ativa e tipo de programa, 10×/s),
+  `sinais_win.py` (volume, Caps Lock, contagem da área de transferência, microfone/câmera em uso,
+  estado de avisos, última tecla, bateria, 1×/s), `atalho_win.py` (Ctrl+Alt+B),
+  `inicio_win.py` (abrir com o Windows).
+- **Fora do PC**: `rede.py` + `correio.py` (outros Blips, só com a opção ligada),
+  `atualizacao.py` (GitHub).
+- **Textos**: falas em `falas_desktop.md`; textos da interface em `blip_desktop/textos/pt-BR.json`
+  (`textos.t("chave")`). Idioma novo é um JSON com as mesmas chaves.
+- **Janelas de opções**: `janela_opcoes.py` (montada da tabela `opcoes.OPCOES`) e
+  `janela_primeira_vez.py`.
+- **Erros**: `registro.py` (log em `%APPDATA%\BlipDesktop\logs`).
+
+## Ferramentas e receitas
+
+
+- **Testes:** `python -m pytest tests -q`
+- **Menu admin:** `python ferramentas/admin.py` abre o Blip pelo código com um painel ao lado:
+  disparar qualquer cena, cara ou fala, ganhar/vestir chapéus, ativar segredos, mexer na
+  memória, fingir carta/caixa/aviãozinho chegando, fingir a atualização e fingir a data (Natal,
+  Ano-Novo, amanhã). Usa uma config separada (`admin-config.json`); `--config-real` usa a de
+  verdade e `--sem-rede` não aparece para os outros Blips. Não vai no instalador.
+- **Publicar uma versão** (os PCs instalados se atualizam sozinhos): uma vez, instale o Inno Setup
+  (`winget install JRSoftware.InnoSetup`). Depois, no branch `main` e sem nada por commitar:
+  `python ferramentas/publicar.py 1.1.0 "o que mudou"`. Ele grava a versão em
+  `blip_desktop/__init__.py`, roda os testes, gera o executável e o `dist/BlipSetup-1.1.0.exe`
+  (`ferramentas/blip.iss`), commita, cria a tag `v1.1.0`, envia e cria o release no GitHub com o
+  SHA-256 do instalador nas notas (o Blip confere o arquivo baixado por ele). A atualização em
+  si é `blip_desktop/atualizacao.py` (procura, baixa, agenda) e a cena `ATUALIZAR` em `cenas.py`.
+- **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
+  `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
+  `... balao SAIDA.png` (o balão em todas as posições, entrada e saída) e
+  `... solto SAIDA.gif NOME [cair|jogar|clicar|empinar] [SEGUNDOS] [ESCALA]` (um objeto do
+  inventário: solto parado, arremessado, clicado ou levado num vaivém antes de soltar — a pipa
+  na linha; ex.: `... solto skate.gif skate jogar 8 1.0`). Cenas que precisam de objeto:
+  `... cena SAIDA.gif SKATE`, `... cena SAIDA.gif PISTA`, `... cena SAIDA.gif PIPA` (pipa entregue) e
+  `... cena SAIDA.gif GUARDAR:NOME` (um objeto esquecido ao lado) e
+  `... cena SAIDA.gif ATUALIZAR` (a atualização fingida: rodinha, falas e a subida).
+- Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
+  `aderecos`, `tela_win`, `ocasioes`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
+  `janela_adereco`, `janela_mancha`, `janela_linha`, `inventario`, `bandeja`, `app`). A linha da
+  pipa é `linhas.py` (pura) e uma janelinha que só pega o clique numa faixa em volta do traço. Um objeto novo do
+  inventário é uma classe em `aderecos.py` (física, `clicar`, `estado_desenho`, avisos) com uma
+  linha em `FABRICAS`, o desenho em `desenho_aderecos.py` e as falas em `falas_desktop.md`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
+  volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa
+  nova é uma linha em `ocasioes.EXES` e outra em `APPS`, mais as falas em `falas_desktop.md`.
+- **Ideias para depois:** `docs/superpowers/ideias.md`.
+- **Rede e correio:** `rede.py` (anúncio UDP na porta 47231, cartas por TCP; threads, sem Qt)
+  e `correio.py` (o que cabe numa carta). Para pôr um **objeto novo dentro da carta**, registre o
+  tipo em `correio.OBJETOS` (como salvar, como conferir o que chega de fora, como recriar o
+  adereço): a carta, o envio e a chegada já tratam qualquer tipo registrado; tipo desconhecido
+  vindo de outra versão é ignorado. O balão de escrever e de escolher é `balao_form.py`.
+- **Futuro:** `blip_desktop/ponte.py` é a interface vazia para falar com o Blip dispositivo
+  (fora do app até existir o aparelho).
+- **Opção nova:** uma linha em `opcoes.OPCOES`, o campo na `Config` (com a conferência em
+  `carregar_config`), os textos em `textos/pt-BR.json` e o efeito em `Aplicador.aplicar`.

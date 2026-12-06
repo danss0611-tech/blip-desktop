@@ -18,15 +18,6 @@ cada hora. Achou: os olhos viram uma rodinha, ele avisa, baixa, sobe de hélice 
 cima da tela e volta na caixa de papelão já atualizado. Sem internet (ou com o GitHub bloqueado)
 ele só não atualiza. Em tela cheia ele espera ela acabar.
 
-## Rodar pelo código
-
-**Abrir:** dê dois cliques em `abrir_blip_desktop.bat` (instala o PySide6 na primeira vez).
-Ou, nesta pasta: `python -m blip_desktop`.
-
-**Executável (sem precisar de Python):** `python ferramentas/empacotar.py` gera `dist/Blip/`
-com o `Blip.exe`. Leve a pasta `Blip` inteira (o .exe precisa da `_internal` ao lado). As falas
-ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
-
 ## O que ele faz sozinho
 
 - Mora na borda de baixo da tela (64 px no tamanho Médio). Respira, pisca, olha em volta,
@@ -132,26 +123,33 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 | Clicar enquanto ele dorme | acorda assustado |
 | Clicar nele durante uma cena | a cena acaba na hora e os adereços somem; se era travessura (tramar, caçar o cursor, varrer), ele é pego no flagra |
 
+## Primeira abertura
+
+Na primeira vez ele pergunta duas coisas: se pode ver **que tipo de programa** está na frente
+(só a categoria: editor, navegador, música...; nunca o título nem o conteúdo) e se você quer
+**achar outros Blips** na rede local (vem desmarcado). Fechar a janela vale o que está marcado.
+
 ## Ícone na bandeja
 
+- No topo, a **versão** que está rodando.
 - **Silenciar**: sem balões.
-- **Fala**: pouco, normal ou muito.
-- **Agitação**: calmo, normal ou agitado (quantas cenas por hora).
-- **Tamanho**: pequeno (48 px), médio (64 px) ou grande (88 px).
 - **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
 - **Esconder / trazer de volta (Ctrl+Alt+B)**: some na hora, como na tela cheia; de novo, volta.
-  O atalho **Ctrl+Alt+B** funciona de qualquer programa (se outro programa já usa a
-  combinação, só a bandeja vale).
-- **Achar outros Blips na rede**: liga e desliga a rede local (vem desligada).
+  O atalho funciona de qualquer programa (se outro programa já usa a combinação, só a bandeja vale).
+- **Opções...**: abre a janela de opções (abaixo).
+- **Meu nome na rede...**: o nome que os outros Blips da rede veem.
 - **Bloquear um Blip da rede**: lista quem está na rede agora; o bloqueado some da lista e nada
   dele chega. "Desbloquear todos" desfaz.
-- **Comentar a música do Spotify**: vem desligado; ligado, ele olha se o título da janela do
-  Spotify é de música tocando (o título é comparado e esquecido).
-- **Meu nome na rede...**: o nome que os outros Blips da rede veem.
-- No topo, a **versão** que está rodando (ajuda a saber o que cada PC tem).
-- Só na versão instalada: **Abrir com o Windows** (liga e desliga) e **Procurar atualização**
-  (procura agora; se não tiver nada, ele diz).
+- Só na versão instalada: **Abrir com o Windows** e **Procurar atualização**.
 - **Sair**.
+
+## Opções
+
+- **Geral**: idioma, tamanho (pequeno 48 px, médio 64, grande 88), fala (pouco, normal, muito),
+  agitação (calmo, normal, agitado: quantas cenas por hora) e silenciar.
+- **Escritório**: ficar quieto em reunião e apresentação, atalho Ctrl+Alt+B, economizar bateria.
+- **Privacidade**: reagir ao tipo de programa na frente, comentar a música do Spotify (olha o
+  título da janela dele; vem desligado) e achar outros Blips na rede local (vem desligado).
 
 As escolhas ficam em `%APPDATA%\BlipDesktop\config.json` (a gravação anterior fica em
 `config.bak.json`, e ele volta por ela se a config estragar). Erros vão para
@@ -174,40 +172,4 @@ Num processador de 12 threads isso aparece no Gerenciador de Tarefas como 0,4% a
 
 ## Para quem mexe no código
 
-- **Testes:** `python -m pytest tests -q`
-- **Menu admin:** `python ferramentas/admin.py` abre o Blip pelo código com um painel ao lado:
-  disparar qualquer cena, cara ou fala, ganhar/vestir chapéus, ativar segredos, mexer na
-  memória, fingir carta/caixa/aviãozinho chegando, fingir a atualização e fingir a data (Natal,
-  Ano-Novo, amanhã). Usa uma config separada (`admin-config.json`); `--config-real` usa a de
-  verdade e `--sem-rede` não aparece para os outros Blips. Não vai no instalador.
-- **Publicar uma versão** (os PCs instalados se atualizam sozinhos): uma vez, instale o Inno Setup
-  (`winget install JRSoftware.InnoSetup`). Depois, no branch `main` e sem nada por commitar:
-  `python ferramentas/publicar.py 1.1.0 "o que mudou"`. Ele grava a versão em
-  `blip_desktop/__init__.py`, roda os testes, gera o executável e o `dist/BlipSetup-1.1.0.exe`
-  (`ferramentas/blip.iss`), commita, cria a tag `v1.1.0`, envia e cria o release no GitHub com o
-  SHA-256 do instalador nas notas (o Blip confere o arquivo baixado por ele). A atualização em
-  si é `blip_desktop/atualizacao.py` (procura, baixa, agenda) e a cena `ATUALIZAR` em `cenas.py`.
-- **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
-  `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
-  `... balao SAIDA.png` (o balão em todas as posições, entrada e saída) e
-  `... solto SAIDA.gif NOME [cair|jogar|clicar|empinar] [SEGUNDOS] [ESCALA]` (um objeto do
-  inventário: solto parado, arremessado, clicado ou levado num vaivém antes de soltar — a pipa
-  na linha; ex.: `... solto skate.gif skate jogar 8 1.0`). Cenas que precisam de objeto:
-  `... cena SAIDA.gif SKATE`, `... cena SAIDA.gif PISTA`, `... cena SAIDA.gif PIPA` (pipa entregue) e
-  `... cena SAIDA.gif GUARDAR:NOME` (um objeto esquecido ao lado) e
-  `... cena SAIDA.gif ATUALIZAR` (a atualização fingida: rodinha, falas e a subida).
-- Lógica em Python puro (`mundo`, `animacao`, `rosto`, `comportamento`, `diretor`, `cenas`,
-  `aderecos`, `tela_win`, `ocasioes`); Qt só no desenho e nas janelas (`corpo`, `janela`, `balao`,
-  `janela_adereco`, `janela_mancha`, `janela_linha`, `inventario`, `bandeja`, `app`). A linha da
-  pipa é `linhas.py` (pura) e uma janelinha que só pega o clique numa faixa em volta do traço. Um objeto novo do
-  inventário é uma classe em `aderecos.py` (física, `clicar`, `estado_desenho`, avisos) com uma
-  linha em `FABRICAS`, o desenho em `desenho_aderecos.py` e as falas em `falas_desktop.md`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
-  volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa
-  nova é uma linha em `ocasioes.EXES` e outra em `APPS`, mais as falas em `falas_desktop.md`.
-- **Ideias para depois:** `docs/superpowers/ideias.md`.
-- **Rede e correio:** `rede.py` (anúncio UDP na porta 47231, cartas por TCP; threads, sem Qt)
-  e `correio.py` (o que cabe numa carta). Para pôr um **objeto novo dentro da carta**, registre o
-  tipo em `correio.OBJETOS` (como salvar, como conferir o que chega de fora, como recriar o
-  adereço): a carta, o envio e a chegada já tratam qualquer tipo registrado; tipo desconhecido
-  vindo de outra versão é ignorado. O balão de escrever e de escolher é `balao_form.py`.
-- **Futuro:** `blip_desktop/ponte.py` é a interface vazia para falar com o Blip dispositivo.
+Veja `docs/ARQUITETURA.md` (como rodar, mapa do código, ferramentas) e `CHANGELOG.md`.

@@ -208,22 +208,14 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
 
 - Falso erro, glitch e HAL saíram (cenas, falas, entradas do diretor e a cara do HAL).
 
+- Fase 2 em andamento: textos da interface numa tabela (`textos/pt-BR.json`), janela de
+  opções e primeira abertura, LEIA-ME/ARQUITETURA/CHANGELOG separados, `ponte` fora do app.
+
 **Falta na Fase 1:** menos cenas por hora na
 bateria; conferir se o "Não incomodar" do Windows 11 aparece no
 `SHQueryUserNotificationState` (se não, falta outra leitura). Opções de economia, reunião e
 atalho vão para a janela de opções da Fase 2.
 
-## 8. Como ler o projeto (mapa rápido)
+## 8. Como ler o projeto
 
-- **O relógio**: `app.py` → `Motor` roda ~30–60 vezes por segundo, chama `Comportamento.tick`
-  e entrega a `Saida` às janelas.
-- **O cérebro**: `comportamento.py` decide o que acontece em cada quadro (mouse, sono, fala,
-  cenas, objetos, rede). `diretor.py` sorteia a próxima cena; `cenas.py` tem os roteiros;
-  `ocasioes.py` reage ao programa na frente e à hora do dia.
-- **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose),
-  `corpo.py` (desenho).
-- **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),
-  `inventario.py`/`carrossel.py` (o balão de itens).
-- **O Windows**: `tela_win.py` (janela ativa, 10×/s), `sinais_win.py` (volume, Caps Lock,
-  área de transferência, 1×/s). Só leitura.
-- **Fora do PC**: `rede.py` + `correio.py` (outros Blips), `atualizacao.py` (GitHub).
+O mapa do código está em `docs/ARQUITETURA.md`.

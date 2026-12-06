@@ -86,8 +86,9 @@ falas em `falas_desktop.md`.
 9. **Memória** (feita, ver Feito): ele lembra de quantas vezes foi arremessado, clicado, etc., e comenta.
 10. **Conquistas escondidas** que liberam cenas e itens raros (chapéus: primeiro lote feito).
 12. **Sons opcionais** (bipe por letra do balão, "boing" no quique), começando desligados.
-13. **Atalho global** (ex.: Win+B) para chamá-lo.
+13. **Atalho global** (feito: Ctrl+Alt+B esconde e traz de volta).
 14. **Modo comando**: campo de texto no balão; ligado à `ponte.py` com o Blip dispositivo.
+    A `ponte.py` saiu do app (2026-12-05) até existir o aparelho; o módulo e o teste ficam.
 15. **Cenas e falas por arquivo**: terceiros criam travessuras sem mexer em Python.
 
 ## Descartadas

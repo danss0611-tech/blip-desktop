@@ -1,0 +1,54 @@
+# O que mudou
+
+Uma seção por versão, a mais nova em cima. "Ainda não lançado" é o que já está no `main`
+e vai na próxima versão (`ferramentas/publicar.py`).
+
+## Ainda não lançado
+
+**Para o escritório**
+- **Fica quieto em reunião**: com o microfone ou a câmera em uso, Teams/Zoom na frente, modo
+  apresentação ou "Não incomodar", sem balão e sem cenas. Depois de uma reunião longa, pergunta
+  se você sobreviveu.
+- **Atalho Ctrl+Alt+B** (e item na bandeja): some na hora e volta.
+- **Não dorme com você digitando** com o mouse parado; acorda quando você volta a digitar.
+- **Na bateria** anima menos (até 20 quadros por segundo).
+- Saíram o falso erro, o glitch e o olho vermelho: no PC do trabalho, pareciam pane.
+
+**Privacidade**
+- **Rede local desligada por padrão.** Liga em Opções (ou na primeira abertura). Quem já usava
+  as cartas precisa ligar de novo.
+- **Bloquear um Blip da rede** pela bandeja.
+- **Spotify só com a opção ligada** (ele olhava o título da janela).
+- **Reagir ao tipo de programa** pode ser desligado; desligado, ele nem pergunta o nome do
+  programa ao Windows.
+
+**Novo**
+- **Janela de opções** (Geral, Escritório, Privacidade); a bandeja ficou só com as ações rápidas.
+- **Primeira abertura** com duas perguntas: pode ver o tipo de programa? quer achar outros Blips?
+- **Arara de acessórios**: no inventário, o cabide abre uma arara com os chapéus.
+
+**Por baixo**
+- Log de erros em `%APPDATA%\BlipDesktop\logs\blip.log` (só no seu PC).
+- A config guarda a gravação anterior em `config.bak.json` e volta por ela se estragar.
+- Pacote 40 MB menor (sobras do Qt fora).
+- Textos da interface numa tabela (`blip_desktop/textos/pt-BR.json`), pronta para outros idiomas.
+
+## 1.4.1 — 2026-12-05
+- Piadas sobre a própria careca (quando o chapéu cai, quando volta, no papo e nos pensamentos).
+
+## 1.4.0 — 2026-12-05
+- Chapéus: ganha em datas especiais e por segredos, usa, deixa cair e vai buscar, troca e mostra
+  o chapéu dos outros Blips da rede. Passa a lembrar do que vocês fazem juntos.
+
+## 1.3.0 — 2026-12-04
+- Rabisco, papel de presente, caixa e aviãozinho pela rede. Procura atualização a cada hora.
+
+## 1.2.0 — 2026-12-04
+- Correio entre Blips: papel e cartas para outros Blips da rede. Pergunta o seu nome, comenta
+  quem chegou e opina sobre o Spotify.
+
+## 1.1.0 — 2026-12-04
+- Voa bem mais (passeios de hélice e voos curtos) e ganhou a pista de skate.
+
+## 1.0.0
+- Primeira versão com instalador e atualização automática.
