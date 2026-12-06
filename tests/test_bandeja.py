@@ -54,3 +54,21 @@ def test_instalado_abrir_com_windows_e_procurar(monkeypatch):
     assert not win.isChecked()
     acao(b, "Procurar atualização").trigger()
     assert procurou == [1]
+
+
+def test_achar_outros_blips_vem_desmarcado_e_avisa(tmp_path):
+    escolhas = []
+    cfg = Config()
+    b = B.Bandeja(CompFalso(), cfg, str(tmp_path / "c.json"), versao="1.0.0",
+                  ao_rede=escolhas.append)
+    rede = acao(b, B.ROTULO_REDE)
+    assert rede.isCheckable() and not rede.isChecked()
+    rede.trigger()
+    assert escolhas == [True] and cfg.rede_ligada is True
+    rede.trigger()
+    assert escolhas == [True, False] and cfg.rede_ligada is False
+
+
+def test_achar_outros_blips_lembra_a_escolha():
+    b = B.Bandeja(CompFalso(), Config(rede_ligada=True), "x.json", versao="1.0.0")
+    assert acao(b, B.ROTULO_REDE).isChecked()

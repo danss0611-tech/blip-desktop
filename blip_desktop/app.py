@@ -334,7 +334,9 @@ class Motor(QObject):
         comp = self._comp
         pares = list(comp.pares_rede)
         rotulos = dict(pares)
-        if self.rede is None or not comp.rede_ativa:
+        if self.rede is None:
+            aviso = "A rede está desligada. Ligue em \"Achar outros Blips na rede\", na bandeja."
+        elif not comp.rede_ativa:
             aviso = "A rede não abriu (o firewall pode ter bloqueado)."
         elif not pares:
             aviso = "Nenhum outro Blip na rede agora."
@@ -556,15 +558,29 @@ def main() -> int:
             salvar_config(caminho, cfg)
         except OSError:
             pass
-    comp.definir_nome(cfg.nome, perguntar=True)        # sem nome, ele pergunta daqui a pouco
+    comp.definir_nome(cfg.nome, perguntar=cfg.rede_ligada)   # com rede e sem nome, ele pergunta
     comp.ocasioes.ao_marcar = lambda: _guardar_rotina(caminho, cfg, comp)
     janela = JanelaBlip(comp)
     balao = JanelaBalao()
     atualizador = Atualizador(__version__, os.path.join(tempfile.gettempdir(), "BlipUpdate")) if instalado else None
-    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=instalado,
-                      ao_procurar=atualizador.procurar_agora if atualizador else None)
-    bandeja.show()
     motor = Motor(comp, janela, balao)
+
+    def ligar_rede(sim: bool) -> None:
+        """A rede só abre se a pessoa ligar (em rede de empresa: firewall, TI, quem manda o quê)."""
+        if sim and motor.rede is None:
+            rede = Rede(cfg.id_rede, nome_do_pc(), cfg.nome)
+            rede.iniciar()                              # não abriu: ele só fica sozinho
+            motor.rede = rede
+            comp.definir_nome(cfg.nome, perguntar=True)
+        elif not sim and motor.rede is not None:
+            motor.rede.parar()
+            motor.rede = None
+            comp.definir_rede([], False)
+
+    bandeja = Bandeja(comp, cfg, caminho, versao=__version__, instalado=instalado,
+                      ao_procurar=atualizador.procurar_agora if atualizador else None,
+                      ao_rede=ligar_rede)
+    bandeja.show()
     if sys.platform == "win32":
         motor.tela = TelaWin(motor.proprias)
         motor.sinais = SinaisWin()
@@ -580,10 +596,8 @@ def main() -> int:
 
     motor.ao_nome = guardar_nome
     motor.ao_chapeus = lambda: _guardar_chapeus(caminho, cfg, comp)
-    rede = Rede(cfg.id_rede, nome_do_pc(), cfg.nome)
-    rede.iniciar()                                      # não abriu: ele só fica sozinho
-    motor.rede = rede
-    app.aboutToQuit.connect(rede.parar)
+    ligar_rede(cfg.rede_ligada)
+    app.aboutToQuit.connect(lambda: ligar_rede(False))
     app.aboutToQuit.connect(lambda: _guardar_chapeus(caminho, cfg, comp))
     motor.quadro()
     app.ponte = PonteNula()   # futuro: canal com o Blip dispositivo

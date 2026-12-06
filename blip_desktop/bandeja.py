@@ -1,5 +1,5 @@
 """Ícone da bandeja: versão · Silenciar · Fala · Agitação · Tamanho · Chamar o Blip ·
-Meu nome na rede ·
+Achar outros Blips na rede (desligado até a pessoa ligar) · Meu nome na rede ·
 (instalado: Abrir com o Windows · Procurar atualização) · Sair."""
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from .corpo import desenhar_blip
 OPCOES_FALA = (("pouco", "Pouco"), ("normal", "Normal"), ("muito", "Muito"))
 OPCOES_AGITACAO = (("calmo", "Calmo"), ("normal", "Normal"), ("agitado", "Agitado"))
 OPCOES_TAMANHO = (("pequeno", "Pequeno"), ("medio", "Médio"), ("grande", "Grande"))
+ROTULO_REDE = "Achar outros Blips na rede"
 
 
 def icone() -> QIcon:
@@ -33,9 +34,10 @@ def icone() -> QIcon:
 
 class Bandeja(QSystemTrayIcon):
     def __init__(self, comportamento, cfg: Config, caminho_cfg: str, versao: str = "",
-                 instalado: bool = False, ao_procurar=None, parent=None):
+                 instalado: bool = False, ao_procurar=None, ao_rede=None, parent=None):
         super().__init__(icone(), parent)
         self._comp, self._cfg, self._caminho = comportamento, cfg, caminho_cfg
+        self._ao_rede = ao_rede
         self.setToolTip(f"Blip {versao}".strip())
         menu = QMenu()
         topo = QAction(f"Blip {versao}".strip(), menu)
@@ -52,6 +54,9 @@ class Bandeja(QSystemTrayIcon):
         chamar = QAction("Chamar o Blip", menu)
         chamar.triggered.connect(self._comp.chamar)
         menu.addAction(chamar)
+        rede = QAction(ROTULO_REDE, menu, checkable=True, checked=cfg.rede_ligada)
+        rede.toggled.connect(self._ao_ligar_rede)
+        menu.addAction(rede)
         nome = QAction("Meu nome na rede...", menu)
         nome.triggered.connect(self._comp.pedir_nome_agora)
         menu.addAction(nome)
@@ -101,6 +106,12 @@ class Bandeja(QSystemTrayIcon):
         self._cfg.silenciado = sim
         self._comp.silenciar(sim)
         self._salvar()
+
+    def _ao_ligar_rede(self, sim: bool) -> None:
+        self._cfg.rede_ligada = sim
+        self._salvar()
+        if self._ao_rede is not None:
+            self._ao_rede(sim)
 
     def _ao_frequencia(self, nome: str) -> None:
         self._cfg.frequencia = nome

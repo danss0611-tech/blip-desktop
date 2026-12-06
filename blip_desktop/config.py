@@ -33,6 +33,7 @@ class Config:
     chapeu_cabeca: str = ""                         # chapéu na cabeça hoje
     chapeu_cabeca_dia: int = 0                      # dia em que foi escolhido
     pendentes: list = field(default_factory=list)   # chapéus ganhos ainda sem cena
+    rede_ligada: bool = False                       # achar outros Blips na rede (só se a pessoa ligar)
 
 
 def novo_id_rede() -> str:
@@ -110,6 +111,7 @@ def carregar_config(caminho: str) -> Config:
         chapeu_cabeca_dia=(dia_cabeca if isinstance(dia_cabeca, int) and not isinstance(dia_cabeca, bool)
                            and dia_cabeca >= 0 else 0),
         pendentes=lista_de_ids("pendentes"),
+        rede_ligada=d.get("rede_ligada") is True,
     )
 
 

@@ -134,3 +134,13 @@ def test_config_corrompida_nao_apaga_a_copia_boa(tmp_path):
 
 def test_sem_config_nem_copia_usa_padrao(tmp_path):
     assert carregar_config(str(tmp_path / "config.json")) == Config()
+
+
+def test_rede_vem_desligada_e_guarda_a_escolha(tmp_path):
+    caminho = str(tmp_path / "config.json")
+    assert Config().rede_ligada is False
+    salvar_config(caminho, Config(rede_ligada=True))
+    assert carregar_config(caminho).rede_ligada is True
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write('{"rede_ligada": "sim"}')
+    assert carregar_config(caminho).rede_ligada is False
