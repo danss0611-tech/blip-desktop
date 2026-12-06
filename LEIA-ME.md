@@ -56,13 +56,19 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   - **programa na frente** (depois de uns segundos nele, com folgas): editor de texto (Bloco de
     Notas, Word, Obsidian...) ele "revisa" com a lupa; música, ele dança; também navegador, vídeo,
     planilha, apresentação, pastas, terminal, chat, Gerenciador de Tarefas e Paint;
+  - **reunião**: com o **microfone ou a câmera em uso** por qualquer programa, com Teams/Zoom na
+    frente, em modo de apresentação ou com "Não incomodar" do Windows, ele **fica quieto**: sem
+    balão e sem começar nada, só respira e olha de canto. Volta 20 s depois e, se foi uma reunião
+    longa, pergunta se você sobreviveu. Do microfone e da câmera ele só sabe "algum programa está
+    usando agora" (nada é gravado nem escutado);
   - **rotina do dia**, cada uma uma vez por dia: café de manhã (a segunda tem o seu), lanche no
     almoço, café da tarde, espreguiçar no fim do expediente, comemorar na sexta à noite, bocejar à
     noite e, de madrugada, mandar você dormir (a cada 45 min);
   - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
     esquecido, muito copiar e colar, **Spotify tocando** (ele pensa no seu gosto musical; do
     Spotify só olha se o título da janela é de música tocando, nada é guardado).
-- **Blips na rede**: acha os outros PCs da rede local com o Blip aberto, comenta quem chegou,
+- **Blips na rede** (vem **desligado**; ligue em **Achar outros Blips na rede**, na bandeja):
+  acha os outros PCs da rede local com o Blip aberto, comenta quem chegou,
   quantos são e o nome deles, e troca **cartas**, **caixas** e **aviõezinhos** com eles. Cada
   Blip também conta aos outros o que está fazendo (dormindo, dançando, de skate, voando, lendo,
   de pipa, no café) e o seu comenta: "O Blip de Ana tá dormindo 💤"; se o outro está dançando,
@@ -129,13 +135,16 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - **Agitação**: calmo, normal ou agitado (quantas cenas por hora).
 - **Tamanho**: pequeno (48 px), médio (64 px) ou grande (88 px).
 - **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
+- **Achar outros Blips na rede**: liga e desliga a rede local (vem desligada).
 - **Meu nome na rede...**: o nome que os outros Blips da rede veem.
 - No topo, a **versão** que está rodando (ajuda a saber o que cada PC tem).
 - Só na versão instalada: **Abrir com o Windows** (liga e desliga) e **Procurar atualização**
   (procura agora; se não tiver nada, ele diz).
 - **Sair**.
 
-As escolhas ficam em `%APPDATA%\BlipDesktop\config.json`.
+As escolhas ficam em `%APPDATA%\BlipDesktop\config.json` (a gravação anterior fica em
+`config.bak.json`, e ele volta por ela se a config estragar). Erros vão para
+`%APPDATA%\BlipDesktop\logs\blip.log`, que só fica no seu PC.
 
 ## Falas
 

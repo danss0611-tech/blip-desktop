@@ -193,7 +193,22 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
 
 ---
 
-## 7. Como ler o projeto (mapa rápido)
+## 7. Andamento
+
+**2026-12-05**:
+- Fase 0 feita: arara commitada, `.gitattributes` com LF, log de erros, `config.bak.json`,
+  sobras do Qt fora do pacote (122 → 80 MB).
+- Fase 1 em parte: rede desligada por padrão, modo reunião (`recolhimento.py`: microfone,
+  câmera, apresentação, horário silencioso e Teams/Zoom na frente), Teams fora de `chat`,
+  Bíblia sem "o que você digita".
+
+**Falta na Fase 1:** atalho global para esconder; bloquear um Blip da rede; rever falso
+erro/glitch/HAL (não mexi: é decisão de produto); sono ciente do teclado (`GetLastInputInfo`);
+economia na bateria; conferir se o "Não incomodar" do Windows 11 aparece no
+`SHQueryUserNotificationState` (se não, falta outra leitura); leitura do título do Spotify só
+com opção ligada.
+
+## 8. Como ler o projeto (mapa rápido)
 
 - **O relógio**: `app.py` → `Motor` roda ~30–60 vezes por segundo, chama `Comportamento.tick`
   e entrega a `Saida` às janelas.

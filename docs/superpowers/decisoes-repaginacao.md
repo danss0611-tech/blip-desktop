@@ -91,3 +91,28 @@ Plano `docs/superpowers/plans/2026-12-03-balao-e-falas.md`, branch `balao-e-fala
 ## Regras de estética
 
 - **Estética do balão de fala = estética do inventário.** O balão do inventário (`inventario.py`) é pintado com o mesmo `pintar_vidro` do balão de fala (`balao.py`): vidro líquido, aro de luz, sombra em traços, mesmo bico. Mudou o visual de um, muda o do outro — nunca dois estilos de balão.
+
+## Rumo à Steam — fases 0 e 1 (2026-12-05)
+
+Do `docs/diagnostico-steam.md`.
+
+- **Rede local desligada por padrão**, inclusive para quem já usava (a config antiga não tem
+  `rede_ligada`, então volta desligada) — em rede de empresa a rede ligada sozinha gera aviso do
+  firewall, tráfego desconhecido e rabisco de qualquer um — custo se errado: quem usava as cartas
+  precisa ligar de novo na bandeja.
+- **Modo reunião é um sistema próprio** (`recolhimento.py`); o `Comportamento` só chama
+  `passo`, corta fala/cena ao entrar e bloqueia o que começa sozinho com um `elif` no `tick` —
+  regra de não engordar o `Comportamento` — custo se errado: nenhum.
+- **Teams/Zoom na frente já recolhem** (não só microfone) — no Teams ele não tem como saber se é
+  chat ou chamada, e quieto é o lado seguro — custo se errado: menos reações com o Teams aberto.
+- **Microfone/câmera pelo registro de consentimento do Windows** (`LastUsedTimeStop == 0`) em
+  vez de abrir dispositivo — só leitura, sem permissão nova, 0,7 ms/s — custo se errado: algum
+  programa que não registra o uso passa batido.
+- **"Não incomodar" pelo `SHQueryUserNotificationState`** (horário silencioso/apresentação) — no
+  Windows 11 o "Não incomodar" novo pode não aparecer aí (não conferido) — custo se errado: com o
+  "Não incomodar" do 11 ligado ele ainda fala; falta outra leitura.
+- **Config: a anterior boa vira `config.bak.json`**; estragada não sobrescreve a cópia — custo se
+  errado: um arquivo a mais na pasta.
+- **Sobras do Qt saem depois do PyInstaller** (`ferramentas/sobras.py`), não por
+  `--exclude-module` — as DLLs vêm pelos hooks do PySide6 — conferido abrindo o .exe podado —
+  custo se errado: se um dia usar Quick/QML/rede do Qt, tirar a linha da lista.
