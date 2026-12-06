@@ -131,3 +131,8 @@ Do `docs/diagnostico-steam.md`.
 - **Fase 1 entrou num commit só** (sono, Spotify, bateria, atalho, bloqueio) — os cinco
   mexem nos mesmos arquivos (`app.py`, `bandeja.py`, `sinais_win.py`) — custo se errado: revert
   mais grosso.
+- **Falso erro, glitch e HAL saíram de vez** (decisão do dono, 2026-12-05): eventos, cenas,
+  falas e a cara `HAL` — fingir pane vira chamado para a TI e o HAL é personagem de terceiros —
+  custo se errado: refazer as cenas (estão no histórico do git). Ficaram a cara `erro` (olhos
+  em X, hoje sem uso) e o mecanismo de bilhete diário do diretor (sem evento raro no catálogo),
+  para eventos raros novos, como os de data.

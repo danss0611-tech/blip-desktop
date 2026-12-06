@@ -60,7 +60,6 @@ def test_quantidades(falas):
     assert len(por(falas, "sonho")) >= 6 and len(por(falas, "carinho")) >= 6
     ins = por(falas, "insistente")
     assert len(ins) == 4 and ins[0].texto.startswith("Já ouvi.")
-    assert "[hal]" in por(falas, "hal")[0].texto
 
 
 def test_raridade_pelo_subtitulo(tmp_path):

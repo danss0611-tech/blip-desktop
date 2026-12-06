@@ -49,7 +49,6 @@ class Humor(Enum):
     TRAMANDO = auto()
     RECUSANDO = auto()
     PEGO = auto()
-    HAL = auto()
     PERGUNTA = auto()
     ENCANTADO = auto()
     SEGREDO = auto()
@@ -61,7 +60,7 @@ class Forma(Enum):
     CURVA = auto()       # ‿  (dormindo)
     CORACAO = auto()
     XIS = auto()
-    NENHUM = auto()      # HAL: um olho só
+    NENHUM = auto()      # olho que não aparece
     CARREGANDO = auto()  # rodinha de carregamento (arco de 270° girando)
 
 
@@ -171,9 +170,6 @@ def rosto_do_humor(h: Humor) -> Rosto:
         r.virar, r.sy = 0.4, 1.03; _queda(r, 0)
     elif h == H.PEGO:
         _ambos(r, w=3.6, h=4.8); r.sy = 1.02; _queda(r, -1)
-    elif h == H.HAL:
-        r.olhos[0].forma = Forma.NENHUM
-        o = r.olhos[1]; o.w, o.h, o.dx = 1.6, 1.6, -OLHO_DX / 1.85
     elif h == H.PERGUNTA:
         a, b = r.olhos
         a.w, a.h, a.dy = 2.8, 3.6, 0.1
@@ -313,7 +309,6 @@ _RITMOS = {
     Humor.ORGULHOSO: RitmoOlhar(2.5, 5.0, 0.4, 0.1, -0.4, 0, 0.20),
     Humor.RECUSANDO: RitmoOlhar(3.0, 6.0, 0.2, 0.1, -0.3, 0, 0.12),
     Humor.PEGO: RitmoOlhar(60.0, 60.0, 0.0, 0.0, -0.8, 1, 0.50),
-    Humor.HAL: RitmoOlhar(60.0, 60.0, 0.0, 0.0, 0.0, 1, 0.20),
     Humor.INDISPOSTO: RitmoOlhar(3.0, 6.5, 0.5, 0.1, 0.4, 0, 0.08),
 }
 _RITMO_PADRAO = RitmoOlhar(0.9, 3.2, 1.0, 0.6, 0.0, 3, 0.35)

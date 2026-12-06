@@ -14,7 +14,7 @@ fora desta lista sai escrito no balão): `normal`, `feliz`, `triste`, `bravo`,
 `animado`, `entediado`, `sonolento`, `comemorando`, `acenando`, `orgulhoso`,
 `recusando`, `pensando`, `dancando`, `pulo`, `tramando`, `pego`, `cedendo`,
 `murchou`, `alivio`, `encantado`, `segredo`, `pergunta`, `exclamacao`,
-`cantarolando`, `assobiando`, `hal`, `bocejo`, `indisposto`, `carregando`; e `volta`, que
+`cantarolando`, `assobiando`, `bocejo`, `indisposto`, `carregando`; e `volta`, que
 volta ao rosto de sempre.
 
 Raridade: um subtítulo `### RARA` vale para os blocos seguintes da seção, até o
@@ -42,7 +42,6 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `carinho` | seguraram o clique em cima dele |
 | `insistente` | do 3º ao 6º clique seguido, uma por clique, nesta ordem |
 | `easter` | 7º clique seguido |
-| `hal` | evento raro: um olho vermelho |
 | `dormir` | vai dormir (ninguém mexe no mouse faz tempo) |
 | `arrastado` | às vezes, quando é arrastado |
 | `jogado` | às vezes, quando é jogado e pousa |
@@ -117,8 +116,6 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `inv_tinta` | tirou a bomba de tinta do inventário |
 | `tinta_estourou` | a bomba de tinta estourou e deixou uma mancha |
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
-| `falso_erro` | evento raro: finge que travou (X nos olhos) |
-| `glitch` | evento raro: treme como pixel com defeito |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
 | `freio` | jogado com força e alto, 1 em 3 vezes: liga a hélice no ar e desce devagar |
 | `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa |
@@ -1201,44 +1198,6 @@ O meu agora
 tem o seu nome.[bravo]
 ```
 
-## hal
-
-```text
-Olá.[hal]|
-Está tudo funcionando
-perfeitamente.
-~Assustei?~
-```
-
-```text
-Olá, humano.[hal]|
-Eu vejo tudo.|
-~Gostei do olho vermelho.~
-```
-
-```text
-[hal]Abre a porta, humano.|
-...|
-Brincadeira.
-Não tem porta.
-```
-
-```text
-Tudo sob controle.[hal]|
-O meu controle.
-```
-
-```text
-Receio que não posso
-fazer isso.[hal]|
-~sempre quis dizer isso.~
-```
-
-```text
-Eu sei o que você
-digitou ontem.[hal]|
-~não sei. mas olha a cara dele.~
-```
 
 ## dormir
 
@@ -2047,75 +2006,7 @@ Tá.|
 Ninguém viu.
 ```
 
-## falso_erro
 
-```text
-Brincadeira.[piscadela]|
-Eu não travo.
-Eu escolho parar.
-```
-
-```text
-Te assustei?[piscadela]|
-Era a ideia.
-```
-
-```text
-Queria ver sua cara.|
-Valeu a pena.
-```
-
-```text
-Imagina se eu sumisse.|
-~iam dar valor.~
-```
-
-```text
-Ufa. Eu voltei.|
-Sentiu falta?|
-Mentira. Eu nem fui.
-```
-
-```text
-Travei.|
-Pra você saber
-como é esperar
-você decidir algo.
-```
-
-## glitch
-
-```text
-Foi um pixel.|
-Não olha.
-```
-
-```text
-Você não viu nada.[segredo]
-```
-
-```text
-...|
-Foi um pixel.
-Não aconteceu nada.
-```
-
-```text
-Isso foi
-uma atualização.|
-Minha. Secreta.
-```
-
-```text
-Eu tremi?|
-Foi de propósito.
-Pra parecer misterioso.
-```
-
-```text
-Não chama o técnico.|
-Ele me apaga.
-```
 
 ## inv_bola
 

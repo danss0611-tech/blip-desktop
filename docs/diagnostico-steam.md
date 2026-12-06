@@ -206,7 +206,9 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
   rede (pela bandeja), sono ciente do teclado (`atividade.py`), teto de 20 q/s na bateria,
   título do Spotify só com opção ligada.
 
-**Falta na Fase 1:** rever falso erro/glitch/HAL (decisão de produto); menos cenas por hora na
+- Falso erro, glitch e HAL saíram (cenas, falas, entradas do diretor e a cara do HAL).
+
+**Falta na Fase 1:** menos cenas por hora na
 bateria; conferir se o "Não incomodar" do Windows 11 aparece no
 `SHQueryUserNotificationState` (se não, falta outra leitura). Opções de economia, reunião e
 atalho vão para a janela de opções da Fase 2.

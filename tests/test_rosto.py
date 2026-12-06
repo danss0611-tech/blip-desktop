@@ -9,7 +9,7 @@ aprox = pytest.approx
 
 
 def test_todos_os_humores_tem_rosto():
-    assert len(Humor) == 27
+    assert len(Humor) == 26
     for h in Humor:
         r = rosto_do_humor(h)
         assert len(r.olhos) == 2
@@ -29,10 +29,6 @@ def test_rosto_numeros_do_aparelho():
     o = r.olhos[0]
     assert (o.w, o.h, o.dy) == aprox((2.0, 2.4, 0.6))
     assert (r.virar, r.queda_e, r.queda_d) == aprox((-0.2, -0.3, 0.6))
-
-    r = rosto_do_humor(Humor.HAL)
-    assert r.olhos[0].forma == Forma.NENHUM
-    assert (r.olhos[1].w, r.olhos[1].dx) == aprox((1.6, -OLHO_DX / 1.85))
 
     r = rosto_do_humor(Humor.ORGULHOSO)
     o = r.olhos[1]

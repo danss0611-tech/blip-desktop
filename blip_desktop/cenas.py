@@ -258,29 +258,6 @@ def _tramar(ator):
         yield segundos(1.0)
 
 
-@cena(Evento.GLITCH)
-def _glitch(ator):
-    ator.animador.efeito(Efeito.TREMOR, 0.15)
-    yield segundos(0.3)
-    if ator.dizer("glitch"):
-        yield ate_parar_de_falar()
-
-
-@cena(Evento.FALSO_ERRO)
-def _falso_erro(ator):
-    ator.reagir(Humor.ERRO, 2.0)
-    yield segundos(2.0)
-    if ator.dizer("falso_erro"):
-        yield ate_parar_de_falar()
-
-
-@cena(Evento.HAL)
-def _hal(ator):
-    ator.reagir(Humor.HAL, 7.0)
-    if ator.dizer("hal"):
-        yield ate_parar_de_falar()
-    yield segundos(0.5)
-    ator.reagir(Humor.NORMAL, 0.0)
 
 
 @cena(Evento.PENSAMENTO)

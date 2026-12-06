@@ -51,12 +51,6 @@ def test_coracao_rosa():
     assert conta(render(quadro(Humor.CORACAO)), COR_ROSA, 8, 56, 28, 50) > 20
 
 
-def test_hal_um_olho_so():
-    img = render(quadro(Humor.HAL))
-    assert conta(img, COR_OLHOS, 8, 26, 28, 50) == 0
-    assert conta(img, (255, 70, 70), 8, 56, 28, 50, tol=30) > 3
-
-
 def test_piscando_quase_sem_olho():
     aberto = conta(render(quadro()), COR_OLHOS, 8, 56, 26, 52)
     fechado = conta(render(quadro(abertura=0.05)), COR_OLHOS, 8, 56, 26, 52)

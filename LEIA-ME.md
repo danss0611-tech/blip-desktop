@@ -35,7 +35,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - Mouse parado por 1,5 min: fica sonolento; 3 min: dorme (com bolhinhas). Mexeu, acorda.
 - **Eventos aleatórios**, um de cada vez e nunca no seu caminho:
   - pequenos: olhar em volta, bocejo, espreguiçar, coçar, antena tremendo;
-  - atos: acenar, dançar, assobiar, tramar, falso erro, glitch;
+  - atos: acenar, dançar, assobiar, tramar;
   - com adereços: chutar e correr atrás da **bola**, tomar **café**, ler um **livro** (e cochilar),
     **varrer** o chão, procurar algo com a **lupa**, jogar um **aviãozinho** de papel e, se houver um
     **skate** do inventário largado no chão, ir até ele e dar uma volta;

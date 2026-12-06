@@ -50,9 +50,6 @@ class Evento(Enum):
     BUSCAR_CHAPEU = auto()      # vai até o chapéu caído e veste de novo (fora do sorteio)
     CHAPEU_NOVO = auto()        # ganhou um chapéu: cai do céu na cabeça (fora do sorteio)
     TROCAR_CHAPEU = auto()      # troca de chapéu sozinho (raro, só com 2+ chapéus) ou no dia que virou
-    GLITCH = auto()
-    FALSO_ERRO = auto()
-    HAL = auto()
     # pensamento solto (40–150 s, balão sem voz)
     PENSAMENTO = auto()
     # reação ao PC (app em uso, hora, sinais): não sai do catálogo, é pedida por `ocasioes`
@@ -108,9 +105,6 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.SKATE, A, "adereco", 6),
     Entrada(E.PISTA, A, "skate", 7),
     Entrada(E.TROCAR_CHAPEU, A, "chapeu", 3, uma_por_dia=True),
-    Entrada(E.GLITCH, A, "glitch", 60, 200, True),
-    Entrada(E.FALSO_ERRO, A, "glitch", 60, 200, True),
-    Entrada(E.HAL, A, "glitch", 60, 500, True),
     Entrada(E.PENSAMENTO, P, "pensa", 1),
 )
 _ENTRADA = {e.ev: e for e in CATALOGO}

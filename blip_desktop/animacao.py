@@ -281,8 +281,6 @@ class Animador:
             ax, ay, vel = 0.6, -0.8, 0.35
         if olhar_efeito is not None:
             (ax, ay), vel = olhar_efeito, 0.35
-        if hm == Humor.HAL:
-            ax, ay = 0.0, 0.0
         k = _fator(vel, dt)
         self._olhar[0] += (ax - self._olhar[0]) * k
         self._olhar[1] += (ay - self._olhar[1]) * k
@@ -330,7 +328,7 @@ class Animador:
 
         # LED das antenas
         led = self._led(hm, t)
-        cor = COR_ROSA if hm == Humor.CORACAO else (COR_ERRO if hm in (Humor.ERRO, Humor.HAL) else COR_OLHOS)
+        cor = COR_ROSA if hm == Humor.CORACAO else (COR_ERRO if hm == Humor.ERRO else COR_OLHOS)
         if gesto == Gesto.DANCAR:
             cor = arco_iris(t * 0.7)
 
@@ -463,6 +461,4 @@ class Animador:
             return 0.45 if math.fmod(t * 3, 1) < 0.5 else 0.15
         if hm == Humor.INDISPOSTO:
             return 0.2
-        if hm == Humor.HAL:
-            return 0.9
         return 0.6 + 0.35 * s(t * 2.2)

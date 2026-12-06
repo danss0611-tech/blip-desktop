@@ -86,8 +86,13 @@ class Sortudo(random.Random):
         return 0
 
 
-def test_raros_bilhete_diario():
-    raros = frozenset({Evento.GLITCH, Evento.FALSO_ERRO, Evento.HAL})
+def test_raros_bilhete_diario(monkeypatch):
+    """O mecanismo ficou (sem evento raro no catálogo hoje): um ato com bilhete de 1 em 200."""
+    import blip_desktop.diretor as D
+    raro = D.Entrada(Evento.ACENAR, D.Categoria.ATO, "gesto", 60, 200)
+    monkeypatch.setattr(D, "CATALOGO", tuple(e for e in D.CATALOGO if e.ev != Evento.ACENAR) + (raro,))
+    monkeypatch.setattr(D, "_ENTRADA", {**D._ENTRADA, Evento.ACENAR: raro})
+    raros = frozenset({Evento.ACENAR})
     d = Diretor(Sortudo(7))
     total = 0
     for dia in range(1, 4):
@@ -95,7 +100,7 @@ def test_raros_bilhete_diario():
                                      t0=(dia - 1) * 86400)]
         assert all(evs.count(r) <= 1 for r in raros), (dia, evs)
         total += len(evs)
-    assert total >= 3
+    assert total >= 1                         # o histórico (6 últimos) segura a repetição
     d2 = Diretor(random.Random(8))           # sem bilhete: quase nunca
     assert not simular(d2, 86400, ctx(permitidos=raros), passo=30.0)
 

@@ -57,7 +57,6 @@ _TABELA: dict[str, Reacao] = {
     "exclamacao": Reacao(efeito=E.ESTICAR, pular=True),
     "cantarolando": Reacao(H.FELIZ, None, 3.0, efeito=E.BALANCO),
     "assobiando": Reacao(H.NORMAL, None, 2.5, efeito=E.ASSOBIO),
-    "hal": Reacao(H.HAL, None, 4.0),
     "bocejo": Reacao(efeito=E.BOCEJO),
     "indisposto": Reacao(H.INDISPOSTO, None, 2.5),
     "carregando": Reacao(H.CARREGANDO, None, 2.0),

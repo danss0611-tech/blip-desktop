@@ -102,8 +102,8 @@ def test_cada_cena_termina(falas, ev):
 def test_cenas_sem_aderecos_registradas():
     for ev in (Evento.OLHAR_EM_VOLTA, Evento.PISCADELA, Evento.ANTENA_TREME, Evento.BOCEJO,
                Evento.ESPREGUICAR, Evento.COCAR, Evento.TIQUE, Evento.PASSEAR, Evento.ACENAR,
-               Evento.DANCAR, Evento.ASSOBIAR, Evento.CANTAROLAR, Evento.TRAMAR, Evento.GLITCH,
-               Evento.FALSO_ERRO, Evento.HAL, Evento.PENSAMENTO):
+               Evento.DANCAR, Evento.ASSOBIAR, Evento.CANTAROLAR, Evento.TRAMAR,
+               Evento.PENSAMENTO):
         assert ev in CENAS, ev
 
 

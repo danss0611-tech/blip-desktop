@@ -45,7 +45,7 @@ def test_pisca_sozinho():
     assert any(q.abertura < 0.3 and q.rosto.olhos[0].forma == Forma.PILULA for q in qs)
 
 
-@pytest.mark.parametrize("h", [Humor.PEGO, Humor.HAL])
+@pytest.mark.parametrize("h", [Humor.PEGO])
 def test_humores_que_nao_piscam(h):
     a = novo(h)
     assert min(q.abertura for q in rodar(a, 20)) > 0.9
