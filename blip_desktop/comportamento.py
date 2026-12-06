@@ -19,6 +19,7 @@ from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
 from .atividade import Atividade
 from .recolhimento import Recolhimento
+from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
 from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
@@ -305,16 +306,7 @@ class Comportamento:
         self.guardado = False                   # o dono escondeu pelo atalho (fica como na tela cheia)
         self._espiada = 0.0
         self.caixa: Caixa | None = None
-        # atualização (o app informa a fase; a cena ATUALIZAR encena)
-        self.fase_atualizacao = "ociosa"            # baixando / pronto / falhou / ociosa
-        self.versao_nova: str | None = None
-        self._atualizar_pendente = False            # tem versão nova esperando a hora da cena
-        self._em_atualizacao = False                # a cena ATUALIZAR está rodando
-        self.retomando_atualizacao = False          # a cena foi interrompida e vai recomeçar
-        self._preso_para_sair = False               # já decolando: não dá mais para arrastar
-        self.saiu_topo = False
-        self.pedido_instalar = False                # saiu pela borda de cima: o app instala e fecha
-        self._anuncio: str | None = None            # o que dizer ao sair da caixa (versão nova)
+        self.versao = VersaoNova()                  # atualização: o app informa a fase; a cena encena
         # rede e correio (o app informa; o cérebro só decide o que dizer e o que aparece)
         self.rede_ativa = False
         self.pares_rede: list[tuple[str, str]] = []  # (id, rótulo) dos outros Blips na rede
@@ -444,33 +436,30 @@ class Comportamento:
         return self.diretora.iniciar(evento, self)
 
     # ------------------------------------------------------------ atualização
-    @property
-    def atualizando(self) -> bool:
-        return self._atualizar_pendente or self._em_atualizacao
+    # nomes que as cenas e o app leem (o estado mora em `versao_nova.VersaoNova`)
+    atualizando = property(lambda self: self.versao.atualizando)
+    fase_atualizacao = property(lambda self: self.versao.fase)
+    versao_nova = property(lambda self: self.versao.versao)
+    retomando_atualizacao = property(lambda self: self.versao.retomando)
+    saiu_topo = property(lambda self: self.versao.saiu_topo)
+    pedido_instalar = property(lambda self: self.versao.pedido_instalar)
+    _preso_para_sair = property(lambda self: self.versao.preso)
 
     def definir_atualizacao(self, fase: str, versao: str | None = None) -> None:
         """O app avisa a fase do download (baixando / pronto / falhou / ociosa)."""
-        self.fase_atualizacao = fase
-        if versao is not None:
-            self.versao_nova = versao
-        if fase in ("baixando", "pronto"):
-            if not self._em_atualizacao:
-                self._atualizar_pendente = True
-        else:                                       # se a cena roda, ela lê a fase e termina
-            self._atualizar_pendente = self.retomando_atualizacao = False
-            self.pedido_instalar = False
+        self.versao.definir(fase, versao)
 
     def travar_para_sair(self) -> None:
-        self._preso_para_sair = True
+        self.versao.preso = True
         if self._botao is not None:
             self._botao.ignorar = True
 
     def pedir_instalacao(self) -> None:
-        self.pedido_instalar = True
+        self.versao.pedido_instalar = True
 
     def anunciar_versao(self, nova: str | None, falhou: bool) -> None:
         """Antes de abrir: ao sair da caixa diz que atualizou (ou que a atualização falhou)."""
-        self._anuncio = "atualizou" if nova else ("atualizacao_falhou" if falhou else None)
+        self.versao.anunciar(nova, falhou)
 
     def dizer_nada_novo(self) -> None:
         self.dizer("atualizacao_nada")
@@ -478,7 +467,7 @@ class Comportamento:
     def _atualizar_passo(self) -> None:
         """Começa a cena quando dá: fora da tela cheia, sem caixa nem chegada, pés no chão,
         ninguém segurando. Dormindo, acorda (sem a fala); outra cena, acaba."""
-        if not self._atualizar_pendente or self._em_atualizacao:
+        if not self.versao.pendente or self.versao.rodando:
             return
         m = self.mundo
         if (self._tela_cheia or self.recolhimento.quieto or self.caixa is not None
@@ -489,18 +478,12 @@ class Comportamento:
         if self.diretora.ativa is not None:
             self.diretora.cancelar("atualizar")
         self.locutor.calar()
-        self._atualizar_pendente, self._em_atualizacao = False, True
-        self.saiu_topo = self.pedido_instalar = False
+        self.versao.comecar()
         if not self.diretora.iniciar(Evento.ATUALIZAR, self):
-            self._atualizar_pendente, self._em_atualizacao = True, False
+            self.versao.nao_comecou()
 
     def fim_de_cena(self, motivo: str) -> None:
-        if self._em_atualizacao:
-            self._em_atualizacao = self._preso_para_sair = False
-            if motivo != "fim" and self.fase_atualizacao in ("baixando", "pronto") and not self.pedido_instalar:
-                self._atualizar_pendente = self.retomando_atualizacao = True
-            else:
-                self.retomando_atualizacao = False
+        self.versao.fim_de_cena(motivo)
         self._skate_para_guardar = self._skate_ja_em_cima = False   # valiam só para esta cena
         if self._recolhendo:                     # pausa sorteada até o próximo item
             self._recolhendo = False
@@ -2013,7 +1996,7 @@ class Comportamento:
             self._chegada = None
             self.animador.pular()
             self._reagir(Humor.SURPRESO, 0.6)
-            anuncio, self._anuncio = self._anuncio, None
+            anuncio = self.versao.pegar_anuncio()
             if anuncio is not None:
                 self.dizer(anuncio)
             elif not self.dizer("caixa"):
@@ -2091,7 +2074,7 @@ class Comportamento:
         flagra = False
         ativa = self.diretora.ativa
         self._puxando = None
-        if self._em_atualizacao:                 # atualizando: o clique não interrompe
+        if self.versao.rodando:                  # atualizando: o clique não interrompe
             self._botao = _Botao(gx, gy, self._t, gx, gy, ignorar=True)
             if not self._preso_para_sair:
                 self.animador.pular()
@@ -2365,7 +2348,7 @@ class Comportamento:
     def _evento(self, nome: str, v: float) -> None:
         k = self.k
         if nome == "saiu_topo":
-            self.saiu_topo = True
+            self.versao.saiu_topo = True
             return
         if nome == "pousou":
             if self._voo is not None:            # o dono acabou de soltar

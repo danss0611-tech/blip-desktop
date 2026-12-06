@@ -24,7 +24,8 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `ocasioes.py` reage ao programa na frente e à hora do dia.
 - **Sistemas** (Python puro, um `passo(dt)` cada, o `Comportamento` só chama e junta):
   `recolhimento.py` (quieto em reunião/apresentação), `atividade.py` (teclado: não dormir
-  digitando), `vizinhos.py` (repara nos outros Blips da rede: quem chegou, o que fazem, o chapéu). Coisa nova vira sistema; o `Comportamento` não cresce mais.
+  digitando), `vizinhos.py` (repara nos outros Blips da rede: quem chegou, o que fazem, o chapéu),
+  `versao_nova.py` (estado da cena de atualização: esperando, rodando, recomeça, instala). Coisa nova vira sistema; o `Comportamento` não cresce mais.
 - **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose),
   `corpo.py` (desenho).
 - **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),
