@@ -128,3 +128,19 @@ def test_voo_curto_e_micro_frequente():
     voos = sum(e in (Evento.VOO_CURTO, Evento.PASSEIO_VOANDO)
                for _, e in simular(d, 3600, ctx(mouse_parado_s=60.0)))
     assert voos >= 12                                   # bem mais que um ou dois por hora
+
+
+def test_na_bateria_metade_dos_atos_por_hora():
+    from blip_desktop.diretor import COTA_HORA, ECONOMIA_COTA
+    for agit in ("calmo", "normal", "agitado"):
+        d1, d2 = Diretor(random.Random(4)), Diretor(random.Random(4))
+        tomada = [e for _, e in simular(d1, 3 * 3600, ctx(agitacao=agit)) if categoria(e) == Categoria.ATO]
+        bateria = [e for _, e in simular(d2, 3 * 3600, ctx(agitacao=agit, economia=True))
+                   if categoria(e) == Categoria.ATO]
+        teto = 3 * max(1, round(COTA_HORA[agit] * ECONOMIA_COTA))
+        assert 0 < len(bateria) <= teto, (agit, len(bateria))
+        assert len(bateria) < len(tomada), (agit, len(bateria), len(tomada))
+
+
+def test_economia_desligada_por_padrao():
+    assert ctx().economia is False

@@ -11,7 +11,7 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   se você sobreviveu.
 - **Atalho Ctrl+Alt+B** (e item na bandeja): some na hora e volta.
 - **Não dorme com você digitando** com o mouse parado; acorda quando você volta a digitar.
-- **Na bateria** anima menos (até 20 quadros por segundo).
+- **Na bateria** anima menos (até 20 quadros por segundo) e faz metade das cenas por hora.
 - Saíram o falso erro, o glitch e o olho vermelho: no PC do trabalho, pareciam pane.
 
 **Privacidade**

@@ -144,3 +144,7 @@ Do `docs/diagnostico-steam.md`.
   sorteada e o alvo guardado até a cena pegar); vestir, tirar, derrubar e buscar o chapéu
   ficaram no `Comportamento`, porque mexem na mão, nos objetos soltos e na física — custo se
   errado: o resto dos chapéus sai depois, junto com os objetos soltos.
+- **Na bateria, metade da cota de atos por hora** (`diretor.ECONOMIA_COTA`, pela mesma opção
+  "Economizar bateria"); os micro (piscar, olhar) e os pensamentos seguem iguais, porque são
+  baratos e é o que faz ele parecer vivo — custo se errado: ainda gasta mais do que devia
+  (aí vale espaçar os micro também).

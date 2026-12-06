@@ -112,6 +112,7 @@ _ENTRADA = {e.ev: e for e in CATALOGO}
 HISTORICO = 6
 COTA_HORA = {"calmo": 6, "normal": 12, "agitado": 20}
 RITMO_ATOS = {"calmo": 1.5, "normal": 1.0, "agitado": 0.6}
+ECONOMIA_COTA = 0.5                   # na bateria (opção ligada): metade dos atos por hora
 MEXENDO_S, OLHANDO_S = 5.0, 20.0     # mouse parado: < 5 só micro; ≥ 20 tudo
 CLIQUE_SEGURA_S = 10.0
 FOLGA_MICRO_S = 6.0                  # o micro não emenda no ato
@@ -137,6 +138,7 @@ class Contexto:
     cursor_cacavel: bool
     dia: int
     hora: int
+    economia: bool = False               # na bateria com a economia ligada: menos atos
 
 
 class Diretor:
@@ -238,6 +240,8 @@ class Diretor:
                 return ev
         meia_atencao = parado < OLHANDO_S
         cota = COTA_HORA.get(ctx.agitacao, 12)
+        if ctx.economia:
+            cota = max(1, round(cota * ECONOMIA_COTA))
         ritmo = cota / HORA_S * (0.5 if meia_atencao and parado >= MEXENDO_S else 1.0)
         self._fichas = min(FICHAS_MAX, self._fichas + max(0.0, agora - self._t_fichas) * ritmo)
         self._t_fichas = agora

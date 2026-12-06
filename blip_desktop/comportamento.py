@@ -213,6 +213,7 @@ def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
 class Comportamento:
     voo_espontaneo = True                          # sai voando sozinho de tempos em tempos (testes desligam)
     inventario_aberto = False                      # o app avisa: com o inventário aberto ele não começa nada
+    economia = False                               # o app avisa: na bateria (opção ligada), menos cenas
 
     def __init__(self, area, lado: float, banco: Banco, rng: random.Random | None = None,
                  monitor=None):
@@ -514,7 +515,7 @@ class Comportamento:
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
                         cursor_cacavel=no_chao and self._cursor_cacavel(),
-                        dia=self.dia, hora=self.hora)
+                        dia=self.dia, hora=self.hora, economia=self.economia)
 
     def _cursor_cacavel(self) -> bool:
         """Cursor parado há 3 s, perto (< 300·k), embaixo do meio da tela e ao

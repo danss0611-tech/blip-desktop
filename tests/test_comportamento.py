@@ -934,3 +934,10 @@ def test_guardado_sobrevive_a_leitura_da_janela():
     c.alternar_guardado()
     c.definir_janela_ativa(InfoJanela(30, (100, 100, 800, 600), False, False, "x", exe="notepad.exe"))
     assert rodar(c, 1.5).escondido
+
+
+def test_economia_chega_ao_diretor():
+    c = criar()
+    assert c._contexto().economia is False
+    c.economia = True
+    assert c._contexto().economia is True
