@@ -1,0 +1,99 @@
+"""Fala, cara, ação e ambiente contam a mesma coisa (CLAUDE.md, regra 4.1).
+
+A fala é sorteada só pelo gatilho: não sabe o que está na tela. Estas tabelas guardam o que o
+código mostra no momento do `dizer` de cada gatilho e o que, por isso, nenhuma fala dele pode
+dizer ou fazer. Quem muda uma cena muda a tabela junto."""
+import os
+import re
+
+import pytest
+
+from blip_desktop.falas import carregar_falas
+from blip_desktop.reacoes import normalizar
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FALAS = os.path.join(RAIZ, "falas_desktop.md")
+
+_MARCA = re.compile(r"\[([^\]:]+)(?::\d+)?\]")
+
+ALEGRES = {"feliz", "comemorando", "coracao", "encantado", "dancando", "animado", "cantarolando"}
+ACORDADO = ALEGRES | {"bravo", "atento", "entediado", "orgulhoso", "tramando", "surpreso",
+                      "piscadela", "recusando", "pego", "achei", "exclamacao", "pulo"}
+
+# gatilho -> (caras que não podem aparecer, o que o código mostra quando ele é dito)
+CARAS_PROIBIDAS = {
+    "tonto": (ALEGRES, "o código põe confuso + revirar os olhos"),
+    "troca_rapida": (ALEGRES, "roteiro tonto: confuso, olhando em volta"),
+    "volume_max": (ALEGRES, "mãos nos ouvidos, indisposto"),
+    "dormir": (ACORDADO, "ele está pegando no sono (já estava sonolento)"),
+    "sonho": (ACORDADO | {"sonolento", "bocejo"}, "dormindo: balão de sonho, sem cara"),
+    "rotina_noite": ({"bocejo"}, "o roteiro já boceja antes da fala: seria bocejo duplo"),
+}
+
+# gatilho (ou prefixo terminado em *) -> [(trecho proibido, por quê)]
+AFIRMACOES_FALSAS = {
+    "cafe": [("não bebo", "a cena mostra ele bebendo"),
+             ("tá frio", "a xícara sai fumegando e ele faz cara de alívio")],
+    "bola": [("embaixadinha", "ele chuta a bola pelo chão, nunca faz embaixadinha"),
+             ("janela", "a bola não vai para janela nenhuma: ele corre atrás e pega")],
+    "chapeu_novo_*": [("tinha alguma coisa", "ele olhou para cima e viu o chapéu cair")],
+    "chapeu_caiu": [("o chapéu ficou", "o chapéu é empurrado para cima, sobe mais que ele")],
+    "rotina_sexta": [("cansado", "ele está dançando enquanto fala")],
+    "pensamento": [("mereço um chapéu", "ele quase sempre está de chapéu"),
+                   ("nunca foi pra mim", "nas cenas o café é sempre dele")],
+}
+
+# ele não lê o que a pessoa faz (CLAUDE.md, regra 2): fala nenhuma afirma que leu ou viu
+LEITURA_AFIRMADA = [
+    "mas li", "digitou e apagou", "fechou rápido", "eu vi aquela janela", "eu vi. / antes",
+    "vou ler por cima", "ler suas pastas", "fechou uma aba",
+]
+
+# personagem ou frase famosa de terceiros (CLAUDE.md, regra 4)
+DE_TERCEIROS = ["receio que não posso", "42. sempre 42"]
+
+
+@pytest.fixture(scope="module")
+def falas():
+    return carregar_falas(FALAS)
+
+
+def _do_gatilho(falas, chave):
+    if chave.endswith("*"):
+        return [f for f in falas if f.gatilho.startswith(chave[:-1])]
+    return [f for f in falas if f.gatilho == chave]
+
+
+@pytest.mark.parametrize("gatilho", sorted(CARAS_PROIBIDAS))
+def test_cara_da_fala_combina_com_a_cena(falas, gatilho):
+    proibidas, porque = CARAS_PROIBIDAS[gatilho]
+    ruins = [(f.id, m) for f in _do_gatilho(falas, gatilho)
+             for m in map(normalizar, _MARCA.findall(f.texto)) if m in proibidas]
+    assert not ruins, f"{gatilho}: {porque}"
+
+
+@pytest.mark.parametrize("gatilho", sorted(AFIRMACOES_FALSAS))
+def test_fala_nao_contradiz_a_cena(falas, gatilho):
+    fs = _do_gatilho(falas, gatilho)
+    assert fs, gatilho
+    ruins = [(f.id, trecho, porque) for f in fs for trecho, porque in AFIRMACOES_FALSAS[gatilho]
+             if trecho in " ".join(f.texto.lower().split())]
+    assert not ruins
+
+
+def test_nenhuma_fala_afirma_que_leu(falas):
+    textos = {f.id: " ".join(f.texto.lower().replace("|", "").replace("\n", " / ").split())
+              for f in falas}
+    ruins = [(i, t) for i, txt in textos.items() for t in LEITURA_AFIRMADA if t in txt]
+    assert not ruins
+
+
+def test_nada_de_terceiros(falas):
+    ruins = [(f.id, t) for f in falas for t in DE_TERCEIROS if t in " ".join(f.texto.lower().split())]
+    assert not ruins
+
+
+def test_fala_de_pensamento_nao_muda_a_cara(falas):
+    """Pensamento é sem voz: uma cara no meio dele parece fala."""
+    ruins = [f.id for f in falas if f.gatilho in ("pensamento", "sonho") and _MARCA.search(f.texto)]
+    assert not ruins

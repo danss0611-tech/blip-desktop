@@ -28,6 +28,7 @@ from . import arara as _arara
 from . import chapeus as _chapeus
 from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
+from .guarda_roupa import GuardaRoupa
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
@@ -229,8 +230,7 @@ class Comportamento:
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
         self._buscar_alvo: int | None = None
-        self._chapeu_novo_alvo: str | None = None     # o chapéu que a cena CHAPEU_NOVO vai dar
-        self._troca: tuple[str, str, bool] | None = None   # (alvo, fala, guarda o atual) da TROCAR_CHAPEU
+        self.guarda_roupa = GuardaRoupa(self._rng)    # qual cena de chapéu vem e com que chapéu
         self.memoria = Memoria()                      # contadores (o app troca pela da config)
         self._agora = AGORA_PADRAO                    # data e hora local (o app informa a cada quadro)
         self._agora_definido = False
@@ -507,8 +507,7 @@ class Comportamento:
             permitidos -= {Evento.SKATE}
         if not self.pode_pista():
             permitidos -= {Evento.PISTA}
-        if (self.chapeu.lugar != "cabeca"               # sem chapéu = o dono quer ele sem
-                or sum(1 for c in _chapeus.CHAPEUS if c.id in self._revelados()) < 2):
+        if not GuardaRoupa.pode_trocar(self.chapeu.lugar, self.colecao):
             permitidos -= {Evento.TROCAR_CHAPEU}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
@@ -700,7 +699,7 @@ class Comportamento:
 
     def _revelados(self) -> set[str]:
         """Chapéus ganhos que já tiveram a cena de chapéu novo (o pendente ainda é surpresa)."""
-        return self.colecao.ganhos - set(self.colecao.pendentes)
+        return GuardaRoupa.revelados(self.colecao)
 
     def itens_menu(self) -> list[tuple[str, str]]:
         """(nome, rótulo) do carrossel do inventário: os adereços e, se já tem algum
@@ -896,8 +895,7 @@ class Comportamento:
 
     # ------------------------------------------------------------ chapéu novo e trocas (cenas)
     def consumir_chapeu_novo(self) -> str | None:
-        id, self._chapeu_novo_alvo = self._chapeu_novo_alvo, None
-        return id
+        return self.guarda_roupa.pegar_novo()
 
     def chapeu_do_ceu(self, id: str, x: float) -> int:
         """O chapéu novo nasce acima da tela, em x, e cai (a física o traz para dentro)."""
@@ -916,19 +914,11 @@ class Comportamento:
         self.colecao.cena_feita(id, self.dia)
 
     def consumir_troca(self) -> tuple[str, str, bool] | None:
-        """(alvo, fala, guarda o atual) da troca: a do dia, se tem; senão sorteia outro chapéu
-        ganho, revelado e conhecido (fora o da cabeça e os que estão na tela). Sem chapéu na
-        cabeça não sorteia: o dono deixou ele sem."""
-        t, self._troca = self._troca, None
-        if t is not None:
-            return t
-        if self.chapeu.lugar != "cabeca":
-            return None
-        atual = self.chapeu.modelo
-        fora, ganhos = self.nomes_fora(), self._revelados()
-        cands = [c.id for c in _chapeus.CHAPEUS
-                 if c.id in ganhos and c.id != atual and _chapeus.menu_de(c.id) not in fora]
-        return (self._rng.choice(cands), "chapeu_troca", True) if cands else None
+        """(alvo, fala, guarda o atual) da troca (ver `GuardaRoupa.pegar_troca`)."""
+        gr = self.guarda_roupa
+        if gr.troca is not None or self.chapeu.lugar != "cabeca":
+            return gr.pegar_troca(self.chapeu.lugar, "", set(), set())
+        return gr.pegar_troca("cabeca", self.chapeu.modelo, self._revelados(), self.nomes_fora())
 
     def tirar_chapeu_para_mao(self) -> bool:
         """Tira o chapéu da cabeça para a mão (a cena guarda depois)."""
@@ -957,37 +947,25 @@ class Comportamento:
         tirou do inventário sai da fila sem cena; o que já está na cabeça conta como feito."""
         if not self.colecao.pendentes or self.mundo.estado != "chao":
             return False
-        col = self.colecao
-        for id in list(col.pendentes):
-            if not _chapeus.conhecido(id):
-                continue
-            if self._na_cabeca_dele(id):
-                col.cena_feita(id, self.dia)
-                continue
-            if self._fora_da_cabeca(id):
-                col.pendentes.remove(id)
-                col.mudou = True
-                continue
-            self._chapeu_novo_alvo = id
-            if self.diretora.iniciar(Evento.CHAPEU_NOVO, self):
-                return True
-            self._chapeu_novo_alvo = None
+        gr = self.guarda_roupa
+        if gr.escolher_novo(self.colecao, self._na_cabeca_dele, self._fora_da_cabeca, self.dia) is None:
             return False
+        if self.diretora.iniciar(Evento.CHAPEU_NOVO, self):
+            return True
+        gr.novo = None
         return False
 
     def _troca_do_dia_passo(self) -> bool:
         """O dia virou (ou é data especial): na primeira vez livre do dia, troca de chapéu."""
-        data = chapeu_do_dia(self._agora.date())
-        alvo = self.colecao.troca_do_dia(self.dia, data)
-        if alvo is None or (alvo and self._fora_da_cabeca(alvo)):
+        gr = self.guarda_roupa
+        troca = gr.troca_do_dia(self.colecao, self.dia, chapeu_do_dia(self._agora.date()),
+                                self._fora_da_cabeca)
+        if troca is None or not self.memoria.primeira_vez_hoje("dia_cena_data", self.dia):
             return False
-        if not self.memoria.primeira_vez_hoje("dia_cena_data", self.dia):
-            return False
-        fala = f"chapeu_data_{alvo}" if alvo and alvo == data else ("chapeu_troca" if alvo else "")
-        self._troca = (alvo, fala, False)
+        gr.troca = troca
         if self.diretora.iniciar(Evento.TROCAR_CHAPEU, self):
             return True
-        self._troca = None
+        gr.troca = None
         return False
 
     def _marco_passo(self) -> bool:

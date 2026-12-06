@@ -140,3 +140,7 @@ Do `docs/diagnostico-steam.md`.
   `("menu", solto, tipo)`); os `consumir_*` que as cenas chamam no ator ficaram como estão,
   porque são a conversa cena↔ator, não ↔app; o pedido de balão continua "o último vale" —
   custo se errado: dois pedidos no mesmo quadro abrem só o último (como antes).
+- **Dos chapéus, só a escolha saiu** (`guarda_roupa.py`: chapéu novo, troca do dia, troca
+  sorteada e o alvo guardado até a cena pegar); vestir, tirar, derrubar e buscar o chapéu
+  ficaram no `Comportamento`, porque mexem na mão, nos objetos soltos e na física — custo se
+  errado: o resto dos chapéus sai depois, junto com os objetos soltos.

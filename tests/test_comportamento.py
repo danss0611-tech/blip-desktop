@@ -814,7 +814,7 @@ def test_chapeu_pendente_nao_aparece_no_inventario_ate_a_cena():
 def test_puxar_chapeu_quando_a_cena_cancelada_tira_ele_nao_quebra():
     from blip_desktop.diretor import Evento
     c = com_chapeu()
-    c._troca = ("", "", False)                         # troca do dia para "sem chapéu"
+    c.guarda_roupa.troca = ("", "", False)                       # troca do dia para "sem chapéu"
     assert c.diretora.iniciar(Evento.TROCAR_CHAPEU, c)
     c.tick(DT, LONGE)
     assert c.chapeu.lugar == "cabeca"

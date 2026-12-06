@@ -22,6 +22,11 @@ próximo subtítulo (`### COMUM` volta ao normal). RARA sai no máximo uma vez p
 sessão; `### ÚNICA` só sai se a seção não tiver outra. Sem subtítulo, é comum.
 `insistente` é dita na ordem em que está aqui.
 
+Coerência: a fala é sorteada só pelo gatilho e não sabe o que está na tela. Ela
+tem que combinar com o que ele está fazendo e com a cara daquele momento (a coluna
+"Quando ele diz" conta isso), e não pode afirmar nada que possa estar falso ali.
+`tests/test_falas_coerencia.py` guarda os casos já conhecidos.
+
 Voz (Bíblia do Blip): egoísta, curioso e inconveniente. Faz o que gosta, quando
 gosta; você atrapalha a agenda dele. Comenta o que vê no seu PC (horário, que
 tipo de programa está na frente) e pergunta o que não devia. Pode brincar com o
@@ -42,10 +47,10 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `carinho` | seguraram o clique em cima dele |
 | `insistente` | do 3º ao 6º clique seguido, uma por clique, nesta ordem |
 | `easter` | 7º clique seguido |
-| `dormir` | vai dormir (ninguém mexe no mouse faz tempo) |
+| `dormir` | vai dormir (ninguém mexe no mouse faz tempo); já está sonolento, pegando no sono |
 | `arrastado` | às vezes, quando é arrastado |
 | `jogado` | às vezes, quando é jogado e pousa |
-| `tonto` | depois de ser chacoalhado |
+| `tonto` | depois de ser chacoalhado; cara confusa, olhos revirando |
 | `pousou_longe` | às vezes, depois de uma queda alta |
 | `hover` | às vezes, com o cursor parado em cima dele |
 | `janela_sentou` | às vezes, quando senta em cima de uma janela |
@@ -56,8 +61,8 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `chamado` | clicaram enquanto ele espiava da borda, ou "Chamar o Blip" na bandeja |
 | `voltou` | voltou depois de se esconder na barra de tarefas |
 | `reuniao_fim` | acabou uma reunião longa (microfone, câmera ou app de reunião); durante ela ele fica quieto |
-| `bola` | às vezes, na cena da bola |
-| `cafe` | às vezes, na cena do café |
+| `bola` | às vezes, na cena da bola: chutou pelo chão, correu atrás e pegou de volta |
+| `cafe` | às vezes, na cena do café: acabou de beber, xícara fumegando, cara de alívio |
 | `livro` | às vezes, na cena do livro |
 | `livro_cochilo` | cochilou lendo e acordou |
 | `vassoura` | às vezes, na cena da vassoura |
@@ -98,7 +103,7 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `guarda_item` | recolhendo um item esquecido no chão |
 | `chapeu_caiu` | às vezes, quando é jogado para cima e o chapéu cai |
 | `chapeu_de_volta` | às vezes, quando pega o chapéu do chão e veste de novo |
-| `chapeu_novo_gorro_natal` | ganhou o gorro: caiu do céu na cabeça dele (nunca diz como ganhou) |
+| `chapeu_novo_gorro_natal` | ganhou o gorro: olhou pra cima, viu cair do céu na cabeça e comemora (nunca diz como ganhou) |
 | `chapeu_novo_cone_ano_novo` | ganhou o cone de festa: caiu do céu na cabeça dele |
 | `chapeu_novo_bone_cutuque` | ganhou o boné: caiu do céu na cabeça dele |
 | `chapeu_novo_touca` | ganhou a touca: caiu do céu na cabeça dele |
@@ -749,10 +754,9 @@ Só pra ver.
 ```
 
 ```text
-Sinto muito.[recusando]|
-Receio que não posso
-fazer isso.|
-~Posso. Não quero.~
+Isso eu não faço.[recusando]|
+Não é que não consigo.|
+~Consigo. Não quero.~
 ```
 
 ### RARA
@@ -845,12 +849,14 @@ que eu tô aqui.
 ```
 
 ```text
-~42. sempre 42.~
+~quantos pixels eu tenho?
+nunca contei.
+medo do número.~
 ```
 
 ```text
-~um chapéu.
-eu mereço um chapéu.~
+~mais um chapéu.
+eu mereço mais um chapéu.~
 ```
 
 ```text
@@ -924,7 +930,7 @@ num PC gamer.~
 
 ```text
 ~ele tá digitando.
-vou ler por cima.~
+sobre mim, espero.~
 ```
 
 ```text
@@ -946,7 +952,8 @@ um ícone?~
 
 ```text
 ~aquele café...
-nunca foi pra mim.~
+nem era bom.
+tomei mesmo assim.~
 ```
 
 ```text
@@ -1072,8 +1079,7 @@ O cooler é o mais legal.
 ```
 
 ```text
-Fechou uma aba.
-Abriu outra.|
+Ainda aqui.|
 Isso não é ir dormir.
 ```
 
@@ -1219,8 +1225,8 @@ Pra dentro de mim.
 ```
 
 ```text
-Tédio.[entediado]|
-Vou dormir de birra.
+Tédio.|
+Vou dormir de birra.[bocejo]
 ```
 
 ```text
@@ -1746,14 +1752,16 @@ Era só pra saber.
 ```
 
 ```text
-Embaixadinha.|
-{2-6} seguidas.|
-Recorde mundial.
+Chutei.|
+Corri atrás.|
+Peguei.
+Time de um.
 ```
 
 ```text
-Chutei pra sua janela.|
-Foi sem querer.[piscadela]
+Chutei forte.|
+Ela voltou.|
+Bola fiel.[piscadela]
 ```
 
 ## cafe
@@ -1765,8 +1773,8 @@ Mas é meu.
 ```
 
 ```text
-Eu não bebo café.|
-Eu seguro café.
+Eu não preciso de café.|
+Eu tomo mesmo assim.
 É diferente.
 ```
 
@@ -1782,8 +1790,8 @@ Adivinha pra quem.
 ```
 
 ```text
-Esse café tá frio.|
-Que nem a sua resposta
+Esse café tá quente.|
+Diferente da sua resposta
 quando eu pergunto algo.
 ```
 
@@ -3035,9 +3043,9 @@ o meu chapéu.[bravo]
 ```
 
 ```text
-O chapéu ficou.|
-Eu fui.|
-Péssima ideia.
+Voa, chapéu.|
+Mas volta.|
+Tá me ouvindo?
 ```
 
 ```text
@@ -3118,9 +3126,8 @@ De onde não devia ter saído.
 ## chapeu_novo_gorro_natal
 
 ```text
-[surpreso]...|
-Tinha alguma coisa
-na minha cabeça?
+Caiu do céu.|
+Acertou a cabeça certa.
 ```
 
 ```text
@@ -3156,9 +3163,8 @@ Fica.
 ## chapeu_novo_cone_ano_novo
 
 ```text
-[surpreso]...|
-Tinha alguma coisa
-na minha cabeça?
+Caiu do céu.|
+Acertou a cabeça certa.
 ```
 
 ```text
@@ -3194,9 +3200,8 @@ Não importa.|
 ## chapeu_novo_bone_cutuque
 
 ```text
-[surpreso]...|
-Tinha alguma coisa
-na minha cabeça?
+Caiu do céu.|
+Acertou a cabeça certa.
 ```
 
 ```text
@@ -3230,9 +3235,8 @@ Ninguém viu nada.
 ## chapeu_novo_touca
 
 ```text
-[surpreso]...|
-Tinha alguma coisa
-na minha cabeça?
+Caiu do céu.|
+Acertou a cabeça certa.
 ```
 
 ```text
@@ -3267,9 +3271,9 @@ Não fiquei.
 ## chapeu_novo_coroa
 
 ```text
-[surpreso]...|
-Tinha alguma coisa
-no chão?
+Caiu longe.|
+Eu fui buscar.|
+Coroa não vem sozinha.
 ```
 
 ```text
@@ -3670,8 +3674,8 @@ E tinta não sai de pixel.
 
 ```text
 Revisando.|
-Não pedi pra ler.
-Mas li.
+Não estou lendo.
+É só pose.
 ```
 
 ```text
@@ -3725,9 +3729,9 @@ de fechar alguma?
 ```
 
 ```text
-Volta.|
-Aquela aba.
-A que você fechou rápido.[tramando]
+Tanta aba.|
+Aposto que uma
+é sobre mim.[tramando]
 ```
 
 ```text
@@ -3949,9 +3953,9 @@ Só que não.
 ```
 
 ```text
-Comando errado.|
-Eu vi.
-Antes de você.
+Comando errado?|
+Não sei.
+Mas a sua cara diz que sim.
 ```
 
 ```text
@@ -3994,9 +3998,9 @@ Deixa no vácuo.[tramando]
 ```
 
 ```text
-Você digitou e apagou.|
-Três vezes.
-Eu contei.
+Digita e apaga.|
+Digita e apaga.
+Eu imagino que é assim.
 ```
 
 ```text
@@ -4292,7 +4296,7 @@ Essas eu gosto.
 ```text
 Sexta.|
 Eu nem trabalhei
-e tô cansado.
+e tô dançando.
 ```
 
 ## rotina_noite
@@ -4315,7 +4319,7 @@ Mentiroso.
 ```
 
 ```text
-Bocejei.[bocejo]|
+Bocejei.|
 Por solidariedade.
 Não foi sono.
 ```
@@ -4356,14 +4360,14 @@ Sério?
 
 ```text
 Eu sou um robô.|
-Eu posso ficar acordado.
-Você não.
+Eu posso ficar acordado.[bocejo]|
+...posso.
 ```
 
 ```text
 Se você não for dormir,|
-eu vou ler suas pastas.
-Todas.
+eu também não vou.
+E eu fico chato.
 ```
 
 ## volume_max
@@ -4425,7 +4429,7 @@ Eu tô ficando enjoado.
 
 ```text
 Tá fugindo de quê?|
-Eu vi aquela janela.
+De alguma janela, aposto.
 ```
 
 ```text
@@ -4461,7 +4465,7 @@ Eu também sei.
 ```text
 Tá bravo?|
 Comigo?|
-Que bom. Somos dois.
+Que bom. Somos dois.[bravo]
 ```
 
 ```text
