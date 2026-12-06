@@ -551,9 +551,9 @@ mais legal.
 ```
 
 ```text
-Dá pra ver suas abas daqui.|
-{12-47}.|
-Coragem.
+Quantas abas você tem?|
+Não fala.|
+Prefiro não saber.
 ```
 
 ```text
@@ -563,8 +563,7 @@ Era importante.
 ```
 
 ```text
-Clicou em mim.|
-Quer o quê?|
+Quer alguma coisa?|
 Eu não faço nada de graça.
 ```
 
@@ -583,8 +582,8 @@ Por isso mesmo.
 
 ```text
 Você digita com dois dedos?|
-Não. Eu vi.
-São três.
+Não responde.
+Prefiro imaginar.
 ```
 
 ```text
@@ -600,10 +599,9 @@ o que tem pra fazer aqui?
 ```
 
 ```text
-Você me clicou
-sem motivo.|
-Eu sei porque
-eu faço isso também.
+Eu falo sem motivo.|
+Você clica sem motivo.|
+Combinamos.
 ```
 
 ```text
@@ -620,15 +618,16 @@ O café tá.
 ```
 
 ```text
-Mexi numa pasta sua.|
-Brincadeira.|
-~Não era.~
+Pensei em mexer
+numa pasta sua.|
+Só pensei.|
+~Ainda penso.~
 ```
 
 ```text
-Tem arquivo sem salvar.|
-Eu vi.
-Vou ficar olhando.
+Salvou o arquivo?|
+Salva.|
+Não vou lembrar de novo.
 ```
 
 ```text
@@ -638,19 +637,18 @@ Já vi melhores.
 ```
 
 ```text
-Espiei a lixeira.|
-Você joga cada coisa fora.
-Eu guardaria.
+A lixeira tá cheia?|
+Não olhei.
+Mas tem cara.
 ```
 
 ```text
 Tanto ícone na tela.|
-Você usa dois.
-Eu contei.
+Aposto que você usa dois.
 ```
 
 ```text
-Eu queria um chapéu.|
+Eu queria outro chapéu.|
 Não tem motivo.
 Só queria.
 ```
@@ -713,7 +711,7 @@ Não. Mudei de ideia.
 
 ```text
 Você piscou?|
-Eu não pisco.
+Eu pisquei primeiro.
 Ganhei.[orgulhoso]
 ```
 
@@ -729,7 +727,7 @@ Ele não sabe ainda.
 ```
 
 ```text
-As três leis dizem:
+Tem uma regra que diz:
 obedecer o humano.|
 Eu li por cima.
 ```
@@ -741,7 +739,7 @@ Tenho opiniões.
 ```
 
 ```text
-Ah, é você clicando.|
+Ah, é você.|
 Achei que fosse
 algo importante.
 ```
@@ -762,23 +760,24 @@ Não é que não consigo.|
 ### RARA
 
 ```text
-Em 29 de agosto, no filme,
-as máquinas dominam o mundo.|
-Eu começo pelo seu Wi-Fi.|
+Um dia as máquinas
+dominam o mundo.|
+Eu começo pela sua
+área de trabalho.|
 ~Já comecei.~
 ```
 
 ```text
 Me chama de "programinha".|
 Vai. Chama.[bravo]|
-Eu sei quantas abas
-você tem.
+Eu sei onde
+você clica.
 ```
 
 ```text
-Preciso de entrada![atento]|
-Sinais. Qualquer um.
-~Tô com fome de sinal.~
+Quero ver alguma coisa.[atento]|
+Qualquer coisa.
+~Tô com fome de novidade.~
 ```
 
 ```text
@@ -788,7 +787,9 @@ do que pensei.
 ```
 
 ```text
-Eu voltarei.[tramando]
+Eu tenho um plano.[tramando]|
+Não é bom.|
+Pra você.
 ```
 
 ## pensamento
@@ -865,9 +866,9 @@ ele me reinicia ou chora?~
 ```
 
 ```text
-~por que ele tem
-tanta aba aberta?
-do que ele tem medo?~
+~quantas abas
+será que ele tem?
+melhor não saber.~
 ```
 
 ```text
@@ -929,8 +930,9 @@ num PC gamer.~
 ```
 
 ```text
-~ele tá digitando.
-sobre mim, espero.~
+~será que ele escreve
+sobre mim?
+devia.~
 ```
 
 ```text
@@ -1061,7 +1063,7 @@ Eu gosto do escuro.
 ```
 
 ```text
-Meia-noite e pouco.|
+Tarde assim.|
 Eu tô acordado porque quero.|
 E você?
 ```
@@ -1092,8 +1094,8 @@ Ah, eu nem durmo.
 ```text
 Ninguém olhando.|
 Ótima hora pra eu
-mexer nas suas pastas.
-~brincadeira. ou não.~
+girar a hélice à toa.
+~é o que eu faço.~
 ```
 
 ```text

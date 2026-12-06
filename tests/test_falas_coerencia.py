@@ -39,6 +39,11 @@ AFIRMACOES_FALSAS = {
     "chapeu_novo_*": [("tinha alguma coisa", "ele olhou para cima e viu o chapéu cair")],
     "chapeu_caiu": [("o chapéu ficou", "o chapéu é empurrado para cima, sobe mais que ele")],
     "rotina_sexta": [("cansado", "ele está dançando enquanto fala")],
+    "papo": [("clicou", "papo também sai sozinho, sem ninguém clicar"),
+             ("clicando", "papo também sai sozinho, sem ninguém clicar"),
+             ("eu não pisco", "o rosto dele pisca"),
+             ("queria um chapéu", "ele quase sempre está de chapéu")],
+    "noite": [("meia-noite", "a noite dele começa às 22h")],
     "pensamento": [("mereço um chapéu", "ele quase sempre está de chapéu"),
                    ("nunca foi pra mim", "nas cenas o café é sempre dele")],
 }
@@ -46,11 +51,15 @@ AFIRMACOES_FALSAS = {
 # ele não lê o que a pessoa faz (CLAUDE.md, regra 2): fala nenhuma afirma que leu ou viu
 LEITURA_AFIRMADA = [
     "mas li", "digitou e apagou", "fechou rápido", "eu vi aquela janela", "eu vi. / antes",
-    "vou ler por cima", "ler suas pastas", "fechou uma aba",
+    "vou ler por cima", "ler suas pastas", "fechou uma aba", "espiei a lixeira",
+    "você usa dois. / eu contei", "eu sei quantas abas", "ver suas abas daqui",
+    "tem arquivo sem salvar", "mexi numa pasta", "mexer nas suas pastas", "tanta aba aberta",
+    "ele tá digitando",
 ]
 
 # personagem ou frase famosa de terceiros (CLAUDE.md, regra 4)
-DE_TERCEIROS = ["receio que não posso", "42. sempre 42"]
+DE_TERCEIROS = ["receio que não posso", "42. sempre 42", "três leis", "29 de agosto",
+                "eu voltarei", "preciso de entrada"]
 
 
 @pytest.fixture(scope="module")

@@ -48,19 +48,20 @@ def test_toda_chave_usada_no_codigo_existe():
     tabela = json.load(open(os.path.join(textos.PASTA, "pt-BR.json"), encoding="utf-8"))
     usadas = set()
     for p in glob.glob(os.path.join(RAIZ, "blip_desktop", "*.py")):
-        usadas |= set(re.findall(r'\bt\("([a-z_.0-9]+)"', open(p, encoding="utf-8").read()))
+        usadas |= set(re.findall(r'\b(?:t|texto)\("([a-z_.0-9]+)"', open(p, encoding="utf-8").read()))
     assert usadas, "nenhum t(...) encontrado"
     assert sorted(usadas - set(tabela)) == []
 
 
 def _chaves_montadas():
-    """Chaves que o código monta a partir da tabela de opções (texto.valor, secao, idioma)."""
-    from blip_desktop import opcoes
+    """Chaves que o código monta: da tabela de opções (texto.valor, secao, idioma) e o nome
+    de cada chapéu (chapeu.<id>)."""
+    from blip_desktop import chapeus, opcoes
     ks = {f"opcoes.secao.{s}" for s in opcoes.SECOES} | {f"idioma.{i}" for i in textos.idiomas()}
     for o in opcoes.OPCOES:
         if o.escolhas and o.campo != "idioma":
             ks |= {f"{o.texto}.{v}" for v in o.escolhas}
-    return ks
+    return ks | {c.chave for c in chapeus.CHAPEUS}
 
 
 def test_chaves_montadas_existem():
@@ -75,3 +76,28 @@ def test_tabela_sem_chave_sobrando():
     montadas = _chaves_montadas()
     assert sorted(k for k in tabela if f'"{k}"' not in codigo and not k.startswith("_")
                   and k not in montadas) == []
+
+
+def test_nomes_de_itens_chapeus_e_arara_vem_da_tabela():
+    from blip_desktop import aderecos, arara, chapeus
+    tabela = json.load(open(os.path.join(textos.PASTA, "pt-BR.json"), encoding="utf-8"))
+    for nome, (chave, _) in aderecos.FABRICAS.items():
+        assert chave == f"item.{nome}" and chave in tabela
+        assert aderecos.rotulo(nome) == tabela[chave]
+    for c in chapeus.CHAPEUS:
+        assert c.chave == f"chapeu.{c.id}" and c.rotulo == tabela[c.chave]
+    for cat, chave in arara.CATEGORIAS:
+        assert chave == f"arara.{cat}" and chave in tabela
+    assert arara.agrupar([("chapeu:touca", "x")])[0].rotulo == tabela["arara.chapeu"]
+    assert "inventario.acessorios" in tabela
+
+
+def test_nomes_de_itens_seguem_o_idioma(tmp_path, monkeypatch):
+    from blip_desktop import aderecos, chapeus
+    (tmp_path / "pt-BR.json").write_text(open(os.path.join(textos.PASTA, "pt-BR.json"), encoding="utf-8").read(),
+                                         encoding="utf-8")
+    (tmp_path / "en.json").write_text('{"item.bola": "Ball", "chapeu.coroa": "Crown"}', encoding="utf-8")
+    monkeypatch.setattr(textos, "PASTA", str(tmp_path))
+    textos.definir_idioma("en")
+    assert aderecos.rotulo("bola") == "Ball" and aderecos.rotulo("livro") == "Livro"
+    assert chapeus.POR_ID["coroa"].rotulo == "Crown"

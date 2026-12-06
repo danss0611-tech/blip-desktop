@@ -195,12 +195,12 @@ def test_aviao_pousado_pode_ser_pego_de_novo():
 
 
 # ------------------------------------------------------------------ objetos que respondem e avisam
-from blip_desktop.aderecos import FABRICAS  # noqa: E402
+from blip_desktop.aderecos import FABRICAS, rotulo  # noqa: E402
 
 
 def test_fabricas_na_ordem_do_menu():
     assert list(FABRICAS)[:3] == ["bola", "livro", "aviao"]
-    assert FABRICAS["aviao"][0] == "Avião"
+    assert rotulo("aviao") == "Avião"
 
 
 @pytest.mark.parametrize("nome", ["bola", "livro", "aviao"])
@@ -243,7 +243,7 @@ def passar(obj, s, dt=DT, area=AREA):
 
 
 def test_balao_no_menu_depois_do_aviao():
-    assert list(FABRICAS)[3] == "balao" and FABRICAS["balao"][0] == "Balão"
+    assert list(FABRICAS)[3] == "balao" and rotulo("balao") == "Balão"
 
 
 @pytest.mark.parametrize("lado", [48, 88])
@@ -332,7 +332,7 @@ def _skate_no_chao(x=300.0, lado=64):
 
 
 def test_skate_no_menu_depois_do_balao():
-    assert list(FABRICAS)[4] == "skate" and FABRICAS["skate"][0] == "Skate"
+    assert list(FABRICAS)[4] == "skate" and rotulo("skate") == "Skate"
 
 
 def test_skate_tem_um_e_meio_do_tamanho_antigo():
@@ -413,7 +413,7 @@ from blip_desktop.aderecos import PIPA_ALTO, PIPA_LINHA, Pipa  # noqa: E402
 
 
 def test_pipa_no_menu_depois_do_skate():
-    assert list(FABRICAS)[5] == "pipa" and FABRICAS["pipa"][0] == "Pipa"
+    assert list(FABRICAS)[5] == "pipa" and rotulo("pipa") == "Pipa"
 
 
 def _ancora(p):
@@ -572,7 +572,7 @@ def _tipos(avisos):
 
 
 def test_tinta_no_menu_por_ultimo():
-    assert list(FABRICAS)[-6:] == ["tinta", "papel", "rabisco", "carta", "caixa", "embrulho"] and FABRICAS["tinta"][0] == "Tinta"
+    assert list(FABRICAS)[-6:] == ["tinta", "papel", "rabisco", "carta", "caixa", "embrulho"] and rotulo("tinta") == "Tinta"
 
 
 def test_bomba_jogada_estoura_uma_vez_no_chao():

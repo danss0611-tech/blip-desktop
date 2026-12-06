@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from . import rabisco as _grade
+from .textos import t
 
 GRAVIDADE = 2600.0
 BOLA_R = 2.8                          # raio da bola, em u (u = lado / 26)
@@ -1646,18 +1647,24 @@ class Chapeu(_Assenta):
             dt -= h
 
 
-# o que o inventário oferece, na ordem do carrossel: nome -> (rótulo, fábrica(gx, gy, u, k, area))
+# o que o inventário oferece, na ordem do carrossel: nome -> (chave do nome na tabela de textos,
+# fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
-    "bola": ("Bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
-    "livro": ("Livro", lambda gx, gy, u, k, area: Livro(gx, gy, u, k)),
-    "aviao": ("Avião", lambda gx, gy, u, k, area: Aviao(gx, gy, 1.0, k, area)),
-    "balao": ("Balão", lambda gx, gy, u, k, area: BalaoFesta(gx, gy, u, k)),
-    "skate": ("Skate", lambda gx, gy, u, k, area: Skate(gx, gy, u, k)),
-    "pipa": ("Pipa", lambda gx, gy, u, k, area: Pipa(gx, gy, u, k)),
-    "tinta": ("Tinta", lambda gx, gy, u, k, area: BombaTinta(gx, gy, u, k)),
-    "papel": ("Papel", lambda gx, gy, u, k, area: Papel(gx, gy, u, k)),
-    "rabisco": ("Rabisco", lambda gx, gy, u, k, area: Rabisco(gx, gy, u, k)),
-    "carta": ("Carta", lambda gx, gy, u, k, area: Carta(gx, gy, u, k)),
-    "caixa": ("Caixa", lambda gx, gy, u, k, area: CaixaPapelao(gx, gy, u, k)),
-    "embrulho": ("Presente", lambda gx, gy, u, k, area: PapelPresente(gx, gy, u, k)),
+    "bola": ("item.bola", lambda gx, gy, u, k, area: Bola(gx, gy, BOLA_R * u, k)),
+    "livro": ("item.livro", lambda gx, gy, u, k, area: Livro(gx, gy, u, k)),
+    "aviao": ("item.aviao", lambda gx, gy, u, k, area: Aviao(gx, gy, 1.0, k, area)),
+    "balao": ("item.balao", lambda gx, gy, u, k, area: BalaoFesta(gx, gy, u, k)),
+    "skate": ("item.skate", lambda gx, gy, u, k, area: Skate(gx, gy, u, k)),
+    "pipa": ("item.pipa", lambda gx, gy, u, k, area: Pipa(gx, gy, u, k)),
+    "tinta": ("item.tinta", lambda gx, gy, u, k, area: BombaTinta(gx, gy, u, k)),
+    "papel": ("item.papel", lambda gx, gy, u, k, area: Papel(gx, gy, u, k)),
+    "rabisco": ("item.rabisco", lambda gx, gy, u, k, area: Rabisco(gx, gy, u, k)),
+    "carta": ("item.carta", lambda gx, gy, u, k, area: Carta(gx, gy, u, k)),
+    "caixa": ("item.caixa", lambda gx, gy, u, k, area: CaixaPapelao(gx, gy, u, k)),
+    "embrulho": ("item.embrulho", lambda gx, gy, u, k, area: PapelPresente(gx, gy, u, k)),
 }
+
+
+def rotulo(nome: str) -> str:
+    """O nome do item no inventário, no idioma escolhido (tabela de textos)."""
+    return t(FABRICAS[nome][0])

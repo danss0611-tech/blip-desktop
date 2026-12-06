@@ -21,13 +21,14 @@ from .atividade import Atividade
 from .recolhimento import Recolhimento
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
-from .aderecos import (FABRICAS, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
+from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
                        Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
 from . import arara as _arara
 from . import chapeus as _chapeus
 from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
+from .textos import t as texto
 from .guarda_roupa import GuardaRoupa
 from .linhas import LINHA_FADE_S, Linha, dist_param, ponto
 from .animacao import Animador, Gesto, Quadro
@@ -704,9 +705,9 @@ class Comportamento:
     def itens_menu(self) -> list[tuple[str, str]]:
         """(nome, rótulo) do carrossel do inventário: os adereços e, se já tem algum
         acessório, o cabide no fim (ele abre a arara com os acessórios)."""
-        itens = [(nome, rotulo) for nome, (rotulo, _) in FABRICAS.items()]
+        itens = [(nome, rotulo_item(nome)) for nome in FABRICAS]
         if self.itens_acessorios():
-            itens.append((_arara.CABIDE, "Acessórios"))
+            itens.append((_arara.CABIDE, texto("inventario.acessorios")))
         return itens
 
     def itens_acessorios(self) -> list[tuple[str, str]]:

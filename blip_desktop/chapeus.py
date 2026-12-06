@@ -1,6 +1,7 @@
 """Catálogo de chapéus do Blip (Python puro, sem Qt nem Win32).
 
-Cada chapéu tem um id estável (vai para a config e para a rede) e um rótulo para o menu.
+Cada chapéu tem um id estável (vai para a config e para a rede); o nome no menu vem da tabela
+de textos (`chapeu.<id>`).
 O inventário mostra os chapéus nesta ordem; quais estão destrancados é com `colecao`.
 """
 from __future__ import annotations
@@ -8,19 +9,28 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
+from .textos import t
+
 
 @dataclass(frozen=True)
 class Chapeu:
     id: str
-    rotulo: str
+
+    @property
+    def chave(self) -> str:
+        return f"chapeu.{self.id}"
+
+    @property
+    def rotulo(self) -> str:
+        return t(self.chave)
 
 
 CHAPEUS: tuple[Chapeu, ...] = (
-    Chapeu("gorro_natal", "Gorro"),
-    Chapeu("cone_ano_novo", "Cone"),
-    Chapeu("bone_cutuque", "Boné"),
-    Chapeu("touca", "Touca"),
-    Chapeu("coroa", "Coroa"),
+    Chapeu("gorro_natal"),
+    Chapeu("cone_ano_novo"),
+    Chapeu("bone_cutuque"),
+    Chapeu("touca"),
+    Chapeu("coroa"),
 )
 POR_ID: dict[str, Chapeu] = {c.id: c for c in CHAPEUS}
 

@@ -13,12 +13,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .mola import Mola, mola_parada, mola_passo
+from .textos import t
 
 CABIDE = "acessorios"                 # a entrada do cabide no carrossel do inventário
-CATEGORIAS: tuple[tuple[str, str], ...] = (
-    ("chapeu", "Chapéus"),
-    ("fone", "Fones"),
-    ("fantasia", "Fantasias"),
+CATEGORIAS: tuple[tuple[str, str], ...] = (    # (categoria, chave do título na tabela de textos)
+    ("chapeu", "arara.chapeu"),
+    ("fone", "arara.fone"),
+    ("fantasia", "arara.fantasia"),
 )
 _ROTULO = dict(CATEGORIAS)
 
@@ -49,10 +50,10 @@ def agrupar(itens) -> list[Linha]:
     """(nome, rótulo) -> linhas da arara: um título por categoria (na ordem de CATEGORIAS),
     seguido dos itens dela na ordem em que vieram. O que não é acessório fica de fora."""
     linhas: list[Linha] = []
-    for cat, rotulo in CATEGORIAS:
+    for cat, chave in CATEGORIAS:
         dela = [(n, r) for n, r in itens if categoria_de(n) == cat]
         if dela:
-            linhas.append(Linha("titulo", cat, rotulo))
+            linhas.append(Linha("titulo", cat, t(chave)))
             linhas += [Linha("item", n, r) for n, r in dela]
     return linhas
 

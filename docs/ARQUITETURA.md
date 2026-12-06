@@ -75,7 +75,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `janela_adereco`, `janela_mancha`, `janela_linha`, `inventario`, `bandeja`, `app`). A linha da
   pipa é `linhas.py` (pura) e uma janelinha que só pega o clique numa faixa em volta do traço. Um objeto novo do
   inventário é uma classe em `aderecos.py` (física, `clicar`, `estado_desenho`, avisos) com uma
-  linha em `FABRICAS`, o desenho em `desenho_aderecos.py` e as falas em `falas_desktop.md`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
+  linha em `FABRICAS`, o nome em `textos/pt-BR.json` (`item.<nome>`), o desenho em `desenho_aderecos.py` e as falas em `falas_desktop.md`. Chapéu novo: o id em `chapeus.CHAPEUS` e o nome em `chapeu.<id>`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
   volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa
   nova é uma linha em `ocasioes.EXES` e outra em `APPS`, mais as falas em `falas_desktop.md`.
 - **Ideias para depois:** `docs/superpowers/ideias.md`.
