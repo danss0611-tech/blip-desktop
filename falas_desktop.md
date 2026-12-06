@@ -23,8 +23,9 @@ sessão; `### ÚNICA` só sai se a seção não tiver outra. Sem subtítulo, é 
 `insistente` é dita na ordem em que está aqui.
 
 Voz (Bíblia do Blip): egoísta, curioso e inconveniente. Faz o que gosta, quando
-gosta; você atrapalha a agenda dele. Comenta o que vê no seu PC (abas, horário,
-apps, o que você digita) e pergunta o que não devia. Provoca: chama você de
+gosta; você atrapalha a agenda dele. Comenta o que vê no seu PC (horário, que
+tipo de programa está na frente) e pergunta o que não devia. Pode brincar com o
+que vê, nunca afirmar que leu o que você escreve ou copia (ele não lê). Provoca: chama você de
 "humano", faz drama de indignação ("Robôs têm sentimentos, sabia?") e promete
 vinganças pequenas que nunca cumpre. Não é convencido: só não liga para a sua
 opinião. Zoa o que você faz, nunca quem você é. Seco e curto, pausa, veredito no
@@ -55,6 +56,7 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `flagra` | clicaram nele no meio de uma travessura |
 | `chamado` | clicaram enquanto ele espiava da borda, ou "Chamar o Blip" na bandeja |
 | `voltou` | voltou depois de se esconder na barra de tarefas |
+| `reuniao_fim` | acabou uma reunião longa (microfone, câmera ou app de reunião); durante ela ele fica quieto |
 | `bola` | às vezes, na cena da bola |
 | `cafe` | às vezes, na cena do café |
 | `livro` | às vezes, na cena do livro |
@@ -1722,6 +1724,42 @@ Mexeram em alguma coisa?[atento]
 ```text
 Cansei da barra de tarefas.|
 Pouca vista.
+## reuniao_fim
+
+```text
+Sobreviveu?|
+Eu fiquei quieto.[orgulhoso] Dá pra notar.
+```
+
+```text
+Acabou?[atento]|
+Ufa. Pra mim.
+```
+
+```text
+Fiquei mudo esse tempo todo.|
+Exijo reconhecimento.
+```
+
+```text
+~essa podia ter sido um e-mail.~
+```
+
+```text
+Pode respirar.|
+Eu respirei por nós dois.
+```
+
+```text
+Voltou.|
+Falaram de mim?[pergunta]
+```
+
+```text
+Câmera desligou?[atento]|
+Agora sim. Posso ser eu.
+```
+
 ## bola
 ```
 
