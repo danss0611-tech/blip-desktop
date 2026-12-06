@@ -157,3 +157,8 @@ Do `docs/diagnostico-steam.md`.
   linha); quem segura a pipa (`pipa_do_blip`), empinar, largar e recolher ficaram no
   `Comportamento`, porque as cenas leem e mudam isso no ator — custo se errado: a pipa ainda
   tem pedaços dos dois lados até sair o resto, junto com os objetos soltos.
+- **Do correio, saiu o que é estado e conta** (`postagem.py`: o aviãozinho à espera da cena, a
+  fila do que vai para a rede, quantos de fora esperam, onde chegam, o pulinho, o alvo da bomba
+  e as falas); pôr dentro, espalhar, embrulhar e desdobrar ficaram no `Comportamento` (mexem
+  nos objetos soltos). Módulo novo em vez de crescer o `correio`, que é só o formato do que
+  viaja e é o que confere o que vem de fora — custo se errado: dois módulos com nome de correio.

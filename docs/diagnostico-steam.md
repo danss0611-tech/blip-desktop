@@ -216,8 +216,8 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
   (`diretor.ECONOMIA_COTA`). As opções de economia, reunião e atalho já estão na janela de opções.
 - Fase 2: o `Comportamento` foi de ~2.540 para ~2.500 linhas, com sistemas próprios para
   reunião (`recolhimento`), teclado (`atividade`), outros Blips (`vizinhos`), atualização
-  (`versao_nova`), escolha dos chapéus (`guarda_roupa`), skate (`skate`) e linhas da pipa
-  (`linhas.LinhasPipa`). O app lê uma fila só
+  (`versao_nova`), escolha dos chapéus (`guarda_roupa`), skate (`skate`), linhas da pipa
+  (`linhas.LinhasPipa`) e correio (`postagem`). O app lê uma fila só
   de avisos (`Comportamento.avisos()`: envios e balões). Nomes de itens, chapéus e da arara
   foram para a tabela de textos. Um teste instável (frase sorteada sem semente) foi corrigido.
 
@@ -225,8 +225,8 @@ Cartas para amigos da Steam, Workshop de falas, chapéus sazonais, Foco/Pomodoro
 `SHQueryUserNotificationState` (precisa ligar e desligar o modo à mão e medir; se não aparecer,
 falta outra leitura).
 
-**Falta na Fase 2:** seguir tirando sistemas do `Comportamento` (correio, rede, o resto dos
-chapéus e da pipa junto com os objetos soltos); `JanelaInventario` e `Mundo` vêm depois.
+**Falta na Fase 2:** seguir tirando sistemas do `Comportamento` (rede e nome; os objetos
+soltos, levando junto o resto dos chapéus, da pipa e do correio); `JanelaInventario` e `Mundo` vêm depois.
 
 ## 8. Como ler o projeto
 

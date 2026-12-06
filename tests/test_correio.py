@@ -706,7 +706,7 @@ def test_avisos_junta_envios_e_pedido_de_balao_numa_fila(comp):
     assert comp.avisos() == []
     c = do_menu(comp, "carta", 800, CHAO - 100)
     comp.botao_direito_solto(c)
-    comp._envios.append(("abc", "aviao", [{"tipo": "papel", "texto": "oi"}], "Bia"))
+    comp.postagem.pronto("abc", "aviao", [{"tipo": "papel", "texto": "oi"}], "Bia")
     assert comp.avisos() == [("envio", "abc", "aviao", [{"tipo": "papel", "texto": "oi"}], "Bia"),
                              ("menu", c, "destinos")]
     assert comp.avisos() == []                            # a fila esvazia ao ler

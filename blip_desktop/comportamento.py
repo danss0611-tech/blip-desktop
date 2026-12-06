@@ -30,6 +30,8 @@ from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
 from .textos import t as texto
 from .guarda_roupa import GuardaRoupa
+from . import postagem as _postagem
+from .postagem import MAX_CAIXINHAS, Postagem
 from . import skate as _skate
 from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
@@ -112,9 +114,7 @@ CACAR_ALTURA = 200.0        # × k acima do chão: o pulo alcança
 ESPIADA_S = 1.2             # voltando da tela cheia: espia antes de subir
 SO_NO_CHAO_TELA = frozenset({Evento.ESPIAR_BORDA, Evento.ESCONDER_BARRA, Evento.CACAR_CURSOR})
 # rede e correio
-MAX_CAIXINHAS = 4           # cartas, caixas e aviões de fora esperando na tela (mais que isso, recusa)
 CENA_PENDENTE_S = 25.0      # "vou dançar junto": espera ele ficar livre por até isso
-BOMBA_VOO_S = (0.9, 1.5)    # a bomba que veio de outro Blip voa isso até estourar
 PAPEL_PULO_DESDOBRA = 260.0  # × k: o aviãozinho desdobrado vira papel com um pulinho
 REDE_PAPO_CHANCE = 0.2      # com outros Blips na rede, essa parte das falas sozinho é sobre eles
 FALA_PENDENTE_S = 60.0      # uma fala de rede espera o Blip ficar livre por até isso
@@ -317,8 +317,7 @@ class Comportamento:
         self._nome_em = 0.0
         self._pedido_menu: tuple[int | None, str] | None = None   # (solto, "destinos"/"escrever"/"nome")
         self._cena_pendente: tuple[Evento, float] | None = None   # dançar junto, quando ficar livre
-        self._envios: list[tuple[str, str, list[dict], str]] = []  # (par, tipo, itens, rótulo) prontos
-        self._aviao_rede: dict | None = None        # o aviãozinho que a cena vai jogar
+        self.postagem = Postagem()                  # o aviãozinho à espera da cena e o que já pode ir
         self._chegar("abrir")
 
     # ------------------------------------------------------------ geometria
@@ -1571,22 +1570,11 @@ class Comportamento:
 
     def carta_resultado(self, ok: bool, rotulo: str, tipo: str = "carta") -> None:
         """O app avisa se a carta (caixa, avião) chegou no outro PC."""
-        g = {"caixa": ("caixa_enviada", "caixa_falhou"), "aviao": ("aviao_enviado", "aviao_falhou")}.get(
-            tipo, ("carta_enviada", "carta_falhou"))
-        self._fala_rede(g[0] if ok else g[1], nome=rotulo)
+        self._fala_rede(_postagem.gatilho_resultado(ok, tipo), nome=rotulo)
 
     def _esperando(self) -> int:
         """Quantas coisas de fora estão na tela esperando abrir."""
-        n = 0
-        for s in self._soltos.values():
-            o = s.obj
-            if s.sumindo or s.do_menu or not getattr(o, "de", ""):
-                continue
-            if isinstance(o, (Carta, CaixaPapelao)) and o.conteudo and not o.aberta:
-                n += 1
-            elif isinstance(o, Aviao):
-                n += 1
-        return n
+        return _postagem.esperando(self._soltos.values())
 
     def chegou_carta(self, de: str, itens: list[dict], tipo: str = "carta", presente: int | None = None) -> bool:
         """Chegou algo de outro Blip: a carta ou a caixa cai do alto num lugar sorteado; o
@@ -1598,9 +1586,7 @@ class Comportamento:
         itens = [i for i in (correio.conferir_item(d) for d in itens) if i is not None]
         if tipo == "aviao":
             papel = next((i for i in itens if i["tipo"] == "papel"), {"texto": ""})
-            sentido = self._rng.choice((-1.0, 1.0))
-            x = a[0] - 40 * k if sentido > 0 else a[0] + a[2] + 40 * k
-            y = a[1] + self._rng.uniform(0.15, 0.4) * a[3]
+            sentido, x, y = _postagem.chegada_aviao(a, k, self._rng)
             av = Aviao(x, y, sentido, k, a)
             av.entrar()
             av.de, av.texto = de, papel.get("texto", "")
@@ -1609,8 +1595,7 @@ class Comportamento:
             self._fala_rede("aviao_chegou", nome=de)
             self._contar("cartas")
             return True
-        margem = 0.1 * a[2]
-        x = self._rng.uniform(a[0] + margem, a[0] + a[2] - margem)
+        x = _postagem.chegada_x(a, self._rng)
         obj = CaixaPapelao(x, a[1] + 4 * u, u, k) if tipo == "caixa" else Carta(x, a[1] + 4 * u, u, k)
         obj.de = de
         obj.conteudo = itens
@@ -1682,8 +1667,7 @@ class Comportamento:
             obj = correio.criar(d, dentro.x, dentro.y, u, k, a)
             if obj is None:
                 continue
-            obj.vx = (i - (len(itens) - 1) / 2) * 120 * k
-            obj.vy = -150 * k                    # um pulinho (a tinta não pode cair forte e estourar)
+            obj.vx, obj.vy = _postagem.pulo_para_fora(i, len(itens), k)
             if isinstance(obj, Aviao):
                 obj.x0, obj.y0, obj.t = obj.x, obj.y - 20 * k, 0.0
             nid = self.soltar(obj)
@@ -1692,15 +1676,9 @@ class Comportamento:
             ns.sem_carta_ate = self._t + 1.5         # o pulinho para fora não cai de volta
             ns.fica = not ns.do_menu
             if isinstance(obj, BombaTinta) and d.get("_de") and not ns.do_menu:
-                r = self._rng
-                tx = r.uniform(a[0] + 0.08 * a[2], a[0] + 0.92 * a[2])
-                ty = r.uniform(a[1] + 0.1 * a[3], a[1] + 0.85 * a[3])
-                obj.lancar_ate(tx, ty, r.uniform(*BOMBA_VOO_S), r.uniform(150, 400) * k)
+                obj.lancar_ate(*_postagem.alvo_bomba(a, k, self._rng))
         if itens and dentro.de:
-            if any(i.get("tipo") == "rabisco" for i in itens):
-                self._fala_rede("rabisco_chegou", nome=dentro.de)
-            else:
-                self._fala_rede("caixa_lida" if isinstance(dentro, CaixaPapelao) else "carta_lida", nome=dentro.de)
+            self._fala_rede(_postagem.gatilho_leitura(itens, isinstance(dentro, CaixaPapelao)), nome=dentro.de)
 
     # ------------------------------------------------------------ aviãozinho pela rede
     def mandar_aviao(self, ident: int, par: str, rotulo: str) -> bool:
@@ -1714,7 +1692,7 @@ class Comportamento:
         o = s.obj
         del self._soltos[ident]
         self._interagiu()
-        self._aviao_rede = {"para": par, "rotulo": rotulo, "texto": o.texto}
+        self.postagem.preparar_aviao(par, rotulo, o.texto)
         self.locutor.calar()
         if self.diretora.ativa is not None:
             self.diretora.cancelar("clique")
@@ -1735,7 +1713,7 @@ class Comportamento:
 
     def lancar_aviao_rede(self, x: float, y: float, sentido: float) -> int | None:
         """Solta o aviãozinho que vai para outro PC (a cena chama na hora de jogar)."""
-        envio, self._aviao_rede = self._aviao_rede, None
+        envio = self.postagem.pegar_aviao()
         if envio is None:
             return None
         av = Aviao(x, y, sentido, self.k, self.area)
@@ -1745,17 +1723,13 @@ class Comportamento:
         return self.soltar(av)
 
     def _aviao_saiu(self, s: _Solto) -> None:
-        envio = getattr(s.obj, "_envio", None)
         s.sumindo = True
         s.alfa = 0.0
-        if envio is not None:
-            self._envios.append((envio["para"], "aviao", [{"tipo": "papel", "texto": envio["texto"]}],
-                                 envio["rotulo"]))
+        self.postagem.aviao_saiu(getattr(s.obj, "_envio", None))
 
     def consumir_envios(self) -> list[tuple[str, str, list[dict], str]]:
         """O que já pode ir para a rede: (par, tipo, itens, rótulo). O app manda."""
-        e, self._envios = self._envios, []
-        return e
+        return self.postagem.prontos()
 
     def avisos(self) -> list[tuple]:
         """A fila do que o app tem de fazer neste quadro (lida uma vez, esvazia):
