@@ -42,6 +42,7 @@ class Evento(Enum):
     ESPIAR_BORDA = auto()
     ESCONDER_BARRA = auto()
     PASSEIO_VOANDO = auto()
+    OUTRA_TELA = auto()         # vai para o monitor do lado (só com mais de um monitor)
     SKATE = auto()              # só com um skate do inventário parado no chão
     PISTA = auto()              # pede uma pista de skate pelo celular (o skate no inventário)
     PIPA = auto()               # só quando entregam a pipa (fora do sorteio)
@@ -102,6 +103,7 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.ESPIAR_BORDA, A, "tela", 5),
     Entrada(E.ESCONDER_BARRA, A, "tela", 5),
     Entrada(E.PASSEIO_VOANDO, A, "voo", 45),
+    Entrada(E.OUTRA_TELA, A, "monitor", 15),
     Entrada(E.SKATE, A, "adereco", 6),
     Entrada(E.PISTA, A, "skate", 7),
     Entrada(E.TROCAR_CHAPEU, A, "chapeu", 3, uma_por_dia=True),
@@ -139,6 +141,7 @@ class Contexto:
     dia: int
     hora: int
     economia: bool = False               # na bateria com a economia ligada: menos atos
+    outra_tela: bool = False             # tem monitor do lado para onde ele pode ir
 
 
 class Diretor:
@@ -185,6 +188,8 @@ class Diretor:
         if e.ev == E.SENTAR_JANELA and not ctx.tem_janela:
             return False
         if e.ev == E.CACAR_CURSOR and not ctx.cursor_cacavel:
+            return False
+        if e.ev == E.OUTRA_TELA and not ctx.outra_tela:
             return False
         return True
 

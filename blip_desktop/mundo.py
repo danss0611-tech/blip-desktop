@@ -28,6 +28,9 @@ HELICE_VEL, HELICE_BALANCO = 140.0, 12.0
 FREIO_S, FREIO_AMORTECE = 0.3, 12.0  # freio de hélice no ar: quanto dura e quanto segura (1/s)
 VOO_VEL, VOO_ACEL = 280.0, 800.0     # passeio voando: velocidade de cruzeiro e aceleração (× k)
 MARGEM = 0.45                # meia largura do corpo, em lados
+DEGRAU = 0.4                 # lados: diferença de chão entre monitores que ele vence andando
+JUNTA = 4.0                  # px: folga para dois monitores contarem como lado a lado
+PASSAGEM_MIN = 2.0           # lados: altura em comum que a borda precisa ter para ele passar
 SUBPASSO = 1 / 120
 MAX_DT = 10.0
 
@@ -43,7 +46,10 @@ class Superficie:
 class Mundo:
     def __init__(self, area: tuple[float, float, float, float], lado: float):
         self.area = tuple(float(v) for v in area)
+        self.monitor = self.area          # o monitor inteiro da área (com a barra de tarefas)
         self.lado = float(lado)
+        self._telas: list[tuple[tuple, tuple]] = []   # (área, monitor) de todos os monitores
+        self._passagem: tuple[tuple, tuple] | None = None   # monitor vizinho para onde está indo
         self.x = self.area[0] + self.area[2] / 2
         self.y = self._chao_y()
         self.vx = self.vy = 0.0
@@ -86,7 +92,14 @@ class Mundo:
 
     def _limites_x(self) -> tuple[float, float]:
         m = MARGEM * self.lado
-        return self.area[0] + m, self.area[0] + self.area[2] - m
+        lo, hi = self.area[0] + m, self.area[0] + self.area[2] - m
+        if self._passagem is not None:                  # indo para o vizinho: as duas áreas valem
+            a = self._passagem[0]
+            lo, hi = min(lo, a[0] + m), max(hi, a[0] + a[2] - m)
+        return lo, hi
+
+    def limites_x(self) -> tuple[float, float]:
+        return self._limites_x()
 
     def _limita_x(self, x: float) -> float:
         lo, hi = self._limites_x()
@@ -126,9 +139,81 @@ class Mundo:
     def acima_do_chao(self) -> float:
         return self._chao_y() - self.y
 
+    # ------------------------------------------------------------ monitores
+    def definir_telas(self, telas) -> None:
+        """(área livre, monitor inteiro) de cada monitor ligado, em pixel lógico."""
+        self._telas = [(tuple(float(v) for v in a), tuple(float(v) for v in g)) for a, g in telas]
+        if self._passagem is not None and self._passagem not in self._telas:
+            self._passagem = None                       # o monitor de destino saiu
+
+    def saidas(self) -> list[tuple[str, tuple, tuple]]:
+        """Monitores ao lado deste em que ele consegue entrar: ("esquerda" | "direita", área,
+        monitor). Só lado a lado, com altura em comum para o corpo passar."""
+        ax, ay, aw, ah = self.area
+        chao = self._chao_y()
+        r = []
+        for a, g in self._telas:
+            vx, vy, vw, vh = a
+            if a == self.area:
+                continue
+            if abs(vx - (ax + aw)) <= JUNTA:
+                qual = "direita"
+            elif abs(vx + vw - ax) <= JUNTA:
+                qual = "esquerda"
+            else:
+                continue
+            if min(chao, vy + vh) - max(ay, vy) < PASSAGEM_MIN * self.lado:
+                continue
+            r.append((qual, a, g))
+        return r
+
+    def degrau(self, area) -> bool:
+        """O chão do outro monitor está perto o bastante do daqui para ir andando."""
+        return abs(area[1] + area[3] - self.altura_extra - self._chao_y()) <= DEGRAU * self.lado
+
+    def atravessar(self, area, monitor, x: float) -> bool:
+        """Vai para o monitor vizinho até `x`: andando (do chão) ou voando (de hélice, já no
+        ar ao lado da borda). Ao entrar nele, a área passa a ser a de lá."""
+        if self.estado not in ("chao", "helice") or self._antecipa is not None:
+            return False
+        area = tuple(float(v) for v in area)
+        self._passagem = (area, tuple(float(v) for v in monitor))
+        if self.estado == "helice":
+            self._voo_livre, self._sair_topo = True, False
+            self._helice_alvo = (float(x), area[1] + area[3] - self.altura_extra)
+        else:
+            self._alvo_x = float(x)
+            self._devagar = self._rapido = False
+        return True
+
+    @property
+    def atravessando(self) -> bool:
+        return self._passagem is not None
+
+    def _conferir_passagem(self) -> None:
+        """Entrou no monitor vizinho: a área passa a ser a dele. Chão mais baixo: cai o
+        degrau; mais alto (até um degrau): sobe."""
+        p = self._passagem
+        if p is None:
+            return
+        vx, vy, vw, vh = p[0]
+        if not (vx <= self.x < vx + vw):
+            return
+        self._passagem = None
+        self.area, self.monitor = p
+        self._janela = None
+        if self.estado == "chao":
+            if self._chao_y() > self.y + 1:
+                self.estado, self.vy = "ar", 0.0
+            else:
+                self.y = self._chao_y()
+
     # ------------------------------------------------------------ comandos
-    def definir_area(self, area) -> None:
+    def definir_area(self, area, monitor=None) -> None:
         self.area = tuple(float(v) for v in area)
+        self.monitor = tuple(float(v) for v in monitor) if monitor else self.area
+        if self._passagem is not None and self._passagem[0] == self.area:
+            self._passagem = None
         self.x = max(self._limites_x()[0], min(self._limites_x()[1], self.x))
         if self.estado == "chao" or self.y > self._chao_y():
             self.y = self._chao_y()
@@ -180,6 +265,7 @@ class Mundo:
 
     def parar(self) -> None:
         self._alvo_x = None
+        self._passagem = None
 
     def descer(self) -> None:
         """Pula da janela para o chão (sem pousar nela de novo no caminho)."""
@@ -191,7 +277,7 @@ class Mundo:
     def colocar(self, x: float) -> None:
         """Põe no chão em x, parado (abrir o app, "Chamar o Blip")."""
         self.estado, self._sobre = "chao", None
-        self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
+        self._alvo_x = self._antecipa = self._helice_alvo = self._salto = self._passagem = None
         self._voo_livre = False
         self.vx = self.vy = 0.0
         self.x = self._limita_x(x)
@@ -226,6 +312,7 @@ class Mundo:
     def encerrar_voo(self) -> None:
         """Largou o voo no meio (cena cancelada): desce até o chão."""
         self._sair_topo = False
+        self._passagem = None
         if self.estado == "helice" and self._voo_livre:
             self._helice_alvo = (self.x, self._chao_y())
 
@@ -278,7 +365,7 @@ class Mundo:
     def pegar(self, gx: float, gy: float, t: float) -> None:
         self.estado = "arrastado"
         self._sobre = None
-        self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
+        self._alvo_x = self._antecipa = self._helice_alvo = self._salto = self._passagem = None
         self._voo_livre = self._sair_topo = self._cravar = False
         self._grab = (self.x - gx, self.y - gy)
         self._hist.clear()
@@ -381,6 +468,7 @@ class Mundo:
             h = min(SUBPASSO, restante)
             restante -= h
             self._sub(h)
+            self._conferir_passagem()
         indo = self._sumir_alvo > self._sumir.x
         mola_passo(self._sumir, self._sumir_alvo, dt, 1.6 if indo else 2.4, 1.0 if indo else 0.55)
         if mola_parada(self._sumir, self._sumir_alvo):

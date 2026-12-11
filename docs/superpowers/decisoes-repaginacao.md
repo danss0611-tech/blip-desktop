@@ -171,3 +171,8 @@ Do `docs/diagnostico-steam.md`.
   "Fala"; o que a pessoa provoca sai sempre. A lista do que é "sozinho" é explícita (e prefixos
   `app_`, `rotina_`, `rede_`...) — custo se errado: gatilho novo esquecido fora da lista fala
   sem folga. Os testes de cena rodam com o fôlego desligado (`conftest`, como o voo).
+- **Outros monitores só lado a lado** (`mundo.saidas`/`atravessar`, cena `OUTRA_TELA`): monitor
+  em cima ou embaixo não conta; chão até 0,4 lado de diferença ele passa andando, mais que isso
+  de hélice (sobe ou desce ao lado da borda antes de cruzar, para não voar pelo vão onde não
+  tem tela). O `Mundo` troca a própria área ao entrar no outro monitor e o `Comportamento` só
+  copia — custo se errado: monitores com escala diferente podem ter um degrau na borda.

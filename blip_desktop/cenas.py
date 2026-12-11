@@ -308,6 +308,44 @@ def _passeio_voando(ator):
         yield ate_parar_de_falar()
 
 
+@cena(Evento.OUTRA_TELA)
+def _outra_tela(ator):
+    """Vai até a borda que dá para o monitor do lado, espia e passa: andando, se o chão de lá
+    está na mesma altura; de hélice, se não (sobe ou desce ao lado da borda e atravessa)."""
+    a, m, lado, rng = ator.animador, ator.mundo, ator.lado, ator.rng
+    saidas = m.saidas()
+    if not saidas:
+        return
+    qual, area, monitor = rng.choice(saidas)
+    sentido = 1.0 if qual == "direita" else -1.0
+    lo, hi = m.limites_x()
+    borda = hi if sentido > 0 else lo
+    passo = rng.uniform(1.5, 5.0) * lado
+    vx, vy, vw, vh = area
+    dentro = vx + passo if sentido > 0 else vx + vw - passo
+    dentro = max(vx + lado, min(vx + vw - lado, dentro))
+    try:
+        a.olhar_para(sentido, -0.1, 2.0)
+        m.andar_para(borda)
+        yield ate_chegar(60.0)                       # a tela inteira andando: ~40 s
+        a.olhar_para(sentido, 0.1, 1.2)               # espia o outro lado
+        yield segundos(0.8)
+        if m.degrau(area):
+            m.atravessar(area, monitor, dentro)
+            yield ate_chegar(12.0)
+        else:
+            a.pular()
+            yield segundos(0.3)
+            m.voar_para(borda, min(m.y, vy + vh) - 1.5 * lado)
+            yield ate_voar(8.0)
+            m.atravessar(area, monitor, dentro)
+            yield ate_pousar(10.0)
+        yield segundos(0.4)
+    finally:
+        m.parar()
+        m.encerrar_voo()
+
+
 @cena(Evento.VOO_CURTO)
 def _voo_curto(ator):
     """Em vez de andar, liga a hélice: um arco baixo até outro ponto do chão, a 3–8 lados."""

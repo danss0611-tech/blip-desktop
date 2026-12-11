@@ -130,6 +130,7 @@ class Motor(QObject):
         janela.menu_pedido.connect(self.abrir_inventario)
         comp.zona_guardar = self._inventario.contem
         self._qtela = None
+        self._telas: tuple = ()
         self.tela = None                     # TelaWin (ou falsa); None = não lê a tela
         self._timer_tela = QTimer(self)
         self._timer_tela.timeout.connect(self.ler_tela)
@@ -185,7 +186,16 @@ class Motor(QObject):
     def _tela(self, cursor: QPoint):
         m = self._comp.mundo
         ref = cursor if m.estado == "arrastado" else QPoint(round(m.x), round(m.y) - 2)
-        return QGuiApplication.screenAt(ref) or QGuiApplication.primaryScreen()
+        # fora de todos (voando no vão entre monitores de alturas diferentes): fica onde estava
+        return QGuiApplication.screenAt(ref) or self._qtela or QGuiApplication.primaryScreen()
+
+    def _ler_telas(self) -> None:
+        """Os monitores ligados, para ele poder passar de um para o outro."""
+        telas = tuple((_tupla(q.availableGeometry()), _tupla(q.geometry()))
+                      for q in QGuiApplication.screens())
+        if telas != self._telas:
+            self._telas = telas
+            self._comp.mundo.definir_telas(telas)
 
     def quadro(self) -> None:
         dt = min(self._relogio.restart() / 1000.0, MAX_DT)
@@ -407,6 +417,7 @@ class Motor(QObject):
             self._timer.start(QUADRO_MS)
 
     def ler_tela(self) -> None:
+        self._ler_telas()
         if self.tela is None:
             return
         q = self._qtela or QGuiApplication.primaryScreen()

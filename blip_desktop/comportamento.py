@@ -514,7 +514,8 @@ class Comportamento:
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
                         cursor_cacavel=no_chao and self._cursor_cacavel(),
-                        dia=self.dia, hora=self.hora, economia=self.economia)
+                        dia=self.dia, hora=self.hora, economia=self.economia,
+                        outra_tela=no_chao and bool(self.mundo.saidas()))
 
     def _cursor_cacavel(self) -> bool:
         """Cursor parado há 3 s, perto (< 300·k), embaixo do meio da tela e ao
@@ -1867,7 +1868,7 @@ class Comportamento:
     def definir_area(self, area, monitor=None) -> None:
         self.area = tuple(float(v) for v in area)
         self.monitor = tuple(float(v) for v in monitor) if monitor else self.area
-        self.mundo.definir_area(self.area)
+        self.mundo.definir_area(self.area, self.monitor)
 
     def definir_lado(self, lado: float) -> None:
         self.lado = float(lado)
@@ -2403,6 +2404,8 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
+        if self.mundo.area != self.area:          # passou para outro monitor (mundo.atravessar)
+            self.area, self.monitor = self.mundo.area, self.mundo.monitor
         self._freio_passo()
         self._rede_passo()
         self._pipa_blip_passo()

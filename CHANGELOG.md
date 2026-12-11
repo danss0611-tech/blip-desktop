@@ -6,6 +6,8 @@ e vai na próxima versão (`ferramentas/publicar.py`).
 ## Ainda não lançado
 
 **Para o escritório**
+- **Anda pelos outros monitores**: com mais de um monitor lado a lado, de vez em quando vai até
+  a borda e passa para o do lado, andando se o chão de lá está na mesma altura, de hélice se não.
 - **Fala e pensa bem menos**: o que ele diz por conta própria (pensamento, comentário, sonho,
   programa na frente) espera uns minutos desde a última fala. O que você provoca, ele responde.
 - **Não fica mais preso em "reunião"** por registro velho do Windows (programa que já fechou ou
