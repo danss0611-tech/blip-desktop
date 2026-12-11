@@ -9,7 +9,8 @@
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
                                                     ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
                                                     ATUALIZAR: a atualização fingida (rodinha, falas, subida)
-  python ferramentas/folha.py balao SAIDA.png       o balão em todas as posições, entrada e saída
+  python ferramentas/folha.py balao SAIDA.png [TEMA]   o balão em todas as posições, entrada e saída
+                                                    (TEMA: escuro ou claro, como no Windows)
   python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]
                                                     um objeto do inventário: solto parado, jogado
                                                     ou clicado (a tela inteira, reduzida)
@@ -579,6 +580,9 @@ if __name__ == "__main__":
     elif sys.argv[1] == "idle":
         idle(sys.argv[2])
     elif sys.argv[1] == "balao":
+        if len(sys.argv) > 3:
+            from blip_desktop.balao import definir_tema
+            definir_tema(sys.argv[3])
         balao(sys.argv[2])
     elif sys.argv[1] == "solto":
         solto(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "jogar",
