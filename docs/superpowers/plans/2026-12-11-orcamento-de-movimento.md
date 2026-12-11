@@ -378,4 +378,8 @@ O que se lê aqui:
   e 4 no calmo, atos 11 de 12 e 6 de 6.
 - Em foco sobram 7 micros no lugar, e o histórico anti-repetição (6 últimos) faz um rodízio:
   tique e bocejo saem tanto quanto olhar em volta (~35/h cada, contra 15–25/h de tique e bocejo
-  antes). Anotado em `ideias.md`; o número não foi mudado.
+  antes). Corrigido depois, com o dono: em foco o sorteio dos micros ignora o histórico dos 6
+  últimos e fica só com "grupo diferente do último". No normal, digitando: olhar em volta
+  65 / 47 / 58, tique 15 / 8 / 8 (sementes 1 / 2 / 3). A ordem do sorteio mudou, então os outros
+  números do normal mexeram um pouco: atos 3 / 2 / 4, `anda` 4 / 1 / 5, `cruza` 1 / 0 / 1,
+  hélice 4 / 4 / 26 s/h.

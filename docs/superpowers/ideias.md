@@ -36,10 +36,9 @@ Da análise (`docs/analise-experiencia.md`), não entrou no plano:
   for muito.
 
 Notado ao aplicar:
-- **Rodízio dos micro em foco**: em foco sobram 7 micros no lugar e o histórico anti-repetição
-  guarda os 6 últimos, então o sorteio vira rodízio e o peso some. Tique e bocejo saem tanto
-  quanto olhar em volta (~35/h cada digitando). Saída possível: histórico menor para os micro
-  em foco, ou só "não repetir o último" ali.
+- **Rodízio dos micro em foco** (corrigido): em foco sobravam 7 micros no lugar e o histórico
+  dos 6 últimos virava rodízio. Fora do foco o mesmo acontece em parte (9 micros, 2–3 sobrando);
+  ficou como estava.
 - **A agitação quase não muda os atos no uso real**: com pausas curtas (ou longas, em que ele
   dorme), o gargalo é a pausa, não o teto. Na simulação os atos ficam em 1–7/h nos três níveis.
 - **Falas de vigilância que sobraram nos `app_*`** (F1 da análise): "Erro de digitação. Linha

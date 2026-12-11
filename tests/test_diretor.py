@@ -227,3 +227,16 @@ def test_ato_que_desloca_gasta_o_orcamento():
     for m in ("anda", "cruza"):
         assert ORCAMENTO_HORA[m]["normal"] - d.orcamento.restante(m, 3599.0, "normal") == \
             sum(mov(e) == m for e in ev)
+
+
+def test_em_foco_os_pesos_dos_micros_valem():
+    """Em foco sobram 7 micros no lugar; com o histórico dos 6 últimos o sorteio virava rodízio
+    e o tique (peso 4) saía tanto quanto olhar em volta (peso 30)."""
+    from collections import Counter
+    for semente in (1, 2, 3):
+        d = Diretor(random.Random(semente))
+        ev = [e for _, e in simular(d, 3600, ctx(mouse_parado_s=60.0, ocioso_s=2.0))]
+        n = Counter(ev)
+        assert n[Evento.OLHAR_EM_VOLTA] >= 3 * n[Evento.TIQUE], (semente, n)
+        assert n[Evento.TIQUE] <= 0.10 * len(ev), (semente, n)
+        assert all(a != b for a, b in zip(ev, ev[1:])), semente      # nunca o mesmo seguido

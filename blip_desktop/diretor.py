@@ -210,8 +210,10 @@ class Diretor:
             for e in CATALOGO:
                 if e.cat != cat or (so_fica and e.mov != "fica") or not self._pode(e, ctx, agora):
                     continue
-                bocejo_noturno = e.ev == E.BOCEJO and noite(ctx.hora)
-                if tentativa == 0 and ((e.ev in self._hist and not bocejo_noturno)
+                # em foco sobram poucos micros: o histórico dos 6 últimos viraria rodízio (e o
+                # peso sumiria); ali vale só o grupo diferente do último
+                livre_hist = (e.ev == E.BOCEJO and noite(ctx.hora)) or so_fica
+                if tentativa == 0 and ((e.ev in self._hist and not livre_hist)
                                        or e.grupo == self._ultimo_grupo.get(cat)):
                     continue
                 if tentativa == 1 and self._hist and self._hist[-1] == e.ev:

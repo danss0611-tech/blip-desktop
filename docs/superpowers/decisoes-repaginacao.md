@@ -190,3 +190,8 @@ Do `docs/diagnostico-steam.md`.
   pensamento esperam 15 s sem tocar em nada (ritmo cheio com 30 s), e a fala sozinho também.
   Sem leitura do Windows (ocioso infinito) quem manda é o mouse — custo se errado: lendo sem
   tocar em nada conta como pausa (o orçamento limita).
+- **Em foco, o sorteio dos micros não usa o histórico dos 6 últimos** (`diretor._escolher`
+  com `so_fica`): sobram só 7 micros no lugar, e o histórico virava rodízio, com o tique (peso 4)
+  saindo tanto quanto olhar em volta (peso 30). Ali vale só "grupo diferente do último" (e,
+  se não der, "não repetir o último"). Fora do foco o histórico continua — custo se errado:
+  olhar em volta volta mais vezes digitando (~1 em 3 micros).
