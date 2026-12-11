@@ -108,3 +108,92 @@ def test_chapeu_na_mao():
 
 def test_antenas_zero_some_com_as_antenas():
     assert render(quadro(antenas=0.0)) != render(quadro())
+
+
+# ---------------------------------------------------------------- silhueta e contraste (V1)
+def _lum(r, g, b):
+    """Luminância relativa (WCAG) de uma cor sRGB 0-255."""
+    def lin(c):
+        c /= 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def _contraste(l1, l2):
+    a, b = max(l1, l2), min(l1, l2)
+    return (a + 0.05) / (b + 0.05)
+
+
+def _sobre(q, fundo, lado=LADO):
+    img = QImage(lado, lado, QImage.Format.Format_ARGB32)
+    img.fill(QColor(*fundo))
+    p = QPainter(img)
+    desenhar_blip(p, q, lado)
+    p.end()
+    return img
+
+
+def _lum_media(img, pontos):
+    ls = [_lum(*(lambda c: (c.red(), c.green(), c.blue()))(img.pixelColor(x, y))) for x, y in pontos]
+    assert ls, "nenhum pixel medido"
+    return sum(ls) / len(ls)
+
+
+def _anel_fora_da_cabeca(q, lado=LADO):
+    """Pixels a até 1 px por fora do retângulo da cabeça, nos trechos retos (sem os cantos)."""
+    from blip_desktop.corpo import _geo_cabeca
+    from blip_desktop.rosto import CAB_R
+    u = lado / 26
+    x, y, l, a, *_ = _geo_cabeca(q.rosto)
+    x0, y0, x1, y1, r = x * u, (y + q.bob) * u, (x + l) * u, (y + a + q.bob) * u, CAB_R * u
+    pts = []
+    for py in range(lado):
+        for px in range(lado):
+            cx, cy = px + 0.5, py + 0.5
+            if x0 + r <= cx <= x1 - r and (0 < y0 - cy <= 1 or 0 < cy - y1 <= 1):
+                pts.append((px, py))
+            elif y0 + r <= cy <= y1 - r and (0 < x0 - cx <= 1 or 0 < cx - x1 <= 1):
+                pts.append((px, py))
+    return pts
+
+
+def _disco(cx, cy, raio):
+    return [(px, py) for py in range(int(cy - raio) - 1, int(cy + raio) + 2)
+            for px in range(int(cx - raio) - 1, int(cx + raio) + 2)
+            if (px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 <= raio ** 2]
+
+
+BRANCO, ESCURO = (255, 255, 255), (32, 32, 32)
+
+
+@pytest.mark.parametrize("lado", [48, 64])
+def test_cabeca_tem_borda_no_branco(lado):
+    q = quadro()
+    img = _sobre(q, BRANCO, lado)
+    l = _lum_media(img, _anel_fora_da_cabeca(q, lado))
+    assert _contraste(l, _lum(*BRANCO)) >= 3
+
+
+@pytest.mark.parametrize("led", [0.0, 0.1])
+def test_pontas_das_antenas_aparecem_no_escuro(led):
+    from blip_desktop.corpo import ponta_antena
+    q = quadro(led=led)
+    img = _sobre(q, ESCURO)
+    u = LADO / 26
+    for s in (-1, 1):
+        t = ponta_antena(q, s)
+        l = _lum_media(img, _disco(t.x() * u, t.y() * u, 1.0 * u))
+        assert _contraste(l, _lum(*ESCURO)) >= 3, (s, led)
+
+
+def test_maos_em_repouso_aparecem_no_escuro():
+    from blip_desktop.rosto import BASE_U, CAB_BASE
+    q = quadro()
+    img = _sobre(q, ESCURO)
+    u = LADO / 26
+    for mx, my in q.maos:
+        assert my >= CAB_BASE - 1                       # em repouso: só a ponta espia
+        pts = [(px, py) for px in range(int((mx - 0.8) * u), int((mx + 0.8) * u) + 1)
+               for py in range(int((CAB_BASE + 0.7) * u), int((BASE_U - 0.4) * u))]
+        l = _lum_media(img, pts)
+        assert _contraste(l, _lum(*ESCURO)) >= 3

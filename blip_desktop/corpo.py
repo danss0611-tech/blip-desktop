@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 
 from .animacao import Quadro
 from .desenho_chapeus import desenhar_chapeu
@@ -19,15 +19,20 @@ from .rosto import (
 )
 
 COR_CABECA = (200, 206, 220)
-COR_MEMBROS = (120, 128, 148)
+COR_CABECA_BAIXO = (168, 176, 194)      # o aro escurece para baixo: volume, não brilho
+COR_CONTORNO = (16, 20, 30)
+COR_MEMBROS = (150, 158, 178)
 COR_VISOR = (10, 14, 24)
 COR_ROSA = (255, 86, 150)
 COR_OLHOS = (120, 220, 255)
 COR_ERRO = (255, 70, 70)
-COR_LED_APAGADO = (48, 54, 70)
+COR_LED_APAGADO = (100, 110, 134)
 COR_BRILHO = (235, 240, 250)
 COR_PENSA = (150, 158, 175)
 COR_NOTA = (190, 196, 210)
+
+CONTORNO_U = 0.45                       # contorno escuro por fora (~1 px a 64 px; mínimo 1 px)
+LED_R = 1.2
 
 ZZZ_CICLO_S = 3.6
 CORACAO_CICLO_S = 2.4
@@ -96,28 +101,36 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     p.translate(0, q.bob)
     R = q.rosto
     cx_, cy_, cl, ca, vx, vy, vl, va = _geo_cabeca(R)
+    c = max(CONTORNO_U, 1.0 / u)        # nunca menos de 1 px (tamanho Pequeno)
 
     # antenas (atrás da cabeça)
     if q.helice > 0:
-        _helice(p, q, cy_)
+        _helice(p, q, cy_, c)
     elif q.antenas > 0:
         for s in (-1, 1):
             b, t = base_antena(R, s), ponta_antena(q, s)
             t = QPointF(b.x() + (t.x() - b.x()) * q.antenas, b.y() + (t.y() - b.y()) * q.antenas)
+            _traco(p, COR_CONTORNO, 0.8 + 2 * c)
+            p.drawLine(b, t)
             _traco(p, COR_MEMBROS, 0.8)
             p.drawLine(b, t)
+            _cheio(p, COR_CONTORNO)
+            p.drawEllipse(t, LED_R + c, LED_R + c)
             _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
-            p.drawEllipse(t, 1.2, 1.2)
+            p.drawEllipse(t, LED_R, LED_R)
 
     # mãos em repouso (atrás da cabeça, só a ponta espia)
-    _cheio(p, COR_MEMBROS)
-    for mx, my in q.maos:
-        if my >= CAB_BASE - 1:
-            p.drawEllipse(QPointF(mx, my), MAO_R, MAO_R)
+    _maos(p, [m for m in q.maos if m[1] >= CAB_BASE - 1], c)
 
-    # cabeça = visor quase total
+    # cabeça = visor quase total, com contorno por fora e o aro em dois tons
     raio = CAB_R * min(R.sx, R.sy)
-    _cheio(p, COR_CABECA)
+    _cheio(p, COR_CONTORNO)
+    _ret(p, cx_ - c, cy_ - c, cl + 2 * c, ca + 2 * c, raio + c)
+    aro = QLinearGradient(0, cy_, 0, cy_ + ca)
+    aro.setColorAt(0, _cor(COR_CABECA))
+    aro.setColorAt(1, _cor(COR_CABECA_BAIXO))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QBrush(aro))
     _ret(p, cx_, cy_, cl, ca, raio)
     _cheio(p, COR_VISOR)
     _ret(p, vx, vy, vl, va, raio - BORDA)
@@ -160,10 +173,7 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
         p.restore()
 
     # mãos agindo (na frente da cabeça)
-    _cheio(p, COR_MEMBROS)
-    for mx, my in q.maos:
-        if my < CAB_BASE - 1:
-            p.drawEllipse(QPointF(mx, my), MAO_R, MAO_R)
+    _maos(p, [m for m in q.maos if m[1] < CAB_BASE - 1], c)
 
     # efeitos
     if q.humor == Humor.DORMINDO:
@@ -179,13 +189,24 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     p.restore()
 
 
-def _helice(p: QPainter, q: Quadro, topo: float) -> None:
+def _maos(p: QPainter, maos, c: float) -> None:
+    """Mãos com contorno escuro por fora."""
+    for rgb, r in ((COR_CONTORNO, MAO_R + c), (COR_MEMBROS, MAO_R)):
+        _cheio(p, rgb)
+        for mx, my in maos:
+            p.drawEllipse(QPointF(mx, my), r, r)
+
+
+def _helice(p: QPainter, q: Quadro, topo: float, c: float) -> None:
     cx = CENTRO_X + q.rosto.virar
-    _traco(p, COR_MEMBROS, 0.8)
-    p.drawLine(QPointF(cx, topo + 0.4), QPointF(cx, topo - 2.4))
     meia = 6.5 * abs(math.cos(q.helice))
-    _traco(p, COR_MEMBROS, 1.1)
-    p.drawLine(QPointF(cx - meia, topo - 2.6), QPointF(cx + meia, topo - 2.6))
+    for rgb, extra in ((COR_CONTORNO, 2 * c), (COR_MEMBROS, 0.0)):
+        _traco(p, rgb, 0.8 + extra)
+        p.drawLine(QPointF(cx, topo + 0.4), QPointF(cx, topo - 2.4))
+        _traco(p, rgb, 1.1 + extra)
+        p.drawLine(QPointF(cx - meia, topo - 2.6), QPointF(cx + meia, topo - 2.6))
+    _cheio(p, COR_CONTORNO)
+    p.drawEllipse(QPointF(cx, topo - 2.6), 1.0 + c, 1.0 + c)
     _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
     p.drawEllipse(QPointF(cx, topo - 2.6), 1.0, 1.0)
 
