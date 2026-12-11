@@ -57,6 +57,20 @@ LEITURA_AFIRMADA = [
     "ele tá digitando",
 ]
 
+# gatilhos em que ele comenta o PC da pessoa (o que ela faz, não o que fazem com ele)
+OLHA_O_PC = ("app_*", "copiou_muito", "caps_lock", "voo", "pousou_longe", "lupa",
+             "carta_lida", "aviao_chegou", "spotify", "easter", "papo")
+
+# nesses: constatar o que a pessoa faz é proibido (pode imaginar, perguntar, apostar)
+# ("eu li por cima" é a regra dele, não o PC da pessoa)
+CONSTATA = re.compile(r"\beu (vi|li(?! por cima)|leio|vigio|anoto|anotei|conto|contei|sei onde)\b"
+                      r"|\bt[ôo] (lendo|anotando)\b|\btenho a lista\b|\bj[áa] li\b"
+                      r"|\bvi su[as]\b|\beu vejo tudo\b|\bsua cara\b|\bsuas abas\b"
+                      r"|\bfingir que não li\b")
+
+# gatilhos em que um número sorteado seria dito como fato sobre o PC da pessoa
+SEM_NUMERO = ("app_*", "copiou_muito", "caps_lock")
+
 # personagem ou frase famosa de terceiros (CLAUDE.md, regra 4)
 DE_TERCEIROS = ["receio que não posso", "42. sempre 42", "três leis", "29 de agosto",
                 "eu voltarei", "preciso de entrada"]
@@ -94,6 +108,24 @@ def test_nenhuma_fala_afirma_que_leu(falas):
     textos = {f.id: " ".join(f.texto.lower().replace("|", "").replace("\n", " / ").split())
               for f in falas}
     ruins = [(i, t) for i, txt in textos.items() for t in LEITURA_AFIRMADA if t in txt]
+    assert not ruins
+
+
+def _texto_corrido(f):
+    return " ".join(f.texto.lower().replace("|", "").replace("\n", " / ").split())
+
+
+def test_nao_constata_o_que_a_pessoa_faz(falas):
+    """Sobre o PC da pessoa ele imagina, pergunta ou aposta; nunca diz que viu, leu ou anotou."""
+    ruins = [(f.id, m.group(0)) for chave in OLHA_O_PC for f in _do_gatilho(falas, chave)
+             for m in [CONSTATA.search(_texto_corrido(f))] if m]
+    assert not ruins
+
+
+def test_sem_numero_inventado_sobre_o_pc(falas):
+    """'{12-47} abas' é número sorteado dito como fato sobre o que ele não vê."""
+    ruins = [f.id for chave in SEM_NUMERO for f in _do_gatilho(falas, chave)
+             if "{" in f.texto.lower().replace("nota {", "")]   # "Nota {2-6}" é opinião, vale
     assert not ruins
 
 

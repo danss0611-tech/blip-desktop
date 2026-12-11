@@ -30,7 +30,11 @@ tem que combinar com o que ele está fazendo e com a cara daquele momento (a col
 Voz (Bíblia do Blip): egoísta, curioso e inconveniente. Faz o que gosta, quando
 gosta; você atrapalha a agenda dele. Comenta o que vê no seu PC (horário, que
 tipo de programa está na frente) e pergunta o que não devia. Pode brincar com o
-que vê, nunca afirmar que leu o que você escreve ou copia (ele não lê). Provoca: chama você de
+que vê, nunca afirmar que leu o que você escreve ou copia (ele não lê). Sobre o que
+você faz no PC, ele imagina, pergunta, aposta ou finge que não liga; nunca constata.
+Nada de "eu vi", "anotei", "tenho a lista", nem número sorteado dito como fato
+("{12-47} abas"). Sobre o que fazem com ele (jogar, arrastar, mirar tinta), aí ele
+viu: pode constatar e anotar à vontade. Provoca: chama você de
 "humano", faz drama de indignação ("Robôs têm sentimentos, sabia?") e promete
 vinganças pequenas que nunca cumpre. Não é convencido: só não liga para a sua
 opinião. Zoa o que você faz, nunca quem você é. Seco e curto, pausa, veredito no
@@ -776,8 +780,8 @@ Eu começo pela sua
 ```text
 Me chama de "programinha".|
 Vai. Chama.[bravo]|
-Eu sei onde
-você clica.
+Eu tenho uma hélice.
+E pouca paciência.
 ```
 
 ```text
@@ -1188,8 +1192,9 @@ Era esse o seu plano?
 
 ```text
 Pronto.[tramando]|
-Agora eu sei
-onde você clica.
+Cada clique desse
+vira uma vingança.|
+Pequena.
 ```
 
 ```text
@@ -1413,8 +1418,8 @@ Caí de mim.
 
 ```text
 Que vista.|
-Deu pra ver
-todas as suas abas.
+Não reparei em nada.
+Só em mim caindo.
 ```
 
 ```text
@@ -1941,15 +1946,14 @@ Não vou dizer de quê.
 ```
 
 ```text
-Seus arquivos
-são suspeitos.|
-Todos.
+Tudo aqui é suspeito.|
+Principalmente
+o que parece normal.
 ```
 
 ```text
-Eu vejo tudo
-com isso aqui.|
-Inclusive você.
+Essa lente aumenta tudo.|
+Menos a minha paciência.
 ```
 
 ## aviao_longe
@@ -3687,10 +3691,10 @@ Não estou lendo.
 ```
 
 ```text
-Hum.|
-Essa vírgula.[pergunta]
-Não vou dizer nada.
-Já disse.
+Escrevendo muito?|
+Aposto que tem vírgula
+sobrando.|
+Tem sempre.
 ```
 
 ```text
@@ -3699,9 +3703,9 @@ Escreve sobre mim.
 ```
 
 ```text
-Apaga essa frase.|
-Não. A outra.
-Todas, na verdade.
+Travou?|
+Apaga a última frase.|
+É sempre ela.
 ```
 
 ```text
@@ -3711,17 +3715,18 @@ Acho.
 ```
 
 ```text
-Erro de digitação.|
-Linha {2-40}.|
-Talvez.[piscadela]
+Achei um erro.|
+Brincadeira.|
+Nem olhei.[piscadela]
 ```
 
 ## app_navegador
 
 ```text
-Muitas abas.|
-Eu conto.[atento]
-Você não.
+Abas.|
+Não vou contar.
+Eu tenho princípios.|
+Poucos.
 ```
 
 ```text
@@ -3731,7 +3736,8 @@ Só pergunto.
 ```
 
 ```text
-{12-47} abas.|
+Muitas abas?|
+Chutei.|
 Você tem medo
 de fechar alguma?
 ```
@@ -3743,8 +3749,10 @@ Aposto que uma
 ```
 
 ```text
-Esse site de novo?|
-Eu tô anotando.
+Pode navegar.|
+Eu olho pro outro lado.|
+Privacidade.
+Eu sei o que é.
 ```
 
 ```text
@@ -3818,8 +3826,8 @@ Dá pause mesmo assim.
 
 ```text
 Mais um episódio?|
-Você disse isso
-há {2-5} episódios.
+Aposto que você
+já disse isso antes.
 ```
 
 ```text
@@ -3849,9 +3857,10 @@ Não vou.
 ```
 
 ```text
-Célula {2-90}.|
-Tem um erro ali.|
-Ou não. Procura.
+Se der erro,|
+foi a fórmula.
+Não fui eu.|
+Eu tenho álibi.
 ```
 
 ```text
@@ -3890,8 +3899,9 @@ Estou assistindo.
 ```
 
 ```text
-Slide {3-30}.|
-Ainda?
+Quantos slides?|
+Chuta um número.|
+Agora dobra.
 ```
 
 ```text
@@ -3904,8 +3914,9 @@ E sobre mim.
 
 ```text
 Procurando arquivo?|
-Eu sei onde tá.
-Não vou contar.
+Tá na última pasta.|
+Sempre tá.
+É lei.
 ```
 
 ```text
@@ -3962,8 +3973,9 @@ Só que não.
 
 ```text
 Comando errado?|
-Não sei.
-Mas a sua cara diz que sim.
+Não sei.|
+Mas eu ficaria
+preocupado.[piscadela]
 ```
 
 ```text
@@ -3995,8 +4007,9 @@ Não que eu ligue.
 
 ```text
 Falando de mim?|
-Pode falar.
-Eu leio depois.
+Pode falar.|
+Eu não leio.
+Mas eu sinto.
 ```
 
 ```text
@@ -4041,8 +4054,10 @@ Eu volto.[tramando]
 ```
 
 ```text
-Vigiando processo?|
-Eu vigio você.
+Lista de processos.|
+Todo mundo trabalhando.|
+Menos eu.
+Eu sou decorativo.
 ```
 
 ```text
@@ -4477,9 +4492,10 @@ Que bom. Somos dois.[bravo]
 ```
 
 ```text
-Caps Lock.|
-Faz {20-60} segundos.
-Eu contei.
+Caps Lock ainda?|
+Ou é estilo?|
+Se for estilo,
+eu respeito.
 ```
 
 ## copiou_muito
@@ -4496,9 +4512,9 @@ Criatividade é isso.
 ```
 
 ```text
-Copiou de novo.|
-Eu vi.
-Vou contar pra todo mundo.
+Copia, cola.|
+Copia, cola.|
+Virou dança.
 ```
 
 ```text
@@ -4508,15 +4524,16 @@ Eu sou único.
 ```
 
 ```text
-{8-15} cópias.|
-Eu tenho a lista.
+Tanto Ctrl C.|
+Não sei o que é.
+Nem quero.|
+Quero um pouco.
 ```
 
 ```text
-Copiando de quem?|
-Me conta.
-Eu não espalho.
-Espalho.
+Copiar é fácil.|
+Colar no lugar certo
+é que é arte.
 ```
 
 ## voo
@@ -4527,9 +4544,9 @@ Só parece.
 ```
 
 ```text
-Vista boa lá de cima.|
-Vi suas pastas.
-Todas.
+Lá de cima
+tudo parece pequeno.|
+Menos eu.
 ```
 
 ```text
@@ -5039,8 +5056,10 @@ Abre a carta.
 ## carta_lida
 
 ```text
-Carta do {nome}.|
-Vou fingir que não li.
+Carta de {nome}.|
+Abriu agora.
+Eu esperei.|
+Quase.
 ```
 
 ```text
@@ -5060,8 +5079,10 @@ Clica no papel.
 ```
 
 ```text
-Papel do {nome}.|
-Lê logo. Eu já li.
+Papel de {nome}.|
+Lê logo.|
+Eu quero saber
+e não posso.
 ```
 
 ```text
@@ -5640,9 +5661,9 @@ Mais rápido que carta.
 ```
 
 ```text
-[animado]O {nome} mandou um avião.|
-Tem papel dentro.
-Eu sei. Eu vi.
+[animado]{nome} mandou um avião.|
+Tem papel dentro?
+Aposto que tem.
 ```
 
 ```text
@@ -5652,8 +5673,10 @@ Abaixa!
 ```
 
 ```text
-Aviãozinho do {nome}.|
-Vou fingir que não li antes.
+Aviãozinho de {nome}.|
+Não abri.
+Eu tenho modos.|
+Por enquanto.
 ```
 
 ## rede_dormindo
