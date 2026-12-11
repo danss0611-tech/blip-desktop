@@ -3,8 +3,10 @@
 Escolhe o que o Blip faz sozinho: categorias com intervalos próprios (micro,
 atos, pensamentos), pesos, anti-repetição (fora dos últimos 6 e de grupo
 diferente do último da categoria; senão, só "não repetir o último"), cota de
-atos por hora e eventos raros com bilhete diário. Só decide; quem executa é
-`cenas.py`. Quem chama garante que o Blip está livre.
+atos por hora, eventos raros com bilhete diário, e foco e orçamento de movimento
+(`movimento.py`): com tecla ou mouse nos últimos segundos só sai micro no lugar, e o que
+desloca tem teto por hora. Só decide; quem executa é `cenas.py`. Quem chama garante que o
+Blip está livre.
 """
 from __future__ import annotations
 
@@ -12,6 +14,8 @@ import random
 from collections import deque
 from dataclasses import dataclass
 from enum import Enum, auto
+
+from .movimento import Orcamento, em_foco
 
 
 class Evento(Enum):
@@ -73,6 +77,7 @@ class Entrada:
     peso: int
     um_em_dia: int = 0          # > 0: bilhete diário de 1 em N
     uma_por_dia: bool = False
+    mov: str = "fica"           # movimento (movimento.py): fica no lugar, anda ou cruza a tela
 
 
 M, A, P = Categoria.MICRO, Categoria.ATO, Categoria.PENSAMENTO
@@ -85,27 +90,27 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.ESPREGUICAR, M, "corpo", 8),
     Entrada(E.COCAR, M, "gesto", 10),
     Entrada(E.TIQUE, M, "glitch", 4),
-    Entrada(E.PASSEAR, M, "corpo", 12),
-    Entrada(E.VOO_CURTO, M, "voo", 14),
+    Entrada(E.PASSEAR, M, "corpo", 12, mov="anda"),
+    Entrada(E.VOO_CURTO, M, "voo", 14, mov="anda"),
     Entrada(E.ACENAR, A, "gesto", 8),
     Entrada(E.DANCAR, A, "corpo", 6),
     Entrada(E.ASSOBIAR, A, "som", 6),
     Entrada(E.CANTAROLAR, A, "som", 6),
     Entrada(E.TRAMAR, A, "travessura", 8),
-    Entrada(E.BOLA, A, "adereco", 10),
+    Entrada(E.BOLA, A, "adereco", 10, mov="anda"),
     Entrada(E.CAFE, A, "adereco", 8),
     Entrada(E.LIVRO, A, "adereco", 8),
     Entrada(E.VASSOURA, A, "adereco", 6),
     Entrada(E.LUPA, A, "adereco", 6),
     Entrada(E.AVIAO, A, "adereco", 6),
-    Entrada(E.SENTAR_JANELA, A, "tela", 8),
-    Entrada(E.CACAR_CURSOR, A, "tela", 6),
-    Entrada(E.ESPIAR_BORDA, A, "tela", 5),
-    Entrada(E.ESCONDER_BARRA, A, "tela", 5),
-    Entrada(E.PASSEIO_VOANDO, A, "voo", 45),
-    Entrada(E.OUTRA_TELA, A, "monitor", 15),
-    Entrada(E.SKATE, A, "adereco", 6),
-    Entrada(E.PISTA, A, "skate", 7),
+    Entrada(E.SENTAR_JANELA, A, "tela", 8, mov="cruza"),
+    Entrada(E.CACAR_CURSOR, A, "tela", 6, mov="anda"),
+    Entrada(E.ESPIAR_BORDA, A, "tela", 5, mov="cruza"),
+    Entrada(E.ESCONDER_BARRA, A, "tela", 5, mov="anda"),
+    Entrada(E.PASSEIO_VOANDO, A, "voo", 45, mov="cruza"),
+    Entrada(E.OUTRA_TELA, A, "monitor", 15, mov="cruza"),
+    Entrada(E.SKATE, A, "adereco", 6, mov="anda"),
+    Entrada(E.PISTA, A, "skate", 7, mov="cruza"),
     Entrada(E.TROCAR_CHAPEU, A, "chapeu", 3, uma_por_dia=True),
     Entrada(E.PENSAMENTO, P, "pensa", 1),
 )
@@ -115,7 +120,8 @@ HISTORICO = 6
 COTA_HORA = {"calmo": 6, "normal": 12, "agitado": 20}
 RITMO_ATOS = {"calmo": 1.5, "normal": 1.0, "agitado": 0.6}
 ECONOMIA_COTA = 0.5                   # na bateria (opção ligada): metade dos atos por hora
-MEXENDO_S, OLHANDO_S = 5.0, 20.0     # mouse parado: < 5 só micro; ≥ 20 tudo
+MEXENDO_S, OLHANDO_S = 15.0, 30.0    # sem tecla nem mouse: < 15 só micro; ≥ 30 tudo
+INTERVALO_MICRO = {"calmo": (12.0, 40.0), "normal": (6.0, 20.0), "agitado": (5.0, 15.0)}
 CLIQUE_SEGURA_S = 10.0
 FOLGA_MICRO_S = 6.0                  # o micro não emenda no ato
 HORA_S = 3600.0
@@ -142,6 +148,7 @@ class Contexto:
     hora: int
     economia: bool = False               # na bateria com a economia ligada: menos atos
     outra_tela: bool = False             # tem monitor do lado para onde ele pode ir
+    ocioso_s: float = float("inf")       # sem tecla nem mouse no Windows (inf = não leu)
 
 
 class Diretor:
@@ -154,6 +161,7 @@ class Diretor:
         self._liberados: set[Evento] = set()
         self._usados_hoje: set[Evento] = set()
         self._fichas, self._t_fichas = FICHAS_INICIO, agora
+        self.orcamento = Orcamento()            # teto de deslocamentos por hora (movimento.py)
         self._iv_ato = self._intervalo(A, "normal", 12)
         self._prox = {M: agora + self._intervalo(M, "normal", 12),
                       A: agora + self._iv_ato,
@@ -163,7 +171,7 @@ class Diretor:
     def _intervalo(self, cat: Categoria, agitacao: str, hora: int) -> float:
         u = self._rng.uniform
         if cat == M:
-            return u(6.0, 20.0)
+            return u(*INTERVALO_MICRO.get(agitacao, INTERVALO_MICRO["normal"]))
         if cat == A:
             return u(30.0, 120.0) * RITMO_ATOS.get(agitacao, 1.0)
         return u(150.0, 420.0) * (0.7 if noite(hora) else 1.0)
@@ -176,8 +184,10 @@ class Diretor:
         self._liberados = {e.ev for e in CATALOGO
                            if e.um_em_dia > 0 and self._rng.randrange(e.um_em_dia) == 0}
 
-    def _pode(self, e: Entrada, ctx: Contexto) -> bool:
+    def _pode(self, e: Entrada, ctx: Contexto, agora: float) -> bool:
         if e.ev not in ctx.permitidos:
+            return False
+        if e.mov != "fica" and not self.orcamento.pode(e.mov, agora, ctx.agitacao, ctx.economia):
             return False
         if e.cat == P and not ctx.pode_falar:
             return False
@@ -193,11 +203,12 @@ class Diretor:
             return False
         return True
 
-    def _escolher(self, cat: Categoria, ctx: Contexto) -> Evento | None:
+    def _escolher(self, cat: Categoria, ctx: Contexto, agora: float,
+                  so_fica: bool = False) -> Evento | None:
         for tentativa in (0, 1):
             pesos: list[tuple[Evento, float]] = []
             for e in CATALOGO:
-                if e.cat != cat or not self._pode(e, ctx):
+                if e.cat != cat or (so_fica and e.mov != "fica") or not self._pode(e, ctx, agora):
                     continue
                 bocejo_noturno = e.ev == E.BOCEJO and noite(ctx.hora)
                 if tentativa == 0 and ((e.ev in self._hist and not bocejo_noturno)
@@ -224,6 +235,7 @@ class Diretor:
         self._ultimo_grupo[e.cat] = e.grupo
         if e.uma_por_dia or e.um_em_dia > 0:
             self._usados_hoje.add(ev)
+        self.orcamento.gastar(e.mov, agora)
         if e.cat == A:
             self._atos.append(agora)
 
@@ -236,25 +248,27 @@ class Diretor:
     def tick(self, agora: float, ctx: Contexto) -> Evento | None:
         """Chame com o Blip livre. Devolve o evento a fazer agora (ou None)."""
         self._conferir_dia(ctx.dia)
-        parado = ctx.mouse_parado_s
-        if parado >= MEXENDO_S and agora >= self._prox[P]:
+        livre = min(ctx.mouse_parado_s, ctx.ocioso_s)      # sem tecla nem mouse
+        foco = em_foco(livre)
+        if not foco and livre >= MEXENDO_S and agora >= self._prox[P]:
             self._prox[P] = agora + self._intervalo(P, ctx.agitacao, ctx.hora)
-            ev = self._escolher(P, ctx)
+            ev = self._escolher(P, ctx, agora)
             if ev is not None:
                 self._registrar(ev, agora)
                 return ev
-        meia_atencao = parado < OLHANDO_S
+        meia_atencao = livre < OLHANDO_S
         cota = COTA_HORA.get(ctx.agitacao, 12)
         if ctx.economia:
             cota = max(1, round(cota * ECONOMIA_COTA))
-        ritmo = cota / HORA_S * (0.5 if meia_atencao and parado >= MEXENDO_S else 1.0)
+        ritmo = cota / HORA_S * (0.5 if meia_atencao and livre >= MEXENDO_S else 1.0)
         self._fichas = min(FICHAS_MAX, self._fichas + max(0.0, agora - self._t_fichas) * ritmo)
         self._t_fichas = agora
-        if parado >= MEXENDO_S and agora >= self._prox[A] + (self._iv_ato if meia_atencao else 0.0):
+        if (not foco and livre >= MEXENDO_S
+                and agora >= self._prox[A] + (self._iv_ato if meia_atencao else 0.0)):
             self._iv_ato = self._intervalo(A, ctx.agitacao, ctx.hora)
             self._prox[A] = agora + self._iv_ato
             if self._fichas >= 1.0 and self.atos_na_hora(agora) < cota:
-                ev = self._escolher(A, ctx)
+                ev = self._escolher(A, ctx, agora)
                 if ev is not None:
                     self._registrar(ev, agora)
                     self._fichas -= 1.0
@@ -262,7 +276,7 @@ class Diretor:
                     return ev
         if agora >= self._prox[M]:
             self._prox[M] = agora + self._intervalo(M, ctx.agitacao, ctx.hora)
-            ev = self._escolher(M, ctx)
+            ev = self._escolher(M, ctx, agora, so_fica=foco)
             if ev is not None:
                 self._registrar(ev, agora)
                 return ev

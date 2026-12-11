@@ -1,6 +1,7 @@
 import random
 
-from blip_desktop.diretor import Categoria, Contexto, Diretor, Evento, categoria
+from blip_desktop.diretor import _ENTRADA, Categoria, Contexto, Diretor, Evento, categoria
+from blip_desktop.movimento import ORCAMENTO_HORA
 
 TODOS = frozenset(Evento)
 
@@ -41,7 +42,7 @@ def test_cota_por_hora():
 def test_meia_atencao_dobra_intervalo_dos_atos():
     d1, d2 = Diretor(random.Random(3)), Diretor(random.Random(3))
     olhando = [e for _, e in simular(d1, 3 * 3600, ctx(agitacao="agitado")) if categoria(e) == Categoria.ATO]
-    meia = [e for _, e in simular(d2, 3 * 3600, ctx(agitacao="agitado", mouse_parado_s=10.0))
+    meia = [e for _, e in simular(d2, 3 * 3600, ctx(agitacao="agitado", mouse_parado_s=20.0))
             if categoria(e) == Categoria.ATO]
     assert 0 < len(meia) < len(olhando)
 
@@ -119,15 +120,18 @@ def test_passeio_voando_e_ato_comum():
     assert voo.cat == Categoria.ATO and voo.peso / sum(e.peso for e in atos) >= 0.25
 
 
-def test_voo_curto_e_micro_frequente():
+def test_voo_curto_e_micro_frequente_mas_dentro_do_orcamento():
+    """O voo curto continua um micro comum, mas o orçamento de movimento segura quantos saem
+    por hora (antes eram 12 ou mais)."""
     from blip_desktop.diretor import CATALOGO, Categoria
+    from blip_desktop.movimento import ORCAMENTO_HORA
     curto = next(e for e in CATALOGO if e.ev == Evento.VOO_CURTO)
     micros = [e for e in CATALOGO if e.cat == Categoria.MICRO]
     assert curto.cat == Categoria.MICRO and curto.peso / sum(e.peso for e in micros) >= 0.10
     d = Diretor(random.Random(4))
     voos = sum(e in (Evento.VOO_CURTO, Evento.PASSEIO_VOANDO)
                for _, e in simular(d, 3600, ctx(mouse_parado_s=60.0)))
-    assert voos >= 12                                   # bem mais que um ou dois por hora
+    assert 1 <= voos <= ORCAMENTO_HORA["anda"]["normal"] + ORCAMENTO_HORA["cruza"]["normal"]
 
 
 def test_na_bateria_metade_dos_atos_por_hora():
@@ -144,3 +148,81 @@ def test_na_bateria_metade_dos_atos_por_hora():
 
 def test_economia_desligada_por_padrao():
     assert ctx().economia is False
+
+
+# ------------------------------------------------------------ foco e orçamento de movimento
+def mov(ev):
+    return _ENTRADA[ev].mov
+
+
+def test_classificacao_do_movimento():
+    anda = {Evento.PASSEAR, Evento.VOO_CURTO, Evento.CACAR_CURSOR, Evento.BOLA, Evento.SKATE,
+            Evento.ESCONDER_BARRA}
+    cruza = {Evento.PASSEIO_VOANDO, Evento.OUTRA_TELA, Evento.SENTAR_JANELA, Evento.ESPIAR_BORDA,
+             Evento.PISTA}
+    for ev, e in _ENTRADA.items():
+        esperado = "anda" if ev in anda else "cruza" if ev in cruza else "fica"
+        assert e.mov == esperado, ev
+    assert mov(Evento.AVIAO) == "fica"           # o avião voa, ele fica
+
+
+def test_contexto_sem_ocioso_e_infinito():
+    assert ctx().ocioso_s == float("inf")
+
+
+def _so_micro_no_lugar(ev):
+    assert ev, "ele congelou: nenhum micro"
+    assert all(categoria(e) == Categoria.MICRO for _, e in ev), ev
+    assert all(mov(e) == "fica" for _, e in ev), ev
+
+
+def test_em_foco_teclado_so_micro_no_lugar():
+    """Digitando (ocioso do Windows baixo) com o mouse parado: nada de ato, pensamento nem
+    deslocamento, mas ele segue vivo."""
+    for semente in (1, 2, 3):
+        d = Diretor(random.Random(semente))
+        _so_micro_no_lugar(simular(d, 3600, ctx(mouse_parado_s=60.0, ocioso_s=2.0)))
+
+
+def test_em_foco_so_mouse_sem_leitura_do_windows():
+    for semente in (1, 2, 3):
+        d = Diretor(random.Random(semente))
+        _so_micro_no_lugar(simular(d, 3600, ctx(mouse_parado_s=2.0)))
+
+
+def test_na_pausa_saem_atos_dentro_do_orcamento():
+    for agit in ("calmo", "normal", "agitado"):
+        for semente in (1, 2, 3):
+            d = Diretor(random.Random(semente))
+            ev = [e for _, e in simular(d, 3600, ctx(agitacao=agit, mouse_parado_s=60.0, ocioso_s=60.0))]
+            assert any(categoria(e) == Categoria.ATO for e in ev), (agit, semente)
+            for m in ("anda", "cruza"):
+                n = sum(mov(e) == m for e in ev)
+                assert n <= ORCAMENTO_HORA[m][agit], (agit, semente, m, n)
+
+
+def test_micro_segue_a_agitacao():
+    n = {}
+    for agit in ("calmo", "normal", "agitado"):
+        d = Diretor(random.Random(5))
+        n[agit] = sum(categoria(e) == Categoria.MICRO
+                      for _, e in simular(d, 3600, ctx(agitacao=agit, ocioso_s=60.0)))
+    assert n["calmo"] < n["normal"] < n["agitado"], n
+
+
+def test_orcamento_esgotado_nao_trava_o_diretor():
+    d = Diretor(random.Random(6))
+    for m in ("anda", "cruza"):
+        for _ in range(ORCAMENTO_HORA[m]["agitado"]):
+            d.orcamento.gastar(m, 0.0)
+    ev = [e for _, e in simular(d, 1800, ctx(ocioso_s=60.0), t0=1.0)]
+    assert any(categoria(e) == Categoria.ATO for e in ev)
+    assert all(mov(e) == "fica" for e in ev), ev
+
+
+def test_ato_que_desloca_gasta_o_orcamento():
+    d = Diretor(random.Random(7))
+    ev = [e for _, e in simular(d, 3600, ctx(ocioso_s=60.0))]
+    for m in ("anda", "cruza"):
+        assert ORCAMENTO_HORA[m]["normal"] - d.orcamento.restante(m, 3599.0, "normal") == \
+            sum(mov(e) == m for e in ev)
