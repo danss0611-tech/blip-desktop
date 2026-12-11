@@ -59,7 +59,7 @@ class Forma(Enum):
     ARCO = auto()        # ^  (feliz)
     CURVA = auto()       # ‿  (dormindo)
     CORACAO = auto()
-    XIS = auto()
+    ESPIRAL = auto()     # @ (tonto): espiral na cor dos olhos, no lugar do X vermelho
     NENHUM = auto()      # olho que não aparece
     CARREGANDO = auto()  # rodinha de carregamento (arco de 270° girando)
     REDONDO = auto()     # o o  (surpreso): pílula de cantos inteiros, pisca como ela
@@ -136,7 +136,9 @@ def rosto_do_humor(h: Humor) -> Rosto:
     elif h == H.ATENTO:                 # um pouco maiores e mais altos, antenas eretas
         _ambos(r, w=3.2, h=4.9, dy=-0.5); r.sx, r.sy = 0.98, 1.04; _queda(r, -0.33)
     elif h == H.ERRO:
-        _ambos(r, forma=Forma.XIS); _queda(r, 0.8)
+        # "tonto", não "falha": espirais de tamanhos diferentes, cabeça torta, antenas tortas
+        _ambos(r, forma=Forma.ESPIRAL, w=3.6, h=3.6); r.olhos[1].w = r.olhos[1].h = 2.9
+        r.virar = -0.15; r.queda_e, r.queda_d = 0.9, -0.4
     elif h == H.SURPRESO:               # "o o": redondos e menores, cabeça esticada
         _ambos(r, forma=Forma.REDONDO, w=3.2, h=3.2); r.sx, r.sy = 0.96, 1.08; _queda(r, -0.33)
     elif h == H.BRAVO:

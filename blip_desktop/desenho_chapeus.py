@@ -247,13 +247,15 @@ def _bone_cutuque(p: QPainter) -> None:
     p.restore()
     _brilho(p, _curva((-5.0, -2.2), (-5.0, -4.6), (-3.4, -6.0), (-1.4, -6.4)), 0.85, 0.45, cupula)
     _pompom(p, 0.0, -5.95, 0.85, COR_BONE_ABA, fofo=False)                  # botãozinho
-    # "X" de "não cutuque", num remendo
-    remendo = QPainterPath()
-    remendo.addEllipse(QPointF(0.0, -2.95), 2.25, 2.0)
-    _pintar(p, remendo, _vertical(COR_BRANCO, -5.0, -1.0, 0.0, 0.1), contorno=False)
-    p.setPen(_caneta(COR_VERMELHO, 0.85))
-    p.drawLine(QPointF(-1.0, -3.95), QPointF(1.0, -1.95))
-    p.drawLine(QPointF(-1.0, -1.95), QPointF(1.0, -3.95))
+    # estrelinha na cor do boné, mais clara (o X vermelho lembrava fechar/alerta)
+    pontas = []
+    for k in range(10):
+        r = 2.0 if k % 2 == 0 else 0.85
+        a = math.radians(-90 + 36 * k)
+        pontas.append((math.cos(a) * r, -3.0 + math.sin(a) * r))
+    p.setPen(_caneta(_tom(COR_BONE, -0.3), 0.3, 0.6))
+    p.setBrush(_cor(_tom(COR_BONE, 0.62)))
+    p.drawPath(_poligono(*pontas))
 
 
 def _touca(p: QPainter) -> None:

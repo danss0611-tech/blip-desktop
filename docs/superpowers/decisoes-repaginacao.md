@@ -252,3 +252,12 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   diferentes (surpreso × animado dava 1,39 da régua sendo a mesma cara); olhar de lado que
   faz parte da cara (entediado) passa a estar no rosto (`dx`, `virar`) — custo se errado:
   nenhum no app; a régua fica mais exigente.
+- **Sem vermelho de alarme e sem arco-íris** (V8; decisão 3 do plano): o ERRO vira "tonto"
+  (espirais de tamanhos diferentes na cor dos olhos, cabeça e antenas tortas, LED fixo em
+  0,25), a dança deixa o LED e os olhos na cor de sempre e só acende o LED no tempo da batida,
+  e o X vermelho do boné vira uma estrelinha na cor do boné, mais clara. `COR_ERRO` e
+  `arco_iris` saíram; `Forma.XIS` virou `Forma.ESPIRAL` (só o ERRO usava). Nenhuma reação,
+  cena ou marca de fala pede o ERRO hoje — ele fica no enum para quem quiser a cara "tonto"
+  — porque X vermelho piscando a 4 Hz lê "falha" num compartilhamento de tela, e o arco-íris
+  piscava no canto do olho — custo se errado: a dança perde cor; dá para pôr de volta um
+  matiz só nos olhos, sem piscar, se ela ficar sem graça.

@@ -25,7 +25,6 @@ COR_MEMBROS = (150, 158, 178)
 COR_VISOR = (10, 14, 24)
 COR_ROSA = (255, 86, 150)
 COR_OLHOS = (120, 220, 255)
-COR_ERRO = (255, 70, 70)
 COR_LED_APAGADO = (100, 110, 134)
 COR_BRILHO = (235, 240, 250)
 COR_PENSA = (150, 158, 175)
@@ -245,11 +244,15 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         _cheio(p, COR_VISOR)
         _ret(p, x0 - 0.4, y0 - 0.325 * h, w + 0.8, 0.75 * h, r)
         return
-    if o.forma == Forma.XIS:
-        r = 1.3 * ue * tam
-        _traco(p, COR_ERRO, max(0.5, ue * 2 / 3))
-        p.drawLine(QPointF(cx - r, cy - r), QPointF(cx + r, cy + r))
-        p.drawLine(QPointF(cx - r, cy + r), QPointF(cx + r, cy - r))
+    if o.forma == Forma.ESPIRAL:        # @ (tonto): os dois olhos giram para lados opostos
+        rmax, voltas, n = 0.55 * w, 2.0, 48
+        cam = QPainterPath(QPointF(cx, cy))
+        for k in range(1, n + 1):
+            f = k / n
+            a = lado * f * voltas * 2 * math.pi
+            cam.lineTo(QPointF(cx + math.cos(a) * rmax * f, cy + math.sin(a) * rmax * f * ab))
+        _traco(p, cor, max(0.5, 0.6 * ue))
+        p.drawPath(cam)
         return
     if o.forma == Forma.CORACAO:
         _cheio(p, cor)

@@ -22,7 +22,6 @@ from .rosto import (
 
 COR_OLHOS = (120, 220, 255)
 COR_ROSA = (255, 86, 150)
-COR_ERRO = (255, 70, 70)
 COR_OLHOS_INDISPOSTO = (150, 185, 195)      # ciano apagado: passando mal
 CORAR = frozenset({Humor.CORACAO, Humor.ENCANTADO, Humor.BRILHO})
 
@@ -103,15 +102,6 @@ def _fator(por_quadro: float, dt: float) -> float:
 
 def _lim(v: float, lo: float = -1.0, hi: float = 1.0) -> float:
     return lo if v < lo else (hi if v > hi else v)
-
-
-def arco_iris(h: float) -> tuple[int, int, int]:
-    h -= math.floor(h)
-    i = int(h * 6)
-    f = h * 6 - i
-    q = 1 - f
-    r, g, b = [(1, f, 0), (q, 1, 0), (0, 1, f), (0, q, 1), (f, 0, 1), (1, 0, q)][i % 6]
-    return int(r * 255), int(g * 255), int(b * 255)
 
 
 def _suave(x: float) -> float:
@@ -356,10 +346,9 @@ class Animador:
 
         # LED das antenas
         led = self._led(hm, t)
-        cor = {Humor.CORACAO: COR_ROSA, Humor.ERRO: COR_ERRO,
-               Humor.INDISPOSTO: COR_OLHOS_INDISPOSTO}.get(hm, COR_OLHOS)
-        if gesto == Gesto.DANCAR:
-            cor = arco_iris(t * 0.7)
+        cor = {Humor.CORACAO: COR_ROSA, Humor.INDISPOSTO: COR_OLHOS_INDISPOSTO}.get(hm, COR_OLHOS)
+        if gesto == Gesto.DANCAR:                   # sobe a 1,0 no tempo da batida do corpo
+            led = max(led, 0.6 + 0.4 * (0.5 + 0.5 * math.sin(t * 8)))
 
         # falando: cada sílaba acende o LED e aperta os olhos
         abertura = fator_piscar
@@ -487,8 +476,8 @@ class Animador:
             return 0.85
         if hm == Humor.DORMINDO:
             return 0.12 + 0.12 * s(t * 1.5)
-        if hm == Humor.ERRO:
-            return 1.0 if int(t * 4) % 2 else 0.15
+        if hm == Humor.ERRO:                        # tonto: fixo e baixo, nada de alarme
+            return 0.25
         if hm == Humor.ENTEDIADO:
             return 0.1
         if hm == Humor.SONOLENTO:
