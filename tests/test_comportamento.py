@@ -975,3 +975,51 @@ def test_mouse_parado_e_teclado_parado_atos_voltam():
         c.definir_ocioso(float(i))
         rodar(c, 1)
     assert c.atos
+
+
+# ------------------------------------------------------------ sossegar por 1 hora
+def test_sossegado_nada_comeca_e_nada_e_dito_sozinho_mas_o_clique_vale():
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.diretor.tick = lambda agora, ctx: Evento.ACENAR
+    c.sossegar(True)
+    assert 0 < c.sossego_restante <= 3600
+    falas = []
+    for i in range(30 * 60):                          # 30 min, mexendo no mouse a cada 30 s
+        s = rodar(c, 1, mouse=(100.0 + 20 * (i // 30 % 2), 100.0))
+        assert c.diretora.ativa is None
+        if s.balao is not None:
+            falas.append(c.ultima_fala.gatilho)
+    assert falas == []
+    tocar(c)                                          # o que a pessoa provoca continua
+    s = rodar(c, 0.5)
+    assert s.balao is not None and c.ultima_fala.gatilho == "papo"
+
+
+def test_sossego_acaba_sozinho_e_volta_sem_fala():
+    """Sossegado mais que o intervalo da fala sozinho: quando acaba, ele não fala na hora."""
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.diretor.tick = lambda agora, ctx: None
+    c.sossegar(True)
+    c.sossego.ligar(c.agora, duracao_s=700.0)        # encurta para o teste
+    vistos = []
+    for i in range(700 + 120):                        # mexe no mouse a cada 30 s: acordado e em pausa
+        if rodar(c, 1, mouse=(100.0 + 20 * (i // 30 % 2), 100.0)).balao is not None:
+            vistos.append(c.ultima_fala.gatilho)
+    assert c.sossego_restante == 0 and vistos == []
+    c.diretor.tick = lambda agora, ctx: Evento.ACENAR
+    rodar(c, 0.5)
+    assert c.diretora.ativa is not None               # voltou ao normal
+
+
+def test_sossegar_cala_e_para_a_cena_e_desligar_volta():
+    from blip_desktop.diretor import Evento
+    c = novo()
+    c.dizer("papo")
+    c.diretora.iniciar(Evento.OLHAR_EM_VOLTA, c)
+    c.sossegar(True)
+    s = rodar(c, 0.5)
+    assert c.diretora.ativa is None and s.balao is None
+    c.sossegar(False)
+    assert c.sossego_restante == 0

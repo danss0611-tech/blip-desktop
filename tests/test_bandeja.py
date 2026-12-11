@@ -8,8 +8,13 @@ _app = QApplication.instance() or QApplication([])
 
 
 class CompFalso:
+    sossego_restante = 0.0
+
     def chamar(self):
         pass
+
+    def sossegar(self, sim):
+        self.sossego_restante = 3600.0 if sim else 0.0
 
     def pedir_nome_agora(self):
         pass
@@ -108,3 +113,30 @@ def test_bloquear_sem_ninguem_na_rede(tmp_path):
     sub = acao(b, t(B.ROTULO_BLOQUEAR)).menu()
     sub.aboutToShow.emit()
     assert all(not a.isEnabled() for a in sub.actions())
+
+
+def test_sossegar_por_uma_hora_alterna_e_mostra_ate_quando():
+    comp = CompFalso()
+    b = B.Bandeja(comp, Config(), "x.json", versao="1.0.0")
+    nomes = textos(b)
+    assert nomes.index(t("bandeja.sossegar")) == nomes.index(t("bandeja.silenciar")) + 1
+    item = acao(b, t("bandeja.sossegar"))
+    assert item.isCheckable() and not item.isChecked()
+    item.trigger()
+    assert comp.sossego_restante == 3600.0
+    b._menu.aboutToShow.emit()
+    assert item.isChecked() and item.text().startswith("Sossegado até ")
+    item.trigger()                                     # de novo: desliga
+    assert comp.sossego_restante == 0.0
+    b._menu.aboutToShow.emit()
+    assert not item.isChecked() and item.text() == t("bandeja.sossegar")
+
+
+def test_sossego_acabou_sozinho_a_bandeja_rele():
+    comp = CompFalso()
+    b = B.Bandeja(comp, Config(), "x.json", versao="1.0.0")
+    item = acao(b, t("bandeja.sossegar"))
+    item.trigger()
+    comp.sossego_restante = 0.0                       # venceu a hora
+    b._menu.aboutToShow.emit()
+    assert not item.isChecked() and item.text() == t("bandeja.sossegar")

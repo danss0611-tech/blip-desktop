@@ -19,6 +19,7 @@ from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
 from .atividade import Atividade
 from .recolhimento import Recolhimento
+from .sossego import Sossego
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
 from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
@@ -39,7 +40,7 @@ from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
-from .folego import Folego
+from .folego import Folego, sozinho
 from .movimento import em_foco
 from .manchas import MANCHA_RAIO, N_CORES, Manchas
 from .falas import Banco, Fala
@@ -226,6 +227,7 @@ class Comportamento:
         self.locutor = Locutor()
         self.silenciado = False
         self.recolhimento = Recolhimento()          # reunião/apresentação: quieto (sistema próprio)
+        self.sossego = Sossego()                    # "Sossegar por 1 hora" (bandeja): quieto também
         self.atividade = Atividade()                # teclado: não dorme com você digitando
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
@@ -1823,6 +1825,20 @@ class Comportamento:
         if self.silenciado:
             self.locutor.calar()
 
+    def sossegar(self, sim: bool) -> None:
+        """Bandeja: por 1 hora nada começa nem é dito sozinho (o que a pessoa provoca vale)."""
+        if not sim:
+            self.sossego.desligar()
+            return
+        self.sossego.ligar(self._t)
+        self.locutor.calar()
+        if self.diretora.ativa is not None:
+            self.diretora.cancelar("sossego")
+
+    @property
+    def sossego_restante(self) -> float:
+        return self.sossego.restante(self._t)
+
     def definir_frequencia(self, nome: str) -> None:
         self._freq = nome if nome in INTERVALO_FALA else "normal"
         self.folego.frequencia = self._freq
@@ -1914,6 +1930,8 @@ class Comportamento:
         if self.silenciado or self._tela_cheia or self.recolhimento.quieto:
             return False
         if not self.folego.pode(gatilho, self._t):     # falou há pouco: o que é dele espera
+            return False
+        if sozinho(gatilho) and self.sossego.ativo(self._t):
             return False
         f = self.banco.sortear(gatilho)
         if f is None:
@@ -2234,7 +2252,7 @@ class Comportamento:
         if self._falta > 0:
             return
         if (self.silenciado or min(self._parado, self.atividade.ocioso) < QUIETO_PRA_FALAR_S
-                or self._botao is not None
+                or self.sossego.ativo(self._t) or self._botao is not None
                 or self.diretora.ativa is not None or self.atualizando
                 or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo
                 or not self.folego.pode("papo_sozinho", self._t)):
@@ -2350,6 +2368,8 @@ class Comportamento:
         self._sono_passo(mexeu or self.atividade.consumir_entrada())
         self._memoria_passo()
         self._recolhimento_passo(dt)
+        if self.sossego.passo(self._t) == "acabou":      # volta sem fala: o fim não é motivo
+            self._falta = max(self._falta, self._intervalo())
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
         if not self._tela_cheia:
             self._espontanea_passo(dt)
@@ -2360,6 +2380,8 @@ class Comportamento:
         elif self.atualizando:                   # esperando a hora da cena: nada de novo
             pass
         elif self.recolhimento.quieto:           # reunião: só respira e olha de canto
+            pass
+        elif self.sossego.ativo(self._t):         # sossegado (bandeja): idem
             pass
         elif self._buscar_chapeu_passo():
             pass

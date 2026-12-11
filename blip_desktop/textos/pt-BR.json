@@ -1,6 +1,8 @@
 {
   "_sobre": "Textos da interface. Chave = onde aparece. {nome} vira o valor na hora. As falas do Blip ficam em falas_desktop.md.",
   "bandeja.silenciar": "Silenciar",
+  "bandeja.sossegar": "Sossegar por 1 hora",
+  "bandeja.sossegado_ate": "Sossegado até {hora}",
   "bandeja.chamar": "Chamar o Blip",
   "bandeja.esconder": "Esconder / trazer de volta (Ctrl+Alt+B)",
   "bandeja.bloquear": "Bloquear um Blip da rede",
