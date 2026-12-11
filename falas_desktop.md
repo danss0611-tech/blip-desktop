@@ -394,8 +394,9 @@ Fui.[acenando]
 ## atualizacao_subindo
 
 ```text
-Vou ali trocar de versão.|
-Não mexe em nada.
+Subindo.|
+Não olha pra baixo.
+Eu, no caso.
 ```
 
 ```text
@@ -1248,15 +1249,15 @@ Pequena.
 
 ```text
 Você ganhou.|
-Um robô irritado.
+[bravo]Um robô irritado.
 Sem devolução.
 ```
 
 ```text
 Tá bom.|
 Venceu.|
-Vou fingir que você
-não existe.
+[recusando]Tô de mal.
+Por cinco minutos.
 ```
 
 ```text
@@ -1751,6 +1752,8 @@ Mexeram em alguma coisa?[atento]
 ```text
 Cansei da barra de tarefas.|
 Pouca vista.
+```
+
 ## reuniao_fim
 
 ```text
@@ -3731,8 +3734,9 @@ Se fosse em você.
 Robôs têm sentimentos,
 sabia?|
 E tinta não sai de pixel.
-## app_editor
 ```
+
+## app_editor
 
 ```text
 Revisando.|

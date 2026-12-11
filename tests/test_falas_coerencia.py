@@ -47,6 +47,8 @@ AFIRMACOES_FALSAS = {
              ("quer alguma coisa", "papo também sai sozinho: vai no cutucado"),
              ("pergunta qualquer", "papo também sai sozinho: vai no cutucado")],
     "noite": [("meia-noite", "a noite dele começa às 22h")],
+    "rotina_tarde": [("três da tarde", "sai das 15h às 17h")],
+    "rotina_madrugada": [("da manhã", "o número sorteado não bate com o relógio")],
     "pensamento": [("mereço um chapéu", "ele quase sempre está de chapéu"),
                    ("nunca foi pra mim", "nas cenas o café é sempre dele")],
 }
@@ -144,6 +146,37 @@ def test_nao_zoa_quem_a_pessoa_e(falas):
 def test_nada_de_terceiros(falas):
     ruins = [(f.id, t) for f in falas for t in DE_TERCEIROS if t in " ".join(f.texto.lower().split())]
     assert not ruins
+
+
+def test_easter_zangado_tem_cara(falas):
+    """O código põe comemorando antes do easter: fala zangada sem marca sai com cara de festa."""
+    ruins = [f.id for f in _do_gatilho(falas, "easter")
+             if any(t in _texto_corrido(f) for t in ("irritado", "fing", "de mal"))
+             and not _MARCA.search(f.texto)]
+    assert not ruins
+
+
+def _linhas(f):
+    return {" ".join(_MARCA.sub("", p).lower().split()) for p in re.split(r"[|\n]", f.texto)} - {""}
+
+
+def test_atualizacao_saindo_e_subindo_nao_repetem(falas):
+    """Saem uma logo depois da outra: a mesma linha nas duas soa como disco riscado."""
+    saindo = set().union(*map(_linhas, _do_gatilho(falas, "atualizacao_saindo")))
+    subindo = set().union(*map(_linhas, _do_gatilho(falas, "atualizacao_subindo")))
+    assert not saindo & subindo
+
+
+def test_cercas_do_arquivo_fecham():
+    """Título dentro de bloco aberto quer dizer ``` esquecida: o próximo que editar perde fala."""
+    aberto, ruins = False, []
+    with open(FALAS, encoding="utf-8") as arq:
+        for n, ln in enumerate(arq, 1):
+            if ln.strip().startswith("```"):
+                aberto = ln.strip() != "```"
+            elif ln.startswith("#") and aberto:
+                ruins.append(n)
+    assert not ruins and not aberto
 
 
 def test_fala_de_pensamento_nao_muda_a_cara(falas):
