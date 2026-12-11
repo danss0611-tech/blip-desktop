@@ -118,6 +118,14 @@ falas em `falas_desktop.md`.
   fica em 30 q/s e a janela chama `update()` todo tick. No "segura" (20% de cada ciclo, 0,5 a
   0,8 s) e entre as olhadelas, o quadro sai igual ao anterior; comparar o `Quadro` com o último
   e pular o `update()` cortaria esses redesenhos (regra 5). Medir antes de fazer.
+- **`no_chao` dentro do `Comportamento`** (visual, sombra de contato): hoje o app e o
+  `folha.py` avisam o animador com `mundo.estado in ("chao", "janela")` antes do `tick`;
+  o lugar natural é ao lado de `self.animador.helice = ...` no `Comportamento` (fica fora
+  porque outra sessão mexia nele). E, se a faixa de clique da sombra incomodar, testar
+  sombra sem alfa onde não há pé (só nas bordas) ou `WM_NCHITTEST` devolvendo transparente.
+- **Adesivo "BLIP" escrito na pista de skate** (`desenho_aderecos.py`, 2 px): mesmo caso do
+  "SKATE" da caixa (texto desenhado, ilegível). É o nome, então não precisa de tradução, mas
+  um desenho (a carinha dele) leria melhor.
 
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.
