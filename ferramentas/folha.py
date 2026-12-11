@@ -1,8 +1,9 @@
 """Folha de conferência do Blip (fora dos testes).
 
   python ferramentas/folha.py caras SAIDA.png       todas as caras, em 64 e 128 px
-  python ferramentas/folha.py fundos SAIDA.png [ESCALA]   64 px reais em 5 papéis de parede
-                                                    (ESCALA 2 amplia sem suavizar)
+  python ferramentas/folha.py fundos SAIDA.png [ESCALA] [LADO]   64 px reais em 5 papéis de parede
+                                                    (ESCALA 2 amplia sem suavizar; LADO 48 = Pequeno)
+  python ferramentas/folha.py comparar ANTES.png DEPOIS.png SAIDA.png   antes em cima, depois embaixo
   python ferramentas/folha.py idle SAIDA.png        8 s parado em NORMAL e os gráficos de bob e led
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
@@ -547,12 +548,34 @@ def idle(saida: str, segundos: float = 8.0, lado: int = 64, semente: int = 5) ->
     img.save(saida)
 
 
+def comparar(antes: str, depois: str, saida: str) -> None:
+    """Duas folhas numa só: "antes" em cima, "depois" embaixo, com o rótulo de cada uma."""
+    a, d = QImage(antes), QImage(depois)
+    faixa = 22
+    img = QImage(max(a.width(), d.width()), a.height() + d.height() + 2 * faixa,
+                 QImage.Format.Format_ARGB32)
+    img.fill(QColor(255, 255, 255))
+    p = QPainter(img)
+    p.setFont(QFont("Segoe UI", 10, QFont.Weight.Bold))
+    for k, (rotulo, im) in enumerate((("ANTES", a), ("DEPOIS", d))):
+        y = k * (a.height() + faixa)
+        p.fillRect(QRectF(0, y, img.width(), faixa), QColor(30, 34, 44))
+        p.setPen(QColor(255, 220, 120))
+        p.drawText(QRectF(8, y, 300, faixa), Qt.AlignmentFlag.AlignVCenter, rotulo)
+        p.drawImage(0, y + faixa, im)
+    p.end()
+    img.save(saida)
+
+
 if __name__ == "__main__":
     _app = QApplication(sys.argv)
     if sys.argv[1] == "caras":
         caras(sys.argv[2])
     elif sys.argv[1] == "fundos":
-        fundos(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1)
+        fundos(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1,
+               int(sys.argv[4]) if len(sys.argv) > 4 else 64)
+    elif sys.argv[1] == "comparar":
+        comparar(sys.argv[2], sys.argv[3], sys.argv[4])
     elif sys.argv[1] == "idle":
         idle(sys.argv[2])
     elif sys.argv[1] == "balao":
