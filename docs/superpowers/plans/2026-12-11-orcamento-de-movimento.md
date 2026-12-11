@@ -74,8 +74,8 @@ ou são raros e têm regra própria.
 
 **Files:** criar `ferramentas/simular.py`.
 
-- [ ] Rodar `python -m pytest tests -q` e anotar quantos testes passam.
-- [ ] Criar `ferramentas/simular.py` (ferramenta, fora dos testes, como a `folha.py`). Ele
+- [x] Rodar `python -m pytest tests -q` e anotar quantos testes passam.
+- [x] Criar `ferramentas/simular.py` (ferramenta, fora dos testes, como a `folha.py`). Ele
   simula N horas com o `Comportamento` headless e semente fixa, com um perfil de uso que
   alterna "mexe no mouse", "digita com o mouse parado" (ocioso volta a 0 em 70% dos quadros)
   e "lê ou ausente". A simulação chama `definir_janela_ativa` a 10/s e `definir_ocioso` e
@@ -88,9 +88,9 @@ ou são raros e têm regra própria.
   Uso: `python ferramentas/simular.py [--horas 1] [--agitacao normal] [--semente 1]`.
   Base: o script da análise. Ele monta `Comportamento(area, 64, Banco(carregar_falas(...)),
   rng=..., monitor=...)` e embrulha `diretora.iniciar` e `_falar` para contar.
-- [ ] Rodar com as sementes 1, 2 e 3 e colar os números no fim deste plano, em "Antes". A
+- [x] Rodar com as sementes 1, 2 e 3 e colar os números no fim deste plano, em "Antes". A
   análise viu ~20 voos/h, ~200 começos durante a digitação e 10 de 12 falas digitando.
-- [ ] Commit: `feat: ferramentas/simular.py (1 h de Blip headless, conta movimento e falas)`.
+- [x] Commit: `feat: ferramentas/simular.py (1 h de Blip headless, conta movimento e falas)`.
 
 ## Task 1: módulo `movimento.py` (lógica pura)
 
@@ -119,20 +119,20 @@ class Orcamento:
 - Na economia de bateria, metade do teto (arredonda para baixo, mínimo 1 para `anda` e 0 para
   `cruza`).
 - `"fica"` pode sempre.
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - `fica` sempre pode;
   - `cruza` no normal: 3 passam e o 4º não, até 1 h depois do 1º;
   - calmo < normal < agitado nos dois tipos;
   - a economia corta pela metade;
   - `em_foco(9.9)` é verdadeiro e `em_foco(10)` falso;
   - `em_foco(inf)` é falso (sem leitura do Windows quem manda é só o mouse; ver Task 2).
-- [ ] Commit: `feat: movimento.py (foco e orçamento de deslocamento por hora)`.
+- [x] Commit: `feat: movimento.py (foco e orçamento de deslocamento por hora)`.
 
 ## Task 2: o diretor respeita foco e orçamento
 
 **Files:** `blip_desktop/diretor.py`, `tests/test_diretor.py`.
 
-- [ ] Testes primeiro, em `test_diretor.py`. O `ctx()` dos testes ganha `ocioso_s`.
+- [x] Testes primeiro, em `test_diretor.py`. O `ctx()` dos testes ganha `ocioso_s`.
   - **Em foco só micro `fica`:** 1 h com `mouse_parado_s=60` e `ocioso_s=2` → nenhum ato,
     nenhum pensamento, nenhum evento `anda`/`cruza`, e ainda há micro (ele não congela).
   - **Sem leitura do Windows:** `ocioso_s=inf`, `mouse_parado_s=2` → a mesma coisa (mouse
@@ -142,7 +142,7 @@ class Orcamento:
   - **Agitação nos micro:** 1 h em pausa → micros no calmo < normal < agitado.
   - **Orçamento esgotado não trava o diretor:** sem `cruza` sobrando, o sorteio escolhe outro
     ato (não devolve `None` toda vez).
-- [ ] Mudanças:
+- [x] Mudanças:
   - `Entrada` ganha `mov: str = "fica"`. Preencher o `CATALOGO` pela classificação acima.
   - `Contexto` ganha `ocioso_s: float = float("inf")`. O padrão não quebra quem não passa o
     campo.
@@ -154,14 +154,14 @@ class Orcamento:
   - `_intervalo(M, ...)` usa `INTERVALO_MICRO[agitacao]`.
   - `MEXENDO_S = 15.0`, `OLHANDO_S = 30.0`.
   - Docstring do módulo: acrescentar "foco e orçamento de movimento (movimento.py)".
-- [ ] Testes antigos que vão mudar, cada um conscientemente:
+- [x] Testes antigos que vão mudar, cada um conscientemente:
   - `test_voo_curto_e_micro_frequente` hoje roda com o mouse parado e `ocioso_s` infinito, o
     que vira pausa. Ele exige ≥ 12 voos/h e passa a falhar pelo orçamento. **Reescrever** como
     "voo curto e passeio voando somados ≤ `anda`+`cruza` do normal por hora, e ≥ 1".
   - `test_passeio_voando_e_ato_comum` muda na Task 4.
   - Testes de bocejo e de cota que usam `mouse_parado_s=1.0` ou `5.0` (hoje meia atenção):
     revisar o limite novo de 15 s, trocando o valor do contexto, não o que o teste afirma.
-- [ ] Commit: `feat: diretor com foco (teclado/mouse) e orçamento de movimento`.
+- [x] Commit: `feat: diretor com foco (teclado/mouse) e orçamento de movimento`.
 
 ## Task 3: o comportamento passa o ocioso e a fala sozinho respeita o foco
 
@@ -169,19 +169,19 @@ class Orcamento:
 
 O `Comportamento` não cresce: só passa o dado adiante e troca uma condição.
 
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - Com `definir_ocioso(0)` a cada segundo (digitando) e o mouse parado por 10 min: nenhuma
     cena da categoria ato começa e nenhuma fala sozinho sai. Usar `@pytest.mark.folego` só se
     o fôlego atrapalhar a leitura do teste.
   - Com `definir_ocioso` subindo (ausente) e o mouse parado: atos voltam a sair.
   - Dormir continua igual (o `_sono_passo` já usa `min(parado, ocioso)`).
-- [ ] Mudanças:
+- [x] Mudanças:
   - `_contexto()` passa `ocioso_s=self.atividade.ocioso`.
   - `_espontanea_passo` troca `self._parado < QUIETO_PRA_FALAR_S` por
     `min(self._parado, self.atividade.ocioso) < QUIETO_PRA_FALAR_S`, com
     `QUIETO_PRA_FALAR_S = 15.0`.
   - `_cursor_cacavel` fica como está: o diretor já não pede atos em foco.
-- [ ] Commit: `feat: fala sozinho e atos esperam a pausa do teclado, não só do mouse`.
+- [x] Commit: `feat: fala sozinho e atos esperam a pausa do teclado, não só do mouse`.
 
 ## Task 4: o voo sozinho sai; o voo entra na cota
 
@@ -191,7 +191,7 @@ O `Comportamento` não cresce: só passa o dado adiante e troca uma condição.
 **Já confirmado:** o dono aceitou até 3 travessias por hora no normal (ver "Decisão que este
 plano inverte"). Pode aplicar direto.
 
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - Novo, em `test_diretor.py`: o peso de `PASSEIO_VOANDO` é ≤ 10% do peso dos atos comuns.
     Substitui `test_passeio_voando_e_ato_comum`.
   - Novo, em `test_comportamento.py`: 1 h mexendo no mouse de vez em quando (o padrão do teste
@@ -200,38 +200,38 @@ plano inverte"). Pode aplicar direto.
     o `_voar_em`, e `test_nao_sai_voando_sozinho_com_o_mouse_largado` (`@pytest.mark.voo`).
     Antes de apagar, conferir se a garantia "inventário aberto = nada começa" já é coberta por
     `livre`. Se não for, reescrever o teste com `diretor.tick` forçado.
-- [ ] Mudanças:
+- [x] Mudanças:
   - Apagar `_voo_passo`, o ramo `elif self._voo_passo(): pass` no `tick` (~linha 2386),
     `VOO_PRIMEIRO`, `VOO_INTERVALO`, `VOO_DEPOIS_DE_PARADO`, `VOO_ATE_PARADO`,
     `voo_espontaneo`, `_voar_em` e quem mais só existia para isso (conferir com grep).
   - `tests/conftest.py`: apagar a fixture `_sem_voo_espontaneo` e o marcador `voo` (conferir
     `pytest.ini`/`pyproject`/`conftest` onde ele é registrado).
   - `diretor.py`: `PASSEIO_VOANDO` com peso 10.
-- [ ] Rodar `python ferramentas/simular.py` nas 3 sementes e anotar.
-- [ ] Registrar a decisão em `decisoes-repaginacao.md`.
-- [ ] Commit: `refactor: voo sozinho vira ato do diretor (dentro da cota e do orçamento)`.
+- [x] Rodar `python ferramentas/simular.py` nas 3 sementes e anotar.
+- [x] Registrar a decisão em `decisoes-repaginacao.md`.
+- [x] Commit: `refactor: voo sozinho vira ato do diretor (dentro da cota e do orçamento)`.
 
 ## Task 5: ocasiões de programa e rotina só na pausa
 
 **Files:** `blip_desktop/ocasioes.py`, `blip_desktop/comportamento.py` (uma linha),
 `tests/test_ocasioes.py`.
 
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - Programa novo na frente com `em_foco=True` por 5 min → `tick` devolve `None`. Na primeira
     pausa (`em_foco=False`) dentro da validade → devolve a ocasião do programa.
   - Rotina (café da manhã etc.) em foco → espera. Na pausa → sai. Ela continua uma vez por dia.
   - **Sinais** (volume no máximo, Caps Lock, troca rápida, cópias) continuam saindo em foco:
     reagem a algo que acabou de acontecer, são raros e têm espera própria. Teste que fixa isso.
-- [ ] Mudanças:
+- [x] Mudanças:
   - `Ocasioes.tick(self, agora, hora, dia, agitacao="normal", em_foco=False)`. Em foco, o laço
     de sinais roda e os de rotina e app são pulados (a fila não é limpa).
   - `VALIDADE_APP_S = 600.0`.
   - No `Comportamento.tick`: `self.ocasioes.tick(..., em_foco=em_foco(min(self._parado,
     self.atividade.ocioso)))`.
-- [ ] Reler as falas dos gatilhos `app_*` e `rotina_*` contra a regra 4.1. Agora elas saem
+- [x] Reler as falas dos gatilhos `app_*` e `rotina_*` contra a regra 4.1. Agora elas saem
   numa pausa, não na hora de abrir o programa. Uma fala que diz "abriu agora" ou "começou"
   fica falsa. Ajustar o texto ou a coluna "Quando ele diz" do `falas_desktop.md`.
-- [ ] Commit: `feat: ocasião de programa e rotina esperam a pausa (sinais não)`.
+- [x] Commit: `feat: ocasião de programa e rotina esperam a pausa (sinais não)`.
 
 ## Task 6: "Sossegar por 1 hora" na bandeja
 
@@ -258,12 +258,12 @@ plano inverte"). Pode aplicar direto.
 - Bandeja: item com marca, "Sossegar por 1 hora", ao lado de "Silenciar". Marcado mostra
   "Sossegado até HH:MM". Clicar de novo desliga. Textos `bandeja.sossegar` e
   `bandeja.sossegado_ate` no `pt-BR.json`.
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - `Sossego` liga, vence em 1 h e avisa "acabou" uma vez.
   - Com o sossego ligado: 30 min com `diretor.tick` forçado a devolver um ato → nada começa e
     nada é dito sozinho. O clique ainda faz efeito.
   - A bandeja tem o item e alterna (no padrão dos testes que já existem em `test_bandeja.py`).
-- [ ] Commit: `feat: sossegar por 1 hora (bandeja)`.
+- [x] Commit: `feat: sossegar por 1 hora (bandeja)`.
 
 ## Task 7: teste de orçamento de ponta a ponta
 
@@ -273,17 +273,17 @@ plano inverte"). Pode aplicar direto.
 headless, com uma versão enxuta do laço do `simular.py` (sem falas reais se ficar lento; mirar
 menos de 5 s por caso, com `dt = 1/10`).
 
-- [ ] Casos, cada um com 2 sementes:
+- [x] Casos, cada um com 2 sementes:
   - 1 h digitando (ocioso perto de 0, mouse parado): **0** atos começados, **0** falas sozinho,
     **0** eventos `anda`/`cruza`.
   - 1 h alternando trabalho e pausas, normal: travessias `cruza` ≤ 3, `anda` ≤ 8, atos ≤ 12.
   - O mesmo no calmo: `cruza` ≤ 1, `anda` ≤ 4, atos ≤ 6.
   - Tempo de hélice em 1 h no normal ≤ 90 s. Hoje são ~480 s.
-- [ ] Commit: `test: orçamento de movimento por hora (ponta a ponta)`.
+- [x] Commit: `test: orçamento de movimento por hora (ponta a ponta)`.
 
 ## Task 8: conferência no app e fechamento
 
-- [ ] `python ferramentas/simular.py` nas 3 sementes, nos três níveis de agitação. Colar em
+- [x] `python ferramentas/simular.py` nas 3 sementes, nos três níveis de agitação. Colar em
   "Depois".
 - [ ] `python ferramentas/admin.py`: usar 15 min de verdade (digitar num editor, pausar, ler).
   Conferir que:
@@ -293,12 +293,12 @@ menos de 5 s por caso, com `dt = 1/10`).
   - o sossego some e volta pela bandeja.
 - [ ] Peso (regra 5): parado e em foco, a CPU não pode subir. Medir no Gerenciador de Tarefas
   antes e depois.
-- [ ] Atualizar o `LEIA-ME.md` na parte "O que ele faz sozinho": espera a pausa para fazer
+- [x] Atualizar o `LEIA-ME.md` na parte "O que ele faz sozinho": espera a pausa para fazer
   cenas e falar; voo de vez em quando; "Sossegar por 1 hora".
-- [ ] Atualizar o `docs/ARQUITETURA.md` com o `movimento.py` e o `sossego.py`.
-- [ ] Anotar em `docs/superpowers/ideias.md` o que ficou de fora. Como base, a lista
+- [x] Atualizar o `docs/ARQUITETURA.md` com o `movimento.py` e o `sossego.py`.
+- [x] Anotar em `docs/superpowers/ideias.md` o que ficou de fora. Como base, a lista
   "Fora deste plano" acima, mais o momento de "voltou da pausa" como oportunidade de cena.
-- [ ] `python -m pytest tests -q` verde. Não publicar versão (só por `ferramentas/publicar.py`,
+- [x] `python -m pytest tests -q` verde. Não publicar versão (só por `ferramentas/publicar.py`,
   e o dono decide quando).
 
 ---
@@ -350,4 +350,32 @@ mais de 60 s (digitando).
 As cenas digitando são todas micro no lugar (olhar, piscadela, antena, bocejo, espreguiçar,
 coçar, tique) e as `OCASIAO` de programa, que a Task 5 resolve.
 
-**Depois:** _preencher na Task 8._
+**Depois** (Task 8, tudo aplicado; 1 h, 1 monitor, 30 q/s, mesmo perfil de uso do "Antes").
+Atos contam só a categoria ATO (o `PASSEIO_VOANDO` do voo sozinho entrava no "Antes": 15 / 13
+/ 17 atos por hora nas sementes 1 / 2 / 3, no normal).
+
+| Agitação | Semente | cenas digitando (atos / ocasiões / anda / cruza) | falas sozinho digitando | atos/h | `anda`/h | `cruza`/h | `PASSEIO_VOANDO`/h | hélice s/h | larguras/h |
+|---|---|---|---|---|---|---|---|---|---|
+| calmo | 1 | 113 (0 / 0 / 0 / 0) | 0 | 4 | 2 | 1 | 0 | 0 | 1,2 |
+| calmo | 2 | 43 (0 / 0 / 0 / 0) | 0 | 2 | 0 | 0 | 0 | 0 | 0,0 |
+| calmo | 3 | 63 (0 / 0 / 0 / 0) | 0 | 3 | 3 | 1 | 0 | 9 | 1,7 |
+| normal | 1 | 217 (0 / 0 / 0 / 0) | 0 | 3 | 4 | 0 | 0 | 9 | 0,8 |
+| normal | 2 | 97 (0 / 0 / 0 / 0) | 0 | 1 | 1 | 0 | 0 | 4 | 0,2 |
+| normal | 3 | 121 (0 / 0 / 0 / 0) | 0 | 4 | 7 | 0 | 0 | 12 | 1,1 |
+| agitado | 1 | 281 (0 / 0 / 0 / 0) | 0 | 4 | 5 | 0 | 0 | 11 | 0,7 |
+| agitado | 2 | 121 (0 / 0 / 0 / 0) | 0 | 2 | 1 | 1 | 0 | 4 | 1,0 |
+| agitado | 3 | 158 (0 / 0 / 0 / 0) | 0 | 7 | 6 | 2 | 0 | 16 | 2,9 |
+
+O que se lê aqui:
+
+- Digitando ou mexendo no mouse, só saem micro no lugar (olhar, piscadela, antena, bocejo,
+  espreguiçar, coçar, tique) e nenhuma fala sozinho. Antes: 104–232 cenas digitando, com 20–51
+  `anda` e 3–6 `cruza`, e 4–11 falas.
+- A hélice caiu de 187–276 s/h para 0–16 s/h, e o deslocamento de 18–24 para 0–3 larguras/h.
+- Nesse perfil a pausa acordado é curta (a pausa longa é ausência, e aos 3 min ele dorme), então
+  o gargalo é a pausa, não o teto: atos ficam em 1–7/h e a agitação muda pouco. Com pausas
+  curtas e frequentes (o `tests/test_orcamento_hora.py`) o teto é alcançado: `anda` 8 no normal
+  e 4 no calmo, atos 11 de 12 e 6 de 6.
+- Em foco sobram 7 micros no lugar, e o histórico anti-repetição (6 últimos) faz um rodízio:
+  tique e bocejo saem tanto quanto olhar em volta (~35/h cada, contra 15–25/h de tique e bocejo
+  antes). Anotado em `ideias.md`; o número não foi mudado.

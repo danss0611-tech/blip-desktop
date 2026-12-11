@@ -19,6 +19,33 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 
 ## Para depois (aprovadas ou quase)
 
+### Movimento: o que ficou de fora do orçamento (plano `2026-12-11-orcamento-de-movimento.md`)
+Da análise (`docs/analise-experiencia.md`), não entrou no plano:
+- **Calmo como padrão nos primeiros dias**, e ele ganha espaço conforme a pessoa interage (C3).
+- **Discreto / Normal / Animado na primeira abertura**, com o Ctrl+Alt+B e "clique nele para
+  acalmar" (C10).
+- **Pista de skate fora do sorteio**: só quando a pessoa entrega o skate (C7).
+- **Blocos de humor de 10–20 min** (lendo, cochilando, curioso, arrumando) com micro coerentes
+  (C8).
+- **Estado na rede**: não mandar o "dormindo"; partilhar estado vira opção separada (C5).
+- **"Voltou da pausa" como oportunidade de cena**: o momento em que a pessoa volta é melhor que
+  o meio da pausa.
+- **Vídeo como foco**: assistindo sem tocar em nada conta como pausa; se incomodar, a categoria
+  `video` na frente entra no foco.
+- **Outro monitor uma vez por dia** (`uma_por_dia=True` no `OUTRA_TELA`), se `cruza` ≤ 3/h ainda
+  for muito.
+
+Notado ao aplicar:
+- **Rodízio dos micro em foco**: em foco sobram 7 micros no lugar e o histórico anti-repetição
+  guarda os 6 últimos, então o sorteio vira rodízio e o peso some. Tique e bocejo saem tanto
+  quanto olhar em volta (~35/h cada digitando). Saída possível: histórico menor para os micro
+  em foco, ou só "não repetir o último" ali.
+- **A agitação quase não muda os atos no uso real**: com pausas curtas (ou longas, em que ele
+  dorme), o gargalo é a pausa, não o teto. Na simulação os atos ficam em 1–7/h nos três níveis.
+- **Falas de vigilância que sobraram nos `app_*`** (F1 da análise): "Erro de digitação. Linha
+  {2-40}", "Esse site de novo? Eu tô anotando.", "Célula {2-90}. Tem um erro ali.", "Eu vigio
+  você." A releitura pela regra 4.1 só trocou o que ficava falso com a fala saindo na pausa.
+
 ### Chapéus e segredos: o roteiro
 - **Datas**: Carnaval (máscara com pluma), Páscoa (orelhas de coelho), Festa Junina (palha, junho
   todo), Dia das Crianças (chapéu de jornal), Halloween (bruxa), aniversário do Blip (coroinha de

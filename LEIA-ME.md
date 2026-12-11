@@ -24,6 +24,11 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
   passeia de vez em quando e reage com a cara certa (molas e transições como no aparelho).
 - Os olhos seguem o mouse; chegou perto, ele fica atento. Passou rápido rente a ele: susto.
 - Mouse parado por 1,5 min: fica sonolento; 3 min: dorme (com bolhinhas). Mexeu, acorda.
+- **Espera a sua pausa.** Enquanto você digita ou mexe no mouse (tecla ou mouse nos últimos
+  10 s), ele só faz gestos no lugar: olha, pisca, coça, boceja. Cenas, falas sozinho e
+  comentários de programa e de rotina ficam para quando você para uns segundos. E o que tira ele
+  do lugar tem limite por hora: no normal, até 8 passeios e 3 travessias da tela (calmo 4 e 1,
+  agitado 15 e 6).
 - **Eventos aleatórios**, um de cada vez e nunca no seu caminho:
   - pequenos: olhar em volta, bocejo, espreguiçar, coçar, antena tremendo;
   - atos: acenar, dançar, assobiar, tramar;
@@ -44,7 +49,7 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
     de tarefas.
 - **Reage ao que você está fazendo** (ele só lê: do programa só a categoria, do que você copia só
   quantas vezes, do teclado só a luz do Caps Lock):
-  - **programa na frente** (depois de uns segundos nele, com folgas): editor de texto (Bloco de
+  - **programa na frente** (na primeira pausa depois de uns segundos nele, com folgas): editor de texto (Bloco de
     Notas, Word, Obsidian...) ele "revisa" com a lupa; música, ele dança; também navegador, vídeo,
     planilha, apresentação, pastas, terminal, chat, Gerenciador de Tarefas e Paint;
   - **reunião**: com o **microfone ou a câmera em uso** por qualquer programa, com Teams/Zoom na
@@ -52,7 +57,7 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
     balão e sem começar nada, só respira e olha de canto. Volta 20 s depois e, se foi uma reunião
     longa, pergunta se você sobreviveu. Do microfone e da câmera ele só sabe "algum programa está
     usando agora" (nada é gravado nem escutado);
-  - **rotina do dia**, cada uma uma vez por dia: café de manhã (a segunda tem o seu), lanche no
+  - **rotina do dia**, cada uma uma vez por dia e numa pausa sua: café de manhã (a segunda tem o seu), lanche no
     almoço, café da tarde, espreguiçar no fim do expediente, comemorar na sexta à noite, bocejar à
     noite e, de madrugada, mandar você dormir (a cada 45 min);
   - **sistema**: volume no máximo (tapa os ouvidos), troca de janela em rajada (fica tonto), Caps Lock
@@ -72,8 +77,9 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
   outros (sem nome, aparece o nome do computador). Pela rede só vão o nome que você escolheu, o
   nome do computador, uma palavra com o humor do bichinho e o que está dentro da carta: nunca usuário, senha, arquivos ou a tela.
   Na primeira vez o Windows pergunta se o Blip pode usar a rede: permita nas redes privadas.
-- **Voando**: ele vive usando a hélice (as antenas giram). No passeio voando cruza a tela por dois a
-  quatro pontos no ar e pousa no chão ou no topo da janela ativa; no voo curto, em vez de andar,
+- **Voando**: de vez em quando ele usa a hélice (as antenas giram), dentro do limite por hora. No
+  passeio voando cruza a tela por dois a quatro pontos no ar e pousa no chão ou no topo da
+  janela ativa; no voo curto, em vez de andar,
   dá um pulo de hélice até outro ponto do chão. Clicar nele no meio do voo faz ele descer.
 - **Tela cheia** (jogo, vídeo, F11): ele some pela borda de baixo, para de falar e quase não gasta
   CPU; quando a tela cheia acaba, volta espiando.
@@ -133,6 +139,9 @@ Na primeira vez ele pergunta duas coisas: se pode ver **que tipo de programa** e
 
 - No topo, a **versão** que está rodando.
 - **Silenciar**: sem balões.
+- **Sossegar por 1 hora**: por uma hora ele não começa nada nem fala sozinho (só respira, pisca e
+  olha); o que você faz com ele continua valendo. Marcado, mostra até que horas. Clicar de novo
+  desfaz, e fechar o Blip também. Quando acaba, ele volta sem dizer nada.
 - **Chamar o Blip**: acorda e traz ele de volta, subindo pelo meio da borda de baixo.
 - **Esconder / trazer de volta (Ctrl+Alt+B)**: some na hora, como na tela cheia; de novo, volta.
   O atalho funciona de qualquer programa (se outro programa já usa a combinação, só a bandeja vale).
@@ -146,7 +155,8 @@ Na primeira vez ele pergunta duas coisas: se pode ver **que tipo de programa** e
 ## Opções
 
 - **Geral**: idioma, tamanho (pequeno 48 px, médio 64, grande 88), fala (pouco, normal, muito),
-  agitação (calmo, normal, agitado: quantas cenas por hora) e silenciar.
+  agitação (calmo, normal, agitado: quantas cenas e passeios por hora e o ritmo dos gestos) e
+  silenciar.
 - **Escritório**: ficar quieto em reunião e apresentação, atalho Ctrl+Alt+B, economizar bateria.
 - **Privacidade**: reagir ao tipo de programa na frente, comentar a música do Spotify (olha o
   título da janela dele; vem desligado) e achar outros Blips na rede local (vem desligado).

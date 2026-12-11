@@ -23,7 +23,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from blip_desktop.comportamento import Comportamento  # noqa: E402
-from blip_desktop.diretor import _ENTRADA, Evento  # noqa: E402
+from blip_desktop.diretor import _ENTRADA, Categoria, Evento  # noqa: E402
 from blip_desktop.falas import Banco, carregar_falas  # noqa: E402
 from blip_desktop.folego import sozinho  # noqa: E402
 from blip_desktop.tela_win import InfoJanela  # noqa: E402
@@ -134,6 +134,11 @@ def simular(horas: float = 1.0, agitacao: str = "normal", semente: int = 1, moni
             cenas[ev.name] += 1
             cenas_modo[(perfil.modo, _mov(ev))] += 1
             cenas_modo[perfil.modo] += 1
+            e = _ENTRADA.get(ev)
+            if e is not None and e.cat == Categoria.ATO:
+                cenas_modo[(perfil.modo, "ato")] += 1
+            elif ev == Evento.OCASIAO:
+                cenas_modo[(perfil.modo, "ocasiao")] += 1
         return ok
 
     c.diretora.iniciar = contar_cena
@@ -188,9 +193,10 @@ def resumo(r: dict) -> str:
                   f"{m} {r['tempo_modo'][m] / 60:.0f}" for m, _ in MODOS),
               "cenas por tipo: " + ", ".join(f"{k} {v}" for k, v in r["cenas"].most_common())]
     for m, _ in MODOS:
-        linhas.append(f"  {m:6}: {cm[m]:3} cenas ({cm[(m, 'anda')]} anda, {cm[(m, 'cruza')]} cruza),"
-                      f" {fm[m]:3} falas ({sm[m]} sozinho)")
-    linhas += [f"anda/h {anda / h:.1f}   cruza/h {cruza / h:.1f}   "
+        linhas.append(f"  {m:6}: {cm[m]:3} cenas ({cm[(m, 'ato')]} atos, {cm[(m, 'ocasiao')]} ocasiões,"
+                      f" {cm[(m, 'anda')]} anda, {cm[(m, 'cruza')]} cruza), {fm[m]:3} falas ({sm[m]} sozinho)")
+    atos = sum(cm[(m, "ato")] for m, _ in MODOS)
+    linhas += [f"atos/h {atos / h:.1f}   anda/h {anda / h:.1f}   cruza/h {cruza / h:.1f}   "
                f"PASSEIO_VOANDO/h {r['cenas']['PASSEIO_VOANDO'] / h:.1f}",
                f"hélice {r['helice_s'] / h:.0f} s/h   deslocamento {r['larguras'] / h:.1f} larguras/h"]
     if r["gatilhos_digitando"]:

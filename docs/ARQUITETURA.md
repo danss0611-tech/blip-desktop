@@ -25,8 +25,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   cenas, objetos, rede). `diretor.py` sorteia a próxima cena; `cenas.py` tem os roteiros;
   `ocasioes.py` reage ao programa na frente e à hora do dia.
 - **Sistemas** (Python puro, um `passo(dt)` cada, o `Comportamento` só chama e junta):
-  `recolhimento.py` (quieto em reunião/apresentação), `atividade.py` (teclado: não dormir
-  digitando), `vizinhos.py` (repara nos outros Blips da rede: quem chegou, o que fazem, o chapéu),
+  `recolhimento.py` (quieto em reunião/apresentação), `sossego.py` ("Sossegar por 1 hora", da
+  bandeja: quieto também, mas o que a pessoa provoca vale), `atividade.py` (teclado: não dormir
+  digitando; também entra no foco), `movimento.py` (foco = tecla ou mouse nos últimos 10 s, e o
+  orçamento por hora do que sai do lugar: cada evento do diretor é `fica`, `anda` ou `cruza`;
+  o diretor consulta), `vizinhos.py` (repara nos outros Blips da rede: quem chegou, o que fazem, o chapéu),
   `versao_nova.py` (estado da cena de atualização: esperando, rodando, recomeça, instala),
   `guarda_roupa.py` (qual cena de chapéu vem agora: chapéu novo, troca do dia, troca sorteada),
   `skate.py` (o pedido da cena do skate, onde ele larga o skate ao descer e o susto do skate
@@ -58,6 +61,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   memória, fingir carta/caixa/aviãozinho chegando, fingir a atualização e fingir a data (Natal,
   Ano-Novo, amanhã). Usa uma config separada (`admin-config.json`); `--config-real` usa a de
   verdade e `--sem-rede` não aparece para os outros Blips. Não vai no instalador.
+- **Simular 1 h de Blip:** `python ferramentas/simular.py [--horas 1] [--agitacao normal]
+  [--semente 1] [--monitores 1]` roda o `Comportamento` sem janela, com um perfil de uso que
+  alterna mouse, digitação e pausa, e conta cenas, falas, atos, passeios (`anda`), travessias
+  (`cruza`), tempo de hélice e deslocamento. É como medir quanto ele se mexe sem ficar 1 h olhando.
+  A trava de verdade é o `tests/test_orcamento_hora.py`.
 - **Publicar uma versão** (os PCs instalados se atualizam sozinhos): uma vez, instale o Inno Setup
   (`winget install JRSoftware.InnoSetup`). Depois, no branch `main` e sem nada por commitar:
   `python ferramentas/publicar.py 1.1.0 "o que mudou"`. Ele grava a versão em
