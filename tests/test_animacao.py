@@ -66,10 +66,78 @@ def test_olhar_passeia_sem_alvo():
 
 def test_respira():
     a = novo()
-    bobs = [q.bob for q in rodar(a, 4)]
-    assert max(bobs) - min(bobs) == pytest.approx(1.6, abs=0.2)
+    bobs = [q.bob for q in rodar(a, 10)]
+    assert 0.8 <= max(bobs) - min(bobs) <= 1.2          # menor que antes (1,6), mas se vê
     p = novo(Humor.PEGO)
     assert all(q.bob == 0 for q in rodar(p, 2))
+
+
+def _picos(bobs):
+    """Índices do fim de cada inspiração (bob mais alto = mais negativo)."""
+    lo = min(bobs)
+    return [i for i in range(1, len(bobs) - 1)
+            if bobs[i] < bobs[i - 1] and bobs[i] <= bobs[i + 1] and bobs[i] < 0.5 * lo]
+
+
+def test_respiracao_nao_e_periodica():
+    a = novo(seed=4)
+    bobs = [q.bob for q in rodar(a, 60)]
+    picos = _picos(bobs)
+    assert len(picos) >= 12
+    iv = [(b - a_) * DT for a_, b in zip(picos, picos[1:])]
+    media = sum(iv) / len(iv)
+    desvio = (sum((x - media) ** 2 for x in iv) / len(iv)) ** 0.5
+    assert desvio >= 0.3
+
+
+def test_respiracao_segura():
+    a = novo(seed=4)
+    bobs = [q.bob for q in rodar(a, 60)]
+    corrida, maior = 0, 0
+    for x, y in zip(bobs, bobs[1:]):
+        corrida = corrida + 1 if abs(y - x) < 0.01 else 0
+        maior = max(maior, corrida)
+    assert maior * DT >= 0.4
+
+
+def test_respiracao_sem_tranco_nas_antenas():
+    """A respiração não pode dar trancos de velocidade: a aceleração vira queda das antenas."""
+    a = novo(seed=4)
+    bobs = [q.bob for q in rodar(a, 30)]
+    v = [(y - x) / DT for x, y in zip(bobs, bobs[1:])]
+    assert max(abs(y - x) for x, y in zip(v, v[1:])) / DT < 40     # u/s²
+
+
+def test_dormindo_respira_no_ciclo_do_sono():
+    from blip_desktop.animacao import ZZZ_CICLO_S
+    a = novo(Humor.DORMINDO, seed=4)
+    bobs = [q.bob for q in rodar(a, 30)]
+    picos = _picos(bobs)
+    iv = [(b - a_) * DT for a_, b in zip(picos, picos[1:])]
+    assert iv and all(x == pytest.approx(ZZZ_CICLO_S, abs=0.05) for x in iv[1:])
+
+
+def test_led_quieto_em_repouso():
+    a = novo()
+    a.olhar_para(0.0, 0.0, segurar=99)
+    leds = [q.led for q in rodar(a, 20)]
+    assert max(leds) - min(leds) <= 0.05
+
+
+def test_led_acende_ao_falar_e_volta():
+    a = novo()
+    rodar(a, 1)
+    base = a.passo(DT).led
+    a.silaba()
+    assert a.passo(DT).led > 0.8
+    assert rodar(a, 0.5)[-1].led == pytest.approx(base, abs=0.01)
+
+
+def test_antenas_so_por_inercia():
+    a = novo(seed=4)
+    a.olhar_para(0.0, 0.0, segurar=99)                 # nada se mexe: nem o olhar
+    qs = rodar(a, 30)[round(3 / DT):]
+    assert max(abs(b) for q in qs for b in q.balanco) <= 1.5
 
 
 def test_acel_do_corpo_mexe_antena():

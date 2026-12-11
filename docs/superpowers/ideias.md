@@ -96,6 +96,10 @@ falas em `falas_desktop.md`.
 - **Rotina por dia fica só na config**; falta uma faixa para datas especiais (ver abaixo).
 - **Opção na bandeja** para desligar só as ocasiões (programa em uso, rotina, sistema), sem
   silenciar o resto.
+- **Não redesenhar no "segura" da respiração** (plano visual, Task 2): em repouso o relógio
+  fica em 30 q/s e a janela chama `update()` todo tick. No "segura" (20% de cada ciclo, 0,5 a
+  0,8 s) e entre as olhadelas, o quadro sai igual ao anterior; comparar o `Quadro` com o último
+  e pular o `update()` cortaria esses redesenhos (regra 5). Medir antes de fazer.
 
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.

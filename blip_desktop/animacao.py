@@ -35,7 +35,11 @@ INERCIA_QUEDA = 0.8       # aceleração vertical (u/s²) -> queda das antenas
 INERCIA_BAL = 250.0       # aceleração do virar (1/s²) -> graus
 INERCIA_BAL_CORPO = 8.0   # aceleração horizontal do corpo (u/s²) -> graus
 
-RESPIRA_U = 0.8
+RESPIRA_U = 0.55                # amplitude da respiração (pico a pico = 2x)
+RESPIRA_S = (2.6, 4.2)          # duração sorteada de cada ciclo
+RESPIRA_FASES = (0.35, 0.45)    # inspira, expira; o resto do ciclo segura
+ANT_DESVIO_GRAUS = 1.0          # antenas paradas: um desvio pequeno que muda devagar
+ANT_DESVIO_S = (3.0, 6.0)
 OLHAR_FIXO_S = 4.0
 PULO_S, PULO_U = 0.42, 4.0
 BOLHA_ENCHE_S, BOLHA_ESTOURO_S = 1.6, 0.16
@@ -108,6 +112,23 @@ def arco_iris(h: float) -> tuple[int, int, int]:
     return int(r * 255), int(g * 255), int(b * 255)
 
 
+def _suave(x: float) -> float:
+    x = _lim(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def nivel_respiracao(f: float) -> float:
+    """0 = vazio, 1 = cheio, na fração `f` (0-1) do ciclo: inspira rápida, expira mais
+    longa, segura. Velocidade zero nas emendas: a aceleração da cabeça vira queda das
+    antenas, e um tranco ali as faria saltar a cada respiro."""
+    ins, exp_ = RESPIRA_FASES
+    if f < ins:
+        return _suave(1 - (1 - f / ins) ** 1.6)    # sobe cedo, chega devagar
+    if f < ins + exp_:
+        return 1 - _suave((f - ins) / exp_)
+    return 0.0
+
+
 class Animador:
     def __init__(self, rng: random.Random | None = None, humor: Humor = Humor.NORMAL):
         self._rng = rng or random.Random()
@@ -132,6 +153,11 @@ class Animador:
         self._y_cab = self._vy_cab = self._v_virar = 0.0
         self._primeiro = True
         self._fase_helice = 0.0
+        # respiração e antenas: um sorteio próprio, tirado do estado do rng sem gastá-lo
+        # (o rng é o mesmo das cenas e falas; gastar um número mudaria as sequências delas)
+        self._rng_idle = random.Random(hash(self._rng.getstate()[1]))
+        self._resp_f, self._resp_dur = 0.0, self._rng_idle.uniform(*RESPIRA_S)
+        self._desvio, self._desvio_alvo, self._desvio_prox = 0.0, 0.0, 0.0
         self.corar = False
         self.helice = False
         self.ajuste: Callable[[Rosto], None] | None = None
@@ -342,8 +368,11 @@ class Animador:
                 abertura *= 1 - 0.18 * fs
 
         # respiração, passinhos, quicar e pulo (em u)
-        periodo = ZZZ_CICLO_S if hm == Humor.DORMINDO else 1.9
-        bob = math.sin(t * 2 * math.pi / periodo) * RESPIRA_U
+        self._resp_f += dt / (ZZZ_CICLO_S if hm == Humor.DORMINDO else self._resp_dur)
+        if self._resp_f >= 1:
+            self._resp_f %= 1.0
+            self._resp_dur = self._rng_idle.uniform(*RESPIRA_S)
+        bob = RESPIRA_U * (1 - 2 * nivel_respiracao(self._resp_f))
         if hm == Humor.PEGO:
             bob = 0.0
         bob -= abs(math.sin(t * 11)) * min(1.0, abs(andando)) * 1.2
@@ -369,7 +398,11 @@ class Animador:
         a_v = _lim(a_v, -60.0, 60.0)
         a_x = _lim(acel[0], -400.0, 400.0)
         quedas_alvo = (alvo.queda_e, alvo.queda_d)
-        bal_base = math.sin(t * 1.7) * 5 + (math.sin(t * 8) * 18 if gesto == Gesto.DANCAR else 0)
+        if t >= self._desvio_prox:
+            self._desvio_alvo = self._rng_idle.uniform(-1, 1) * ANT_DESVIO_GRAUS
+            self._desvio_prox = t + self._rng_idle.uniform(*ANT_DESVIO_S)
+        self._desvio += (self._desvio_alvo - self._desvio) * _fator(0.04, dt)
+        bal_base = self._desvio + (math.sin(t * 8) * 18 if gesto == Gesto.DANCAR else 0)
         for s in range(2):
             self._queda_m[s].v += -a_y * INERCIA_QUEDA * dt
             self._bal_m[s].v += (-a_v * INERCIA_BAL - a_x * INERCIA_BAL_CORPO) * dt
@@ -448,7 +481,7 @@ class Animador:
         if hm == Humor.ATENTO:
             return 0.9
         if hm == Humor.ANIMADO:
-            return 0.8 + 0.2 * s(t * 4.5)
+            return 0.85
         if hm == Humor.DORMINDO:
             return 0.12 + 0.12 * s(t * 1.5)
         if hm == Humor.ERRO:
@@ -457,8 +490,9 @@ class Animador:
             return 0.1
         if hm == Humor.SONOLENTO:
             return 0.2 + 0.1 * s(t * 1.2)
-        if hm == Humor.PENSANDO:
-            return 0.45 if math.fmod(t * 3, 1) < 0.5 else 0.15
+        if hm == Humor.PENSANDO:                    # uma piscada lenta a cada 2 s
+            f = math.fmod(t, 2.0)
+            return 0.3 + (0.3 * s(math.pi * f / 0.7) if f < 0.7 else 0.0)
         if hm == Humor.INDISPOSTO:
             return 0.2
-        return 0.6 + 0.35 * s(t * 2.2)
+        return 0.6                                  # em repouso o LED não pulsa
