@@ -162,3 +162,7 @@ Do `docs/diagnostico-steam.md`.
   e as falas); pôr dentro, espalhar, embrulhar e desdobrar ficaram no `Comportamento` (mexem
   nos objetos soltos). Módulo novo em vez de crescer o `correio`, que é só o formato do que
   viaja e é o que confere o que vem de fora — custo se errado: dois módulos com nome de correio.
+- **Microfone "em uso" velho não conta** (`sinais_win`): o registro de consentimento do Windows
+  guarda programas que fecharam sem marcar o fim (o Discord deixa uma chave por versão). Fica de
+  fora quem está em `NonPackaged` e o arquivo não existe mais, e quem "começou" há mais de 12 h
+  sem terminar — custo se errado: uma chamada de mais de 12 h deixa de recolher o Blip.

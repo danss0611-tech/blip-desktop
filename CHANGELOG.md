@@ -6,6 +6,8 @@ e vai na próxima versão (`ferramentas/publicar.py`).
 ## Ainda não lançado
 
 **Para o escritório**
+- **Não fica mais preso em "reunião"** por registro velho do Windows (programa que já fechou ou
+  se atualizou continuava "usando o microfone"): ele parava de fazer cenas, até de voar.
 - **Fica quieto em reunião**: com o microfone ou a câmera em uso, Teams/Zoom na frente, modo
   apresentação ou "Não incomodar", sem balão e sem cenas. Depois de uma reunião longa, pergunta
   se você sobreviveu.
