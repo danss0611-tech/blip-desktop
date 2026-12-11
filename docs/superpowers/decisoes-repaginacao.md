@@ -234,3 +234,21 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   ~4 px até a ponta do bico) — o retângulo que posiciona o balão é o da cabeça, e o LED
   passava ~4 px para dentro da borda de baixo do balão — custo se errado: com chapéu alto o
   balão ainda encosta no chapéu (fica para o guia dos chapéus).
+- **Caras que se distinguem por forma** (V2; nenhum valor do `Humor` sai): olhos redondos
+  no surpreso (`Forma.REDONDO`), arcos maiores no animado, dois brilhos e corar no
+  encantado, olho apagado (150,185,195) e antenas tortas no indisposto, fechados retos e cara
+  virada no recusando, maiores e mais altos no atento, pequenos e baixos no triste. O rubor
+  vira elipses embaixo e por fora dos olhos — a 48 px os 11 pares eram a mesma cara, e as
+  barras rosadas pareciam boca — custo se errado: uma fala com a marca de uma dessas caras
+  pode soar diferente; as marcas foram relidas (orgulhoso, recusando, encantado).
+- **Orgulhoso de olhos fechados em ‿ aceso (`Forma.CONTENTE`), não em ∩** — o ∩ do plano é a
+  mesma forma do feliz (^ ^) e na folha os dois ficaram iguais; o ‿ apagado do sono parecia
+  sonolento, por isso a forma nova na cor cheia — custo se errado: de longe ainda lembra o
+  dormindo (que tem Z, antenas caídas e LED fraco).
+- **Brilho desenha igual ao encantado** (fundidos de propósito: mesmo sentido) — custo se
+  errado: a reação "achei" (brilho) ganha corar; se ficar estranho, tirar o BRILHO de `CORAR`.
+- **A régua das caras (`test_caras_distintas.py`) mede com o olhar parado na altura de base
+  do humor** — com o olhar sorteado, pares iguais passavam só por olharem para lados
+  diferentes (surpreso × animado dava 1,39 da régua sendo a mesma cara); olhar de lado que
+  faz parte da cara (entediado) passa a estar no rosto (`dx`, `virar`) — custo se errado:
+  nenhum no app; a régua fica mais exigente.

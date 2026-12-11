@@ -34,6 +34,8 @@ COR_NOTA = (190, 196, 210)
 CONTORNO_U = 0.45                       # contorno escuro por fora (~1 px a 64 px; mínimo 1 px)
 LED_R = 1.2
 
+RUBOR_DX, RUBOR_Y = 7.0, 19.9                   # centro das bochechas (u)
+
 ZZZ_CICLO_S = 3.6
 CORACAO_CICLO_S = 2.4
 
@@ -140,15 +142,15 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     pop = 1 + 0.35 * max(0.0, min(1.0, R.pop))
     p.save()
     p.setClipRect(QRectF(vx, vy, vl, va))
+    if q.corar:                         # bochechas: elipses embaixo e por fora dos olhos (não é boca)
+        _cheio(p, _misturar(COR_ROSA, COR_VISOR, 150 / 255))
+        by = CAB_BASE - (CAB_BASE - RUBOR_Y) * R.sy
+        for s in (-1, 1):
+            p.drawEllipse(QPointF(CENTRO_X + s * RUBOR_DX * R.sx + R.virar * 1.5, by), 1.7, 1.05)
     for i, lado_olho in enumerate((-1, 1)):
         gcx, gesc = olho_virado(lado_olho, R.virar)
         ox = CENTRO_X + gcx * R.sx + q.olhar[0] * OLHAR_AX
         _olho(p, ox, oy, lado_olho, R.olhos[i], gesc * pop, R.sx, R.sy, q.abertura, q.cor_olhos)
-    if q.corar:
-        _cheio(p, _misturar(COR_ROSA, COR_VISOR, 150 / 255))
-        by = vy + va - 2.3
-        _ret(p, vx + 1.1, by, 3.2, 1.1, 0.5)
-        _ret(p, vx + vl - 4.3, by, 3.2, 1.1, 0.5)
     p.restore()
 
     if q.chapeu and q.chapeu_lugar == "cabeca":
@@ -235,10 +237,10 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         _cheio(p, COR_VISOR)
         _ret(p, x0 - 0.4, y0 + 0.325 * h, w + 0.8, 0.75 * h, r)
         return
-    if o.forma == Forma.CURVA:          # ‿
+    if o.forma in (Forma.CURVA, Forma.CONTENTE):    # ‿ (dormindo: apagado; contente: aceso)
         x0, y0 = cx - w / 2, cy - 0.4 * h
         r = min(ue, w / 3)
-        _cheio(p, _misturar(cor, COR_VISOR, 140 / 255))
+        _cheio(p, cor if o.forma == Forma.CONTENTE else _misturar(cor, COR_VISOR, 140 / 255))
         _ret(p, x0, y0, w, 0.75 * h, r)
         _cheio(p, COR_VISOR)
         _ret(p, x0 - 0.4, y0 - 0.325 * h, w + 0.8, 0.75 * h, r)
@@ -262,16 +264,19 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         p.drawArc(QRectF(cx - raio, cy - raio, 2 * raio, 2 * raio), int(inicio * 16), int(270 * 16))
         return
 
-    # pílula; piscar: a altura cai e a largura sobe ~14%
+    # pílula (ou redondo); piscar: a altura cai e a largura sobe ~14%
     hh = max(0.25, h * ab)
     ww = w * (1 + 0.14 * (1 - ab))
     x0, y0 = cx - ww / 2, cy - hh / 2
     _cheio(p, cor)
-    _ret(p, x0, y0, ww, hh, min(ue, ww / 2, hh / 2))
+    canto = min(ww, hh) / 2 if o.forma == Forma.REDONDO else min(ue, ww / 2, hh / 2)
+    _ret(p, x0, y0, ww, hh, canto)
     if o.brilho and ab > 0.6:
         b = 0.8 * ue
         _cheio(p, COR_BRILHO)
         p.drawRect(QRectF(x0 + 0.5 * ue, y0 + 0.5 * ue, b, b))
+        if o.brilho >= 2:               # o segundo, menor, no canto oposto
+            p.drawEllipse(QPointF(x0 + ww - 0.85 * ue, y0 + hh - 1.0 * ue), 0.32 * ue, 0.32 * ue)
 
     # pálpebras na cor do visor; lado de dentro do esquerdo é o direito
     ce = palp_cobre(o.palp_cima, o.inclina, lado > 0)

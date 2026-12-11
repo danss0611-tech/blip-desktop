@@ -62,6 +62,8 @@ class Forma(Enum):
     XIS = auto()
     NENHUM = auto()      # olho que não aparece
     CARREGANDO = auto()  # rodinha de carregamento (arco de 270° girando)
+    REDONDO = auto()     # o o  (surpreso): pílula de cantos inteiros, pisca como ela
+    CONTENTE = auto()    # ‿ aceso (orgulhoso): a curva do sono, na cor cheia dos olhos
 
 
 class Efeito(Enum):
@@ -89,7 +91,7 @@ class Olho:                 # medidas em "unidade de olho" (olho normal = 3 x 4)
     dx: float = 0.0
     dy: float = 0.0
     forma: Forma = Forma.PILULA
-    brilho: bool = False
+    brilho: int = 0         # pontos de brilho no olho (0, 1 ou 2; True conta 1)
     giro: float = 0.0       # rad: ângulo da rodinha (não interpola)
 
 
@@ -129,54 +131,56 @@ def rosto_do_humor(h: Humor) -> Rosto:
         _ambos(r, forma=Forma.ARCO); r.sx, r.sy = 1.03, 0.97; _queda(r, -0.5)
     elif h == H.DORMINDO:
         _ambos(r, forma=Forma.CURVA, h=2.4, dy=0.6); r.virar, r.sy = 0.15, 0.95; _queda(r, 1)
-    elif h == H.TRISTE:
-        _ambos(r, h=3.6, dy=0.4, palp_cima=0.3, inclina=-1); r.sy = 0.96; _queda(r, 1)
-    elif h == H.ATENTO:
-        _ambos(r, palp_cima=0.2); _queda(r, -1)
+    elif h == H.TRISTE:                 # pequenos e baixos, canto de dentro levantado
+        _ambos(r, w=2.7, h=3.3, dy=0.8, palp_cima=0.2, inclina=-0.9); r.sy = 0.94; _queda(r, 1.1)
+    elif h == H.ATENTO:                 # um pouco maiores e mais altos, antenas eretas
+        _ambos(r, w=3.2, h=4.9, dy=-0.5); r.sx, r.sy = 0.98, 1.04; _queda(r, -0.33)
     elif h == H.ERRO:
         _ambos(r, forma=Forma.XIS); _queda(r, 0.8)
-    elif h == H.SURPRESO:
-        _ambos(r, w=3.6, h=4.6); r.sx, r.sy = 0.96, 1.06; _queda(r, -1)
+    elif h == H.SURPRESO:               # "o o": redondos e menores, cabeça esticada
+        _ambos(r, forma=Forma.REDONDO, w=3.2, h=3.2); r.sx, r.sy = 0.96, 1.08; _queda(r, -0.33)
     elif h == H.BRAVO:
         _ambos(r, h=3.6, palp_cima=0.3, inclina=1); r.sx, r.sy = 1.06, 0.94
     elif h == H.CORACAO:
         _ambos(r, forma=Forma.CORACAO); _queda(r, -0.5)
-    elif h == H.BRILHO:
-        _ambos(r, w=3.6, h=4.4, brilho=True); _queda(r, -1)
+    elif h in (H.BRILHO, H.ENCANTADO):  # fundidos: grandes, dois brilhos e corar
+        _ambos(r, w=3.8, h=4.8, brilho=2); r.sy = 1.05; _queda(r, -1)
     elif h == H.CONFUSO:
         o = r.olhos[0]; o.w, o.h, o.dy = 2.0, 2.4, 0.6
         r.virar, r.queda_e, r.queda_d = -0.2, -0.3, 0.6
     elif h == H.PISCADELA:
         r.olhos[1].forma = Forma.ARCO
-    elif h == H.ENTEDIADO:
-        _ambos(r, palp_cima=0.55, dy=0.2); r.virar, r.sy = 0.25, 0.97
-    elif h == H.SONOLENTO:
-        _ambos(r, palp_cima=0.65, dy=0.3); r.sy = 0.97; _queda(r, 0.5)
-    elif h == H.ANIMADO:
-        _ambos(r, w=3.2, h=4.3); r.sy = 1.03; _queda(r, -0.7)
-    elif h == H.INDISPOSTO:
-        _ambos(r, h=3.6, palp_cima=0.45, dy=0.3); r.sy = 0.96; _queda(r, 0.7)
+    elif h == H.ENTEDIADO:              # pálpebra reta e baixa, olhando de lado
+        _ambos(r, palp_cima=0.6, dx=0.7, dy=0.2); r.virar, r.sy = 0.55, 0.97
+        r.queda_e, r.queda_d = -0.6, 0.8                                 # caídas para o mesmo lado
+    elif h == H.SONOLENTO:              # pálpebras pesadas, cabeça afundada, antenas caídas
+        _ambos(r, palp_cima=0.72, palp_baixo=0.12, dy=0.4); r.sy = 0.93; _queda(r, 1)
+    elif h == H.ANIMADO:                # ^ ^ maiores que os do feliz (e o quique)
+        _ambos(r, forma=Forma.ARCO, w=3.8, h=4.3, dy=-0.2); r.sx, r.sy = 1.02, 1.03; _queda(r, -0.7)
+    elif h == H.INDISPOSTO:             # menores, cor apagada (animacao), antenas murchas tortas
+        _ambos(r, w=2.5, h=3.1, dy=0.4); r.sy, r.virar = 0.96, -0.15
+        r.olhos[0].h, r.olhos[0].dy = 2.7, 0.6                          # um olho mais caído
+        r.queda_e, r.queda_d = 1.2, 0.35
     elif h == H.PENSANDO:
         o = r.olhos[0]; o.w, o.h, o.dy = 2.6, 3.4, -0.2
         r.virar, r.queda_e, r.queda_d = 0.3, -0.2, 0.2
-    elif h == H.ORGULHOSO:
-        _ambos(r, palp_cima=0.4, inclina=0, palp_baixo=0.3, dy=-0.25)
-        r.virar, r.sy = 0.2, 1.04; _queda(r, -0.8)
+    elif h == H.ORGULHOSO:              # olhos fechados em arco (contente consigo), queixo erguido
+        _ambos(r, forma=Forma.CONTENTE, w=3.6, h=3.6, dy=-0.9)
+        r.virar, r.sy = 0.2, 1.05; _queda(r, 0.35)
     elif h == H.TRAMANDO:
         _ambos(r, palp_cima=0.4, inclina=0.7, palp_baixo=0.3)
         r.virar, r.sx, r.sy = 0.3, 1.06, 0.94; _queda(r, 0.3)
-    elif h == H.RECUSANDO:
-        _ambos(r, palp_cima=0.55, inclina=-0.1, palp_baixo=0.15, dx=0.5, dy=-0.2)
-        r.virar, r.sy = 0.4, 1.03; _queda(r, 0)
-    elif h == H.PEGO:
-        _ambos(r, w=3.6, h=4.8); r.sy = 1.02; _queda(r, -1)
+    elif h == H.RECUSANDO:              # olhos fechados retos, cara virada, antenas para o outro lado
+        _ambos(r, w=3.0, h=0.8, dx=0.7, dy=-0.2)
+        r.virar, r.sy = 0.8, 1.03
+        r.queda_e, r.queda_d = 0.9, -0.7
+    elif h == H.PEGO:                   # olhos grandes e altos, cabeça encolhida
+        _ambos(r, w=3.6, h=4.6, dy=-0.35); r.sx, r.sy = 1.04, 0.94; _queda(r, 0.35)
     elif h == H.PERGUNTA:
         a, b = r.olhos
         a.w, a.h, a.dy = 2.8, 3.6, 0.1
         b.w, b.h, b.dy = 3.3, 4.5, -0.2
         r.virar, r.queda_e, r.queda_d = 0.15, 0.2, -0.4
-    elif h == H.ENCANTADO:
-        _ambos(r, w=3.8, h=4.8, brilho=True); r.sy = 1.05; _queda(r, -1)
     elif h == H.SEGREDO:
         _ambos(r, palp_cima=0.25, inclina=0.3); r.virar = 0.45; _queda(r, 0.2)
     elif h == H.CARREGANDO:

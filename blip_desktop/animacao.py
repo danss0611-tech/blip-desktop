@@ -23,6 +23,8 @@ from .rosto import (
 COR_OLHOS = (120, 220, 255)
 COR_ROSA = (255, 86, 150)
 COR_ERRO = (255, 70, 70)
+COR_OLHOS_INDISPOSTO = (150, 185, 195)      # ciano apagado: passando mal
+CORAR = frozenset({Humor.CORACAO, Humor.ENCANTADO, Humor.BRILHO})
 
 # Molas: frequência (Hz) e amortecimento (<1 passa do ponto)
 MOLA_OLHO = (5.0, 0.55)
@@ -250,7 +252,7 @@ class Animador:
             if not self._piscando and t - self._inicio_piscar >= self._espera_piscar:
                 self._piscando, self._inicio_piscar = True, t
             if self._piscando:
-                f = (t - self._inicio_piscar) / (0.6 if hm == Humor.SONOLENTO else 0.15)
+                f = (t - self._inicio_piscar) / (0.9 if hm == Humor.SONOLENTO else 0.15)
                 if f >= 1:
                     self._piscando = False
                     self._inicio_piscar = t
@@ -354,7 +356,8 @@ class Animador:
 
         # LED das antenas
         led = self._led(hm, t)
-        cor = COR_ROSA if hm == Humor.CORACAO else (COR_ERRO if hm == Humor.ERRO else COR_OLHOS)
+        cor = {Humor.CORACAO: COR_ROSA, Humor.ERRO: COR_ERRO,
+               Humor.INDISPOSTO: COR_OLHOS_INDISPOSTO}.get(hm, COR_OLHOS)
         if gesto == Gesto.DANCAR:
             cor = arco_iris(t * 0.7)
 
@@ -429,7 +432,7 @@ class Animador:
             humor=hm, abertura=abertura, olhar=(self._olhar[0], self._olhar[1]), rosto=rosto,
             balanco=(self._bal_m[0].x, self._bal_m[1].x), led=led, cor_olhos=cor,
             maos=((self._maos[0], self._maos[1]), (self._maos[2], self._maos[3])),
-            corar=self.corar or hm == Humor.CORACAO, bob=bob, helice=helice, t=t,
+            corar=self.corar or hm in CORAR, bob=bob, helice=helice, t=t,
             coracoes_t=ef_t if com_efeito and self._efeito == Efeito.CORACOES else None,
             notas_t=ef_t if com_efeito and self._efeito == Efeito.BALANCO else None,
             bolha_t=bolha_t, falando=falando,

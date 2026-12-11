@@ -30,10 +30,20 @@ def test_rosto_numeros_do_aparelho():
     assert (o.w, o.h, o.dy) == aprox((2.0, 2.4, 0.6))
     assert (r.virar, r.queda_e, r.queda_d) == aprox((-0.2, -0.3, 0.6))
 
-    r = rosto_do_humor(Humor.ORGULHOSO)
+    r = rosto_do_humor(Humor.ORGULHOSO)              # redesenhado (V2): olhos fechados, contente
     o = r.olhos[1]
-    assert (o.palp_cima, o.palp_baixo, o.dy) == aprox((0.4, 0.3, -0.25))
-    assert (r.virar, r.sy, r.queda_e) == aprox((0.2, 1.04, -0.8))
+    assert o.forma == Forma.CONTENTE and o.dy == aprox(-0.9)
+    assert (r.virar, r.sy) == aprox((0.2, 1.05))
+
+
+def test_brilho_desenha_igual_ao_encantado():
+    assert rosto_do_humor(Humor.BRILHO) == rosto_do_humor(Humor.ENCANTADO)
+    assert rosto_do_humor(Humor.ENCANTADO).olhos[0].brilho == 2
+
+
+def test_surpreso_tem_olhos_redondos():
+    o = rosto_do_humor(Humor.SURPRESO).olhos[0]
+    assert o.forma == Forma.REDONDO and o.w == o.h
 
 
 def test_rosto_do_humor_devolve_copia():

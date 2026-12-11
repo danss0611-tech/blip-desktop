@@ -197,3 +197,17 @@ def test_maos_em_repouso_aparecem_no_escuro():
                for py in range(int((CAB_BASE + 0.7) * u), int((BASE_U - 0.4) * u))]
         l = _lum_media(img, pts)
         assert _contraste(l, _lum(*ESCURO)) >= 3
+
+
+def test_rubor_e_bochecha_nao_boca():
+    """As bochechas ficam por fora dos olhos e são mais altas que uma barra (V11)."""
+    from blip_desktop.corpo import COR_VISOR, _misturar
+    rubor = _misturar(COR_ROSA, COR_VISOR, 150 / 255)
+    img = render(quadro(Humor.CORACAO))
+    faixa = range(int(0.72 * LADO), int(0.92 * LADO))          # abaixo dos olhos (corações e LED fora)
+    pts = [(x, y) for x in range(LADO) for y in faixa if perto(img.pixelColor(x, y), rubor, 18)]
+    assert pts
+    for lado in (lambda x: x < LADO / 2, lambda x: x >= LADO / 2):
+        ys = [y for x, y in pts if lado(x)]
+        assert ys and max(ys) - min(ys) >= 3                  # elipse, não barra fina
+    assert all(abs(x + 0.5 - LADO / 2) > 12 for x, _ in pts)   # por fora, longe do meio

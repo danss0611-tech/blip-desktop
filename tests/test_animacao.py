@@ -32,7 +32,7 @@ def test_troca_de_humor_esconde_na_piscada():
 
 def test_medidas_andam_por_mola():
     a = novo()
-    a.definir(Humor.SURPRESO)
+    a.definir(Humor.PEGO)
     q = a.passo(DT)
     assert q.rosto.olhos[0].w < 3.6
     q = rodar(a, 1.5)[-1]
@@ -194,3 +194,10 @@ def test_corar_e_cor_do_coracao():
     assert a.passo(DT).cor_olhos == (255, 86, 150)
     a.corar = True
     assert a.passo(DT).corar
+
+
+def test_indisposto_tem_olho_apagado_e_encantado_cora():
+    from blip_desktop.animacao import COR_OLHOS, COR_OLHOS_INDISPOSTO
+    assert novo(Humor.INDISPOSTO).passo(DT).cor_olhos == COR_OLHOS_INDISPOSTO != COR_OLHOS
+    assert novo(Humor.ENCANTADO).passo(DT).corar and novo(Humor.BRILHO).passo(DT).corar
+    assert not novo(Humor.NORMAL).passo(DT).corar
