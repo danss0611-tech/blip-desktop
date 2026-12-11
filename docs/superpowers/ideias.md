@@ -16,6 +16,7 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Itens novos: balão (sobe, murcha, estoura), skate (rola, kickflip; o Blip anda nele quando recebe ou acha um no chão), pipa (flutua, cauda, puxão), bomba de tinta (manchas que somem, transparentes ao mouse) | `aderecos.py` (`FABRICAS`), `desenho_aderecos.py`, `manchas.py`, `janela_mancha.py`, cena `SKATE` em `cenas.py` |
 | Pipa com linha (caída por padrão; empinada pelo cursor ou pelo Blip; cortar e agarrar a linha), skate 1,5× e Blip largado em cima dele, inventário que some ao pegar, recolhimento dos esquecidos (40 s) | `aderecos.py` (`Pipa`), `linhas.py`, `janela_linha.py`, cenas `PIPA` e `GUARDAR` em `cenas.py` |
 | Conquistas e chapéus (primeiro lote): 5 chapéus (gorro de Natal, cone de Ano Novo, boné, touca, coroa), segredos que os dão, chapéu que cai e é buscado, chapéus dos outros Blips na rede, pistas, memória (contadores e marcos) | `chapeus.py`, `colecao.py`, `segredos.py`, `memoria.py`, `datas.py`, `chapeu_cabeca.py`, falas `chapeu_*`, `pista_*`, `memoria_*` |
+| Primeira impressão visual: contorno escuro, respiração irregular e LED quieto, balão escuro/claro pelo tema do Windows, caras que se distinguem a 48 px, sem vermelho de alarme nem arco-íris, sombra de contato, inventário a 8 pt | `corpo.py`, `animacao.py`, `rosto.py`, `balao.py`, `sinais_win.py`, `inventario.py`; decisões em `decisoes-repaginacao.md` |
 
 ## Para depois (aprovadas ou quase)
 
@@ -62,6 +63,21 @@ Notado de passagem:
   tamanho de verdade (regra 6).
 - **O `test_falas_coerencia` não pega xingamento a outro Blip** ("Fraco.", "Amador.",
   "Nerd." saíram à mão); a lista `CONTRA_A_PESSOA` só tem os casos do plano.
+
+### Visual: o que fica para o acabamento (plano `2026-12-11-visual-acabamento.md`)
+A primeira impressão (`2026-12-11-visual-primeira-impressao.md`) está aplicada. O plano
+seguinte é o acabamento, itens V5, V6, V7 e V10 da análise:
+- **V5 — um estilo só**: chapéus em adesivo com degradê e contorno grosso, adereços em linha
+  fina, ele flat com o contorno novo; um guia de uma página (um peso de contorno, uma luz,
+  uma paleta-mãe) aplicado a tudo.
+- **V6 — mãos**: maiores, claras, encostando no objeto; aceno com arco e antecipação.
+- **V7 — pulo e passo**: antecipação, esticar na subida, achatar no pouso, passo com contato.
+- **V10 — adereços**: a bola parece placa de "proibido", a lupa some no escuro, o fio do balão
+  e o vapor somem no branco (redesenhar dentro do guia do V5).
+
+Notado ao aplicar a primeira impressão: o `Humor.ERRO` (agora "tonto") não é pedido por
+nenhuma reação, cena ou marca de fala; a cara existe e pode entrar onde ele fica zonzo de
+verdade (a troca de janela em rajada usa o `CONFUSO`).
 
 ### Chapéus e segredos: o roteiro
 - **Datas**: Carnaval (máscara com pluma), Páscoa (orelhas de coelho), Festa Junina (palha, junho

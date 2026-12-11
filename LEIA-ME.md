@@ -155,7 +155,8 @@ Na primeira vez ele pergunta duas coisas: se pode ver **que tipo de programa** e
 ## Opções
 
 - **Geral**: idioma, tamanho (pequeno 48 px, médio 64, grande 88), fala (pouco, normal, muito),
-  agitação (calmo, normal, agitado: quantas cenas e passeios por hora e o ritmo dos gestos) e
+  agitação (calmo, normal, agitado: quantas cenas e passeios por hora e o ritmo dos gestos),
+  balão (automático: escuro ou claro conforme o tema do Windows; ou sempre um dos dois) e
   silenciar.
 - **Escritório**: ficar quieto em reunião e apresentação, atalho Ctrl+Alt+B, economizar bateria.
 - **Privacidade**: reagir ao tipo de programa na frente, comentar a música do Spotify (olha o

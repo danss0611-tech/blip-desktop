@@ -37,7 +37,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   pedaço que some), `postagem.py` (o que sai para a rede, o que espera na tela, onde chega o
   que vem de fora e as falas do resultado e da leitura; o formato do que viaja é o `correio`). Coisa nova vira sistema; o `Comportamento` não cresce mais.
 - **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose),
-  `corpo.py` (desenho).
+  `corpo.py` (desenho: contorno escuro, sombra de contato quando `Quadro.no_chao`).
+- **O balão**: `balao.py` (fala e pensamento) com duas paletas, escura (vidro leve) e clara
+  (opaca); no automático o app escolhe pelo tema do Windows (`sinais_win.ler_tema_claro`, no
+  máximo 1×/min). O inventário e o `balao_form.py` usam a mesma pintura (`pintar_vidro`,
+  `pintar_sombra`) e a mesma paleta.
 - **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),
   `inventario.py`/`carrossel.py`/`arara.py` (o balão de itens e a arara de acessórios).
 - **O Windows** (só leitura): `tela_win.py` (janela ativa e tipo de programa, 10×/s),
@@ -75,7 +79,10 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   si é `blip_desktop/atualizacao.py` (procura, baixa, agenda) e a cena `ATUALIZAR` em `cenas.py`.
 - **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
   `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
-  `... balao SAIDA.png` (o balão em todas as posições, entrada e saída) e
+  `... balao SAIDA.png [escuro|claro]` (o balão em todas as posições, entrada e saída),
+  `... fundos SAIDA.png [ESCALA] [LADO]` (caras e chapéus sobre 5 fundos, do branco ao azul),
+  `... idle SAIDA.png` (8 s parado: quadros e gráficos de respiração, LED e antenas),
+  `... comparar ANTES.png DEPOIS.png SAIDA.png` (um em cima do outro) e
   `... solto SAIDA.gif NOME [cair|jogar|clicar|empinar] [SEGUNDOS] [ESCALA]` (um objeto do
   inventário: solto parado, arremessado, clicado ou levado num vaivém antes de soltar — a pipa
   na linha; ex.: `... solto skate.gif skate jogar 8 1.0`). Cenas que precisam de objeto:
