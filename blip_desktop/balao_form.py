@@ -15,12 +15,11 @@ import time
 from typing import Callable
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QPen, QShortcut
+from PySide6.QtGui import QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton, QVBoxLayout,
                                QWidget)
 
-from .balao import COR_TEXTO, COR_TEXTO_PENSA, MARGEM, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala, pintar_vidro, \
-    posicao_balao
+from .balao import MARGEM, Paleta, _contorno_fala, paleta, pintar_sombra, pintar_vidro, posicao_balao, tema
 from .area_rabisco import PainelRabisco
 from .balao_anim import lado
 from .carrossel import longe_demais
@@ -45,21 +44,25 @@ def _rgba(rgb, a: float) -> str:
     return f"rgba({rgb[0]}, {rgb[1]}, {rgb[2]}, {int(a * 255)})"
 
 
-ESTILO = f"""
-QLabel {{ color: {_rgba(COR_TEXTO, 1)}; background: transparent; }}
-QLabel#aviso {{ color: {_rgba(COR_TEXTO_PENSA, 1)}; font-style: italic; }}
+def estilo(pal: Paleta) -> str:
+    """Folha de estilo dos controles no tema: texto e realce da paleta; fundo e borda dos
+    campos e botões na "tinta" dela (branco no vidro escuro, preto no claro), bem fraca."""
+    tx, ps, ti, re = pal.texto, pal.pensa, pal.tinta, pal.realce
+    return f"""
+QLabel {{ color: {_rgba(tx, 1)}; background: transparent; }}
+QLabel#aviso {{ color: {_rgba(ps, 1)}; font-style: italic; }}
 QLineEdit, QPlainTextEdit {{
-    color: {_rgba(COR_TEXTO, 1)}; background: rgba(255, 255, 255, 18);
-    border: 1px solid rgba(255, 255, 255, 46); border-radius: 7px; padding: 4px 6px;
+    color: {_rgba(tx, 1)}; background: {_rgba(ti, 0.07)};
+    border: 1px solid {_rgba(ti, 0.18)}; border-radius: 7px; padding: 4px 6px;
     selection-background-color: rgba(120, 180, 255, 120);
 }}
-QLineEdit:focus, QPlainTextEdit:focus {{ border: 1px solid rgba(200, 206, 220, 150); }}
+QLineEdit:focus, QPlainTextEdit:focus {{ border: 1px solid {_rgba(re, 0.6)}; }}
 QPushButton {{
-    color: {_rgba(COR_TEXTO, 1)}; background: rgba(255, 255, 255, 20);
-    border: 1px solid rgba(255, 255, 255, 40); border-radius: 8px; padding: 5px 10px;
+    color: {_rgba(tx, 1)}; background: {_rgba(ti, 0.08)};
+    border: 1px solid {_rgba(ti, 0.16)}; border-radius: 8px; padding: 5px 10px;
 }}
-QPushButton:hover {{ background: rgba(200, 206, 220, 60); }}
-QPushButton:pressed {{ background: rgba(200, 206, 220, 95); }}
+QPushButton:hover {{ background: {_rgba(re, 0.24)}; }}
+QPushButton:pressed {{ background: {_rgba(re, 0.37)}; }}
 QPushButton#destino {{ text-align: left; }}
 """
 
@@ -71,7 +74,8 @@ class BalaoForm(QWidget):
                          | Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Blip")
-        self.setStyleSheet(ESTILO)
+        self._tema = tema()
+        self.setStyleSheet(estilo(paleta()))
         fonte = self.font()
         fonte.setFamilies(["Segoe UI Variable Text", "Segoe UI"])
         fonte.setPointSizeF(9.5)
@@ -121,6 +125,10 @@ class BalaoForm(QWidget):
         `ao_escolher(chave, texto)` é chamado uma vez: com a chave do botão, "ok" ou "fechar"."""
         if self.aberto:
             self.fechar()
+        if self._tema != tema():                       # o tema mudou desde a última vez
+            self._tema = tema()
+            self.setStyleSheet(estilo(paleta()))
+            self._rabisco.escolher_cor(self._rabisco.cor)
         self._ao_escolher, self._campo, self.contexto = ao_escolher, campo, contexto
         self._alvo = QRect(alvo)
         self._titulo.setText(titulo)
@@ -246,15 +254,7 @@ class BalaoForm(QWidget):
         ld = lado((corpo.x(), corpo.y(), corpo.width(), corpo.height()),
                   (alvo.x(), alvo.y(), alvo.width(), alvo.height()))
         forma, _ = _contorno_fala(corpo, ld, alvo.center())
-        p.save()
-        p.translate(0, SOMBRA_DY)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for i in range(6, 0, -1):
-            c = QColor(0, 0, 0)
-            c.setAlphaF(SOMBRA_ALFA / 7)
-            p.setPen(QPen(c, i * 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            p.drawPath(forma)
-        p.restore()
+        pintar_sombra(p, forma)
         pintar_vidro(p, forma, corpo)
         p.end()
 

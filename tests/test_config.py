@@ -159,3 +159,12 @@ def test_bloqueados_guarda_ids_validos(tmp_path):
     with open(caminho, "w", encoding="utf-8") as f:
         f.write('{"bloqueados": ["abcdef1234", "abcdef1234", "x", 5, "../../etc"]}')
     assert carregar_config(caminho).bloqueados == ["abcdef1234"]
+
+
+def test_tema_do_balao_vem_automatico_e_confere(tmp_path):
+    assert Config().tema_balao == "auto"
+    p = tmp_path / "c.json"
+    salvar_config(str(p), Config(tema_balao="claro"))
+    assert carregar_config(str(p)).tema_balao == "claro"
+    p.write_text('{"tema_balao": "roxo"}', encoding="utf-8")
+    assert carregar_config(str(p)).tema_balao == "auto"

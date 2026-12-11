@@ -147,6 +147,10 @@ class _Motor:
         self.sinais = type("S", (), {"ler_spotify": False})()
         self.tela = type("T", (), {"ler_programa": True})()
         self.economia = True
+        self.tema = None
+
+    def definir_tema_balao(self, v):
+        self.tema = v
 
 
 class _Atalho:
@@ -177,6 +181,8 @@ def test_aplicador_grava_e_aplica(tmp_path):
     assert ap.mudar("economia", False) and ap.motor.economia is False
     assert ap.mudar("tamanho", "grande") and ("lado", 88) in ap.comp.feito
     assert not ap.mudar("tamanho", "gigante")
+    assert ap.mudar("tema_balao", "claro") and ap.motor.tema == "claro"
+    assert not ap.mudar("tema_balao", "roxo")
     c = carregar_config(str(tmp_path / "c.json"))
     assert c.rede_ligada and not c.reuniao and not c.ler_programa and c.tamanho == "grande"
 

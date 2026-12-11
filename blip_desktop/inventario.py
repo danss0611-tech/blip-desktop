@@ -1,5 +1,5 @@
-"""Inventário do botão direito: uma caixinha no estilo do balão de fala (corpo escuro em
-degradê, borda fina, bico para a cabeça, pop de mola) com os objetos que o Blip empresta.
+"""Inventário do botão direito: uma caixinha no estilo do balão de fala (o mesmo corpo e o
+mesmo tema, bico para a cabeça, pop de mola) com os objetos que o Blip empresta.
 
 Apertar num objeto tira ele do inventário: ele nasce na mão do mouse (o Comportamento
 cuida da física) e a caixinha some enquanto o botão está apertado; soltar larga o objeto.
@@ -18,11 +18,9 @@ from PySide6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
-from .balao import (COR_TEXTO, COR_TEXTO_PENSA, MARGEM, SOMBRA_ALFA, SOMBRA_DY, _contorno_fala,
-                    pintar_vidro, posicao_balao)
+from .balao import MARGEM, _contorno_fala, acima_da_cabeca, paleta, pintar_sombra, pintar_vidro, posicao_balao
 from .carrossel import Carrossel, longe_demais
 from .balao_anim import ENTRADA_S, ESCALA_INICIO, POP_MOLA, SAIDA_ESCALA, SAIDA_S, lado
-from .corpo import COR_CABECA
 from .arara import CABIDE, Arara, Linha, agrupar, categoria_de, rolagem_max
 from .comportamento import ARRASTO_PX
 from .desenho_aderecos import desenhar_adereco
@@ -286,7 +284,7 @@ class JanelaInventario(QWidget):
         self._itens = list(self._comp.itens_menu())              # chapéus novos entram na lista
         if len(self._itens) != self.carrossel.n:
             self.carrossel = Carrossel(len(self._itens), VISIVEIS)
-        p = posicao_balao(blip, self._tam, tela)
+        p = posicao_balao(blip, self._tam, tela, acima=acima_da_cabeca(blip))
         self._pos = QPointF(p)
         self._cab, self._fora = QRectF(blip), set(fora)
         self._pop = Mola(ESCALA_INICIO)
@@ -329,7 +327,7 @@ class JanelaInventario(QWidget):
                 self.update()
             return
         self._cab, self._fora = QRectF(blip), set(fora)
-        alvo = posicao_balao(blip, self._tam, tela)
+        alvo = posicao_balao(blip, self._tam, tela, acima=acima_da_cabeca(blip))
         self._pos = QPointF(alvo)
         self._recebe = segurando and self.contem(cursor.x(), cursor.y())
         mola_passo(self._pop, 1.0, dt, *POP_MOLA)
@@ -473,14 +471,7 @@ class JanelaInventario(QWidget):
 
     # ------------------------------------------------------------ desenho
     def _sombra(self, p: QPainter, forma: QPainterPath) -> None:
-        p.save()
-        p.translate(0, SOMBRA_DY)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for i in range(6, 0, -1):
-            p.setPen(QPen(_cor((0, 0, 0), SOMBRA_ALFA / 7), i * 2.2, Qt.PenStyle.SolidLine,
-                          Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            p.drawPath(forma)
-        p.restore()
+        pintar_sombra(p, forma)
 
     def paintEvent(self, _ev) -> None:
         if not self._aberto or self._pegado is not None:
@@ -508,8 +499,8 @@ class JanelaInventario(QWidget):
         self._sombra(p, forma)
         pintar_vidro(p, forma, vidro)                           # mesma estética do balão de fala
         if self._recebe:                                        # objeto em cima: acende por dentro
-            p.setPen(QPen(_cor(COR_CABECA, 0.9), 1.8))
-            p.setBrush(_cor(COR_CABECA, 0.14))
+            p.setPen(QPen(_cor(paleta().realce, 0.9), 1.8))
+            p.setBrush(_cor(paleta().realce, 0.14))
             p.drawPath(forma)
         p.translate(-MARGEM, -self._topo)                       # as células já vêm com a margem
         if col is not None:
@@ -552,7 +543,7 @@ class JanelaInventario(QWidget):
             p.setOpacity(p.opacity() * max(0.0, min(1.0, f)))
             if l.tipo == "titulo":
                 p.setFont(self._fonte_titulo)
-                p.setPen(_cor(COR_TEXTO_PENSA, 0.9))
+                p.setPen(_cor(paleta().pensa, 0.9))
                 p.drawText(r, Qt.AlignmentFlag.AlignCenter, l.rotulo.upper())
             else:
                 self._item_desenho(p, r, l.nome, l.rotulo, sobre=(i == self._sobre_col))
@@ -563,9 +554,9 @@ class JanelaInventario(QWidget):
         c = seta.center()
         if self._sobre_topo:
             p.setPen(Qt.PenStyle.NoPen)
-            p.setBrush(_cor(COR_CABECA, 0.16))
+            p.setBrush(_cor(paleta().realce, 0.16))
             p.drawRoundedRect(QRectF(c.x() - 14, c.y() - 7, 28, 14), 7, 7)
-        p.setPen(QPen(_cor(COR_TEXTO, alfa), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+        p.setPen(QPen(_cor(paleta().texto, alfa), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                       Qt.PenJoinStyle.RoundJoin))
         p.setBrush(Qt.BrushStyle.NoBrush)
         caminho = QPainterPath(QPointF(c.x() - 6, c.y() + 2.5))
@@ -576,7 +567,7 @@ class JanelaInventario(QWidget):
     def _seta_desenho(self, p: QPainter, lado: int) -> None:
         r = self._seta(lado)
         c = r.center()
-        p.setPen(QPen(_cor(COR_TEXTO, 0.75), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+        p.setPen(QPen(_cor(paleta().texto, 0.75), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                       Qt.PenJoinStyle.RoundJoin))
         p.setBrush(Qt.BrushStyle.NoBrush)
         d = 3.5 * lado
@@ -591,8 +582,8 @@ class JanelaInventario(QWidget):
     def _item_desenho(self, p: QPainter, c: QRectF, nome: str, rotulo: str, sobre: bool = False) -> None:
         fora = nome in self._fora
         if sobre and not fora:
-            p.setPen(QPen(_cor(COR_CABECA, 0.55), 1.0))
-            p.setBrush(_cor(COR_CABECA, 0.16))
+            p.setPen(QPen(_cor(paleta().realce, 0.55), 1.0))
+            p.setBrush(_cor(paleta().realce, 0.16))
             p.drawRoundedRect(c, 8, 8)
         p.save()
         p.setOpacity(p.opacity() * (0.28 if fora else 1.0))
@@ -608,7 +599,7 @@ class JanelaInventario(QWidget):
             desenhar_adereco(p, nome, U_ICONE, {"lado": 1, "icone": True})
         p.restore()
         p.setFont(self._fonte)
-        p.setPen(_cor(COR_TEXTO_PENSA if fora else COR_TEXTO, 1.0))
+        p.setPen(_cor(paleta().pensa if fora else paleta().texto, 1.0))
         p.setOpacity(p.opacity() * (0.5 if fora else 1.0))
         p.drawText(QRectF(c.left(), c.bottom() - 18, c.width(), 16), Qt.AlignmentFlag.AlignCenter, rotulo)
 

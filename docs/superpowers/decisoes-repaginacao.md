@@ -90,7 +90,7 @@ Plano `docs/superpowers/plans/2026-12-03-balao-e-falas.md`, branch `balao-e-fala
 
 ## Regras de estética
 
-- **Estética do balão de fala = estética do inventário.** O balão do inventário (`inventario.py`) é pintado com o mesmo `pintar_vidro` do balão de fala (`balao.py`): vidro líquido, aro de luz, sombra em traços, mesmo bico. Mudou o visual de um, muda o do outro — nunca dois estilos de balão.
+- **Estética do balão de fala = estética do inventário.** O balão do inventário (`inventario.py`) e o balão de conversa (`balao_form.py`) são pintados com o mesmo `pintar_vidro` e `pintar_sombra` do balão de fala (`balao.py`), no mesmo tema (`balao.paleta()`), com o mesmo bico. Mudou o visual de um, muda o do outro — nunca dois estilos de balão. (Até 2026-12-11: vidro líquido com lente, reflexo e sombra em traços; ver "Visual: primeira impressão".)
 
 ## Rumo à Steam — fases 0 e 1 (2026-12-05)
 
@@ -195,3 +195,42 @@ Do `docs/diagnostico-steam.md`.
   saindo tanto quanto olhar em volta (peso 30). Ali vale só "grupo diferente do último" (e,
   se não der, "não repetir o último"). Fora do foco o histórico continua — custo se errado:
   olhar em volta volta mais vezes digitando (~1 em 3 micros).
+
+## Visual: primeira impressão (2026-12-11)
+
+Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (análise
+`docs/analise-experiencia.md`, V1–V4, V8, V9, V11).
+
+- **Contorno escuro por fora da cabeça, mãos, antenas e hélice** (0,45 u, nunca menos de 1 px)
+  e aro em dois tons; membros (150,158,178) e LED apagado (100,110,134) mais claros. O LED
+  apagado do plano (78,86,106) dava 2,2:1 no fundo escuro com o LED no mínimo — no branco o
+  Blip virava um retângulo preto com olhos, e no escuro sumiam antenas e mãos — custo se
+  errado: o contorno (16,20,30) é mais escuro que o dos chapéus (52,58,74); se a diferença
+  incomodar, unificar no guia de estilo dos chapéus (V5).
+- **Respiração deixa de ser seno e o LED para de pulsar em repouso** (inverte "LED pulsando
+  sempre e respiração em seno"): ciclo sorteado de 2,6–4,2 s com inspira, expira e segura;
+  LED fixo em 0,6; antenas sem o seno de ±5°, só inércia e um desvio de até 1° que muda devagar
+  — a visão periférica pega luz pulsando e o período exato denuncia programa — custo se
+  errado: ele parece parado demais; subir `RESPIRA_U` antes de voltar com o pulso.
+- **As emendas da respiração têm velocidade zero** (não é ease-out puro na inspira) — a
+  aceleração da cabeça vira queda das antenas, e um tranco de velocidade a cada respiro faria
+  as antenas saltarem — custo se errado: uma pausa curta também no topo da inspiração.
+- **O sorteio do repouso sai do estado do rng sem gastá-lo** (`random.Random(hash(estado))`)
+  — o rng do Animador é o mesmo das cenas e falas no `Comportamento`; gastar um número mudava
+  todas as sequências e derrubava testes no limite — custo se errado: nenhum (hash de tupla de
+  inteiros não depende do PYTHONHASHSEED).
+- **Balão de vidro líquido vira meio-termo por tema** (inverte o vidro translúcido de
+  propósito; a regra "balão = inventário" continua): tema **escuro** do Windows, vidro leve
+  (alfa 0,88, aro de luz fino em cima, contorno escuro, sem lente nem reflexo); tema **claro**,
+  opaco e liso (alfa 0,97, contorno de 1 px). Opção "Balão: Automático / Escuro / Claro"; o
+  automático lê `AppsUseLightTheme` (só esse valor, na abertura e no máximo 1×/min). Sombra
+  curta e nítida (1,5 px, alfa 0,22) no lugar dos traços em leque; as bolinhas do pensamento
+  ganham a mesma sombra (no claro, sobre página branca, sumiam). O balão de conversa e os
+  botões de cor do rabisco seguem o tema — em tela clara o vidro de 0,72 virava um cinza
+  lamacento com o texto da janela de trás aparecendo — custo se errado: no tema escuro, sobre
+  papel de parede muito claro, o vidro ainda pode sujar; subir o alfa do escuro, sem tirar o
+  vidro.
+- **Balão em cima sobe acima das antenas** (`acima_da_cabeca`: altura do LED de pé + 3 px,
+  ~4 px até a ponta do bico) — o retângulo que posiciona o balão é o da cabeça, e o LED
+  passava ~4 px para dentro da borda de baixo do balão — custo se errado: com chapéu alto o
+  balão ainda encosta no chapéu (fica para o guia dos chapéus).

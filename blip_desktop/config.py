@@ -15,6 +15,7 @@ from .memoria import Memoria
 FREQUENCIAS = ("pouco", "normal", "muito")
 TAMANHOS = {"pequeno": 48, "medio": 64, "grande": 88}
 AGITACOES = ("calmo", "normal", "agitado")
+TEMAS_BALAO = ("auto", "escuro", "claro")       # auto: segue o tema claro/escuro do Windows
 
 
 @dataclass
@@ -42,6 +43,7 @@ class Config:
     economia: bool = True                           # na bateria, relógio mais lento
     ler_programa: bool = True                       # olhar que tipo de programa está na frente
     primeira_vez_feita: bool = False                # já respondeu as perguntas da primeira abertura
+    tema_balao: str = "auto"                        # balão e inventário: auto, escuro ou claro
 
 
 MAX_BLOQUEADOS = 200
@@ -156,6 +158,7 @@ def carregar_config(caminho: str) -> Config:
         economia=sim_nao("economia"),
         ler_programa=sim_nao("ler_programa"),
         primeira_vez_feita=sim_nao("primeira_vez_feita"),
+        tema_balao=escolha("tema_balao", TEMAS_BALAO),
     )
 
 

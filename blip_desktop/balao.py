@@ -3,14 +3,15 @@
 O tamanho é calculado uma vez por fala (pelo texto inteiro) e fica fixo
 enquanto ela dura; o texto vai aparecendo dentro do lugar já reservado, sem
 pular de linha. O movimento (pop, seguir, letras, saída) vem do AnimBalao;
-aqui só se desenha: corpo de vidro líquido (tinta escura translúcida por igual,
-borda acesa por dentro e aro de luz) com bico curvo apontando para a cabeça;
-pensamento é nuvem com bolinhas e texto em itálico.
+aqui só se desenha: o corpo com bico curvo apontando para a cabeça; pensamento é
+nuvem com bolinhas e texto em itálico. O material segue o tema (PALETAS): no escuro,
+vidro leve (tinta escura quase opaca e um aro de luz fino em cima); no claro, liso e
+opaco com um contorno de 1 px. O inventário e o balão de conversa pintam igual.
 """
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, QSize, Qt
@@ -19,6 +20,8 @@ from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetricsF, QLinearGradient
 from PySide6.QtWidgets import QWidget
 
 from .balao_anim import ATRASO_MAX, AnimBalao, lado
+from .corpo import CONTORNO_U, LED_R
+from .rosto import ANT_LEN, BASE_U, CAB_Y
 
 GAP = 10                 # entre o balão e a cabeça (cabe o bico)
 MARGEM = 26              # folga da janela em volta da caixa: bico, pop e sombra
@@ -32,34 +35,73 @@ NUVEM_FOLGA = (18, 14)
 NUVEM_ANEL = 26          # em volta da nuvem, dentro da caixa: os calombos e as bolinhas
 CALOMBO = 8.0            # quanto os calombos passam do corpo da nuvem
 BOLINHAS = ((5.0, 0.25), (3.4, 0.62), (2.2, 0.9))   # raio, onde (dos calombos 0 até a cabeça 1)
-# vidro líquido: tinta uniforme (o fundo aparece por igual, sem faixa de degradê); a luz
-# fica nas bordas, como numa lente: aro fino forte em cima e um eco mais fraco embaixo
-VIDRO_COR, VIDRO_ALFA = (20, 25, 40), 0.72
-LENTE_LARG = 9.0           # brilho que entra pela borda, por dentro (traço largo cortado pela forma)
-LENTE_ALFA = (0.12, 0.02, 0.06)           # em cima, no meio, embaixo
-ARO_ALFA = (0.60, 0.10, 0.05, 0.26)       # aro de luz: em cima, 30%, 70%, embaixo
+ARO_ALFA = (0.40, 0.08, 0.03, 0.10)       # aro de luz (só no escuro): em cima, 30%, 70%, embaixo
 ARO_LARG = 1.0
-CONTORNO_ALFA = 0.30       # traço escuro fino por fora: separa o vidro de um fundo claro
-REFLEXO_ALFA = 0.06        # véu branco no alto, sumindo até 40% da altura
-BORDA_ALFA, BORDA_LARG = 0.30, 1.2
-SOMBRA_ALFA, SOMBRA_DY = 0.35, 3.0
-COR_TEXTO = (234, 238, 248)
-COR_TEXTO_PENSA = (168, 178, 200)
+SOMBRA_ALFA, SOMBRA_DY = 0.22, 1.5        # sombra curta e nítida
+FOLGA_ANTENAS = 3                         # px entre o topo do LED e a ponta do bico (+1 do GAP)
+
+
+@dataclass(frozen=True)
+class Paleta:
+    fundo: tuple[int, int, int]
+    alfa: float                           # < 1: o que está atrás aparece um pouco (vidro)
+    texto: tuple[int, int, int]
+    pensa: tuple[int, int, int]           # pensamento (itálico) e textos secundários
+    contorno_alfa: float                  # contorno preto por fora
+    contorno_larg: float
+    aro: bool                             # aro de luz fino em cima (o charme do vidro)
+    tinta: tuple[int, int, int] = field(default=(255, 255, 255))   # realces e controles por cima
+    realce: tuple[int, int, int] = field(default=(200, 206, 220))  # item sob o mouse, foco
+
+
+PALETAS = {
+    "escuro": Paleta(fundo=(24, 28, 40), alfa=0.88, texto=(238, 241, 248), pensa=(205, 212, 228),
+                     contorno_alfa=0.30, contorno_larg=2.2, aro=True),
+    "claro": Paleta(fundo=(248, 249, 252), alfa=0.97, texto=(24, 28, 40), pensa=(70, 78, 96),
+                    contorno_alfa=0.18, contorno_larg=1.0, aro=False,
+                    tinta=(0, 0, 0), realce=(70, 82, 110)),
+}
+_tema = "escuro"
+
+
+def definir_tema(nome: str) -> None:
+    """Tema do balão, do inventário e do balão de conversa (o app decide: opção + Windows)."""
+    global _tema
+    _tema = nome if nome in PALETAS else "escuro"
+
+
+def tema() -> str:
+    return _tema
+
+
+def paleta() -> Paleta:
+    return PALETAS[_tema]
+
+
+def acima_da_cabeca(blip: QRect) -> int:
+    """Quanto o balão em cima sobe além do GAP para o bico não encostar nas antenas: a altura
+    do LED mais alto (antenas de pé) sobre o topo da cabeça, mais a folga. `blip` é o
+    retângulo da cabeça até os pés, como o comportamento dá."""
+    u = blip.height() / (BASE_U - CAB_Y)
+    antenas = ANT_LEN * math.cos(math.radians(18)) + LED_R + CONTORNO_U - 0.4
+    return round(antenas * u + FOLGA_ANTENAS)
 
 # borda voltada para a cabeça, na volta horária (0 em cima, 1 direita, 2 embaixo, 3 esquerda)
 _BORDA = {"baixo": 0, "esquerda": 1, "cima": 2, "direita": 3}
 
 
-def posicao_balao(blip: QRect, balao: QSize, tela: QRect, preferido: str | None = None) -> QPoint:
+def posicao_balao(blip: QRect, balao: QSize, tela: QRect, preferido: str | None = None,
+                  acima: int = 0) -> QPoint:
     """Canto superior esquerdo do balão (coordenadas de tela), sempre dentro da
     tela: em cima, senão embaixo, senão à direita, senão à esquerda. `preferido`
     (o lado em que o balão já está) vale primeiro enquanto couber: sem isso, a
-    cabeça tremendo 1 px no limite de caber faria o balão ir e voltar."""
+    cabeça tremendo 1 px no limite de caber faria o balão ir e voltar. `acima`: o
+    quanto subir a mais em cima (as antenas, ver `acima_da_cabeca`)."""
     w, h = balao.width(), balao.height()
     x_c = min(max(blip.center().x() - w // 2, tela.left()), tela.right() - w + 1)
     y_c = min(max(blip.center().y() - h // 2, tela.top()), tela.bottom() - h + 1)
     candidatos = {
-        "cima": QPoint(x_c, blip.top() - GAP - h),
+        "cima": QPoint(x_c, blip.top() - acima - GAP - h),
         "baixo": QPoint(x_c, blip.bottom() + GAP + 1),
         "direita": QPoint(blip.right() + GAP + 1, y_c),
         "esquerda": QPoint(blip.left() - GAP - w, y_c),
@@ -203,30 +245,36 @@ def _faixa(r: QRectF, paradas) -> QBrush:
 
 
 # regra do projeto: estética do balão de fala = estética do inventário (os dois usam isto)
-def pintar_vidro(p: QPainter, forma: QPainterPath, r: QRectF, lente: bool = True) -> None:
-    """Vidro líquido: contorno escuro fino por fora, tinta translúcida uniforme, brilho
-    de lente entrando pelas bordas, véu claro no alto e aro de luz (forte em cima, eco
-    embaixo). `r` é o retângulo de referência da luz (o corpo, sem o bico)."""
+def pintar_vidro(p: QPainter, forma: QPainterPath, r: QRectF) -> None:
+    """O corpo no tema atual. Escuro: contorno escuro fino por fora, tinta quase opaca e o
+    aro de luz fino (forte em cima). Claro: liso e opaco, com um contorno só de 1 px.
+    `r` é o retângulo de referência da luz (o corpo, sem o bico)."""
+    pal = paleta()
     p.save()
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(QPen(_cor((0, 0, 0), CONTORNO_ALFA), ARO_LARG + 1.2))
-    p.drawPath(forma)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(_cor(VIDRO_COR, VIDRO_ALFA))
-    p.drawPath(forma)
-    if lente:
-        p.setBrush(_faixa(r, ((0.0, REFLEXO_ALFA), (0.4, 0.0))))
-        p.drawPath(forma)
-        p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
+    contorno = QPen(_cor((0, 0, 0), pal.contorno_alfa), pal.contorno_larg)
+    if pal.aro:                          # vidro: o contorno vai por baixo da tinta
         p.setBrush(Qt.BrushStyle.NoBrush)
-        top, meio, base = LENTE_ALFA
-        p.setPen(QPen(_faixa(r, ((0.0, top), (0.5, meio), (1.0, base))), LENTE_LARG,
-                      Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.setPen(contorno)
         p.drawPath(forma)
-        p.setClipping(False)
-    a0, a1, a2, a3 = ARO_ALFA
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(_cor(pal.fundo, pal.alfa))
+    p.drawPath(forma)
     p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(QPen(_faixa(r, ((0.0, a0), (0.3, a1), (0.7, a2), (1.0, a3))), ARO_LARG))
+    if pal.aro:
+        a0, a1, a2, a3 = ARO_ALFA
+        p.setPen(QPen(_faixa(r, ((0.0, a0), (0.3, a1), (0.7, a2), (1.0, a3))), ARO_LARG))
+    else:
+        p.setPen(contorno)
+    p.drawPath(forma)
+    p.restore()
+
+
+def pintar_sombra(p: QPainter, forma: QPainterPath) -> None:
+    """Sombra curta e nítida: a forma deslocada um pouco para baixo, preta e fraca."""
+    p.save()
+    p.translate(0, SOMBRA_DY)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(_cor((0, 0, 0), SOMBRA_ALFA))
     p.drawPath(forma)
     p.restore()
 
@@ -248,7 +296,7 @@ class JanelaBalao(QWidget):
         italico.setItalic(True)
         self._fonte = {False: fonte, True: italico}
         self._fm = {False: QFontMetricsF(fonte), True: QFontMetricsF(italico)}
-        self._cor_texto = {False: QColor(*COR_TEXTO), True: QColor(*COR_TEXTO_PENSA)}
+        self._tema_fundo = ""                # o tema em que o fundo da fala foi pintado
         self._anim = AnimBalao()
         self._id: int | None = None
         self._balao = None
@@ -329,10 +377,10 @@ class JanelaBalao(QWidget):
         return [x + linha.cursorToX(m)[0] for m in range(len(texto))]
 
     def _pintar_fundo(self, forma: QPainterPath, com_corpo: bool) -> tuple[QPixmap, QPointF]:
-        """Sombra suave do corpo (traços largos e fracos uns por cima dos outros), pintada
-        uma vez por fala. A nuvem não muda durante a fala: vai inteira junto (corpo e borda),
-        que traçar o contorno dela a cada quadro custa caro."""
-        ret = forma.boundingRect().adjusted(-8, -8 + SOMBRA_DY, 8, 8 + SOMBRA_DY).toAlignedRect()
+        """Sombra do corpo, pintada uma vez por fala. A nuvem não muda durante a fala: vai
+        inteira junto (corpo e borda), que traçar o contorno dela a cada quadro custa caro."""
+        self._tema_fundo = tema()
+        ret = forma.boundingRect().adjusted(-4, -4, 4, 4 + SOMBRA_DY).toAlignedRect()
         dpr = self.devicePixelRatioF()
         pm = QPixmap(math.ceil(ret.width() * dpr), math.ceil(ret.height() * dpr))
         pm.setDevicePixelRatio(dpr)
@@ -340,14 +388,7 @@ class JanelaBalao(QWidget):
         p = QPainter(pm)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.translate(-ret.x(), -ret.y())
-        p.save()
-        p.translate(0, SOMBRA_DY)
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        for i in range(6, 0, -1):
-            p.setPen(QPen(_cor((0, 0, 0), SOMBRA_ALFA / 7), i * 2.2, Qt.PenStyle.SolidLine,
-                          Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-            p.drawPath(forma)
-        p.restore()
+        pintar_sombra(p, forma)
         if com_corpo:
             pintar_vidro(p, forma, self._corpo)
         p.end()
@@ -360,7 +401,8 @@ class JanelaBalao(QWidget):
             self._id = balao.id
             self._montar(balao)
         # na mesma fala, fica do lado em que está enquanto couber; fala nova: em cima primeiro
-        p = posicao_balao(blip, self._tam, tela, None if novo else self._lado_alvo)
+        p = posicao_balao(blip, self._tam, tela, None if novo else self._lado_alvo,
+                          acima_da_cabeca(blip))
         alvo = (float(p.x()), float(p.y()))
         lado_alvo = lado((alvo[0], alvo[1], self._tam.width(), self._tam.height()),
                          (blip.x(), blip.y(), blip.width(), blip.height()))
@@ -432,7 +474,7 @@ class JanelaBalao(QWidget):
             forma, pivo = None, _meio_da_borda(self._corpo, ld)
         else:
             forma, pivo = _contorno_fala(self._corpo, ld, cab.center())
-        if self._fundo.devicePixelRatio() != self.devicePixelRatioF():   # foi para outro monitor
+        if self._fundo.devicePixelRatio() != self.devicePixelRatioF() or self._tema_fundo != tema():
             self._fundo, self._fundo_em = self._pintar_fundo(self._forma, b.pensamento)
         p = QPainter(self)
         p.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing
@@ -459,11 +501,13 @@ class JanelaBalao(QWidget):
         """As letras inteiras saem num drawText por trecho; as que estão entrando, com
         alfa e subida (juntas as que entraram no mesmo instante)."""
         a, n, cheias = self._anim, self._n, self._cheias
+        pal = paleta()
+        cores = {False: QColor(*pal.texto), True: QColor(*pal.pensa)}
         for t in self._trechos:
             if t.i0 >= n:
                 break
             p.setFont(self._fonte[t.pensa])
-            p.setPen(self._cor_texto[t.pensa])
+            p.setPen(cores[t.pensa])
             fim = min(len(t.texto), n - t.i0)
             j = min(fim, max(0, cheias - t.i0))
             if j:
@@ -492,4 +536,5 @@ class JanelaBalao(QWidget):
             c = QPointF(b.x() + (ex * incl + nx) * v, b.y() + (ey * incl + ny) * v)
             gota = QPainterPath()
             gota.addEllipse(c, raio * s, raio * s)
-            pintar_vidro(p, gota, gota.boundingRect(), lente=False)
+            pintar_sombra(p, gota)
+            pintar_vidro(p, gota, gota.boundingRect())

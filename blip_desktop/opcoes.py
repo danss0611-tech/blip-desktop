@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .config import AGITACOES, FREQUENCIAS, TAMANHOS, Config
+from .config import AGITACOES, FREQUENCIAS, TAMANHOS, TEMAS_BALAO, Config
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,7 @@ OPCOES: tuple[Opcao, ...] = (
     Opcao("tamanho", "geral", "opcoes.tamanho", tuple(TAMANHOS)),
     Opcao("frequencia", "geral", "opcoes.fala", FREQUENCIAS),
     Opcao("agitacao", "geral", "opcoes.agitacao", AGITACOES),
+    Opcao("tema_balao", "geral", "opcoes.tema_balao", TEMAS_BALAO),
     Opcao("silenciado", "geral", "opcoes.silenciar"),
     Opcao("reuniao", "escritorio", "opcoes.reuniao", dica="opcoes.reuniao_dica"),
     Opcao("atalho", "escritorio", "opcoes.atalho"),
@@ -50,6 +51,14 @@ def valida(campo: str, valor) -> bool:
     if o.escolhas:
         return valor in o.escolhas
     return isinstance(valor, bool)
+
+
+def tema_balao(opcao: str, windows_claro: bool | None) -> str:
+    """O tema que o balão usa: "claro" ou "escuro" forçam; "auto" (ou qualquer outra coisa)
+    segue o Windows, e sem leitura do Windows fica o escuro."""
+    if opcao in ("claro", "escuro"):
+        return opcao
+    return "claro" if windows_claro else "escuro"
 
 
 def mudar(cfg: Config, campo: str, valor) -> bool:

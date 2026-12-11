@@ -11,6 +11,9 @@ Para o recolhimento (reunião): se **algum** programa usa o microfone ou a câme
 registro de "quem usou" do próprio Windows: só os horários de início e fim, nada é gravado
 nem escutado; o nome do programa é passado e esquecido) e o estado de avisos do Windows
 (apresentação, "Não incomodar"/horário silencioso).
+
+Para o balão: se o Windows está no tema claro de aplicativos (um valor do registro, lido
+devagar pelo app, nunca por quadro).
 """
 from __future__ import annotations
 
@@ -47,6 +50,19 @@ AVISOS = {1: "ausente", 2: "tela_cheia", 3: "tela_cheia", 4: "apresentacao", 5: 
 
 def aviso_do_estado(estado: int) -> str | None:
     return AVISOS.get(estado)
+
+
+PERSONALIZE = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+
+
+def ler_tema_claro(winreg) -> bool | None:
+    """AppsUseLightTheme (1 = claro), e só esse valor. Falhou ou estranho: None."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, PERSONALIZE) as k:
+            v = winreg.QueryValueEx(k, "AppsUseLightTheme")[0]
+    except OSError:
+        return None
+    return bool(v) if isinstance(v, int) and v in (0, 1) else None
 
 
 USO_MAX = 12 * 3600 * 10**7     # FILETIME (100 ns): "usando" há mais de 12 h é registro velho
@@ -231,6 +247,10 @@ class SinaisWin:
                           agora_filetime())
         except OSError:
             return None
+
+    def tema_claro(self) -> bool | None:
+        import winreg
+        return ler_tema_claro(winreg)
 
     def aviso(self) -> str | None:
         try:

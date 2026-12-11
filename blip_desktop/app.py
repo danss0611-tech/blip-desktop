@@ -12,6 +12,7 @@ from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
+from . import balao as _balao
 from .atualizacao import Atualizador
 from .balao import JanelaBalao
 from .balao_form import BalaoForm, retangulo_alvo
@@ -45,6 +46,7 @@ QUADRO_MS, REPOUSO_MS = 16, 33
 BATERIA_MS, BATERIA_REPOUSO_MS = 50, 66   # na bateria: teto de 20 q/s, 15 parado
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 LER_SINAIS_MS = 1000                  # volume, Caps Lock e área de transferência: 1 s basta
+LER_TEMA_S = 60.0                     # tema claro/escuro do Windows: muda raramente
 SALVAR_CHAPEUS_S = 10.0               # memória e chapéus vão para o disco no máximo a cada 10 s
 LER_REDE_MS = 500                     # outros Blips e cartas chegando
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
@@ -159,6 +161,25 @@ class Motor(QObject):
         self.ao_instalar = None                          # (versao, caminho) -> None
         self._fase_vista = "ociosa"
         self._instalando = False
+        self.tema_balao = "auto"                         # opção: auto, escuro ou claro
+        self._windows_claro: bool | None = None
+        self._t_tema: float | None = None                # última leitura do tema do Windows
+
+    def definir_tema_balao(self, opcao: str) -> None:
+        """A opção do tema mudou (ou o app abriu): lê o Windows agora e aplica."""
+        self.tema_balao = opcao
+        self._ler_tema(forcar=True)
+
+    def _ler_tema(self, forcar: bool = False) -> None:
+        agora = time.monotonic()
+        ler = getattr(self.sinais, "tema_claro", None)
+        if ler is not None and (forcar or self._t_tema is None or agora - self._t_tema >= LER_TEMA_S):
+            self._t_tema = agora
+            try:
+                self._windows_claro = ler()
+            except OSError:
+                self._windows_claro = None
+        _balao.definir_tema(opcoes.tema_balao(self.tema_balao, self._windows_claro))
 
     def _passo_atualizacao(self) -> None:
         """Leva o andamento do download para o comportamento e, quando ele já saiu pela borda
@@ -449,6 +470,7 @@ class Motor(QObject):
         self._comp.definir_ocioso(leitura.ocioso)
         if leitura.bateria is not None:
             self.na_bateria = leitura.bateria
+        self._ler_tema()                                # no máximo 1×/min (LER_TEMA_S)
 
     def _aplicar_caixa(self, s, area: QRect) -> None:
         """A caixa da abertura: uma janela enquanto ela existe."""
@@ -555,6 +577,8 @@ class Aplicador:
                 self.atalho.registrar(self.app)     # combinação ocupada: segue sem atalho
             else:
                 self.atalho.soltar()
+        elif campo == "tema_balao":
+            motor.definir_tema_balao(v)
         elif campo == "idioma":
             textos.definir_idioma(v)                # menus já abertos mudam ao reabrir o Blip
 
