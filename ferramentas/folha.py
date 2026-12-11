@@ -1,6 +1,9 @@
 """Folha de conferência do Blip (fora dos testes).
 
   python ferramentas/folha.py caras SAIDA.png       todas as caras, em 64 e 128 px
+  python ferramentas/folha.py fundos SAIDA.png [ESCALA]   64 px reais em 5 papéis de parede
+                                                    (ESCALA 2 amplia sem suavizar)
+  python ferramentas/folha.py idle SAIDA.png        8 s parado em NORMAL e os gráficos de bob e led
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
                                                     ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
@@ -418,10 +421,140 @@ def balao(saida: str) -> None:
     img.save(saida)
 
 
+FUNDOS = (  # nome, cor (o "poluído" ganha retângulos coloridos por cima)
+    ("branco", (255, 255, 255)),
+    ("claro Win11", (220, 228, 240)),
+    ("poluído", (128, 130, 134)),
+    ("escuro", (32, 32, 32)),
+    ("azul Win11", (0, 84, 166)),
+)
+FUNDOS_ITENS = (  # rótulo, humor, chapéu
+    ("normal", Humor.NORMAL, ""), ("feliz", Humor.FELIZ, ""), ("triste", Humor.TRISTE, ""),
+    ("bravo", Humor.BRAVO, ""), ("entediado", Humor.ENTEDIADO, ""),
+    ("sonolento", Humor.SONOLENTO, ""), ("dormindo", Humor.DORMINDO, ""),
+    ("gorro", Humor.NORMAL, "gorro_natal"), ("coroa", Humor.NORMAL, "coroa"),
+    ("boné", Humor.NORMAL, "bone_cutuque"), ("festa", Humor.NORMAL, "cone_ano_novo"),
+)
+
+
+def _quadro_parado(h: Humor, chapeu: str = "", semente: int = 2, passos: int = 40):
+    """O quadro de um humor depois de `passos` de 1/60 s (como a folha de caras)."""
+    from dataclasses import replace
+    a = Animador(random.Random(semente))
+    a.definir_ja(h)
+    for _ in range(passos):
+        q = a.passo(1 / 60)
+    return replace(q, chapeu=chapeu, antenas=0.0) if chapeu else q
+
+
+def fundos(saida: str, escala: int = 1, lado: int = 64) -> None:
+    """O Blip em 64 px reais sobre 5 papéis de parede; ESCALA 2 amplia sem suavizar."""
+    cw, ch = 84, 96                     # célula em px reais: sobra em cima para chapéu e Z
+    rot_w, rot_h = 90, 18               # coluna e linha dos rótulos (fora dos fundos)
+    pinturas = QImage(len(FUNDOS_ITENS) * cw, len(FUNDOS) * ch, QImage.Format.Format_ARGB32)
+    p = QPainter(pinturas)
+    sorteio = random.Random(7)
+    for lin, (_, cor) in enumerate(FUNDOS):
+        r = QRectF(0, lin * ch, pinturas.width(), ch)
+        p.fillRect(r, QColor(*cor))
+        if lin == 2:                    # poluído: janelas e ícones de todas as cores
+            p.save(); p.setClipRect(r)
+            for _ in range(70):
+                w, h = sorteio.uniform(8, 90), sorteio.uniform(6, 60)
+                x, y = sorteio.uniform(-20, r.width()), r.y() + sorteio.uniform(-20, ch)
+                p.fillRect(QRectF(x, y, w, h), QColor(*(sorteio.randrange(256) for _ in range(3))))
+            p.restore()
+        for col, (_, h, chapeu) in enumerate(FUNDOS_ITENS):
+            p.save()
+            p.translate(col * cw + (cw - lado) / 2, lin * ch + ch - lado - 4)
+            desenhar_blip(p, _quadro_parado(h, chapeu), lado)
+            p.restore()
+    p.end()
+    if escala != 1:
+        pinturas = pinturas.scaled(pinturas.width() * escala, pinturas.height() * escala,
+                                   Qt.AspectRatioMode.IgnoreAspectRatio,
+                                   Qt.TransformationMode.FastTransformation)
+    img = QImage(rot_w + pinturas.width(), rot_h + pinturas.height(), QImage.Format.Format_ARGB32)
+    img.fill(QColor(60, 64, 72))
+    p = QPainter(img)
+    p.drawImage(rot_w, rot_h, pinturas)
+    p.setPen(QColor(230, 232, 238)); p.setFont(QFont("Segoe UI", 8))
+    for col, (nome, _, _) in enumerate(FUNDOS_ITENS):
+        p.drawText(QRectF(rot_w + col * cw * escala, 0, cw * escala, rot_h),
+                   Qt.AlignmentFlag.AlignCenter, nome)
+    for lin, (nome, _) in enumerate(FUNDOS):
+        p.drawText(QRectF(4, rot_h + lin * ch * escala, rot_w - 8, ch * escala),
+                   Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, nome)
+    p.end()
+    img.save(saida)
+
+
+def idle(saida: str, segundos: float = 8.0, lado: int = 64, semente: int = 5) -> None:
+    """Blip parado em NORMAL: um quadro a cada 0,25 s numa tira e, embaixo, o `bob` e o
+    `led` no tempo (a 60 q/s), para ver se o repouso tem ritmo de máquina."""
+    a = Animador(random.Random(semente))
+    a.definir_ja(Humor.NORMAL)
+    passo, cada = 1 / 60, 15
+    n = round(segundos / passo)
+    amostras, quadros = [], []
+    for i in range(1, n + 1):
+        q = a.passo(passo)
+        amostras.append((i * passo, q.bob, q.led, q.balanco[0]))
+        if i % cada == 0:
+            quadros.append((i * passo, q))
+    col, cw, ch = 16, lado + 10, lado + 34
+    lin = (len(quadros) + col - 1) // col
+    gw, gh, margem = col * cw, 150, 40
+    img = QImage(gw, lin * ch + 3 * (gh + 24), QImage.Format.Format_ARGB32)
+    img.fill(FUNDO)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setFont(QFont("Segoe UI", 8))
+    for k, (t, q) in enumerate(quadros):
+        x, y = (k % col) * cw, (k // col) * ch
+        p.save(); p.translate(x + 5, y + 18); desenhar_blip(p, q, lado); p.restore()
+        p.setPen(QColor(200, 205, 215))
+        p.drawText(QRectF(x, y + ch - 14, cw, 12), Qt.AlignmentFlag.AlignCenter, f"{t:.2f}s")
+
+    def grafico(y0: float, titulo: str, i: int, lo: float, hi: float, cor) -> None:
+        r = QRectF(margem, y0 + 20, gw - margem - 10, gh)
+        p.fillRect(r, QColor(24, 27, 33))
+        p.setPen(QColor(200, 205, 215))
+        p.drawText(QRectF(4, y0 + 2, gw, 16), Qt.AlignmentFlag.AlignLeft,
+                   f"{titulo}  (min {min(s[i] for s in amostras):+.2f}  max {max(s[i] for s in amostras):+.2f})")
+        p.drawText(QRectF(0, r.top() - 6, margem - 4, 12), Qt.AlignmentFlag.AlignRight, f"{hi:+.1f}")
+        p.drawText(QRectF(0, r.bottom() - 6, margem - 4, 12), Qt.AlignmentFlag.AlignRight, f"{lo:+.1f}")
+        p.setPen(QPen(QColor(60, 66, 78), 1))
+        for s in range(1, int(segundos)):                      # grade de 1 s
+            x = r.left() + r.width() * s / segundos
+            p.drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()))
+        for t, _ in quadros:                                   # onde caem os quadros da tira
+            x = r.left() + r.width() * t / segundos
+            p.drawLine(QPointF(x, r.bottom() - 4), QPointF(x, r.bottom()))
+        c = QPainterPath()
+        for k, s in enumerate(amostras):
+            pt = QPointF(r.left() + r.width() * s[0] / segundos,
+                         r.bottom() - r.height() * (s[i] - lo) / (hi - lo))
+            c.moveTo(pt) if k == 0 else c.lineTo(pt)
+        p.setPen(QPen(QColor(*cor), 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(c)
+
+    y0 = lin * ch
+    grafico(y0, "bob (u)", 1, -1.5, 1.5, (120, 220, 255))
+    grafico(y0 + gh + 24, "led (0–1)", 2, 0.0, 1.0, (255, 220, 120))
+    grafico(y0 + 2 * (gh + 24), "balanço da antena esquerda (graus)", 3, -20.0, 20.0, (180, 240, 160))
+    p.end()
+    img.save(saida)
+
+
 if __name__ == "__main__":
     _app = QApplication(sys.argv)
     if sys.argv[1] == "caras":
         caras(sys.argv[2])
+    elif sys.argv[1] == "fundos":
+        fundos(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1)
+    elif sys.argv[1] == "idle":
+        idle(sys.argv[2])
     elif sys.argv[1] == "balao":
         balao(sys.argv[2])
     elif sys.argv[1] == "solto":
