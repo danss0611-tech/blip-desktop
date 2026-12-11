@@ -41,9 +41,27 @@ Notado ao aplicar:
   ficou como estava.
 - **A agitação quase não muda os atos no uso real**: com pausas curtas (ou longas, em que ele
   dorme), o gargalo é a pausa, não o teto. Na simulação os atos ficam em 1–7/h nos três níveis.
-- **Falas de vigilância que sobraram nos `app_*`** (F1 da análise): "Erro de digitação. Linha
-  {2-40}", "Esse site de novo? Eu tô anotando.", "Célula {2-90}. Tem um erro ali.", "Eu vigio
-  você." A releitura pela regra 4.1 só trocou o que ficava falso com a fala saindo na pausa.
+- ~~Falas de vigilância que sobraram nos `app_*`~~ (F1): feito no plano
+  `2026-12-11-falas-vigilancia.md`.
+
+### Falas: o que ficou de fora (plano `2026-12-11-falas-vigilancia.md`)
+Da análise (`docs/analise-experiencia.md`), não entrou no plano:
+- **Gênero e artigo com `{nome}`** (F6): ainda há "o {nome}"/"do {nome}" nas falas antigas de
+  correio e rede; as novas usam "{nome}" sem artigo.
+- **Bordões repetidos e mais variedade nos `app_*`** (F4): seis falas por programa, muitas no
+  mesmo molde ("...sobre mim").
+- **Voz de tutorial e emoji no correio e na rede** (F5): "Clica no papel para ler", o 💤 que
+  sobrou em `rede_dormindo`.
+- **Camada de afeto** (F7) e **preparação para tradução** (F8).
+
+Notado de passagem:
+- **`test_atualizacao_sequencia_completa` falhou uma vez** na suíte inteira e passou sozinho e
+  na rodada seguinte, sem mudança no código da cena: parece depender de tempo ou da ordem.
+- **`folha.py balao` só desenha textos fixos.** Um modo que receba ids de fala
+  (`folha.py balao SAIDA.png app_editor-2 spotify-3`) ajudaria a conferir fala nova no
+  tamanho de verdade (regra 6).
+- **O `test_falas_coerencia` não pega xingamento a outro Blip** ("Fraco.", "Amador.",
+  "Nerd." saíram à mão); a lista `CONTRA_A_PESSOA` só tem os casos do plano.
 
 ### Chapéus e segredos: o roteiro
 - **Datas**: Carnaval (máscara com pluma), Páscoa (orelhas de coelho), Festa Junina (palha, junho
