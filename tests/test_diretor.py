@@ -113,11 +113,12 @@ def test_noite_mais_bocejo():
     assert bocejos(23) > bocejos(12) * 1.5
 
 
-def test_passeio_voando_e_ato_comum():
+def test_passeio_voando_e_ato_de_peso_pequeno():
+    """O voo virou um ato comum de peso pequeno (antes era o maior do catálogo, ≥ 25%)."""
     from blip_desktop.diretor import CATALOGO, Categoria
     voo = next(e for e in CATALOGO if e.ev == Evento.PASSEIO_VOANDO)
     atos = [e for e in CATALOGO if e.cat == Categoria.ATO and not e.um_em_dia]
-    assert voo.cat == Categoria.ATO and voo.peso / sum(e.peso for e in atos) >= 0.25
+    assert voo.cat == Categoria.ATO and voo.peso / sum(e.peso for e in atos) <= 0.10
 
 
 def test_voo_curto_e_micro_frequente_mas_dentro_do_orcamento():

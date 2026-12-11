@@ -176,3 +176,17 @@ Do `docs/diagnostico-steam.md`.
   de hélice (sobe ou desce ao lado da borda antes de cruzar, para não voar pelo vão onde não
   tem tela). O `Mundo` troca a própria área ao entrar no outro monitor e o `Comportamento` só
   copia — custo se errado: monitores com escala diferente podem ter um degrau na borda.
+- **Voo sozinho sai; o voo entra na cota e no orçamento de movimento** (`movimento.py`,
+  plano `2026-12-11-orcamento-de-movimento.md`, confirmado pelo dono em 2026-12-11): inverte a
+  escolha de antes ("o sorteio do diretor sozinho deixava o voo raro demais"). O `_voo_passo`
+  voava a cada 100–240 s mesmo com a pessoa mexendo no mouse e somava ~20 travessias de tela
+  por hora. Agora o `PASSEIO_VOANDO` é um ato comum de peso 10 (era 45), e tudo que sai do
+  lugar tem teto por hora: `cruza` 1/3/6 e `anda` 4/8/15 (calmo/normal/agitado). Na simulação
+  de 1 h (`ferramentas/simular.py`, 3 sementes) a hélice caiu de 187–276 s para 4–16 s — custo
+  se errado: ele parece parado demais; subir `cruza` no normal (`ORCAMENTO_HORA`) e o peso do
+  `PASSEIO_VOANDO`, sem mexer na estrutura.
+- **Foco = tecla ou mouse nos últimos 10 s** (`movimento.em_foco`, com o menor entre o mouse
+  parado e o ocioso do Windows): em foco o diretor só solta micro no lugar (`fica`); ato e
+  pensamento esperam 15 s sem tocar em nada (ritmo cheio com 30 s), e a fala sozinho também.
+  Sem leitura do Windows (ocioso infinito) quem manda é o mouse — custo se errado: lendo sem
+  tocar em nada conta como pausa (o orçamento limita).

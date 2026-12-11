@@ -379,28 +379,20 @@ def test_jogado_baixo_nao_freia():
     assert c.mundo.estado != "helice"
 
 
-@pytest.mark.voo
-def test_sai_voando_sozinho_com_o_mouse_mexendo():
+def test_mexendo_no_mouse_uma_hora_nao_sai_voando():
+    """O voo sozinho saiu: o passeio voando é um ato do diretor, e com a pessoa mexendo no
+    mouse (foco) não sai ato nenhum."""
     from blip_desktop.diretor import Evento
-    c = criar()
+    c = Comportamento(AREA, 64, banco(), random.Random(1))
     vistos = set()
-    x = 100.0
-    for i in range(round(300 / DT)):                 # 5 min mexendo no mouse de vez em quando
-        if i % 60 == 0:
+    x, dt = 100.0, 0.05
+    for i in range(round(3600 / dt)):                # 1 h mexendo no mouse de vez em quando
+        if i % 20 == 0:
             x = 300.0 if x == 100.0 else 100.0
-        c.tick(DT, (x, 100.0))
+        c.tick(dt, (x, 100.0))
         if c.diretora.ativa is not None:
             vistos.add(c.diretora.ativa)
-    assert Evento.PASSEIO_VOANDO in vistos
-
-
-@pytest.mark.voo
-def test_nao_sai_voando_sozinho_com_o_mouse_largado():
-    from blip_desktop.diretor import Evento
-    c = criar()
-    for _ in range(round(150 / DT)):
-        c.tick(DT, (130.0, 100.0))
-        assert c.diretora.ativa != Evento.PASSEIO_VOANDO
+    assert Evento.PASSEIO_VOANDO not in vistos
 
 
 def revelado(c, id):
@@ -824,10 +816,10 @@ def test_puxar_chapeu_quando_a_cena_cancelada_tira_ele_nao_quebra():
     c.soltar_botao(x, y)
 
 
-def test_com_o_inventario_aberto_ele_nao_sai_voando_sozinho():
+def test_com_o_inventario_aberto_ele_nao_comeca_nada():
+    from blip_desktop.diretor import Evento
     c = novo()
-    c.voo_espontaneo = True
-    c._voar_em = 0.0
+    c.diretor.tick = lambda agora, ctx: Evento.PASSEIO_VOANDO
     c.inventario_aberto = True
     assert not c.livre
     rodar(c, 3)

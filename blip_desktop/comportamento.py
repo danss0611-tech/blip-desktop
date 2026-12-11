@@ -63,10 +63,6 @@ JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 ENTREGA_MAX = 300.0                            # × k: mais rápido que isso é arremesso, não entrega
 RECOLHE_S = 40.0                               # parado no chão esse tempo: ele recolhe
 RECOLHE_PAUSA = (3.0, 12.0)                    # entre um recolhimento e o próximo (sorteado)
-VOO_PRIMEIRO = (45.0, 120.0)                   # s: o primeiro passeio voando por conta própria
-VOO_INTERVALO = (100.0, 240.0)                 # s: depois, de tanto em tanto (mesmo com o mouse mexendo)
-VOO_DEPOIS_DE_PARADO = 30.0                    # s: voltou a mexer no mouse, espera isso para voar
-VOO_ATE_PARADO = 60.0                          # s: com o mouse parado mais que isso, fica com o diretor (e o sono)
 SKATE_ANTES = 0.4                              # chance de dar uma volta no skate antes de guardar
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
@@ -214,7 +210,6 @@ def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
 
 
 class Comportamento:
-    voo_espontaneo = True                          # sai voando sozinho de tempos em tempos (testes desligam)
     inventario_aberto = False                      # o app avisa: com o inventário aberto ele não começa nada
     economia = False                               # o app avisa: na bateria (opção ligada), menos cenas
 
@@ -295,7 +290,6 @@ class Comportamento:
         self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
         self._pipa_entregue: int | None = None
         self._recolher_em = 0.0                    # antes disso não recolhe (a pausa entre itens)
-        self._voar_em: float | None = None         # o próximo passeio voando por conta própria
         self._guardar_alvo: int | None = None
         self._recolhendo = False                   # a cena em curso veio do recolhimento
         self.manchas = Manchas()
@@ -1327,21 +1321,6 @@ class Comportamento:
     def consumir_guardar_alvo(self) -> int | None:
         ident, self._guardar_alvo = self._guardar_alvo, None
         return ident
-
-    def _voo_passo(self) -> bool:
-        """De tanto em tanto ele sai voando pela tela por conta própria, sem esperar o mouse
-        parar nem a vez dos atos (o sorteio do diretor sozinho deixava o voo raro demais)."""
-        if not self.voo_espontaneo:
-            return False
-        if self._voar_em is None:
-            self._voar_em = self._t + self._rng.uniform(*VOO_PRIMEIRO)
-        if self._parado >= VOO_ATE_PARADO:           # largado (ou pegando no sono): só depois de mexer
-            self._voar_em = max(self._voar_em, self._t + VOO_DEPOIS_DE_PARADO)
-            return False
-        if not self.livre or self._arrasto is not None or self._t < self._voar_em:
-            return False
-        self._voar_em = self._t + self._rng.uniform(*VOO_INTERVALO)
-        return self.diretora.iniciar(Evento.PASSEIO_VOANDO, self)
 
     def _recolher_passo(self) -> bool:
         """Livre e com algo esquecido há 40 s: vai recolher (às vezes anda no skate antes)."""
@@ -2384,8 +2363,6 @@ class Comportamento:
         elif self._buscar_chapeu_passo():
             pass
         elif self._recolher_passo():
-            pass
-        elif self._voo_passo():
             pass
         elif self.livre and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
                              or self._marco_passo()):

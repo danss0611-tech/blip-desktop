@@ -23,7 +23,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from blip_desktop.comportamento import Comportamento  # noqa: E402
-from blip_desktop.diretor import Evento  # noqa: E402
+from blip_desktop.diretor import _ENTRADA, Evento  # noqa: E402
 from blip_desktop.falas import Banco, carregar_falas  # noqa: E402
 from blip_desktop.folego import sozinho  # noqa: E402
 from blip_desktop.tela_win import InfoJanela  # noqa: E402
@@ -40,19 +40,9 @@ HORA_INICIO = 9
 
 
 def _mov(ev: Evento) -> str:
-    """O tipo de movimento do evento: `anda`, `cruza` ou `fica` (o do catálogo, se houver)."""
-    from blip_desktop import diretor
-    e = getattr(diretor, "_ENTRADA", {}).get(ev)
-    if e is not None and hasattr(e, "mov"):
-        return e.mov
-    return MOV_PLANO.get(ev, "fica")
-
-
-E = Evento
-MOV_PLANO = {**dict.fromkeys((E.PASSEAR, E.VOO_CURTO, E.CACAR_CURSOR, E.BOLA, E.SKATE,
-                              E.ESCONDER_BARRA), "anda"),
-             **dict.fromkeys((E.PASSEIO_VOANDO, E.OUTRA_TELA, E.SENTAR_JANELA, E.ESPIAR_BORDA,
-                              E.PISTA), "cruza")}
+    """O tipo de movimento do evento (`anda`, `cruza` ou `fica`), pelo catálogo do diretor."""
+    e = _ENTRADA.get(ev)
+    return e.mov if e is not None else "fica"
 
 
 class Perfil:

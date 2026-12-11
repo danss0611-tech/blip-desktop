@@ -339,4 +339,15 @@ mais de 60 s (digitando).
 | 2 | 10 / 21 / 29 | 104 | 6 (3) | 33 | 9 | 7 | 187 | 17,6 |
 | 3 | 10 / 26 / 24 | 133 | 4 (3) | 40 | 11 | 11 | 276 | 24,4 |
 
+**Depois da Task 4** (foco, orçamento e voo dentro da cota; ocasiões ainda sem foco), 1 h, normal:
+
+| Semente | cenas digitando (anda / cruza) | falas digitando (sozinho) | `anda`/h | `cruza`/h | `PASSEIO_VOANDO`/h | hélice s/h | larguras/h |
+|---|---|---|---|---|---|---|---|
+| 1 | 229 (0 / 0) | 1 (1, `app_editor`) | 4 | 1 | 0 | 8 | 1,8 |
+| 2 | 96 (0 / 0) | 1 (0) | 2 | 1 | 0 | 4 | 0,9 |
+| 3 | 127 (0 / 0) | 1 (1, `app_editor`) | 6 | 0 | 0 | 16 | 1,0 |
+
+As cenas digitando são todas micro no lugar (olhar, piscadela, antena, bocejo, espreguiçar,
+coçar, tique) e as `OCASIAO` de programa, que a Task 5 resolve.
+
 **Depois:** _preencher na Task 8._
