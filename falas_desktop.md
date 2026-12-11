@@ -129,25 +129,25 @@ conta própria entra na lista `SOZINHO` de lá.
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
 | `freio` | jogado com força e alto, 1 em 3 vezes: liga a hélice no ar e desce devagar |
-| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa |
-| `app_navegador` | navegador na frente |
-| `app_musica` | player de música na frente (ele dança) |
-| `app_video` | player de vídeo na frente |
-| `app_planilha` | Excel ou planilha na frente |
-| `app_apresentacao` | PowerPoint ou apresentação na frente |
-| `app_explorador` | janela de pastas do Windows na frente |
-| `app_terminal` | terminal na frente |
-| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente |
-| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram) |
-| `app_paint` | Paint na frente |
-| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café |
-| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda |
-| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche |
-| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde |
-| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça |
-| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança |
-| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja |
-| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir |
+| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_navegador` | navegador na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_musica` | player de música na frente (ele dança); numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_video` | player de vídeo na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_planilha` | Excel ou planilha na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_apresentacao` | PowerPoint ou apresentação na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_explorador` | janela de pastas do Windows na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_terminal` | terminal na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram); numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `app_paint` | Paint na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
+| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
 | `volume_max` | o volume do PC subiu até o máximo: ele tapa os ouvidos |
 | `troca_rapida` | 6 trocas de janela em 8 s: ele fica tonto |
 | `caps_lock` | Caps Lock ligado por 20 s seguidos |
@@ -3694,7 +3694,7 @@ Já disse.
 ```
 
 ```text
-Texto novo.|
+Esse texto.|
 Escreve sobre mim.
 ```
 
@@ -3705,9 +3705,9 @@ Todas, na verdade.
 ```
 
 ```text
-Tô lendo.|
-Não para.|
-Tá ficando interessante.
+Parou?|
+Tava ficando interessante.
+Acho.
 ```
 
 ```text
@@ -4217,7 +4217,7 @@ Sem culpa.
 ```
 
 ```text
-Três da tarde.|
+Meio da tarde.|
 A pior hora.
 Eu medi.
 ```
@@ -4362,7 +4362,7 @@ Você não.
 ```
 
 ```text
-{2-4} da manhã.|
+Essa hora?|
 Sério?
 ```
 

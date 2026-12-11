@@ -27,12 +27,14 @@ def criar(falas, seed=3):
     return c
 
 
-def rodar(c, segundos, hora=15, dia=0, janela=None, vistos=None):
-    """O mouse se mexe um pouco a cada quadro (ele não dorme); devolve as falas ditas."""
+def rodar(c, segundos, hora=15, dia=0, janela=None, vistos=None, mexer_a_cada=20.0):
+    """O mouse se mexe um pouco a cada `mexer_a_cada` s: ele não dorme e entre um toque e outro
+    a pessoa está em pausa (programa e rotina esperam a pausa). Devolve as falas ditas."""
+    cada = max(1, round(mexer_a_cada / DT))
     for i in range(round(segundos / DT)):
         if janela is not None and i % 3 == 0:
             c.definir_janela_ativa(janela)
-        c.tick(DT, (100.0 + (i % 2) * 6.0, 100.0), hora, dia)
+        c.tick(DT, (100.0 + (i // cada % 2) * 6.0, 100.0), hora, dia)
         if vistos is not None and c.ultima_fala is not None:
             vistos.add(c.ultima_fala.gatilho)
     return vistos
@@ -122,8 +124,8 @@ def test_silenciado_ainda_faz_a_cena_sem_balao(falas):
     c.silenciar(True)
     abrir(c)
     fez = False
-    for i in range(round(300 / DT)):
-        s = c.tick(DT, (100.0 + (i % 2) * 6.0, 100.0), 13, QUA)
+    for i in range(round(300 / DT)):                     # mexe no mouse a cada 20 s: pausas
+        s = c.tick(DT, (100.0 + (i // 600 % 2) * 6.0, 100.0), 13, QUA)
         assert s.balao is None
         fez = fez or c.diretora.ativa is not None
     assert fez
@@ -155,3 +157,28 @@ def test_clique_no_meio_da_ocasiao_cancela_sem_travar(falas):
     c.soltar_botao(x + w / 2, y + h / 2)
     rodar(c, 5)
     assert c.diretora.ativa is None and c._mao is None
+
+
+def test_programa_espera_a_pausa_do_mouse(falas, monkeypatch):
+    monkeypatch.setattr(ocasioes, "CHANCE_APP", 2.0)
+    c = criar(falas)
+    abrir(c)
+    vistos = rodar(c, 60, janela=janela("notepad.exe"), vistos=set(), mexer_a_cada=DT)
+    assert "app_editor" not in vistos                    # mexendo no mouse o tempo todo
+    vistos = rodar(c, 25, janela=janela("notepad.exe"), vistos=set(), mexer_a_cada=60.0)
+    assert "app_editor" in vistos                        # parou: comenta
+
+
+def test_programa_espera_a_pausa_do_teclado(falas, monkeypatch):
+    monkeypatch.setattr(ocasioes, "CHANCE_APP", 2.0)
+    c = criar(falas)
+    abrir(c)
+    vistos = set()
+    for _ in range(60):                                  # digitando, mouse parado
+        c.definir_ocioso(0.2)
+        rodar(c, 1, janela=janela("notepad.exe"), vistos=vistos, mexer_a_cada=600.0)
+    assert "app_editor" not in vistos
+    for i in range(25):                                  # parou de digitar
+        c.definir_ocioso(float(i))
+        rodar(c, 1, janela=janela("notepad.exe"), vistos=vistos, mexer_a_cada=600.0)
+    assert "app_editor" in vistos

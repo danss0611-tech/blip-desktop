@@ -40,6 +40,7 @@ from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
 from .folego import Folego
+from .movimento import em_foco
 from .manchas import MANCHA_RAIO, N_CORES, Manchas
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
@@ -2368,7 +2369,8 @@ class Comportamento:
                              or self._marco_passo()):
             pass
         elif self.livre:
-            oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao)
+            oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao,
+                                    em_foco=em_foco(min(self._parado, self.atividade.ocioso)))
             if oc is not None:
                 self.ocasiao = oc
                 if not self.diretora.iniciar(Evento.OCASIAO, self):
