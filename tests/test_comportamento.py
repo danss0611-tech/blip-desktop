@@ -240,15 +240,15 @@ def test_clique_acorda_com_susto():
 
 def test_espontanea_com_recuo():
     c = novo()
-    ev = falas_novas(c, 720)
+    ev = falas_novas(c, 1800)
     papos = [t for t, g in ev if g == "papo"]
     assert len(papos) == 2
-    assert papos[0] <= 241
-    assert papos[1] - papos[0] >= 480
+    assert papos[0] <= 601
+    assert papos[1] - papos[0] >= 1200
     tocar(c)                                       # clique zera o recuo
-    ev = falas_novas(c, 300)
+    ev = falas_novas(c, 700)
     depois = [t for t, g in ev if g == "papo" and t > 5]
-    assert depois and 235 <= depois[0] <= 250
+    assert depois and 595 <= depois[0] <= 610
 
 
 def test_mouse_mexendo_nao_fala_sozinho():

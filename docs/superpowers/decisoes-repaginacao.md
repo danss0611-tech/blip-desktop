@@ -166,3 +166,8 @@ Do `docs/diagnostico-steam.md`.
   guarda programas que fecharam sem marcar o fim (o Discord deixa uma chave por versão). Fica de
   fora quem está em `NonPackaged` e o arquivo não existe mais, e quem "começou" há mais de 12 h
   sem terminar — custo se errado: uma chamada de mais de 12 h deixa de recolher o Blip.
+- **Fôlego das falas** (`folego.py`): em vez de diminuir a chance de cada cena falar, uma folga
+  única desde a última fala (4 min no normal) para tudo que ele diz sozinho, ligada à opção
+  "Fala"; o que a pessoa provoca sai sempre. A lista do que é "sozinho" é explícita (e prefixos
+  `app_`, `rotina_`, `rede_`...) — custo se errado: gatilho novo esquecido fora da lista fala
+  sem folga. Os testes de cena rodam com o fôlego desligado (`conftest`, como o voo).

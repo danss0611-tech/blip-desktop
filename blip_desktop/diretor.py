@@ -50,7 +50,7 @@ class Evento(Enum):
     BUSCAR_CHAPEU = auto()      # vai até o chapéu caído e veste de novo (fora do sorteio)
     CHAPEU_NOVO = auto()        # ganhou um chapéu: cai do céu na cabeça (fora do sorteio)
     TROCAR_CHAPEU = auto()      # troca de chapéu sozinho (raro, só com 2+ chapéus) ou no dia que virou
-    # pensamento solto (40–150 s, balão sem voz)
+    # pensamento solto (150–420 s, balão sem voz)
     PENSAMENTO = auto()
     # reação ao PC (app em uso, hora, sinais): não sai do catálogo, é pedida por `ocasioes`
     OCASIAO = auto()
@@ -163,7 +163,7 @@ class Diretor:
             return u(6.0, 20.0)
         if cat == A:
             return u(30.0, 120.0) * RITMO_ATOS.get(agitacao, 1.0)
-        return u(40.0, 150.0) * (0.7 if noite(hora) else 1.0)
+        return u(150.0, 420.0) * (0.7 if noite(hora) else 1.0)
 
     def _conferir_dia(self, dia: int) -> None:
         if dia == self._dia:

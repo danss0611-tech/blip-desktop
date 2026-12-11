@@ -39,6 +39,7 @@ from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
+from .folego import Folego
 from .manchas import MANCHA_RAIO, N_CORES, Manchas
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
@@ -95,9 +96,9 @@ SEGREDOS_S = 60.0           # depois, uma por minuto
 MARCO_GAP_S = 600.0         # entre dois comentários de marco ("décima vez que você me joga")
 # sono
 SONOLENTO_S, DORMINDO_S = 90.0, 180.0
-SONHO_S, ACORDAR_S = 40.0, 2.0
+SONHO_S, ACORDAR_S = 120.0, 2.0
 # fala sozinho
-INTERVALO_FALA = {"pouco": 900.0, "normal": 240.0, "muito": 90.0}
+INTERVALO_FALA = {"pouco": 1800.0, "normal": 600.0, "muito": 240.0}   # papo sozinho (fora o fôlego)
 RECUO_MAX = 4
 NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banco `noite`
 QUIETO_PRA_FALAR_S = 5.0
@@ -272,6 +273,7 @@ class Comportamento:
         self._prox_sonho = 0.0
         self._acordar_em = 0.0
         self._freq = "normal"
+        self.folego = Folego()                    # quanto ele fala sozinho (folego.py)
         self._mult = 1
         self._falta = INTERVALO_FALA["normal"]
         self._chegada: str | None = None
@@ -1841,6 +1843,7 @@ class Comportamento:
 
     def definir_frequencia(self, nome: str) -> None:
         self._freq = nome if nome in INTERVALO_FALA else "normal"
+        self.folego.frequencia = self._freq
         self._falta = self._intervalo() * self._mult
 
     def definir_sinais(self, volume: float | None = None, caps: bool | None = None,
@@ -1928,6 +1931,8 @@ class Comportamento:
         valores dados (ou, sem eles, os da rede: o primeiro Blip, todos, quantos, o seu nome)."""
         if self.silenciado or self._tela_cheia or self.recolhimento.quieto:
             return False
+        if not self.folego.pode(gatilho, self._t):     # falou há pouco: o que é dele espera
+            return False
         f = self.banco.sortear(gatilho)
         if f is None:
             return False
@@ -1947,6 +1952,7 @@ class Comportamento:
     def _falar(self, f: Fala) -> None:
         prep = preparar(f.texto)
         self.locutor.dizer(prep)
+        self.folego.falou(self._t)
         self._fala_id += 1
         self._fala_pensa = f.gatilho in PENSAMENTOS
         self._completo = _trechos(prep.letras, prep.pensa)
@@ -2247,7 +2253,8 @@ class Comportamento:
             return
         if (self.silenciado or self._parado < QUIETO_PRA_FALAR_S or self._botao is not None
                 or self.diretora.ativa is not None or self.atualizando
-                or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo):
+                or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo
+                or not self.folego.pode("papo_sozinho", self._t)):
             return
         if self.dizer(self.gatilho_espontaneo()):
             self._mult = min(RECUO_MAX, self._mult * 2)

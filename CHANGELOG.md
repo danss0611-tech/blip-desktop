@@ -6,6 +6,8 @@ e vai na próxima versão (`ferramentas/publicar.py`).
 ## Ainda não lançado
 
 **Para o escritório**
+- **Fala e pensa bem menos**: o que ele diz por conta própria (pensamento, comentário, sonho,
+  programa na frente) espera uns minutos desde a última fala. O que você provoca, ele responde.
 - **Não fica mais preso em "reunião"** por registro velho do Windows (programa que já fechou ou
   se atualizou continuava "usando o microfone"): ele parava de fazer cenas, até de voar.
 - **Fica quieto em reunião**: com o microfone ou a câmera em uso, Teams/Zoom na frente, modo

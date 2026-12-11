@@ -36,6 +36,12 @@ vinganças pequenas que nunca cumpre. Não é convencido: só não liga para a s
 opinião. Zoa o que você faz, nunca quem você é. Seco e curto, pausa, veredito no
 fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 
+Fôlego (`blip_desktop/folego.py`): o que ele diz sem ninguém pedir (pensamento, sonho,
+comentário de cena, programa na frente, rotina, rede, `pista_*`...) só sai se a última fala
+foi há pelo menos 4 min (1¼ min em "Muito", 10 min em "Pouco"). O que a pessoa provoca
+(clique, arrasto, inventário, carta, atualização) sai sempre. Gatilho novo que ele diz por
+conta própria entra na lista `SOZINHO` de lá.
+
 | Gatilho | Quando ele diz |
 | --- | --- |
 | `abrir` | ao abrir, quando sobe pela borda de baixo da tela |
