@@ -4828,7 +4828,45 @@ voltar a trabalhar.
 ## spotify
 
 ```text
-~Que gosto musical exótico.~
+~Música.|
+Minha antena
+tá batendo o pé.~
+```
+
+```text
+~Essa eu conheço.|
+Não conheço.
+Mas fingi bem.~
+```
+
+```text
+~Não sei o que é.|
+Mas o pixel de cima
+tá dançando.~
+```
+
+```text
+~Melhor que silêncio.|
+Silêncio me dá ideias.
+Ruins.~
+```
+
+```text
+~Não vou dançar.|
+Não vou.|
+...talvez um pouco.~
+```
+
+```text
+~Quem fez essa?|
+Não importa.
+Não fui eu.~
+```
+
+```text
+~Essa é pra mim.|
+Ninguém disse.
+Eu decidi.~
 ```
 
 ## inv_papel

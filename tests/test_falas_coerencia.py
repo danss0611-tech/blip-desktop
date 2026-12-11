@@ -179,6 +179,15 @@ def test_cercas_do_arquivo_fecham():
     assert not ruins and not aberto
 
 
+def test_spotify_nao_julga_o_gosto(falas):
+    """Pensamento ao ouvir o Spotify: varia, não julga o gosto (quem a pessoa é) e não tem voz."""
+    fs = _do_gatilho(falas, "spotify")
+    assert len(fs) >= 6
+    assert not [f.id for f in fs if "gosto" in f.texto.lower()]
+    assert all(f.texto.startswith("~") and f.texto.endswith("~") for f in fs)
+    assert not [f.id for f in fs if _MARCA.search(f.texto)]
+
+
 def test_fala_de_pensamento_nao_muda_a_cara(falas):
     """Pensamento é sem voz: uma cara no meio dele parece fala."""
     ruins = [f.id for f in falas if f.gatilho in ("pensamento", "sonho") and _MARCA.search(f.texto)]

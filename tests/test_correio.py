@@ -459,7 +459,8 @@ def test_spotify_tocando_vira_sinal_uma_vez():
 
 def test_fala_do_spotify_e_pensamento(comp):
     comp.dizer("spotify")
-    assert comp.ultima_fala.texto == "~Que gosto musical exótico.~" and comp._fala_pensa
+    f = comp.ultima_fala
+    assert f.gatilho == "spotify" and f.texto.startswith("~") and comp._fala_pensa
 
 
 def test_clique_no_papel_abre_o_balao(comp):
