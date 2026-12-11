@@ -71,6 +71,10 @@ CONSTATA = re.compile(r"\beu (vi|li(?! por cima)|leio|vigio|anoto|anotei|conto|c
 # gatilhos em que um número sorteado seria dito como fato sobre o PC da pessoa
 SEM_NUMERO = ("app_*", "copiou_muito", "caps_lock")
 
+# em nenhum gatilho: zoar quem a pessoa é ou cobrar produtividade
+CONTRA_A_PESSOA = ["você continua igual", "diferente de você", "nada dura com você",
+                   "mentiroso", "sabe ler", "só que não", "ou é fuga"]
+
 # personagem ou frase famosa de terceiros (CLAUDE.md, regra 4)
 DE_TERCEIROS = ["receio que não posso", "42. sempre 42", "três leis", "29 de agosto",
                 "eu voltarei", "preciso de entrada"]
@@ -126,6 +130,11 @@ def test_sem_numero_inventado_sobre_o_pc(falas):
     """'{12-47} abas' é número sorteado dito como fato sobre o que ele não vê."""
     ruins = [f.id for chave in SEM_NUMERO for f in _do_gatilho(falas, chave)
              if "{" in f.texto.lower().replace("nota {", "")]   # "Nota {2-6}" é opinião, vale
+    assert not ruins
+
+
+def test_nao_zoa_quem_a_pessoa_e(falas):
+    ruins = [(f.id, t) for f in falas for t in CONTRA_A_PESSOA if t in _texto_corrido(f)]
     assert not ruins
 
 

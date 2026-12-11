@@ -448,7 +448,9 @@ Versão nova, mesma cara.
 
 ```text
 Tô novo.|
-Você continua igual.
+Por dentro.|
+Por fora é o mesmo
+charme.
 ```
 
 ```text
@@ -513,7 +515,8 @@ Pode parar de pedir.
 
 ```text
 Tô em dia.|
-Diferente de você.
+Até adiantado.
+Não pergunta como.
 ```
 
 ```text
@@ -2463,7 +2466,8 @@ Você acha isso engraçado?
 ```text
 Estourou.|
 Eu sabia.|
-Nada dura com você.
+Esse dedo
+não perdoa nada.
 ```
 
 ```text
@@ -3730,9 +3734,10 @@ Poucos.
 ```
 
 ```text
-Isso é trabalho
-ou é fuga?|
-Só pergunto.
+Vai rolando.|
+Eu fico aqui embaixo.|
+Qualquer coisa,
+não me chama.
 ```
 
 ```text
@@ -3967,8 +3972,10 @@ Digita com carinho.
 ```
 
 ```text
-Hacker.|
-Só que não.
+Comando novo?|
+Ensina pra mim.|
+Não. Eu esqueço.
+De propósito.
 ```
 
 ```text
@@ -3986,9 +3993,10 @@ Devia acontecer.
 ```
 
 ```text
-Lê o LOG,|
-é só ler...|
-~Será que ele sabe ler?~
+Enter.|
+E agora a gente espera.|
+Eu adoro esperar.
+Mentira.
 ```
 
 ## app_chat
@@ -4338,7 +4346,8 @@ Você, não sei.
 ```text
 Última coisa do dia.|
 Promete?|
-Mentiroso.
+Tá. Eu conto até dez.
+Duas vezes.
 ```
 
 ```text
@@ -5682,8 +5691,9 @@ Por enquanto.
 ## rede_dormindo
 
 ```text
-O Blip de {nome} tá dormindo 💤|
-Fraco.
+O Blip de {nome}
+tá dormindo.|
+Eu aguento mais.[orgulhoso]
 ```
 
 ```text
@@ -5703,8 +5713,10 @@ Contagioso.
 ```
 
 ```text
-O Blip de {nome} dormiu 💤|
-Amador.
+O Blip de {nome} dormiu.|
+Vou dormir também.|
+Depois.
+Bem depois.
 ```
 
 ```text
@@ -5813,8 +5825,10 @@ Tomara que tenha brevê.
 ## rede_lendo
 
 ```text
-O Blip de {nome} tá lendo 📖|
-Nerd.
+O Blip de {nome}
+tá lendo.|
+Depois me conta o fim.
+Só o fim.
 ```
 
 ```text
