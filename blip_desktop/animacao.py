@@ -89,6 +89,7 @@ class Quadro:
     chapeu_dy: float = 0.0              # deslocamento vertical do chapéu na cabeça, em u
     chapeu_ang: float = 0.0             # giro do chapéu, em radianos
     antenas: float = 1.0                # 0 = escondidas sob o chapéu, 1 = de pé, >1 = "boing"
+    no_chao: bool = True                # pisando em algo (chão ou janela): desenha a sombra de contato
 
 
 def _maos_repouso() -> list[float]:
@@ -152,6 +153,7 @@ class Animador:
         self._desvio, self._desvio_alvo, self._desvio_prox = 0.0, 0.0, 0.0
         self.corar = False
         self.helice = False
+        self.no_chao = True                 # quem sabe é o mundo; o app avisa a cada quadro
         self.ajuste: Callable[[Rosto], None] | None = None
         self.em_repouso = False
         self._molas_no_rosto(humor)
@@ -421,7 +423,7 @@ class Animador:
             humor=hm, abertura=abertura, olhar=(self._olhar[0], self._olhar[1]), rosto=rosto,
             balanco=(self._bal_m[0].x, self._bal_m[1].x), led=led, cor_olhos=cor,
             maos=((self._maos[0], self._maos[1]), (self._maos[2], self._maos[3])),
-            corar=self.corar or hm in CORAR, bob=bob, helice=helice, t=t,
+            corar=self.corar or hm in CORAR, bob=bob, helice=helice, t=t, no_chao=self.no_chao,
             coracoes_t=ef_t if com_efeito and self._efeito == Efeito.CORACOES else None,
             notas_t=ef_t if com_efeito and self._efeito == Efeito.BALANCO else None,
             bolha_t=bolha_t, falando=falando,

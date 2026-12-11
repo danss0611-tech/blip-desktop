@@ -180,6 +180,7 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
     quadros, depois = [], None
     while depois is None or depois > 0:
         for _ in range(60 // fps):
+            comp.animador.no_chao = comp.mundo.estado in ("chao", "janela")   # como o app faz
             s = comp.tick(1 / 60, None)
         if atualizar and comp.agora >= 14.0 and comp.fase_atualizacao == "baixando":
             comp.definir_atualizacao("pronto", "9.9.9")

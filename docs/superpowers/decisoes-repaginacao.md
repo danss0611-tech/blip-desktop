@@ -261,3 +261,12 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   — porque X vermelho piscando a 4 Hz lê "falha" num compartilhamento de tela, e o arco-íris
   piscava no canto do olho — custo se errado: a dança perde cor; dá para pôr de volta um
   matiz só nos olhos, sem piscar, se ela ficar sem graça.
+- **Sombra de contato centrada em `BASE_U - 0.45`, não em `BASE_U + 0.3`** (V9) — no app o
+  chão é a borda de cima da barra de tarefas: com o centro do plano, quase toda a sombra caía
+  na barra (escura) e sumia; subindo, ela fica nos pés, por cima do chão. Ela não segue o
+  `bob` (fica no chão no pulo, encolhe e clareia), não muda com a respiração (nada pulsando),
+  e só aparece pisando em algo (`Quadro.no_chao`, que o app tira de `mundo.estado` em
+  "chao"/"janela"; no ar, arrastado ou de hélice, não há) — custo se errado: os pixels
+  translúcidos da sombra recebem clique no Windows (janela em camadas), numa faixa de ~3 px
+  logo acima da barra, embaixo dele, onde antes o clique passava; o `acerta` ignora o
+  clique, mas ele não chega a quem está embaixo.

@@ -211,3 +211,44 @@ def test_rubor_e_bochecha_nao_boca():
         ys = [y for x, y in pts if lado(x)]
         assert ys and max(ys) - min(ys) >= 3                  # elipse, não barra fina
     assert all(abs(x + 0.5 - LADO / 2) > 12 for x, _ in pts)   # por fora, longe do meio
+
+
+def _sombra_px(q, lado=LADO):
+    """Pixels que mudam quando ele está no chão (a sombra), contra o mesmo quadro no ar."""
+    a, b = render(dataclasses.replace(q, no_chao=True), lado), render(dataclasses.replace(q, no_chao=False), lado)
+    px = [(x, y) for x in range(lado) for y in range(lado) if a.pixelColor(x, y) != b.pixelColor(x, y)]
+    so = [(x, y) for x, y in px if b.pixelColor(x, y).alpha() == 0]      # só sombra, sem mão por cima
+    return px, [a.pixelColor(x, y).alpha() for x, y in so]
+
+
+def test_sombra_de_contato_no_chao():
+    from blip_desktop.rosto import BASE_U
+    px, alfas = _sombra_px(quadro())
+    assert len(px) >= 30
+    u = LADO / 26
+    assert all(y + 1 >= (BASE_U - 1.2) * u for _, y in px)      # nos pés, logo acima do chão
+    assert max(y for _, y in px) < LADO                        # cabe no quadro de 26 u
+    assert alfas and max(alfas) <= 50                          # sutil: ~0,16 de preto
+
+
+def test_sombra_encolhe_no_pulo_e_some_voando():
+    from blip_desktop.animacao import PULO_U
+    chao, _ = _sombra_px(quadro())
+    pulo, _ = _sombra_px(dataclasses.replace(quadro(), bob=-PULO_U))
+    assert 0 < len(pulo) < 0.8 * len(chao)
+    assert _sombra_px(quadro(helice=1.0))[0] == []
+
+
+def test_respirar_nao_mexe_na_sombra():
+    from blip_desktop.animacao import RESPIRA_U
+    from blip_desktop.corpo import _sombra_contato
+
+    def so_sombra(bob):
+        img = QImage(LADO, LADO, QImage.Format.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        p.scale(LADO / 26, LADO / 26)
+        _sombra_contato(p, bob, 1.0)
+        p.end()
+        return img
+    assert so_sombra(-RESPIRA_U) == so_sombra(RESPIRA_U) == so_sombra(0.0)   # nada pulsando

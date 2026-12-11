@@ -404,3 +404,19 @@ def test_tema_do_balao_le_o_windows_na_abertura_e_no_maximo_por_minuto(monkeypat
         assert B.tema() == "claro"
     finally:
         B.definir_tema("escuro")
+
+
+def test_sombra_de_contato_so_quando_pisa_em_algo():
+    """O mundo sabe se ele pisa (chão ou janela); no ar ou arrastado, a sombra não vai junto."""
+    from blip_desktop import app as A
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.quadro()
+    assert motor._janela._quadro.no_chao
+    for estado in ("ar", "arrastado", "helice"):
+        comp.mundo.estado = estado
+        motor.quadro()
+        assert not motor._janela._quadro.no_chao, estado
+    comp.mundo.estado = "chao"
+    motor.quadro()
+    assert motor._janela._quadro.no_chao

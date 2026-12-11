@@ -14,7 +14,7 @@ from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPat
 from .animacao import Quadro
 from .desenho_chapeus import desenhar_chapeu
 from .rosto import (
-    ANT_DX, ANT_LEN, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
+    ANT_DX, ANT_LEN, BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
     OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, olho_virado, palp_cobre,
 )
 
@@ -34,6 +34,9 @@ CONTORNO_U = 0.45                       # contorno escuro por fora (~1 px a 64 p
 LED_R = 1.2
 
 RUBOR_DX, RUBOR_Y = 7.0, 19.9                   # centro das bochechas (u)
+SOMBRA_ALFA, SOMBRA_L, SOMBRA_A = 0.16, 0.70, 1.2   # sombra de contato: alfa, largura (× cabeça), altura (u)
+SOMBRA_Y = BASE_U - 0.45                           # quase toda acima do chão (embaixo é a barra de tarefas)
+SOMBRA_FOLGA_U, SOMBRA_PULO_U = 0.6, 4.0            # abaixo disso (respirar) a sombra não muda; pulo cheio
 
 ZZZ_CICLO_S = 3.6
 CORACAO_CICLO_S = 2.4
@@ -99,8 +102,10 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.scale(u, u)                       # daqui pra frente, tudo em u
-    p.translate(0, q.bob)
     R = q.rosto
+    if q.no_chao and q.helice <= 0:
+        _sombra_contato(p, q.bob, R.sx)
+    p.translate(0, q.bob)
     cx_, cy_, cl, ca, vx, vy, vl, va = _geo_cabeca(R)
     c = max(CONTORNO_U, 1.0 / u)        # nunca menos de 1 px (tamanho Pequeno)
 
@@ -196,6 +201,16 @@ def _maos(p: QPainter, maos, c: float) -> None:
         _cheio(p, rgb)
         for mx, my in maos:
             p.drawEllipse(QPointF(mx, my), r, r)
+
+
+def _sombra_contato(p: QPainter, bob: float, sx: float) -> None:
+    """Elipse escura sutil no chão (não segue o corpo): encolhe e clareia no pulo. A
+    respiração (|bob| ≤ RESPIRA_U) não mexe nela, para nada pulsar no canto do olho."""
+    alt = min(1.0, max(0.0, -bob - SOMBRA_FOLGA_U) / SOMBRA_PULO_U)
+    k = 1.0 - 0.45 * alt
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(0, 0, 0, round(255 * SOMBRA_ALFA * (1.0 - 0.6 * alt))))
+    p.drawEllipse(QPointF(CENTRO_X, SOMBRA_Y), SOMBRA_L * CAB_L * sx * k / 2, SOMBRA_A / 2 * k)
 
 
 def _helice(p: QPainter, q: Quadro, topo: float, c: float) -> None:

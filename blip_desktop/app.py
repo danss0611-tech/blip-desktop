@@ -233,6 +233,7 @@ class Motor(QObject):
         comp.definir_agora(agora)
         comp.inventario_aberto = self._inventario.aberto       # aberto: ele espera (não sai voando)
         comp.economia = self.na_bateria and self.economia       # na bateria: menos cenas por hora
+        comp.animador.no_chao = comp.mundo.estado in ("chao", "janela")   # sombra de contato
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         if self.ao_chapeus is not None and (comp.memoria.mudou or comp.colecao.mudou):
             if time.monotonic() - self._t_chapeus >= SALVAR_CHAPEUS_S:
