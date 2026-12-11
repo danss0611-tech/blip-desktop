@@ -2104,7 +2104,10 @@ class Comportamento:
         n = self._cutucadas
         if n <= 2:
             self.animador.pular()
-            self.dizer("papo")
+            if self.banco.tem("cutucado") and self._rng.random() < 0.5:
+                self.dizer("cutucado")                # "ah, é você": só cabe quando clicaram
+            else:
+                self.dizer("papo")
         elif n <= 6:
             self._reagir(Humor.BRAVO, BRAVO_S)
             f = self.banco.em_ordem("insistente", n - 3)

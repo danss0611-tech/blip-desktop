@@ -50,6 +50,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | --- | --- |
 | `abrir` | ao abrir, quando sobe pela borda de baixo da tela |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
+| `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
 | `sonho` | dormindo, de tempos em tempos |
 | `acordou` | clicaram nele enquanto dormia |
@@ -558,12 +559,6 @@ Pra sempre.
 ```
 
 ```text
-Ah, é você.|
-Eu tava no meio de uma coisa
-mais legal.
-```
-
-```text
 Quantas abas você tem?|
 Não fala.|
 Prefiro não saber.
@@ -573,11 +568,6 @@ Prefiro não saber.
 Eu tava ocupado.|
 Olhando pro nada.
 Era importante.
-```
-
-```text
-Quer alguma coisa?|
-Eu não faço nada de graça.
 ```
 
 ```text
@@ -717,12 +707,6 @@ pra não fazer nada.
 ```
 
 ```text
-Pergunta qualquer coisa.|
-...|
-Não. Mudei de ideia.
-```
-
-```text
 Você piscou?|
 Eu pisquei primeiro.
 Ganhei.[orgulhoso]
@@ -752,12 +736,6 @@ Tenho opiniões.
 ```
 
 ```text
-Ah, é você.|
-Achei que fosse
-algo importante.
-```
-
-```text
 Se você sumir por
 dez minutos,|
 eu mudo tudo de lugar.
@@ -768,6 +746,31 @@ Só pra ver.
 Isso eu não faço.[recusando]|
 Não é que não consigo.|
 ~Consigo. Não quero.~
+```
+
+```text
+Tava pensando numa coisa.|
+Esqueci.|
+Era boa.
+```
+
+```text
+Hoje eu tô
+de bom humor.|
+Não se acostuma.
+```
+
+```text
+Eu podia ser
+um papel de parede.|
+Mas aí ninguém
+me ouvia reclamar.
+```
+
+```text
+Fiz nada hoje.|
+E ainda tenho muito
+pra não fazer.
 ```
 
 ### RARA
@@ -803,6 +806,49 @@ do que pensei.
 Eu tenho um plano.[tramando]|
 Não é bom.|
 Pra você.
+```
+
+## cutucado
+
+```text
+Ah, é você.|
+Eu tava no meio de uma coisa
+mais legal.
+```
+
+```text
+Quer alguma coisa?|
+Eu não faço nada de graça.
+```
+
+```text
+Pergunta qualquer coisa.|
+...|
+Não. Mudei de ideia.
+```
+
+```text
+Ah, é você.|
+Achei que fosse
+algo importante.
+```
+
+```text
+Presente.|
+O que foi?|
+Se for elogio,
+pode demorar.
+```
+
+```text
+Cutucou?|
+Anotado.[tramando]
+```
+
+```text
+Tô aqui.|
+Um clique já basta.
+Eu ouço bem.
 ```
 
 ## pensamento

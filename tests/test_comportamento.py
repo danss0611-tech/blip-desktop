@@ -3,7 +3,8 @@ from datetime import datetime
 
 import pytest
 
-from blip_desktop.comportamento import Comportamento
+from blip_desktop.comportamento import CUTUCADA_SEGUIDA_S, Comportamento
+from blip_desktop.folego import sozinho
 from blip_desktop.falas import Banco, Fala
 from blip_desktop.rosto import Efeito, Humor
 
@@ -129,6 +130,27 @@ def test_cutucadas_escalam():
     s = rodar(c, 0.6)
     assert c.ultima_fala.id == "EASTER"            # 8ª: calado
     assert s.quadro.humor == Humor.RECUSANDO
+
+
+def test_clique_as_vezes_diz_cutucado():
+    """'Ah, é você.' só cabe quando alguém clicou: no clique sai cutucado ou papo."""
+    c = novo()
+    c.banco = Banco([Fala("P", "papo", "COMUM", "papo"),
+                     Fala("CUT", "cutucado", "COMUM", "Ah, é você.")], random.Random(3), memoria=0)
+    ditos = []
+    for _ in range(20):
+        rodar(c, CUTUCADA_SEGUIDA_S + 2)               # espaçados: sempre o 1º clique
+        tocar(c)
+        rodar(c, 1.0)
+        ditos.append(c.ultima_fala.gatilho)
+    assert "cutucado" in ditos and "papo" in ditos
+
+
+def test_cutucado_nao_sai_sozinho():
+    c = novo()
+    c.banco = Banco([Fala("CUT", "cutucado", "COMUM", "Ah, é você.")], random.Random(3))
+    assert c.gatilho_espontaneo() != "cutucado"
+    assert sozinho("papo_sozinho") and not sozinho("cutucado")
 
 
 def test_cutucada_zera_depois_de_30s():
