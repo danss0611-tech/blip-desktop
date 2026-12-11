@@ -941,3 +941,45 @@ def test_economia_chega_ao_diretor():
     assert c._contexto().economia is False
     c.economia = True
     assert c._contexto().economia is True
+
+
+# ------------------------------------------------------------ foco: teclado conta, não só o mouse
+def _com_diretor():
+    """Com o diretor de verdade (o `criar` desliga), contando cenas e falas sozinho."""
+    from blip_desktop.diretor import _ENTRADA, Categoria
+    from blip_desktop.folego import sozinho
+    c = Comportamento(AREA, 64, banco(), random.Random(1))
+    rodar(c, 12)
+    c.atos, c.falas_sozinho = [], []
+    iniciar, falar = c.diretora.iniciar, c._falar
+
+    def contar_cena(ev, ator):
+        ok = iniciar(ev, ator)
+        if ok and ev in _ENTRADA and _ENTRADA[ev].cat == Categoria.ATO:
+            c.atos.append(ev)
+        return ok
+
+    def contar_fala(f):
+        if sozinho(f.gatilho) or f.gatilho == "papo":
+            c.falas_sozinho.append(f.gatilho)
+        falar(f)
+
+    c.diretora.iniciar, c._falar = contar_cena, contar_fala
+    return c
+
+
+def test_digitando_com_mouse_parado_nao_comeca_ato_nem_fala_sozinho():
+    c = _com_diretor()
+    for _ in range(15 * 60):                          # 15 min digitando, mouse parado longe
+        c.definir_ocioso(0.0)
+        rodar(c, 1)
+    assert c.atos == [] and c.falas_sozinho == []
+    assert c._contexto().ocioso_s < 1.5
+
+
+def test_mouse_parado_e_teclado_parado_atos_voltam():
+    c = _com_diretor()
+    for i in range(30 * 60):                          # ausente: o ocioso só sobe
+        c.definir_ocioso(float(i))
+        rodar(c, 1)
+    assert c.atos

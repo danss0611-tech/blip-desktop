@@ -101,7 +101,7 @@ SONHO_S, ACORDAR_S = 120.0, 2.0
 INTERVALO_FALA = {"pouco": 1800.0, "normal": 600.0, "muito": 240.0}   # papo sozinho (fora o fôlego)
 RECUO_MAX = 4
 NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banco `noite`
-QUIETO_PRA_FALAR_S = 5.0
+QUIETO_PRA_FALAR_S = 15.0    # sem tecla nem mouse esse tempo: pode falar sozinho
 PENSAMENTOS = ("sonho", "pensamento", "spotify")
 # adereços
 ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
@@ -515,7 +515,8 @@ class Comportamento:
                         tem_janela=no_chao and self.superficie is not None,
                         cursor_cacavel=no_chao and self._cursor_cacavel(),
                         dia=self.dia, hora=self.hora, economia=self.economia,
-                        outra_tela=no_chao and bool(self.mundo.saidas()))
+                        outra_tela=no_chao and bool(self.mundo.saidas()),
+                        ocioso_s=self.atividade.ocioso)
 
     def _cursor_cacavel(self) -> bool:
         """Cursor parado há 3 s, perto (< 300·k), embaixo do meio da tela e ao
@@ -2252,7 +2253,8 @@ class Comportamento:
         self._falta -= dt
         if self._falta > 0:
             return
-        if (self.silenciado or self._parado < QUIETO_PRA_FALAR_S or self._botao is not None
+        if (self.silenciado or min(self._parado, self.atividade.ocioso) < QUIETO_PRA_FALAR_S
+                or self._botao is not None
                 or self.diretora.ativa is not None or self.atualizando
                 or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo
                 or not self.folego.pode("papo_sozinho", self._t)):
