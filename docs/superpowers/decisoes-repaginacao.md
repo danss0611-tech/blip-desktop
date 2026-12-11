@@ -270,3 +270,17 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   translúcidos da sombra recebem clique no Windows (janela em camadas), numa faixa de ~3 px
   logo acima da barra, embaixo dele, onde antes o clique passava; o `acerta` ignora o
   clique, mas ele não chega a quem está embaixo.
+- **Inventário a 8 pt sem encolher a fonte: "Acessórios" vira "Cabide" e os títulos da arara
+  saem da caixa alta** (V11) — medido com a fonte de verdade, "Acessórios" ocupava a célula
+  inteira (52 px) e "FANTASIAS" em negrito passava do retângulo do título; o plano manda
+  encurtar o rótulo, não a fonte, e "Cabide" é o ícone que está na célula — custo se errado:
+  quem procura "acessórios" pelo nome precisa reconhecer o cabide.
+- **Os testes usam as fontes do Windows** (`QT_QPA_FONTDIR` no `conftest.py`) — no offscreen
+  sem pasta de fontes o Qt não tem nenhuma, cada letra vira uma caixa e toda medida de texto
+  mente (um "Livro" de 55 px); com a pasta, as medidas batem com o app — custo se errado: num
+  PC sem `C:\Windows\Fonts` (CI Linux) os testes voltam às caixas; os de medida de texto
+  precisariam de outra fonte.
+- **Caixa da pista com um skate carimbado no lugar de "SKATE"** — texto desenhado fura a
+  tabela de textos (regra 4) e tinha 3 px; o primeiro desenho (arco com duas bolinhas) lia
+  como um bigode com olhos, por isso o shape reto, inclinado, com eixos — custo se errado:
+  nenhum além do desenho.

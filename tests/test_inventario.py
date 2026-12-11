@@ -1085,3 +1085,43 @@ def test_inventario_nao_fecha_com_o_mouse_em_cima_da_coluna(comp):
     topo = w.caixa_coluna().center()
     _passos(w, 7.0, cursor=topo)
     assert w.aberto and w.arara_aberta
+
+
+# ------------------------------------------------------------------ textos miúdos (V11)
+def test_textos_do_inventario_legiveis_e_cabem(comp):
+    from PySide6.QtGui import QFontMetricsF
+
+    from blip_desktop.arara import CATEGORIAS
+    from blip_desktop.chapeus import CHAPEUS
+    from blip_desktop.inventario import CELULA, COL_LARG, COL_TITULO
+    from blip_desktop.textos import t
+    w = JanelaInventario(comp)
+    assert w._fonte.pointSizeF() >= 8 and w._fonte_titulo.pointSizeF() >= 8
+    fm, ft = QFontMetricsF(w._fonte), QFontMetricsF(w._fonte_titulo)
+    rotulos = [r for _, r in comp.itens_menu()] + [c.rotulo for c in CHAPEUS]
+    for r in rotulos:
+        assert fm.horizontalAdvance(r) <= CELULA.width() - 4, r
+    for _, chave in CATEGORIAS:
+        titulo = t(chave)
+        assert ft.horizontalAdvance(titulo) <= CELULA.width() - 2, titulo     # o retângulo do título
+    assert ft.height() <= COL_TITULO
+
+
+def test_caixa_da_pista_sem_texto_escrito():
+    """Texto desenhado não passa pela tabela de textos (regra 4) e a 3 px ninguém lê."""
+    from PySide6.QtGui import QImage, QPainter
+
+    from blip_desktop.desenho_aderecos import desenhar_adereco
+    escritos = []
+
+    class Espiao(QPainter):
+        def drawText(self, *a):
+            escritos.append(a[-1])
+            return super().drawText(*a)
+    img = QImage(200, 200, QImage.Format.Format_ARGB32)
+    img.fill(0)
+    p = Espiao(img)
+    p.translate(100, 180)
+    desenhar_adereco(p, "pista", 3.0, {"aberta": False})
+    p.end()
+    assert escritos == []

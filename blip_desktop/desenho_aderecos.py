@@ -547,12 +547,25 @@ def _pista(p: QPainter, e: dict) -> None:
     if f == 0:
         _cheio(p, COR_FITA, 0.85)
         p.drawRect(QRectF(-1.5, -h - 1.0, 3.0, 5.5))
-    fonte = p.font()
-    fonte.setPixelSize(3)
-    fonte.setBold(True)
-    p.setFont(fonte)
-    p.setPen(_cor(COR_TINTA_CAIXA))
-    p.drawText(QRectF(-w, -h * 0.62, 2 * w, h * 0.3), Qt.AlignmentFlag.AlignCenter, "SKATE")
+    p.save()                                             # o que tem dentro: um skate carimbado, de lado
+    p.translate(0, -h * 0.5)
+    p.rotate(-7)
+    _cheio(p, COR_TINTA_CAIXA)
+    shape = QPainterPath()                               # shape reto com as pontas levantadas
+    shape.moveTo(-6.4, -1.0)
+    shape.quadTo(-5.6, 0.0, -4.6, 0.0)
+    shape.lineTo(4.6, 0.0)
+    shape.quadTo(5.6, 0.0, 6.4, -1.0)
+    shape.lineTo(6.7, -0.5)
+    shape.quadTo(5.8, 0.75, 4.6, 0.75)
+    shape.lineTo(-4.6, 0.75)
+    shape.quadTo(-5.8, 0.75, -6.7, -0.5)
+    shape.closeSubpath()
+    p.drawPath(shape)
+    for x in (-3.4, 3.4):                                # eixo e rodinha, colados no shape
+        p.drawRect(QRectF(x - 0.7, 0.7, 1.4, 0.6))
+        p.drawEllipse(QPointF(x, 2.0), 1.0, 1.0)
+    p.restore()
     _contorno(p, COR_TINTA_CAIXA, 0.4)                   # "este lado para cima"
     for x in (-w + 3.0, w - 3.0):
         p.drawLine(QPointF(x, -3.2), QPointF(x, -6.4))

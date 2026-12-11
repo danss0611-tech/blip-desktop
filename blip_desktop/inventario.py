@@ -92,7 +92,7 @@ class JanelaInventario(QWidget):
         self._sobre_col = -1
         self._sobre_topo = False
         fonte_t = QFont(fonte)
-        fonte_t.setPointSizeF(6.5)
+        fonte_t.setPointSizeF(8)                                 # nada abaixo de 8 pt (V11)
         fonte_t.setBold(True)
         self._fonte_titulo = fonte_t
 
@@ -544,7 +544,7 @@ class JanelaInventario(QWidget):
             if l.tipo == "titulo":
                 p.setFont(self._fonte_titulo)
                 p.setPen(_cor(paleta().pensa, 0.9))
-                p.drawText(r, Qt.AlignmentFlag.AlignCenter, l.rotulo.upper())
+                p.drawText(r, Qt.AlignmentFlag.AlignCenter, l.rotulo)     # sem caixa alta: cabe a 8 pt
             else:
                 self._item_desenho(p, r, l.nome, l.rotulo, sobre=(i == self._sobre_col))
             p.restore()
