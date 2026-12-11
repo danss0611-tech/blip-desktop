@@ -5,6 +5,9 @@
                                                     (ESCALA 2 amplia sem suavizar; LADO 48 = Pequeno)
   python ferramentas/folha.py comparar ANTES.png DEPOIS.png SAIDA.png   antes em cima, depois embaixo
   python ferramentas/folha.py idle SAIDA.png        8 s parado em NORMAL e os gráficos de bob e led
+  python ferramentas/folha.py pecas SAIDA.png [ESCALA]   chapéus e adereços ao lado do Blip de 64 px,
+                                                    no branco e no escuro, e os ícones do inventário
+  python ferramentas/folha.py pulo SAIDA.png        o pulinho e 1 s de caminhada, com sx, sy e bob
   python ferramentas/folha.py gif SAIDA.gif [ROTEIRO]   animação de um roteiro
   python ferramentas/folha.py cena SAIDA.gif EVENTO [SEMENTE]   uma cena do diretor (BOLA, LIVRO...)
                                                     ou uma ocasião: OCASIAO:app_editor, OCASIAO:volume_max...
@@ -550,6 +553,203 @@ def idle(saida: str, segundos: float = 8.0, lado: int = 64, semente: int = 5) ->
     img.save(saida)
 
 
+PECAS_FUNDOS = ((255, 255, 255), (32, 32, 32))
+
+
+def _estado_solto(nome: str, lado: int) -> dict:
+    """O estado de desenho do objeto solto e parado, como o app o mostra (quando há fábrica)."""
+    from blip_desktop.aderecos import FABRICAS
+    if nome == "livro":
+        return {"aberto": False, "solto": True}
+    if nome not in FABRICAS:
+        return {"lado": 1}
+    try:
+        o = FABRICAS[nome][1](0.0, 0.0, lado / 26, 1, (0, 0, 1920, 1040))
+        return dict(o.estado_desenho())
+    except Exception:                    # a fábrica pede mais do que a folha sabe dar
+        return {"lado": 1}
+
+
+def _recorte(pintar, meio: int = 260) -> QImage:
+    """Pinta numa imagem transparente com a origem no meio e devolve só a parte pintada."""
+    from PIL import Image
+    img = QImage(2 * meio, 2 * meio, QImage.Format.Format_ARGB32)
+    img.fill(Qt.GlobalColor.transparent)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.translate(meio, meio)
+    pintar(p)
+    p.end()
+    alfa = Image.frombuffer("RGBA", (img.width(), img.height()), img.constBits().tobytes(),
+                            "raw", "BGRA", 0, 1).getchannel("A").point(lambda a: 255 if a > 8 else 0)
+    caixa = alfa.getbbox()
+    if caixa is None:
+        return QImage(1, 1, QImage.Format.Format_ARGB32)
+    x0, y0, x1, y1 = caixa
+    return img.copy(QRect(x0, y0, x1 - x0, y1 - y0))
+
+
+def _pecas_lista(lado: int):
+    """(rótulo, imagem recortada, chapéu na cabeça) de cada chapéu e de cada adereço."""
+    from blip_desktop.desenho_aderecos import TAMANHO
+    from blip_desktop.desenho_chapeus import CAIXA
+    u = lado / 26
+    itens = []
+    for ident in CAIXA:
+        img = _recorte(lambda p, i=ident: desenhar_adereco(p, "chapeu", u, {"modelo": i}))
+        itens.append((ident, img, ident))
+    for nome in TAMANHO:
+        img = _recorte(lambda p, n=nome: desenhar_adereco(p, n, u, _estado_solto(n, lado)))
+        itens.append((nome, img, ""))
+    return itens
+
+
+def _icones_lista():
+    """Os ícones como o inventário e a arara desenham (U_ICONE), mais o cabide."""
+    from blip_desktop.desenho_aderecos import TAMANHO
+    from blip_desktop.desenho_arara import desenhar_cabide
+    from blip_desktop.desenho_chapeus import CAIXA
+    from blip_desktop.inventario import U_ICONE
+    itens = []
+    for ident in CAIXA:
+        itens.append((ident, _recorte(lambda p, i=ident: (p.scale(U_ICONE, U_ICONE),
+                                                          desenhar_adereco(p, "chapeu", 1.0, {"modelo": i})))))
+    for nome in TAMANHO:
+        e = {"aberto": False, "solto": True} if nome == "livro" else {"lado": 1, "icone": True}
+        itens.append((nome, _recorte(lambda p, n=nome, e=e: desenhar_adereco(p, n, U_ICONE, e))))
+    itens.append(("cabide", _recorte(lambda p: desenhar_cabide(p, U_ICONE))))
+    return itens
+
+
+def pecas(saida: str, escala: int = 1, lado: int = 64, largura: int = 1180) -> None:
+    """Todos os chapéus e adereços, cada um ao lado do Blip de 64 px reais, sobre branco e
+    sobre (32,32,32); embaixo, os ícones do inventário e da arara. ESCALA 2 amplia sem suavizar."""
+    from dataclasses import replace
+    pecas_ = _pecas_lista(lado)
+    icones = _icones_lista()
+    rot_h, folga, alt_cel = 14, 10, 96
+    # quebra em linhas: cada célula = Blip + peça
+    cels, x, lin = [], 0, 0
+    for rot, img, chapeu in pecas_:
+        w = lado + 6 + img.width() + folga
+        if x + w > largura:
+            x, lin = 0, lin + 1
+        cels.append((x, lin, rot, img, chapeu))
+        x += w
+    linhas = lin + 1
+    banda = linhas * (alt_cel + rot_h)
+    ic_cels, x, lin = [], 0, 0
+    for rot, img in icones:
+        w = max(img.width(), 56) + folga
+        if x + w > largura:
+            x, lin = 0, lin + 1
+        ic_cels.append((x, lin, rot, img))
+        x += w
+    ic_alt = 70
+    ic_banda = (lin + 1) * (ic_alt + rot_h)
+    pint = QImage(largura, 2 * banda + 2 * ic_banda, QImage.Format.Format_ARGB32)
+    p = QPainter(pint)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setFont(QFont("Segoe UI", 7))
+    base_q = _quadro_parado(Humor.NORMAL)
+    for k, cor in enumerate(PECAS_FUNDOS):
+        y0 = k * banda
+        p.fillRect(QRectF(0, y0, largura, banda), QColor(*cor))
+        for x, lin, rot, img, chapeu in cels:
+            chao = y0 + lin * (alt_cel + rot_h) + alt_cel - 2
+            q = replace(base_q, chapeu=chapeu, antenas=0.0) if chapeu else base_q
+            p.save(); p.translate(x, chao - lado); desenhar_blip(p, q, lado); p.restore()
+            p.drawImage(QPointF(x + lado + 6, chao - img.height()), img)
+            p.setPen(QColor(120, 124, 134))
+            p.drawText(QRectF(x, chao + 1, lado + 6 + img.width(), rot_h - 2),
+                       Qt.AlignmentFlag.AlignCenter, rot)
+    for k, cor in enumerate(PECAS_FUNDOS):
+        y0 = 2 * banda + k * ic_banda
+        p.fillRect(QRectF(0, y0, largura, ic_banda), QColor(*cor))
+        for x, lin, rot, img in ic_cels:
+            meio = y0 + lin * (ic_alt + rot_h) + ic_alt / 2
+            w = max(img.width(), 56)
+            p.drawImage(QPointF(x + (w - img.width()) / 2, meio - img.height() / 2), img)
+            p.setPen(QColor(120, 124, 134))
+            p.drawText(QRectF(x, meio + ic_alt / 2, w, rot_h - 2), Qt.AlignmentFlag.AlignCenter, rot)
+    p.end()
+    if escala != 1:
+        pint = pint.scaled(pint.width() * escala, pint.height() * escala,
+                           Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.FastTransformation)
+    pint.save(saida)
+
+
+def pulo(saida: str, lado: int = 64, fps: int = 30, semente: int = 5) -> None:
+    """O pulinho (`pular()`) e depois 1 s de caminhada: um quadro a cada 1/fps s numa tira
+    (com a linha do chão) e, embaixo, `sx`, `sy` e `bob` no tempo (a 60 q/s)."""
+    a = Animador(random.Random(semente))
+    a.definir_ja(Humor.NORMAL)
+    for _ in range(60):                                 # assenta
+        a.passo(1 / 60)
+    passo = 1 / 60
+    t_pulo, t_anda = 1.0, 1.0
+    amostras, quadros = [], []
+    a.pular()
+    n = round((t_pulo + t_anda) / passo)
+    for i in range(1, n + 1):
+        t = i * passo
+        andando = 1.0 if t > t_pulo else 0.0
+        q = a.passo(passo, andando)
+        amostras.append((t, q.rosto.sx, q.rosto.sy, q.bob))
+        if i % (60 // fps) == 0:
+            quadros.append((t, q))
+    col, cw, ch = 30, lado + 6, lado + 40
+    lin = (len(quadros) + col - 1) // col
+    gw, gh, margem = col * cw, 130, 40
+    img = QImage(gw, lin * ch + 3 * (gh + 24), QImage.Format.Format_ARGB32)
+    img.fill(FUNDO)
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setFont(QFont("Segoe UI", 7))
+    for k, (t, q) in enumerate(quadros):
+        x, y = (k % col) * cw, (k // col) * ch
+        chao = y + ch - 16
+        p.fillRect(QRectF(x, y, cw, ch), QColor(44, 48, 58) if t > t_pulo else FUNDO)
+        p.setPen(QPen(QColor(120, 220, 255, 140), 1))
+        p.drawLine(QPointF(x, chao), QPointF(x + cw, chao))
+        p.save(); p.translate(x + 3, chao - lado); desenhar_blip(p, q, lado); p.restore()
+        p.setPen(QColor(200, 205, 215))
+        p.drawText(QRectF(x, chao + 2, cw, 12), Qt.AlignmentFlag.AlignCenter, f"{t:.2f}")
+    total = t_pulo + t_anda
+
+    def grafico(y0: float, titulo: str, i: int, lo: float, hi: float, cor) -> None:
+        r = QRectF(margem, y0 + 20, gw - margem - 10, gh)
+        p.fillRect(r, QColor(24, 27, 33))
+        p.setPen(QColor(200, 205, 215))
+        p.drawText(QRectF(4, y0 + 2, gw, 16), Qt.AlignmentFlag.AlignLeft,
+                   f"{titulo}  (min {min(s[i] for s in amostras):+.3f}  max {max(s[i] for s in amostras):+.3f})"
+                   f"   pulo 0–{t_pulo:.0f} s, caminhada depois")
+        p.drawText(QRectF(0, r.top() - 6, margem - 4, 12), Qt.AlignmentFlag.AlignRight, f"{hi:+.2f}")
+        p.drawText(QRectF(0, r.bottom() - 6, margem - 4, 12), Qt.AlignmentFlag.AlignRight, f"{lo:+.2f}")
+        p.setPen(QPen(QColor(60, 66, 78), 1))
+        for s in range(1, int(total * 10)):                   # grade de 0,1 s
+            x = r.left() + r.width() * s / (total * 10)
+            p.drawLine(QPointF(x, r.top()), QPointF(x, r.bottom()))
+        if lo < 1 < hi:                                        # a linha do 1 (escala neutra)
+            yy = r.bottom() - r.height() * (1 - lo) / (hi - lo)
+            p.setPen(QPen(QColor(110, 116, 130), 1))
+            p.drawLine(QPointF(r.left(), yy), QPointF(r.right(), yy))
+        c = QPainterPath()
+        for k, s in enumerate(amostras):
+            pt = QPointF(r.left() + r.width() * s[0] / total,
+                         r.bottom() - r.height() * (s[i] - lo) / (hi - lo))
+            c.moveTo(pt) if k == 0 else c.lineTo(pt)
+        p.setPen(QPen(QColor(*cor), 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawPath(c)
+
+    y0 = lin * ch
+    grafico(y0, "sx", 1, 0.84, 1.16, (255, 160, 120))
+    grafico(y0 + gh + 24, "sy", 2, 0.84, 1.16, (180, 240, 160))
+    grafico(y0 + 2 * (gh + 24), "bob (u; no gráfico, para cima = sobe)", 3, 1.5, -5.0, (120, 220, 255))
+    p.end()
+    img.save(saida)
+
+
 def comparar(antes: str, depois: str, saida: str) -> None:
     """Duas folhas numa só: "antes" em cima, "depois" embaixo, com o rótulo de cada uma."""
     a, d = QImage(antes), QImage(depois)
@@ -580,6 +780,10 @@ if __name__ == "__main__":
         comparar(sys.argv[2], sys.argv[3], sys.argv[4])
     elif sys.argv[1] == "idle":
         idle(sys.argv[2])
+    elif sys.argv[1] == "pecas":
+        pecas(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 1)
+    elif sys.argv[1] == "pulo":
+        pulo(sys.argv[2])
     elif sys.argv[1] == "balao":
         if len(sys.argv) > 3:
             from blip_desktop.balao import definir_tema
