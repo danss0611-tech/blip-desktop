@@ -13,6 +13,7 @@ from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPat
 
 from .animacao import Quadro
 from .desenho_chapeus import desenhar_chapeu
+from .estilo import COR_CONTORNO, CONTORNO_U
 from .rosto import (
     ANT_DX, ANT_LEN, BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
     OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, olho_virado, palp_cobre,
@@ -20,7 +21,6 @@ from .rosto import (
 
 COR_CABECA = (200, 206, 220)
 COR_CABECA_BAIXO = (168, 176, 194)      # o aro escurece para baixo: volume, não brilho
-COR_CONTORNO = (16, 20, 30)
 COR_MEMBROS = (150, 158, 178)
 COR_VISOR = (10, 14, 24)
 COR_ROSA = (255, 86, 150)
@@ -30,7 +30,6 @@ COR_BRILHO = (235, 240, 250)
 COR_PENSA = (150, 158, 175)
 COR_NOTA = (190, 196, 210)
 
-CONTORNO_U = 0.45                       # contorno escuro por fora (~1 px a 64 px; mínimo 1 px)
 LED_R = 1.2
 
 RUBOR_DX, RUBOR_Y = 7.0, 19.9                   # centro das bochechas (u)

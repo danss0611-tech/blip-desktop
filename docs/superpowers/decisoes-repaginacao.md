@@ -284,3 +284,11 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   tabela de textos (regra 4) e tinha 3 px; o primeiro desenho (arco com duas bolinhas) lia
   como um bigode com olhos, por isso o shape reto, inclinado, com eixos — custo se errado:
   nenhum além do desenho.
+- **Guia de estilo: `COR_CONTORNO` e `CONTORNO_U` moram em `estilo.py`, e o traço que é a
+  própria forma tem largura nomeada** — o guia pede uma constante só para o contorno, e o
+  `corpo.py` importa Qt (o `estilo` tem que ser Python puro para os módulos de lógica e os
+  testes lerem); o `corpo` importa de volta, com os mesmos valores. A regra "nenhuma largura
+  fora de `LINHA`/`LINHA_DETALHE`" vale para contorno; fio, cabo fino e vapor são a forma em
+  si, então ganham uma constante nomeada (a varredura do `test_estilo.py` proíbe número solto
+  na largura, não nome) — custo se errado: uma constante nomeada pode esconder uma largura
+  "de contorno" fora do guia; a folha `pecas` é que pega.
