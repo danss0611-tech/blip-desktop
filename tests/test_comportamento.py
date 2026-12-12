@@ -1045,3 +1045,19 @@ def test_sossegar_cala_e_para_a_cena_e_desligar_volta():
     assert c.diretora.ativa is None and s.balao is None
     c.sossegar(False)
     assert c.sossego_restante == 0
+
+
+def test_pouso_do_mundo_achata_pela_velocidade_da_queda():
+    """O "pousou" do mundo vira um achatamento no animador: queda alta achata mais (com teto)."""
+    def menor_sy(v):
+        c = novo()
+        c._evento("pousou", v)
+        return min(rodar_quadros(c, 0.3))
+    alta, baixa = menor_sy(2000.0), menor_sy(300.0)
+    assert alta < baixa < 0.995
+    assert menor_sy(9000.0) == pytest.approx(alta, abs=0.005)       # teto
+    assert menor_sy(0.0) > 0.99                                     # pouso sem queda: nada
+
+
+def rodar_quadros(c, segundos):
+    return [c.tick(DT, LONGE).quadro.rosto.sy for _ in range(round(segundos / DT))]

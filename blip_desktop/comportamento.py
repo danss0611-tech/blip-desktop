@@ -2281,6 +2281,10 @@ class Comportamento:
             self.versao.saiu_topo = True
             return
         if nome == "pousou":
+            # achata pela velocidade da queda: uma queda de QUEDA_LONGA é a força toda (teto)
+            v_longa = math.sqrt(2 * GRAVIDADE * k * QUEDA_LONGA * k)
+            if v > 0:
+                self.animador.pousou(v / v_longa)
             if self._voo is not None:            # o dono acabou de soltar
                 self._pouso_skate = True
             if self._pouso_skate and self.mundo.estado == "chao":

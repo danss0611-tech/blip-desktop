@@ -249,3 +249,88 @@ def test_gesto_nao_atravessa_o_visor(g):
 def test_acenar_pede_cara_feliz():
     from blip_desktop.reacoes import reacao
     assert reacao("acenando").humor == Humor.FELIZ
+
+
+# ------------------------------------------------------------------ pulo e passo (V7)
+def _pulinho():
+    """(quadros desde o pular(), duração da antecipação, duração no ar)."""
+    from blip_desktop.animacao import PULO_ANTECIPA_S, PULO_S
+    a = novo()
+    rodar(a, 1.0)
+    a.pular()
+    return rodar(a, PULO_ANTECIPA_S + PULO_S + 0.6), PULO_ANTECIPA_S, PULO_S
+
+
+def test_pulinho_dura_no_maximo_008_s_a_mais():
+    from blip_desktop.animacao import PULO_ANTECIPA_S, PULO_S
+    assert 0.06 <= PULO_ANTECIPA_S <= 0.1
+    assert PULO_ANTECIPA_S + PULO_S <= 0.42 + 0.08 + 1e-9
+
+
+def test_pulinho_agacha_antes_de_subir():
+    qs, ant, _ = _pulinho()
+    primeiros = qs[:int(ant / DT + 1e-9)]                 # os quadros dentro dos 80 ms
+    assert all(q.bob >= 0 for q in primeiros)            # ainda não sobe
+    assert min(q.rosto.sy for q in primeiros) < 0.95     # agacha
+
+
+def test_pulinho_sobe_esticado_e_pousa_amassado():
+    qs, ant, ar = _pulinho()
+    subida = qs[round((ant + 0.25 * ar) / DT)]
+    assert subida.rosto.sy > 1.0 and subida.bob < 0
+    pouso = round((ant + ar) / DT)
+    assert min(q.rosto.sy for q in qs[pouso:pouso + round(0.1 / DT)]) < 0.95
+    depois = qs[pouso + round(0.4 / DT)]
+    assert abs(depois.rosto.sy - 1.0) < 0.02
+
+
+def test_pulinho_quase_para_no_topo():
+    """Ease no pico: ~60 ms perto da altura máxima (não um sin puro)."""
+    from blip_desktop.animacao import PULO_U
+    qs, ant, ar = _pulinho()
+    no_ar = qs[round(ant / DT):round((ant + ar) / DT)]
+    topo = min(q.bob for q in no_ar)
+    perto = [q for q in no_ar if q.bob <= topo + 0.02 * PULO_U]
+    assert len(perto) * DT >= 0.06
+
+
+def _menor_sy_depois_do_pouso(forca):
+    a = novo()
+    rodar(a, 1.0)
+    a.pousou(forca)
+    return min(q.rosto.sy for q in rodar(a, 0.3))
+
+
+def test_pouso_do_mundo_forte_achata_mais_e_tem_teto():
+    fraco, forte = _menor_sy_depois_do_pouso(0.2), _menor_sy_depois_do_pouso(1.0)
+    assert forte < fraco < 0.995
+    assert _menor_sy_depois_do_pouso(50.0) == pytest.approx(forte)      # teto
+    assert forte > 0.8
+
+
+def test_queda_alta_achata_mais_que_o_pulinho():
+    qs, ant, ar = _pulinho()
+    pouso = round((ant + ar) / DT)
+    pulinho = min(q.rosto.sy for q in qs[pouso:pouso + round(0.3 / DT)])
+    assert _menor_sy_depois_do_pouso(1.0) < pulinho
+
+
+def test_passo_tem_contato_e_parado_nao_amassa():
+    a = novo()
+    rodar(a, 1.0)
+    andando = rodar(a, 2.0, andando=1.0)
+    sys_ = [q.rosto.sy for q in andando[60:]]
+    assert max(sys_) - min(sys_) > 0.01                  # contato e impulso
+    bobs = [q.bob for q in andando[60:]]
+    assert max(bobs) - min(bobs) <= 1.2 + 0.55 * 2 + 1e-6   # não maior que hoje (+ respiração)
+    rodar(a, 1.5)
+    parado = rodar(a, 0.5, andando=0.0)
+    assert all(abs(q.rosto.sy - 1.0) < 0.01 for q in parado)
+
+
+@pytest.mark.parametrize("g", [Gesto.DANCAR, Gesto.COMEMORAR])
+def test_danca_e_comemorar_ainda_quicam(g):
+    a = novo()
+    rodar(a, 0.5)
+    a.gesto(g, 1.4)
+    assert min(q.bob for q in rodar(a, 1.0)) < -1.2

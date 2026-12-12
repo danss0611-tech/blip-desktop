@@ -356,3 +356,13 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   desenho); a bola passou a ir na palma, porque a mão de 2,1 u sobre o centro dela a
   reduzia a um anel — custo se errado: a volta por fora deixa um gesto ~0,2 s mais lento
   para chegar; se pesar, a mola da mão fica mais rápida só durante a volta.
+- **Pulo e passo: escala pelas molas, pouso como impulso, passo descendo no contato** — o
+  agachar e o esticar mudam o alvo da escala (a mola MOLA_CAB leva até lá em ~80 ms) e o pouso
+  é um impulso nas mesmas molas, que voltam sozinhas: o pulinho pousa com meia força e o
+  pouso do mundo com a velocidade da queda sobre a de uma queda de QUEDA_LONGA (teto 1). O
+  pulinho ficou com 0,08 s a mais (o agachar), o teto do plano. No ar, a altura é
+  1 − |2h − 1|^2,6: ~60 ms quase parado no topo e subida e descida mais rápidas que o sin. O
+  passo desce 0,5 u no contato e sobe 0,7 u no impulso (o mesmo pico a pico de 1,2 u de
+  antes), com frequência e tamanho proporcionais à velocidade — custo se errado: no contato o
+  corpo desce como na respiração (os pés passam um pouco da linha da base); se incomodar, o
+  contato só alarga (sx) e não desce.

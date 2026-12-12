@@ -42,7 +42,23 @@ RESPIRA_FASES = (0.35, 0.45)    # inspira, expira; o resto do ciclo segura
 ANT_DESVIO_GRAUS = 1.0          # antenas paradas: um desvio pequeno que muda devagar
 ANT_DESVIO_S = (3.0, 6.0)
 OLHAR_FIXO_S = 4.0
-PULO_S, PULO_U = 0.42, 4.0
+PULO_S, PULO_U = 0.42, 4.0          # no ar: duração e altura
+# Pulinho com princípios de animação: agacha antes (antecipação), sobe esticado, quase para
+# no topo e pousa amassado (impulso nas molas da escala, que voltam sozinhas).
+PULO_ANTECIPA_S = 0.08
+PULO_AGACHA = (1.07, 0.88)          # sx, sy do agachar
+PULO_ESTICA = (0.97, 1.04)          # sx, sy da subida
+PULO_TOPO = 2.6                     # altura = 1 - |2h - 1|^TOPO: ~60 ms quase parado no pico
+PULO_AGACHA_U = 0.3                 # o agachar desce um pouco (bob > 0)
+# Pouso (do pulinho e do mundo): o achatamento é um impulso nas molas, proporcional à força
+# (0..1, com teto). O pulinho pousa com meia força; uma queda alta, com a força toda.
+POUSO_IMPULSO = (7.0, -8.0)         # dsx, dsy da força 1
+PULO_FORCA = 0.5
+# Passo: um ciclo por passo, com contato (desce e alarga) e impulso (sobe e estica). Mesma
+# amplitude de antes (pico a pico 1,2 u), frequência e tamanho proporcionais à velocidade.
+PASSO_HZ = 3.5                      # passos por segundo andando a toda
+PASSO_DESCE_U, PASSO_SOBE_U = 0.5, 0.7
+PASSO_CONTATO_SX, PASSO_IMPULSO_SY = 1.03, 1.02
 
 # Mãos e visor: a mão (centro) nesta faixa cobre o visor e é desenhada por cima dele (abaixo
 # de CAB_BASE - 1 ela vai atrás da cabeça). Fora de cena, só ROSTO, SEGREDO e as poses de
@@ -134,6 +150,14 @@ def contornar(x: float, y: float, tx: float, ty: float) -> Ponto:
     return (borda, ty) if fora else (borda, y)
 
 
+def _ciclo_passo(f: float) -> tuple[float, float]:
+    """(contato, impulso) de 0 a 1 na fase f do passo: contato no começo (pé no chão, desce),
+    impulso depois (empurra e sobe); com ease, sem quina."""
+    contato = math.sin(math.pi * min(1.0, f / 0.35)) if f < 0.35 else 0.0
+    impulso = math.sin(math.pi * (f - 0.35) / 0.65) if f >= 0.35 else 0.0
+    return contato, impulso
+
+
 def _fator(por_quadro: float, dt: float) -> float:
     """Converte 'aproxima x por quadro a 30 fps' para qualquer dt."""
     return 1 - (1 - por_quadro) ** (dt * 30)
@@ -179,6 +203,8 @@ class Animador:
         self._bolha_inicio: float | None = None
         self._prox_bolha = self._rng.uniform(20, 40)
         self._pulo_inicio: float | None = None
+        self._pulo_pousou = False
+        self._fase_passo = 0.0
         self._ultima_silaba: float | None = None
         self._maos = _maos_repouso()
         self._y_cab = self._vy_cab = self._v_virar = 0.0
@@ -250,7 +276,12 @@ class Animador:
         self._seguir = alvo
 
     def pular(self) -> None:
-        self._pulo_inicio = self.t
+        self._pulo_inicio, self._pulo_pousou = self.t, False
+
+    def pousou(self, forca: float) -> None:
+        """Achatamento do pouso: `forca` de 0 a 1 (uma queda alta é 1; passa disso, é teto)."""
+        f = max(0.0, min(1.0, forca))
+        self.impulso(POUSO_IMPULSO[0] * f, POUSO_IMPULSO[1] * f)
 
     def silaba(self) -> None:
         self._ultima_silaba = self.t
@@ -357,6 +388,24 @@ class Animador:
         if self.ajuste is not None:
             self.ajuste(alvo)
 
+        # pulinho e passo mexem na escala (a mola leva até lá; o pouso é um impulso)
+        fase_pulo = self._fase_pulo(t)
+        if fase_pulo == "agacha":
+            alvo.sx, alvo.sy = alvo.sx * PULO_AGACHA[0], alvo.sy * PULO_AGACHA[1]
+        elif fase_pulo == "sobe":
+            alvo.sx, alvo.sy = alvo.sx * PULO_ESTICA[0], alvo.sy * PULO_ESTICA[1]
+        elif fase_pulo == "pousa" and not self._pulo_pousou:
+            self._pulo_pousou = True
+            self.pousou(PULO_FORCA)
+        rapidez = min(1.0, abs(andando))
+        passo_bob = 0.0
+        if rapidez > 0.05:
+            self._fase_passo = (self._fase_passo + dt * PASSO_HZ * rapidez) % 1.0
+            contato, impulso = _ciclo_passo(self._fase_passo)
+            alvo.sx *= 1 + (PASSO_CONTATO_SX - 1) * contato * rapidez
+            alvo.sy *= 1 + (PASSO_IMPULSO_SY - 1) * impulso * rapidez
+            passo_bob = (PASSO_DESCE_U * contato - PASSO_SOBE_U * impulso) * rapidez
+
         # molas
         parado = True
         rosto = Rosto()
@@ -412,17 +461,19 @@ class Animador:
         bob = RESPIRA_U * (1 - 2 * nivel_respiracao(self._resp_f))
         if hm == Humor.PEGO:
             bob = 0.0
-        bob -= abs(math.sin(t * 11)) * min(1.0, abs(andando)) * 1.2
+        bob += passo_bob
         if hm == Humor.ANIMADO:
             bob = -abs(math.sin(t * math.pi / 0.55)) * 1.0
         if gesto in (Gesto.DANCAR, Gesto.COMEMORAR):
             bob = -abs(math.sin(t * 8)) * 1.5
-        if self._pulo_inicio is not None:
-            h = (t - self._pulo_inicio) / PULO_S
-            if h >= 1:
-                self._pulo_inicio = None
-            else:
-                bob -= math.sin(h * math.pi) * PULO_U
+        if fase_pulo == "agacha":
+            k = min(1.0, (t - self._pulo_inicio) / PULO_ANTECIPA_S)
+            bob = max(bob, 0.0) + PULO_AGACHA_U * math.sin(k * math.pi / 2)
+        elif fase_pulo in ("sobe", "desce"):
+            h = (t - self._pulo_inicio - PULO_ANTECIPA_S) / PULO_S
+            bob -= (1.0 - abs(2.0 * h - 1.0) ** PULO_TOPO) * PULO_U
+        elif fase_pulo == "pousa":
+            self._pulo_inicio = None
 
         # antenas com inércia: atrasam quando a cabeça (ou o corpo) acelera
         vy = 0.0 if self._primeiro else (bob - self._y_cab) / dt
@@ -471,6 +522,18 @@ class Animador:
             notas_t=ef_t if com_efeito and self._efeito == Efeito.BALANCO else None,
             bolha_t=bolha_t, falando=falando,
         )
+
+    def _fase_pulo(self, t: float) -> str:
+        """'' (sem pulo), 'agacha', 'sobe', 'desce' ou 'pousa' (o quadro em que toca o chão)."""
+        if self._pulo_inicio is None:
+            return ""
+        dt_p = t - self._pulo_inicio
+        if dt_p < PULO_ANTECIPA_S:
+            return "agacha"
+        h = (dt_p - PULO_ANTECIPA_S) / PULO_S
+        if h >= 1.0:
+            return "pousa"
+        return "sobe" if h < 0.4 else "desce"
 
     def _alvo_maos(self, hm: Humor, g: Gesto, t: float) -> list[float]:
         eX, eY, dX, dY = _maos_repouso()
