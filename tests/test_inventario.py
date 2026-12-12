@@ -1125,3 +1125,49 @@ def test_caixa_da_pista_sem_texto_escrito():
     desenhar_adereco(p, "pista", 3.0, {"aberta": False})
     p.end()
     assert escritos == []
+
+
+# ------------------------------------------------------------------ o recolher não apaga o que a pessoa fez
+def _fez_algo(comp, nome, ident):
+    """Escreve, desenha, põe dentro ou embrulha: o que a pessoa fez no item."""
+    o = comp.solto(ident)
+    if nome == "papel":
+        comp.escrever_papel(ident, "Comprar pão")
+    elif nome == "rabisco":
+        from blip_desktop import rabisco
+        comp.rabiscar(ident, rabisco.riscar(rabisco.VAZIO, (1, 1), (5, 5), 1))
+    elif nome == "carta":
+        o.conteudo = [{"tipo": "papel", "texto": "oi"}]
+    elif nome == "caixa":
+        assert o.embrulhar(1)
+    return o
+
+
+@pytest.mark.parametrize("nome", ["papel", "rabisco", "carta", "caixa"])
+def test_recolher_nao_guarda_o_que_a_pessoa_fez(comp, nome):
+    ident = _largar(comp, nome, comp.mundo.x + 300)
+    rodar(comp, 3.0)
+    o = _fez_algo(comp, nome, ident)
+    feito = lambda: (getattr(o, "texto", None), getattr(o, "pontos", None),      # noqa: E731
+                     list(getattr(o, "conteudo", [])), getattr(o, "embrulho", None))
+    antes = feito()
+    rodar(comp, 120.0)
+    assert comp.solto(ident) is o and nome in comp.nomes_fora()
+    assert feito() == antes and o.guarda_algo
+    if nome == "papel":
+        assert o.texto == "Comprar pão"
+
+
+@pytest.mark.parametrize("nome", ["papel", "rabisco", "carta", "caixa"])
+def test_recolher_guarda_o_item_vazio_como_antes(comp, nome):
+    _largar(comp, nome, comp.mundo.x + 300)
+    rodar(comp, 70.0)
+    assert nome not in comp.nomes_fora()
+
+
+def test_aviao_com_papel_dentro_nao_e_recolhido(comp):
+    ident = _largar(comp, "aviao", comp.mundo.x + 300)
+    comp.solto(ident).texto = "um recado"
+    rodar(comp, 120.0)
+    assert comp.solto(ident) is not None and comp.solto(ident).texto == "um recado"
+

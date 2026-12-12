@@ -73,6 +73,12 @@ class _Pegavel:
     arrastavel = True                 # o dono pode pegar e arrastar (a caixinha do correio não)
     menu = ""                         # botão direito: "" guarda; "destinos" / "escrever" / "abrir"
 
+    @property
+    def guarda_algo(self) -> bool:
+        """Tem algo que a pessoa fez (texto, desenho, coisas dentro, embrulho): ele nunca recolhe
+        sozinho, porque guardar no inventário recria o item vazio."""
+        return False
+
     def clicar(self, gx: float, gy: float) -> None:
         pass
 
@@ -209,6 +215,10 @@ class Aviao(_Pegavel):
     @property
     def parada(self) -> bool:
         return self.pousou
+
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.texto)
 
     def pegar(self, gx: float, gy: float) -> None:
         super().pegar(gx, gy)
@@ -1325,6 +1335,10 @@ class Papel(_Folha):
         super().__init__(x, y, u, k)
         self.texto = ""
 
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.texto.strip())
+
     def estado_desenho(self) -> dict:
         return {**super().estado_desenho(), "escrito": bool(self.texto.strip())}
 
@@ -1340,6 +1354,10 @@ class Rabisco(_Folha):
     def __init__(self, x: float, y: float, u: float, k: float = 1.0):
         super().__init__(x, y, u, k)
         self.pontos = _grade.VAZIO
+
+    @property
+    def guarda_algo(self) -> bool:
+        return self.pontos != _grade.VAZIO
 
     def estado_desenho(self) -> dict:
         return {**super().estado_desenho(), "pontos": self.pontos}
@@ -1384,6 +1402,10 @@ class Carta(_Assenta):
     @property
     def parada(self) -> bool:
         return not self.enviando and super().parada
+
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.conteudo)
 
     def alternar(self) -> None:
         self.aberta = not self.aberta
@@ -1495,6 +1517,10 @@ class CaixaPapelao(_Assenta):
         sumindo = bool(self.de) and self.aberta and not self.conteudo and not self._foi
         return (not self.enviando and not animando and not sumindo and self.rasgo >= 1.0
                 and super().parada)
+
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.conteudo) or self.embrulho is not None
 
     def embrulhar(self, estampa: int) -> bool:
         """Vira presente (só fechada, parada nas abas e sem estar indo embora)."""

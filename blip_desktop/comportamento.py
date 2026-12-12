@@ -1296,9 +1296,10 @@ class Comportamento:
 
     # ------------------------------------------------------------ recolher o que ficou no chão
     def _esquecido(self, ident: int, s: _Solto) -> bool:
-        """Conta para o recolhimento: do inventário, parado no chão, sem ninguém usando."""
+        """Conta para o recolhimento: do inventário, parado no chão, sem ninguém usando e sem
+        nada que a pessoa fez (guardar recria o item vazio)."""
         o = s.obj
-        return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso
+        return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso and not o.guarda_algo
                 and not isinstance(o, BombaTinta) and not self.linhas_pipa.tem(ident)
                 and ident != self.pipa_do_blip
                 and o.y >= self.area[1] + self.area[3] - 0.5 * self.lado)
