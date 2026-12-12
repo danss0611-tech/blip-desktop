@@ -40,6 +40,7 @@ de um azul bem escuro (24, 22, 48): ela esfria em vez de escurecer para o marrom
 | amarelo | (250, 208, 76) | (200, 167, 70) | coroa, queijo, pipa |
 | azul | (84, 160, 236) | (71, 130, 195) | boné, pipa, joia |
 | verde | (126, 190, 96) | (104, 153, 85) | alface, confete |
+| turquesa | (92, 196, 170) | (77, 158, 143) | skate |
 | roxo | (190, 120, 230) | (153, 98, 190) | cone, touca |
 | rosa | (240, 82, 120) | (192, 69, 104) | balão de festa, laço |
 | papelao | (200, 152, 98) | (161, 123, 87) | caixa, pista |

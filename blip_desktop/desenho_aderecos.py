@@ -20,6 +20,9 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygon
 from . import rabisco as _grade
 from .aderecos import BALAO_R, BOLA_R
 from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
+from .desenho_estilo import detalhe, elipse, lua, peca, poligono, ret, sombrear
+from .estilo import BRILHO, PALETA, sombra
+from .estilo import COR_CONTORNO as CONTORNO
 
 COR_CONTORNO = (52, 58, 74)
 COR_BOLA, COR_FAIXA = (236, 98, 84), (250, 246, 240)
@@ -32,11 +35,13 @@ COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
 COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190, 96)
 COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
-COR_TABUA, COR_LIXA, COR_RODA, COR_EIXO = (92, 196, 170), (58, 64, 78), (250, 232, 190), (170, 176, 190)
-COR_PIPA_A, COR_PIPA_B, COR_VARETA, COR_LACO = (250, 208, 76), (84, 160, 236), (150, 104, 66), (240, 82, 120)
+COR_TABUA, COR_RODA, COR_EIXO = PALETA["turquesa"], PALETA["papel"], sombra(PALETA["cinza_azulado"])
+COR_PIPA_A, COR_PIPA_B, COR_LACO = PALETA["amarelo"], PALETA["azul"], PALETA["rosa"]
+COR_VARETA = sombra(PALETA["papelao"])
 COR_PAPELAO, COR_PAPELAO_ESC, COR_PAPELAO_BORDA = (200, 152, 98), (168, 122, 74), (120, 84, 50)
 COR_FITA, COR_TINTA_CAIXA = (226, 200, 150), (52, 40, 34)
-COR_MADEIRA, COR_MADEIRA_ESC, COR_COPING = (232, 196, 136), (196, 154, 98), (176, 184, 200)
+COR_MADEIRA, COR_COPING = PALETA["madeira"], PALETA["cinza_azulado"]
+SETA_CAIXA_L = 0.4           # as setas "este lado para cima" carimbadas: o traço é a forma
 COR_CELULAR, COR_TELA = (44, 48, 62), (120, 220, 255)
 COR_FOLHA, COR_PAUTA, COR_ESCRITA = (250, 250, 244), (176, 200, 232), (70, 78, 100)
 COR_ENVELOPE, COR_ENVELOPE_ESC, COR_ENVELOPE_DENTRO = (244, 230, 200), (218, 198, 160), (150, 124, 92)
@@ -309,17 +314,15 @@ def _balao(p: QPainter, e: dict) -> None:
     p.drawPath(c)
     # nó
     cor = _mistura(COR_BALAO, COR_BALAO_MURCHO, m)
-    _contorno(p, COR_CONTORNO, 0.3, fundo=cor)
-    p.drawPolygon(QPolygonF([QPointF(-0.6, ry + 0.8), QPointF(0.6, ry + 0.8), QPointF(0, ry - 0.2)]))
+    peca(p, poligono((-0.6, ry + 0.8), (0.6, ry + 0.8), (0, ry - 0.2)), cor)
     # corpo
     corpo = QPainterPath()
     corpo.moveTo(0, ry)
     corpo.cubicTo(QPointF(-rx * 1.25, ry * 0.55), QPointF(-rx * 1.1, -ry), QPointF(0, -ry))
     corpo.cubicTo(QPointF(rx * 1.1, -ry), QPointF(rx * 1.25, ry * 0.55), QPointF(0, ry))
-    _contorno(p, COR_CONTORNO, 0.35, fundo=cor)
-    p.drawPath(corpo)
-    _cheio(p, (255, 255, 255), 0.55 * (1.0 - 0.6 * m))
-    p.drawEllipse(QPointF(-rx * 0.4, -ry * 0.45), rx * 0.22, ry * 0.3)
+    peca(p, corpo, cor, lua(corpo, 0.3 * rx, 0.25 * ry))
+    _cheio(p, BRILHO, 1.0 - 0.6 * m)                     # o ponto de brilho (látex)
+    p.drawEllipse(QPointF(-rx * 0.42, -ry * 0.48), rx * 0.18, ry * 0.24)
 
 
 def _skate(p: QPainter, e: dict) -> None:
@@ -334,12 +337,12 @@ def _skate(p: QPainter, e: dict) -> None:
     f = SKATE_MEIO / 5.5                       # comprimento: o desenho original tinha meio 5,5 u
     rodas = e.get("rodas", 0.0)
     for wx in (-3.6 * f, 3.6 * f):
-        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_EIXO)
-        p.drawRect(QRectF(wx - 0.9, 0.1, 1.8, 0.45))                  # eixo
-        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_RODA)
-        p.drawEllipse(QPointF(wx, 0.9), 0.7, 0.7)
-        _contorno(p, COR_CONTORNO, 0.2, 0.6)
-        p.drawLine(QPointF(wx, 0.9), QPointF(wx + 0.55 * math.cos(rodas), 0.9 + 0.55 * math.sin(rodas)))
+        peca(p, ret(wx - 0.9, 0.1, 1.8, 0.45), COR_EIXO)                # eixo
+        roda = elipse(wx, 0.9, 0.7)
+        peca(p, roda, COR_RODA)
+        raio = QPainterPath(QPointF(wx, 0.9))                           # o raio mostra a roda girando
+        raio.lineTo(wx + 0.55 * math.cos(rodas), 0.9 + 0.55 * math.sin(rodas))
+        detalhe(p, raio)
     m = 4.6 * f                                # fim da parte reta; os bicos têm o tamanho de antes
     tabua = QPainterPath(QPointF(-m, -0.55))
     tabua.lineTo(QPointF(m, -0.55))
@@ -350,12 +353,10 @@ def _skate(p: QPainter, e: dict) -> None:
     tabua.quadTo(QPointF(-m - 1.0, 0.15), QPointF(-m - 1.3, -1.15))     # rabeta
     tabua.lineTo(QPointF(-m - 1.0, -1.3))
     tabua.quadTo(QPointF(-m - 0.8, -0.55), QPointF(-m, -0.55))
-    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_TABUA)
-    p.drawPath(tabua)
-    _contorno(p, COR_LIXA, 0.35)
-    p.drawLine(QPointF(-m + 0.2, -0.45), QPointF(m - 0.2, -0.45))       # a lixa em cima
-    _cheio(p, (255, 255, 255), 0.35)
-    p.drawRoundedRect(QRectF(-1.6, -0.25, 3.2, 0.25), 0.1, 0.1)
+    peca(p, tabua, COR_TABUA, lua(tabua, 0.0, 0.3))
+    lixa = QPainterPath(QPointF(-m + 0.2, -0.45))                       # a lixa em cima
+    lixa.lineTo(m - 0.2, -0.45)
+    detalhe(p, lixa)
 
 
 def _pipa(p: QPainter, e: dict) -> None:
@@ -377,20 +378,23 @@ def _pipa(p: QPainter, e: dict) -> None:
         linha.lineTo(QPointF(dx, dy))
     p.drawPath(linha)
     for i, (dx, dy) in enumerate(cauda):
-        if i % 2 == 0:                         # lacinhos
-            _contorno(p, COR_CONTORNO, 0.2, fundo=COR_LACO)
-            p.drawPolygon(QPolygonF([QPointF(dx, dy), QPointF(dx - 0.8, dy - 0.45), QPointF(dx - 0.8, dy + 0.45)]))
-            p.drawPolygon(QPolygonF([QPointF(dx, dy), QPointF(dx + 0.8, dy - 0.45), QPointF(dx + 0.8, dy + 0.45)]))
+        if i % 2 == 0:                         # lacinhos: só a cor (com contorno pesavam na cauda)
+            laco = poligono((dx, dy), (dx - 0.8, dy - 0.45), (dx - 0.8, dy + 0.45)).united(
+                poligono((dx, dy), (dx + 0.8, dy - 0.45), (dx + 0.8, dy + 0.45)))
+            peca(p, laco, COR_LACO, contorno=False)
     p.restore()
     topo, dir_, base, esq = (QPointF(0, -PIPA_ALTO), QPointF(PIPA_LARGO, -0.6), QPointF(0, PIPA_ALTO),
                              QPointF(-PIPA_LARGO, -0.6))
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PIPA_A)
-    p.drawPolygon(QPolygonF([topo, dir_, base]))
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PIPA_B)
-    p.drawPolygon(QPolygonF([topo, base, esq]))
-    _contorno(p, COR_VARETA, 0.3, 0.9)
-    p.drawLine(topo, base)
-    p.drawLine(esq, dir_)
+    pipa = poligono(topo, dir_, base, esq)
+    peca(p, pipa, COR_PIPA_A)                                   # contorno por fora do losango todo
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(_cor(COR_PIPA_B))
+    p.drawPath(poligono(topo, base, esq))
+    varetas = QPainterPath(topo)
+    varetas.lineTo(base)
+    varetas.moveTo(esq)
+    varetas.lineTo(dir_)
+    detalhe(p, varetas, rgb=COR_VARETA)
 
 
 def _tinta(p: QPainter, e: dict) -> None:
@@ -497,33 +501,26 @@ def _pista(p: QPainter, e: dict) -> None:
         p.save()
         p.scale(0.35 + 0.65 * min(1.0, cresce), cresce)
         M, T, A = PISTA_MEIO, PISTA_TOPO, PISTA_ALTO
-        corpo = QPolygonF([QPointF(-M, 0), QPointF(-T, -A), QPointF(T, -A), QPointF(M, 0)])
-        _contorno(p, COR_CONTORNO, 0.35, fundo=COR_MADEIRA)
-        p.drawPolygon(corpo)
-        _contorno(p, COR_MADEIRA_ESC, 0.25)
+        corpo = poligono((-M, 0), (-T, -A), (T, -A), (M, 0))
+        peca(p, corpo, COR_MADEIRA)
+        tabuas = QPainterPath()
         for i in range(1, 6):                            # as tábuas da lateral
             x = -T + (2 * T) * i / 6
-            p.drawLine(QPointF(x, -A + 0.5), QPointF(x, -0.3))
-        p.drawLine(QPointF(-M + 3.0, -0.3), QPointF(M - 3.0, -0.3))
-        _cheio(p, COR_MADEIRA_ESC, 0.55)                 # as rampas, mais escuras
-        p.drawPolygon(QPolygonF([QPointF(-M + 0.6, -0.2), QPointF(-T, -A + 0.4), QPointF(-T, -0.2)]))
-        p.drawPolygon(QPolygonF([QPointF(M - 0.6, -0.2), QPointF(T, -A + 0.4), QPointF(T, -0.2)]))
-        _contorno(p, COR_COPING, 0.7)                    # o cano de metal nas bordas do topo
-        p.drawLine(QPointF(-T, -A), QPointF(T, -A))
-        _cheio(p, COR_COPING)
-        for x in (-T, T):
-            p.drawEllipse(QPointF(x, -A), 0.55, 0.55)
-        p.save()                                         # adesivo
+            tabuas.moveTo(x, -A + 0.5)
+            tabuas.lineTo(x, -0.3)
+        tabuas.moveTo(-M + 3.0, -0.3)
+        tabuas.lineTo(M - 3.0, -0.3)
+        detalhe(p, tabuas, corpo, sombra(COR_MADEIRA))
+        for sx in (-1, 1):                               # as rampas: o tom de sombra
+            sombrear(p, corpo, poligono((sx * (M - 0.6), -0.2), (sx * T, -A + 0.4), (sx * T, -0.2)), COR_MADEIRA)
+        peca(p, ret(-T - 0.6, -A - 0.35, 2 * T + 1.2, 0.7, 0.35), COR_COPING)   # o cano de metal no topo
+        p.save()                                         # adesivo: a carinha do Blip (sem texto)
         p.translate(0, -A / 2)
         p.rotate(-6)
-        _contorno(p, COR_CONTORNO, 0.2, fundo=COR_LACO)
-        p.drawRoundedRect(QRectF(-3.2, -1.3, 6.4, 2.6), 0.6, 0.6)
-        fonte = p.font()
-        fonte.setPixelSize(2)
-        fonte.setBold(True)
-        p.setFont(fonte)
-        p.setPen(_cor((255, 246, 240)))
-        p.drawText(QRectF(-3.2, -1.3, 6.4, 2.6), Qt.AlignmentFlag.AlignCenter, "BLIP")
+        peca(p, ret(-3.2, -1.3, 6.4, 2.6, 0.6), COR_LACO)
+        peca(p, ret(-1.9, -0.95, 3.8, 1.9, 0.7), CONTORNO, contorno=False)
+        for x in (-0.8, 0.8):
+            peca(p, ret(x - 0.35, -0.6, 0.7, 1.2, 0.35), PALETA["ciano"], contorno=False)
         p.restore()
         p.restore()
     if alfa_caixa <= 0.01:
@@ -536,21 +533,20 @@ def _pista(p: QPainter, e: dict) -> None:
         p.save()
         p.translate(lado * w, -h)
         p.rotate(lado * 125 * min(1.0, f * 2.5))
-        _contorno(p, COR_PAPELAO_BORDA, 0.3, fundo=COR_PAPELAO_ESC if f > 0 else COR_PAPELAO)
-        p.drawPolygon(QPolygonF([QPointF(0, 0), QPointF(-lado * w, 0), QPointF(-lado * w, -1.0),
-                                 QPointF(0, -1.0)]))
+        peca(p, poligono((0, 0), (-lado * w, 0), (-lado * w, -1.0), (0, -1.0)),
+             sombra(COR_PAPELAO) if f > 0 else COR_PAPELAO)
         p.restore()
-    _contorno(p, COR_PAPELAO_BORDA, 0.35, fundo=COR_PAPELAO)
-    p.drawRoundedRect(QRectF(-w, -h, 2 * w, h), 0.6, 0.6)
-    _contorno(p, COR_PAPELAO_ESC, 0.25)
-    p.drawLine(QPointF(-w + 1.0, -1.6), QPointF(w - 1.0, -1.6))
+    caixa_ = ret(-w, -h, 2 * w, h, 0.6)
+    peca(p, caixa_, COR_PAPELAO, lua(caixa_, 1.4, 0.0))
+    dobra = QPainterPath(QPointF(-w + 1.0, -1.6))
+    dobra.lineTo(w - 1.0, -1.6)
+    detalhe(p, dobra, caixa_, sombra(COR_PAPELAO))
     if f == 0:
-        _cheio(p, COR_FITA, 0.85)
-        p.drawRect(QRectF(-1.5, -h - 1.0, 3.0, 5.5))
+        peca(p, ret(-1.5, -h - 1.0, 3.0, 5.5), PALETA["madeira"], contorno=False)   # a fita
     p.save()                                             # o que tem dentro: um skate carimbado, de lado
     p.translate(0, -h * 0.5)
     p.rotate(-7)
-    _cheio(p, COR_TINTA_CAIXA)
+    _cheio(p, CONTORNO)
     shape = QPainterPath()                               # shape reto com as pontas levantadas
     shape.moveTo(-6.4, -1.0)
     shape.quadTo(-5.6, 0.0, -4.6, 0.0)
@@ -566,7 +562,7 @@ def _pista(p: QPainter, e: dict) -> None:
         p.drawRect(QRectF(x - 0.7, 0.7, 1.4, 0.6))
         p.drawEllipse(QPointF(x, 2.0), 1.0, 1.0)
     p.restore()
-    _contorno(p, COR_TINTA_CAIXA, 0.4)                   # "este lado para cima"
+    _contorno(p, CONTORNO, SETA_CAIXA_L)                 # "este lado para cima"
     for x in (-w + 3.0, w - 3.0):
         p.drawLine(QPointF(x, -3.2), QPointF(x, -6.4))
         p.drawLine(QPointF(x - 1.0, -5.3), QPointF(x, -6.4))

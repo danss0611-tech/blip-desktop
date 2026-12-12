@@ -26,6 +26,7 @@ PALETA: dict[str, tuple[int, int, int]] = {
     "amarelo": (250, 208, 76),
     "azul": (84, 160, 236),
     "verde": (126, 190, 96),
+    "turquesa": (92, 196, 170),        # o skate (entrou no grupo 1 dos adereços)
     "roxo": (190, 120, 230),
     "rosa": (240, 82, 120),
     "papelao": (200, 152, 98),
