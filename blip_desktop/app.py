@@ -192,7 +192,7 @@ class Motor(QObject):
         if fase != self._fase_vista:
             self._fase_vista = fase
             if fase in ("baixando", "pronto"):
-                comp.definir_atualizacao(fase, at.versao)
+                comp.definir_atualizacao(fase, at.versao, pedida=at.manual)
         fim = at.consumir_fim()
         if fim == "falhou":
             comp.definir_atualizacao("falhou")

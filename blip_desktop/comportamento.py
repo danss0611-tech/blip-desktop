@@ -310,7 +310,7 @@ class Comportamento:
         self.rede_ativa = False
         self.pares_rede: list[tuple[str, str]] = []  # (id, rótulo) dos outros Blips na rede
         self.vizinhos = _vizinhos.Vizinhos(self._rng)   # repara nos outros Blips (sistema próprio)
-        self._falas_pendentes: list[tuple[str, dict, float]] = []
+        self._falas_pendentes: list[tuple[str, dict, float, bool]] = []   # (gatilho, valores, até, provocada)
         self.nome_rede = ""                         # o nome que a pessoa escolheu ("" = não disse)
         self._nome_fase = "nada"                    # nada / esperando / falando / feito
         self._nome_em = 0.0
@@ -450,9 +450,10 @@ class Comportamento:
     pedido_instalar = property(lambda self: self.versao.pedido_instalar)
     _preso_para_sair = property(lambda self: self.versao.preso)
 
-    def definir_atualizacao(self, fase: str, versao: str | None = None) -> None:
-        """O app avisa a fase do download (baixando / pronto / falhou / ociosa)."""
-        self.versao.definir(fase, versao)
+    def definir_atualizacao(self, fase: str, versao: str | None = None, pedida: bool = True) -> None:
+        """O app avisa a fase do download (baixando / pronto / falhou / ociosa). `pedida`: a
+        pessoa pediu na bandeja (a cena vem na hora); a procura automática espera a pausa."""
+        self.versao.definir(fase, versao, pedida)
 
     def travar_para_sair(self) -> None:
         self.versao.preso = True
@@ -473,6 +474,8 @@ class Comportamento:
         """Começa a cena quando dá: fora da tela cheia, sem caixa nem chegada, pés no chão,
         ninguém segurando. Dormindo, acorda (sem a fala); outra cena, acaba."""
         if not self.versao.pendente or self.versao.rodando:
+            return
+        if not self.versao.pedida and not self.pausa:
             return
         m = self.mundo
         if (self._tela_cheia or self.recolhimento.quieto or self.caixa is not None
@@ -1278,7 +1281,7 @@ class Comportamento:
                 self._fala_rede(g, nome=s.obj.de)
             elif tipo == "rasgou":
                 if getattr(s.obj, "de", ""):
-                    self._fala_rede("presente_rasgou", nome=s.obj.de)
+                    self._fala_rede("presente_rasgou", provocada=True, nome=s.obj.de)
                 else:
                     self._falar_solto("presente_rasgou", 0.8)
             elif tipo == "saiu" and isinstance(s.obj, Aviao):
@@ -1519,7 +1522,7 @@ class Comportamento:
         """Fechou o balão do rabisco que veio de outro Blip."""
         s = self._soltos.get(ident)
         if s is not None and isinstance(s.obj, Rabisco) and s.obj.de:
-            self._fala_rede("rabisco_visto", nome=s.obj.de)
+            self._fala_rede("rabisco_visto", provocada=True, nome=s.obj.de)
 
     def embrulho_de(self, ident: int) -> int | None:
         """A estampa do papel de presente da caixa (None: não está embrulhada)."""
@@ -1564,7 +1567,7 @@ class Comportamento:
 
     def carta_resultado(self, ok: bool, rotulo: str, tipo: str = "carta") -> None:
         """O app avisa se a carta (caixa, avião) chegou no outro PC."""
-        self._fala_rede(_postagem.gatilho_resultado(ok, tipo), nome=rotulo)
+        self._fala_rede(_postagem.gatilho_resultado(ok, tipo), provocada=True, nome=rotulo)
 
     def _esperando(self) -> int:
         """Quantas coisas de fora estão na tela esperando abrir."""
@@ -1672,7 +1675,8 @@ class Comportamento:
             if isinstance(obj, BombaTinta) and d.get("_de") and not ns.do_menu:
                 obj.lancar_ate(*_postagem.alvo_bomba(a, k, self._rng))
         if itens and dentro.de:
-            self._fala_rede(_postagem.gatilho_leitura(itens, isinstance(dentro, CaixaPapelao)), nome=dentro.de)
+            self._fala_rede(_postagem.gatilho_leitura(itens, isinstance(dentro, CaixaPapelao)),
+                            provocada=True, nome=dentro.de)
 
     # ------------------------------------------------------------ aviãozinho pela rede
     def mandar_aviao(self, ident: int, par: str, rotulo: str) -> bool:
@@ -1784,10 +1788,12 @@ class Comportamento:
         return {Evento.DANCAR: "dancando", Evento.LIVRO: "lendo", Evento.PIPA: "pipa",
                 Evento.CAFE: "cafe", Evento.BOLA: "bola"}.get(ev, "")
 
-    def _fala_rede(self, gatilho: str, **valores) -> None:
-        """Fala sobre a rede ou o correio: espera ele estar livre (sem atropelar cena nem fala)."""
+    def _fala_rede(self, gatilho: str, provocada: bool = False, **valores) -> None:
+        """Fala sobre a rede ou o correio: espera ele estar livre (sem atropelar cena nem fala).
+        A que chegou sozinha (carta, vizinho, resultado do envio) espera também a pausa; a que
+        responde ao que a pessoa acabou de fazer (`provocada`: abriu, rasgou, deu o nome) não."""
         self._falas_pendentes = [p for p in self._falas_pendentes if p[0] != gatilho]
-        self._falas_pendentes.append((gatilho, valores, self._t + FALA_PENDENTE_S))
+        self._falas_pendentes.append((gatilho, valores, self._t + FALA_PENDENTE_S, provocada))
 
     def definir_nome(self, nome: str, perguntar: bool = False) -> None:
         """O nome que a pessoa escolheu (da config). Sem nome e `perguntar`: ele pergunta."""
@@ -1805,12 +1811,13 @@ class Comportamento:
             return
         self.nome_rede = nome
         self._nome_fase = "feito"
-        self._fala_rede("nome_ok", nome=nome)
+        self._fala_rede("nome_ok", provocada=True, nome=nome)
 
     def _rede_passo(self) -> None:
         t = self._t
         self._falas_pendentes = [p for p in self._falas_pendentes if p[2] > t]
-        if self._nome_fase == "esperando" and t >= self._nome_em and self.livre and not self.silenciado:
+        if (self._nome_fase == "esperando" and t >= self._nome_em and self.livre and self.pausa
+                and not self.silenciado):
             if self.dizer("pergunta_nome"):
                 self._nome_fase = "falando"
         elif self._nome_fase == "falando" and not self.locutor.falando:
@@ -1818,12 +1825,14 @@ class Comportamento:
             self.locutor.calar()                 # o balão de escrever toma o lugar da pergunta
             self._pedido_menu = (None, "nome")
         if self._falas_pendentes and self.livre:
-            gatilho, valores, _ = self._falas_pendentes.pop(0)
-            self.dizer(gatilho, **valores)
+            i = next((i for i, p in enumerate(self._falas_pendentes) if p[3] or self.pausa), None)
+            if i is not None:
+                gatilho, valores, _, _ = self._falas_pendentes.pop(i)
+                self.dizer(gatilho, **valores)
         cp = self._cena_pendente
         if cp is not None and (t > cp[1] or self._sono != "acordado"):
             self._cena_pendente = None
-        elif cp is not None and self.livre and not self._falas_pendentes:
+        elif cp is not None and self.livre and self.pausa and not self._falas_pendentes:
             self._cena_pendente = None
             self.diretora.iniciar(cp[0], self)
 

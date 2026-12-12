@@ -1104,3 +1104,39 @@ def test_marco_espera_a_pausa():
     rodar_ocioso(c, 3, 20.0)
     assert c.ultima_fala is not None and c.ultima_fala.texto == "Carinho 10."
     assert c.memoria.marco_pendente() is None
+
+
+def test_pergunta_do_nome_espera_a_pausa():
+    c = novo()
+    c.banco = Banco([Fala("N", "pergunta_nome", "COMUM", "Como você me chama na rede?")], random.Random(1))
+    c.definir_rede([("b1", "Bia")])
+    c.definir_nome("", perguntar=True)
+    rodar_ocioso(c, 60, 12.0)
+    assert c._nome_fase == "esperando" and c.consumir_pedido_menu() is None
+    rodar_ocioso(c, 2, 20.0)
+    assert c._nome_fase != "esperando" and c.ultima_fala.gatilho == "pergunta_nome"
+
+
+def test_fala_da_rede_espera_a_pausa_e_a_provocada_nao():
+    c = novo()
+    c.banco = Banco([Fala("C", "carta_chegou", "COMUM", "Chegou carta."),
+                     Fala("O", "nome_ok", "COMUM", "Tá bom, {nome}.")], random.Random(1))
+    c._fala_rede("carta_chegou", nome="Bia")             # chegou sozinha, pela rede
+    rodar_ocioso(c, 20, 12.0)
+    assert c.ultima_fala is None or c.ultima_fala.gatilho != "carta_chegou"
+    c.nome_escolhido("Lu")                                # a pessoa acabou de escrever o nome
+    rodar_ocioso(c, 1, 12.0)
+    assert c.ultima_fala.gatilho == "nome_ok"
+    rodar_ocioso(c, 8, 12.0)                              # a do nome acaba
+    rodar_ocioso(c, 2, 20.0)
+    assert c.ultima_fala.gatilho == "carta_chegou"
+
+
+def test_atualizacao_automatica_espera_a_pausa_e_a_pedida_nao():
+    c = novo()
+    c.definir_atualizacao("baixando", "1.1.0", pedida=False)
+    assert "ATUALIZAR" not in rodar_ocioso(c, 30, 12.0)
+    assert "ATUALIZAR" in rodar_ocioso(c, 1, 20.0)
+    d = novo()
+    d.definir_atualizacao("baixando", "1.1.0")            # pedida na bandeja: na hora
+    assert "ATUALIZAR" in rodar_ocioso(d, 1, 12.0)

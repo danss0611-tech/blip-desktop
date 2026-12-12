@@ -17,6 +17,7 @@ class VersaoNova:
         self.fase = "ociosa"                    # baixando / pronto / falhou / ociosa
         self.versao: str | None = None
         self.pendente = False                   # tem versão nova esperando a hora da cena
+        self.pedida = True                      # a pessoa pediu (bandeja): sem esperar a pausa
         self.rodando = False                    # a cena ATUALIZAR está rodando
         self.retomando = False                  # a cena foi interrompida e vai recomeçar
         self.preso = False                      # já decolando: não dá mais para arrastar
@@ -28,8 +29,9 @@ class VersaoNova:
     def atualizando(self) -> bool:
         return self.pendente or self.rodando
 
-    def definir(self, fase: str, versao: str | None = None) -> None:
+    def definir(self, fase: str, versao: str | None = None, pedida: bool = True) -> None:
         self.fase = fase
+        self.pedida = pedida
         if versao is not None:
             self.versao = versao
         if fase in FASES_ATIVAS:

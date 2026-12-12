@@ -142,6 +142,7 @@ class Atualizador:
         self._inicio: float | None = None
         self._proxima: float | None = None
         self._fim: str | None = None
+        self.manual = False                     # a procura em curso foi pedida pela pessoa (bandeja)
         self._trava = threading.Lock()
 
     @property
@@ -171,6 +172,7 @@ class Atualizador:
 
     def _comecar(self, manual: bool) -> None:
         self.fase = "procurando"
+        self.manual = manual
         if self._thread:
             threading.Thread(target=self._trabalho, args=(manual,), daemon=True, name="BlipUpdate").start()
         else:
