@@ -676,6 +676,8 @@ def test_meia_noite_conta_dia_e_troca_chapeu():
 
 def test_arremesso_conta_e_comenta_marco():
     c = novo(); c.memoria.contar("arremessos", 9)
+    c.banco._por["memoria_arremessos"] = [Fala("MA", "memoria_arremessos", "COMUM", "{quantos}.")]
+    # (sem a fala o marco fica pendente: só conta como comentado o que foi dito)
     jogar_de_lado(c, forte=True); rodar(c, 15)
     assert c.memoria.valor("arremessos") == 10
     rodar(c, 30)
@@ -693,11 +695,13 @@ def test_marco_fala_com_o_numero():
 
 def test_um_marco_por_vez_com_folga():
     c = novo()
+    c.banco = Banco([Fala("MA", "memoria_arremessos", "COMUM", "A."),
+                     Fala("MC", "memoria_carinhos", "COMUM", "C.")], random.Random(1))
     c.memoria.contar("arremessos", 10); c.memoria.contar("carinhos", 10)
     rodar(c, 5)
     assert c.memoria.marco_pendente() == ("carinhos", 10)       # o segundo espera a folga
     c._marco_em -= 600                                          # (passaram os 10 min)
-    rodar(c, 1)
+    rodar(c, 3)
     assert c.memoria.marco_pendente() is None
 
 
@@ -1104,6 +1108,20 @@ def test_marco_espera_a_pausa():
     rodar_ocioso(c, 3, 20.0)
     assert c.ultima_fala is not None and c.ultima_fala.texto == "Carinho 10."
     assert c.memoria.marco_pendente() is None
+
+
+@pytest.mark.folego
+def test_marco_nao_se_perde_quando_o_folego_barra():
+    c = novo()
+    c.banco = Banco([Fala("M", "memoria_carinhos", "COMUM", "Carinho {quantos}.")], random.Random(1))
+    c.memoria.contar("carinhos", 10)
+    c.folego.falou(c.agora)                               # falou agora: o que é dele espera
+    rodar_ocioso(c, 5, 20.0)
+    assert c.memoria.marco_pendente() == ("carinhos", 10)
+    c._marco_em -= 600                                    # (passaram os 10 min)
+    c.folego._ultima -= 1000
+    rodar_ocioso(c, 1, 20.0)
+    assert c.memoria.marco_pendente() is None and c.ultima_fala.texto == "Carinho 10."
 
 
 def test_pergunta_do_nome_espera_a_pausa():

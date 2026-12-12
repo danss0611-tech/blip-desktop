@@ -986,9 +986,11 @@ class Comportamento:
         if p is None:
             return False
         nome, marco = p
-        self._marco_em = self._t
+        self._marco_em = self._t                     # (se não saiu, tenta de novo depois da folga)
+        if not self.dizer(f"memoria_{nome}", quantos=marco):
+            return False
         self.memoria.marco_comentado(nome, marco)
-        return self.dizer(f"memoria_{nome}", quantos=marco)
+        return True
 
     # ------------------------------------------------------------ memória e segredos
     def definir_agora(self, agora: datetime) -> None:
