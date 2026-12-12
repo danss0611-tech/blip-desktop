@@ -358,6 +358,25 @@ soltos" (`decisoes-repaginacao.md:146`, `:159`), e tudo que vem a seguir mexe ni
   arrasto dos objetos em objetos.py`, `refactor: reservados e nomes_fora em objetos.py`,
   `refactor: a mão em objetos.py`, `feat: pegar e largar a mesma instância do chão`.
 
+> **Nota da execução:**
+> - Os pedaços (a) e (b) saíram nessa ordem, mas o `Objetos` já nasceu dono do dicionário dos
+>   soltos no (a) (os esquecidos andam por ele); o (b) trouxe os ids, `soltar`/`solto`/
+>   `recolher`/`sumir` e o arrasto. As 10 repetições de "apaga o solto e, se era o do arrasto,
+>   o arrasto acaba" viraram `objetos.tirar(ident)` e `objetos.soltar_arrasto(ident)`. O
+>   `recolher` continua sem mexer no arrasto (como antes).
+> - O `_nome_menu` virou `objetos.nome_menu`; o `Objetos.nomes_fora` não sabe do chapéu na
+>   cabeça (o `Comportamento` junta).
+> - Fora do plano, para a instância nunca se perder: `segurar` outra coisa, `largar` (chutou) e
+>   `pegar_do_chao` com o item da pessoa na mão largam ele no chão antes; `guardar` com ele na
+>   mão encolhe e o devolve ao inventário (o nome sai dos reservados quando some).
+> - `largar_no_chao(x=None)`: solta da altura da mão (cai e assenta pela física do item), em
+>   `x` ou embaixo da mão, dentro da área. O id volta novo.
+> - O estado da mão é o `estado_desenho` da instância sem o que só vale no chão (`solto`,
+>   `inclina`, `deitado`) e com o `angulo`; a cena mexe nele como mexe no do bolso.
+> - Conferido na folha (script de conferência fora do repositório, imagens em
+>   `ferramentas/saida/t6/`): bola e livro (aberto e fechado) na mão são o desenho do chão,
+>   no mesmo tamanho, no `PEGA`.
+
 ## Task 7: olhar o que está em volta (micro no lugar)
 
 **Files:** `blip_desktop/diretor.py` (`Evento.OLHAR_ITEM`, micro, grupo `olhar`, `fica`),

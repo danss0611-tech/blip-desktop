@@ -39,6 +39,9 @@ def _volta(x: float) -> float:
     return 1 + (c + 1) * x ** 3 + c * x ** 2
 
 
+_SO_NO_CHAO = ("solto", "inclina", "deitado")    # do desenho solto: na mão não valem
+
+
 def nome_menu(obj) -> str:
     """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
     return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
@@ -52,6 +55,7 @@ class NaMao:
     estado: dict
     f: float = 0.0                           # 0..1: aparecendo / sumindo
     sumindo: bool = False
+    obj: object | None = None                # o item da pessoa (pegar_do_chao); None: o do bolso
 
 
 @dataclass
@@ -80,6 +84,42 @@ class Objetos:
         est["escala"] = 1.0 if ja else 0.0
         return est
 
+    def pegar_do_chao(self, ident: int, qual: str = "dir") -> dict | None:
+        """O item da pessoa sai da tela e vai para a mão dele, a mesma instância (o livro
+        continua aberto, o papel com o texto). Os avisos pendentes dele não valem mais; o nome
+        fica reservado (o inventário não dá outro). Devolve o estado da mão, ou None se não dá
+        (não é do inventário, está sumindo ou na mão do mouse)."""
+        s = self.soltos.get(ident)
+        if s is None or s.sumindo or not s.do_menu or s.obj.pego:
+            return None
+        self.tirar(ident)
+        o = s.obj
+        o.avisos()
+        self.reservados.add(nome_menu(o))
+        desenho = {k: v for k, v in o.estado_desenho().items() if k not in _SO_NO_CHAO}
+        est = self.segurar(o.nome, qual, **{"angulo": o.angulo, **desenho})
+        self.mao.obj = o
+        return est
+
+    def real_na_mao(self):
+        """O item da pessoa que está na mão dele (None: mão vazia ou o do bolso)."""
+        return None if self.mao is None else self.mao.obj
+
+    def largar_no_chao(self, x: float, y: float) -> int | None:
+        """O item da pessoa na mão volta à tela em (x, y), solto do inventário (cai e assenta
+        sozinho). Devolve o id novo, ou None se a mão não tem item da pessoa."""
+        o = self.real_na_mao()
+        if o is None:
+            return None
+        self.mao = None
+        self.reservados.discard(nome_menu(o))
+        o.pego = False
+        o.x, o.y = float(x), float(y)
+        o.vx = o.vy = 0.0
+        ident = self.soltar(o)
+        self.soltos[ident].do_menu = True
+        return ident
+
     def guardar(self) -> None:
         """O adereço da mão some encolhendo."""
         if self.mao is not None:
@@ -99,6 +139,8 @@ class Objetos:
             m.f -= dt / ADERECO_S
             if m.f <= 0:
                 self.mao = None
+                if m.obj is not None:                # o da pessoa encolheu: voltou ao inventário
+                    self.reservados.discard(nome_menu(m.obj))
             else:
                 m.estado["escala"] = m.f * m.f
         else:
@@ -144,6 +186,14 @@ class Objetos:
             if isinstance(s.obj, (Carta, CaixaPapelao)) and not s.sumindo:
                 fora |= correio.menus_dentro(s.obj.conteudo)
         return fora
+
+    def perto(self, nome: str, x: float, alcance: float) -> int | None:
+        """O item do inventário `nome` mais perto de `x`, parado (no chão), sem estar na mão do
+        mouse nem sumindo, a até `alcance`."""
+        cands = [(abs(s.obj.x - x), i) for i, s in self.soltos.items()
+                 if s.do_menu and not s.sumindo and s.obj.nome == nome and s.obj.em_repouso
+                 and abs(s.obj.x - x) <= alcance]
+        return min(cands)[1] if cands else None
 
     # ------------------------------------------------------------ esquecidos
     @staticmethod

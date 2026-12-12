@@ -364,6 +364,16 @@ class Livro(_Pegavel):
         self.alternar()
         self.avisar("fala", "livro_abriu" if self.aberto else "livro_fechou", 0.6)
 
+    def abrir_quieto(self, sim: bool) -> None:
+        """Abre ou fecha sem pulinho e sem aviso (ele lendo numa cena): só a caixa muda.
+        Numa cena nunca usar `clicar` nem `alternar`: ele comentaria um clique que ninguém deu."""
+        if self.aberto == bool(sim):
+            return
+        self.aberto = bool(sim)
+        self._medir()
+        self._pag = 1.0
+        self._dorme = 0.0
+
     def estado_desenho(self) -> dict:
         return {"aberto": self.aberto, "pagina": self.pagina, "inclina": self.angulo, "solto": True}
 

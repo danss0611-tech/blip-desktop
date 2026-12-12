@@ -597,16 +597,37 @@ class Comportamento:
     def segurar(self, nome: str, qual: str = "dir", desloc=(0.0, 0.0), ja: bool = False,
                 **estado) -> dict:
         """Põe um adereço na mão (aparece com um pop). Devolve o estado dele,
-        que a cena pode mexer (página, vapor...)."""
+        que a cena pode mexer (página, vapor...). O item da pessoa que estava na mão vai
+        para o chão antes."""
+        self.largar_no_chao()
         return self.objetos.segurar(nome, qual, desloc, ja, **estado)
 
     def guardar(self) -> None:
-        """O adereço da mão some encolhendo."""
+        """O adereço da mão some encolhendo (o item da pessoa volta ao inventário)."""
         self.objetos.guardar()
 
     def largar(self) -> None:
-        """Tira da mão na hora (jogou, chutou)."""
-        self.objetos.largar()
+        """Tira da mão na hora (jogou, chutou). O item da pessoa vai para o chão."""
+        if self.largar_no_chao() is None:
+            self.objetos.largar()
+
+    def pegar_do_chao(self, ident: int, qual: str = "dir") -> dict | None:
+        """O item da pessoa vai do chão para a mão dele, a mesma instância (ver `Objetos`)."""
+        if self.objetos.solto(ident) is None:
+            return None
+        self.largar_no_chao()                        # o que já estava na mão vai para o chão
+        return self.objetos.pegar_do_chao(ident, qual)
+
+    def largar_no_chao(self, x: float | None = None) -> int | None:
+        """O item da pessoa na mão dele volta à tela, solto da altura da mão (em `x`, ou embaixo
+        da mão), e cai. Devolve o id novo, ou None se a mão não tem item da pessoa."""
+        m = self.objetos.mao
+        if m is None or m.obj is None:
+            return None
+        px, py = self.ponto_da_mao(m.qual)
+        a = self.area
+        x = min(max(px if x is None else x, a[0] + 0.5 * self.lado), a[0] + a[2] - 0.5 * self.lado)
+        return self.objetos.largar_no_chao(x, py)
 
     def ponto_da_mao(self, qual: str = "dir") -> tuple[float, float]:
         u = self._u()
@@ -1258,7 +1279,8 @@ class Comportamento:
             self._fala_solto_em = self._t
 
     def _limpar_aderecos(self) -> None:
-        self.guardar()
+        if self.largar_no_chao() is None:            # o da pessoa fica no chão; o do bolso some
+            self.guardar()
         for s in self._soltos.values():
             if not s.do_menu and not s.fica:   # os do inventário só somem quando o dono guarda
                 s.sumindo = True
