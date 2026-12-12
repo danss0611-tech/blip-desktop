@@ -44,6 +44,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `pintar_sombra`) e a mesma paleta.
 - **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),
   `inventario.py`/`carrossel.py`/`arara.py` (o balão de itens e a arara de acessórios).
+- **O estilo**: `docs/estilo-visual.md` é o guia (contorno único, luz chapada com um tom de
+  sombra, detalhe mínimo, sem texto no desenho; paleta-mãe); `estilo.py` tem as constantes dele em Python puro e
+  `desenho_estilo.py` os pincéis em Qt (`peca`, `lua`, `detalhe`, `fio`) que o Blip, os
+  chapéus e os adereços usam. O que vai na mão tem um ponto de pega em
+  `desenho_aderecos.PEGA` (`desenhar_na_mao` encaixa a pega no centro da mão).
 - **O Windows** (só leitura): `tela_win.py` (janela ativa e tipo de programa, 10×/s),
   `sinais_win.py` (volume, Caps Lock, contagem da área de transferência, microfone/câmera em uso,
   estado de avisos, última tecla, bateria, 1×/s), `atalho_win.py` (Ctrl+Alt+B),
@@ -94,7 +99,7 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `janela_adereco`, `janela_mancha`, `janela_linha`, `inventario`, `bandeja`, `app`). A linha da
   pipa é `linhas.py` (pura) e uma janelinha que só pega o clique numa faixa em volta do traço. Um objeto novo do
   inventário é uma classe em `aderecos.py` (física, `clicar`, `estado_desenho`, avisos) com uma
-  linha em `FABRICAS`, o nome em `textos/pt-BR.json` (`item.<nome>`), o desenho em `desenho_aderecos.py` e as falas em `falas_desktop.md`. Chapéu novo: o id em `chapeus.CHAPEUS` e o nome em `chapeu.<id>`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
+  linha em `FABRICAS`, o nome em `textos/pt-BR.json` (`item.<nome>`), o desenho em `desenho_aderecos.py` (seguindo `docs/estilo-visual.md`, com `PEGA` se vai na mão) e as falas em `falas_desktop.md`. Chapéu novo: o id em `chapeus.CHAPEUS` e o nome em `chapeu.<id>`. A leitura do Windows é só leitura (janela ativa e programa, a cada 100 ms, em `tela_win`;
   volume, Caps Lock e área de transferência, a cada 1 s, em `sinais_win`). Uma categoria de programa
   nova é uma linha em `ocasioes.EXES` e outra em `APPS`, mais as falas em `falas_desktop.md`.
 - **Ideias para depois:** `docs/superpowers/ideias.md`.

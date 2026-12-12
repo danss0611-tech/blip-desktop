@@ -35,8 +35,9 @@ Antes de fazer uma cena, fala, item ou reação, responder **sim** às quatro:
   dele, preferir extrair essa parte antes.
 - Extrair/refatorar **sem mudar comportamento**, um pedaço por vez, suíte verde a cada passo.
 - Item novo do inventário: classe em `aderecos.py` + linha em `FABRICAS`, nome em
-  `textos/pt-BR.json` (`item.<nome>`), desenho em `desenho_aderecos.py`, falas em
-  `falas_desktop.md`, e no `correio.OBJETOS` se puder ir na carta.
+  `textos/pt-BR.json` (`item.<nome>`), desenho em `desenho_aderecos.py` (o desenho segue
+  `docs/estilo-visual.md` e tem `PEGA` se vai na mão), falas em `falas_desktop.md`, e no
+  `correio.OBJETOS` se puder ir na carta.
 - Código específico da Steam (Steamworks, nuvem) fica atrás de uma interface, como a `ponte`:
   a build sem Steam tem que continuar rodando.
 
