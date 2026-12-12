@@ -44,10 +44,14 @@ DIA = date(2026, 12, 9).toordinal()                 # uma quarta-feira
 HORA_INICIO = 9
 
 
+# fora do catálogo, mas pagam orçamento: o recolher gasta um `anda`, a pista um `cruza`
+_FORA_DO_CATALOGO = {Evento.GUARDAR: "anda", Evento.PISTA: "cruza"}
+
+
 def _mov(ev: Evento) -> str:
     """O tipo de movimento do evento (`anda`, `cruza` ou `fica`), pelo catálogo do diretor."""
     e = _ENTRADA.get(ev)
-    return e.mov if e is not None else "fica"
+    return e.mov if e is not None else _FORA_DO_CATALOGO.get(ev, "fica")
 
 
 class Perfil:
