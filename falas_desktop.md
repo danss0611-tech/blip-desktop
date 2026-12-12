@@ -99,10 +99,9 @@ conta própria entra na lista `SOZINHO` de lá.
 | `skate_desce` | desceu do skate depois da volta |
 | `skate_em_cima` | largaram ele em cima do skate |
 | `skate_depois` | soltou o skate nele, mas ele estava ocupado (dormindo, numa cena, fora do chão) |
-| `pista_pede` | pedindo uma pista de skate pelo celular |
-| `pista_chegou` | a caixa da pista caiu do céu |
-| `pista_manobra` | às vezes, depois de uma manobra na pista |
-| `pista_fim` | às vezes, ao descer do skate depois da pista |
+| `pista_chegou` | a caixa da pista caiu do céu (na segunda entrega do skate; ninguém pediu), ele olhando para ela, cara de surpresa |
+| `pista_manobra` | às vezes, depois de uma manobra na pista (já pousou) |
+| `pista_fim` | às vezes, ao descer do skate depois da pista: o skate fica no chão ao lado dele, a pista some depois |
 | `inv_pipa` | tirou a pipa do inventário |
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
 | `pipa_puxao` | clicou na pipa e deu um puxão |
@@ -4678,45 +4677,6 @@ Eu desço.
 Devagar. Pra você assistir.
 ```
 
-## pista_pede
-
-```text
-Oi, é da loja?|
-Uma pista.|
-A maior que couber
-na tela.
-```
-
-```text
-Uma pista de skate.|
-Entrega expressa.|
-Não, não é pra você.
-```
-
-```text
-Pedindo aqui.|
-Frete grátis
-acima de zero reais.
-```
-
-```text
-Carrinho.|
-Pista.|
-Finalizar compra.|
-Pago com o seu cartão.
-```
-
-```text
-Não olha.|
-É particular.
-```
-
-```text
-Avaliação: 5 estrelas.|
-Ainda nem chegou.|
-Confio.
-```
-
 ## pista_chegou
 
 ```text
@@ -4743,14 +4703,14 @@ Logística de primeira.
 ```
 
 ```text
-Minha encomenda.|
-Ninguém toca.
+Ninguém pediu.|
+Mas é minha.
 ```
 
 ```text
-Já?|
-Nem deu tempo
-de reclamar do atraso.
+Presente?|
+De quem?|
+Tanto faz. É meu.
 ```
 
 ## pista_manobra
@@ -4809,8 +4769,8 @@ Poucos, mas tenho.
 ```
 
 ```text
-O skate volta pra gaveta.|
-A pista volta pro céu.|
+O skate fica aí.|
+A pista, não.|
 Eu fico.
 ```
 

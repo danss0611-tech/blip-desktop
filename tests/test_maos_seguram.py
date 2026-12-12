@@ -21,7 +21,7 @@ LADO = 64
 ESC = 4                          # mede a 4x para a máscara não depender do serrilhado
 
 CENAS = {"cafe": "CAFE", "lanche": "OCASIAO:rot_almoco", "livro": "LIVRO", "lupa": "LUPA",
-         "vassoura": "VASSOURA", "aviao": "AVIAO", "bola": "BOLA", "celular": "PISTA"}
+         "vassoura": "VASSOURA", "aviao": "AVIAO", "bola": "BOLA"}
 
 
 def _segurando(nome, semente=1):

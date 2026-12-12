@@ -515,8 +515,6 @@ class Comportamento:
             permitidos -= SO_NO_CHAO | SO_NO_CHAO_TELA
         if self.skate_largado(so_parado=True) is None:
             permitidos -= {Evento.SKATE}
-        if not self.pode_pista():
-            permitidos -= {Evento.PISTA}
         if not GuardaRoupa.pode_trocar(self.chapeu.lugar, self.colecao):
             permitidos -= {Evento.TROCAR_CHAPEU}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
@@ -1113,12 +1111,22 @@ class Comportamento:
         s.obj.segurar_linha(*self.ponto_da_mao("dir"))
 
     def _entregar_skate(self, ident: int) -> None:
-        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe."""
+        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe. A segunda
+        entrega até 3 min depois de ele descer da primeira, com espaço e `cruza` no orçamento,
+        vira a pista (gasta o `cruza`): a pessoa insistiu."""
         if not self._pode_receber():
             self._falar_solto("skate_depois", 0.5)
             return
         self.locutor.calar()
         self._reacao_humor, self._reacao_ate = None, 0.0
+        orc = self.diretor.orcamento
+        if (self.skate.vira_pista(self._t) and self.pode_pista()
+                and orc.pode("cruza", self._t, self.agitacao, self.economia)):
+            self.skate.entregar(ident, primeira=False)
+            if self.diretora.iniciar(Evento.PISTA, self):
+                orc.gastar("cruza", self._t)
+                self.skate.pista_comecou()
+                return
         self.skate.entregar(ident)
         self.diretora.iniciar(Evento.SKATE, self)
 
@@ -1186,15 +1194,15 @@ class Comportamento:
         sk.no_chao = True
         ident = self.soltar(sk)
         self._soltos[ident].do_menu = True
-        if self.skate.desceu(terminou):              # a volta antes de guardar: guarda em seguida
+        if self.skate.desceu(terminou, self._t):              # a volta antes de guardar: guarda em seguida
             self._soltos[ident].parado_s, self._soltos[ident].ja_andou = RECOLHE_S, True
         return ident
 
     # ------------------------------------------------------------ pista de skate
     def pode_pista(self) -> bool:
-        """O skate está no inventário e cabe uma pista com espaço para embalar dos dois lados."""
+        """Cabe uma pista com espaço para embalar dos dois lados (o skate é o entregue)."""
         precisa = 2 * (PISTA_MEIO * self._u() + 2.5 * self.lado)
-        return "skate" not in self.nomes_fora() and self.area[2] >= precisa
+        return self.area[2] >= precisa
 
     def pista_na_tela(self) -> int | None:
         for ident, s in self._soltos.items():
@@ -1210,23 +1218,6 @@ class Comportamento:
         ident = self.soltar(Pista(x, self.area[1], u, self.k))
         self._soltos[ident].fica = True
         return ident
-
-    def montar_skate_do_inventario(self) -> dict | None:
-        """Tira o skate do inventário direto para os pés (o chão sobe junto)."""
-        if "skate" in self.nomes_fora():
-            return None
-        self._reservados.add("skate")
-        self.mundo.altura_extra = self.altura_skate
-        return self.segurar("skate", "pes", rodas=0.0)
-
-    def guardar_skate_dos_pes(self) -> None:
-        """Desce do skate e ele volta ao inventário (some encolhendo)."""
-        if "skate" not in self._reservados:
-            return
-        self._reservados.discard("skate")
-        self.mundo.altura_extra = 0.0
-        if self._mao is not None and self._mao.nome == "skate":
-            self.guardar()
 
     @property
     def altura_skate(self) -> float:

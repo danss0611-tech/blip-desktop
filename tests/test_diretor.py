@@ -240,3 +240,11 @@ def test_em_foco_os_pesos_dos_micros_valem():
         assert n[Evento.OLHAR_EM_VOLTA] >= 3 * n[Evento.TIQUE], (semente, n)
         assert n[Evento.TIQUE] <= 0.10 * len(ev), (semente, n)
         assert all(a != b for a, b in zip(ev, ev[1:])), semente      # nunca o mesmo seguido
+
+
+def test_pista_nunca_sai_no_sorteio():
+    """A pista saiu do catálogo: só vem na segunda entrega do skate (comportamento)."""
+    from blip_desktop.cenas import CENAS
+    d = Diretor(random.Random(4))
+    ev = simular(d, 10 * 3600, ctx(permitidos=frozenset(CENAS)), passo=2.0)
+    assert ev and Evento.PISTA not in {e for _, e in ev}

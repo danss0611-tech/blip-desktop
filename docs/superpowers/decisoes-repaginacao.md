@@ -400,3 +400,15 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
   perto e cochila. O longe segue com 40 s parado, na pausa. Inverte o "GUARDAR não gasta" do
   orçamento: o recolher é deslocamento que ele começa sozinho, e sem isso a bola perto era
   guardada antes de as cenas poderem usá-la — custo se errado: itens ficam mais tempo no chão.
+- **Pista só na segunda entrega do skate (decisão 1 do plano; C7)** — a PISTA saiu do sorteio e
+  do celular: a entrega do skate até 3 min depois de ele descer de uma volta entregue
+  (`skate.vira_pista`), com espaço na tela e `cruza` no orçamento, vira pista e gasta o `cruza`.
+  A pista usa o skate entregue (`montar_skate`/`desmontar_skate`) e termina com ele no chão ao
+  lado; a volta da pista não conta como primeira entrega (a seguinte volta a ser skate). Sem
+  loteria: a pessoa insistiu, e a maior cena do app fica dentro do teto — custo se errado:
+  quase ninguém descobre a pista; aí trocar por 1 em 3 entregas, ainda pagando `cruza`.
+- **Pista: a caixa cai do céu sem pedido** — `pista_pede` saiu do `falas_desktop.md`; em
+  `pista_chegou` saíram as que supõem encomenda e entraram duas de "ninguém pediu"; em
+  `pista_fim` o "O skate volta pra gaveta." virou "O skate fica aí." (o skate fica no chão). O
+  desenho do celular ficou em `desenho_aderecos.py`, sem cena que o use — custo se errado:
+  nenhum (é só não desenhar).

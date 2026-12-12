@@ -48,7 +48,7 @@ class Evento(Enum):
     PASSEIO_VOANDO = auto()
     OUTRA_TELA = auto()         # vai para o monitor do lado (só com mais de um monitor)
     SKATE = auto()              # só com um skate do inventário parado no chão
-    PISTA = auto()              # pede uma pista de skate pelo celular (o skate no inventário)
+    PISTA = auto()              # a pista cai do céu na 2ª entrega do skate (fora do sorteio)
     PIPA = auto()               # só quando entregam a pipa (fora do sorteio)
     GUARDAR = auto()            # recolhe um item esquecido no chão (fora do sorteio)
     AVIAO_REDE = auto()         # joga o aviãozinho de papel para outro PC (fora do sorteio)
@@ -110,7 +110,6 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.PASSEIO_VOANDO, A, "voo", 10, mov="cruza"),
     Entrada(E.OUTRA_TELA, A, "monitor", 15, mov="cruza"),
     Entrada(E.SKATE, A, "adereco", 6, mov="anda"),
-    Entrada(E.PISTA, A, "skate", 7, mov="cruza"),
     Entrada(E.TROCAR_CHAPEU, A, "chapeu", 3, uma_por_dia=True),
     Entrada(E.PENSAMENTO, P, "pensa", 1),
 )

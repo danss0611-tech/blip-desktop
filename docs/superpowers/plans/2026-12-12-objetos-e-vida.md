@@ -288,6 +288,20 @@ custa se estiver errado).
 - [ ] `decisoes-repaginacao.md`: a decisão 1.
 - [ ] Commit: `feat: pista só na segunda entrega do skate (fora do sorteio e do celular)`.
 
+> **Nota da execução:**
+> - A volta da pista não conta como "primeira entrega" (`entregar(..., primeira=False)`): a
+>   entrega seguinte volta a ser `SKATE`, e só a próxima depois dela vira pista de novo.
+> - Na cena, depois de abrir a caixa ele anda até o skate entregue e sobe (`_ate_o_skate`, a
+>   caminhada da cena SKATE copiada em vez de extraída, para não mexer no `_skate`). O
+>   `montar_skate_do_inventario` e o `guardar_skate_dos_pes` saíram (sem uso).
+> - Testes que mudaram: o `test_pista.py` começava a pista por `encenar` com o skate no
+>   inventário e esperava o celular e o skate de volta ao inventário; agora larga o skate ao
+>   lado e marca a entrega. Saiu `test_sem_skate_no_inventario_nao_pede_pista` (entrou
+>   `test_pista_fora_do_sorteio`). O `test_maos_seguram.py` deixou de medir o celular (nenhuma
+>   cena segura mais).
+> - O `pista_*` continua no fôlego como fala dele (o prefixo `pista_` é também o das pistas de
+>   chapéu, `pista_<chapeu>`).
+
 ## Task 6: os objetos soltos saem do `Comportamento`
 
 **Files:** criar `blip_desktop/objetos.py` e `tests/test_objetos.py`; mexer em
