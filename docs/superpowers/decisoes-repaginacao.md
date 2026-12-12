@@ -412,3 +412,8 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
   `pista_fim` o "O skate volta pra gaveta." virou "O skate fica aí." (o skate fica no chão). O
   desenho do celular ficou em `desenho_aderecos.py`, sem cena que o use — custo se errado:
   nenhum (é só não desenhar).
+- **Ocasiões de programa e rotina esperam a pausa de 15 s** — o `Comportamento` passa
+  `em_foco=not self.pausa` para as ocasiões, em vez do foco de 10 s: entre 10 e 15 s sem tecla
+  o comentário do programa saía com a pessoa ainda digitando (o `simular.py` pegou um
+  `app_editor`). Os sinais do sistema (volume, Caps Lock...) continuam saindo em foco: reagem a
+  algo que acabou de acontecer — custo se errado: comentário de programa um pouco mais raro.

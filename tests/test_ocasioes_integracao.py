@@ -182,3 +182,20 @@ def test_programa_espera_a_pausa_do_teclado(falas, monkeypatch):
         c.definir_ocioso(float(i))
         rodar(c, 1, janela=janela("notepad.exe"), vistos=vistos, mexer_a_cada=600.0)
     assert "app_editor" in vistos
+
+
+def test_programa_espera_a_pausa_de_15_s(falas, monkeypatch):
+    """12 s sem tecla já não é foco (10 s), mas ainda não é a pausa em que ele começa coisas
+    sozinho (15 s): o comentário do programa espera."""
+    monkeypatch.setattr(ocasioes, "CHANCE_APP", 2.0)
+    c = criar(falas)
+    abrir(c)
+    vistos = set()
+    for _ in range(40):
+        c.definir_ocioso(12.0)
+        rodar(c, 1, janela=janela("notepad.exe"), vistos=vistos, mexer_a_cada=600.0)
+    assert "app_editor" not in vistos
+    for _ in range(25):
+        c.definir_ocioso(20.0)
+        rodar(c, 1, janela=janela("notepad.exe"), vistos=vistos, mexer_a_cada=600.0)
+    assert "app_editor" in vistos
