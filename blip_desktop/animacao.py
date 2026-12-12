@@ -80,6 +80,9 @@ ACENO_FREQ = 14.0                                                 # rad/s
 TOQUE_ANTECIPA_S, TOQUE_S = 0.08, 0.32
 TOQUE_RECUA_U = (1.0, 0.4)          # para dentro, para baixo
 TOQUE_SOBE_U = (2.2, 3.4)           # para fora, para cima (no pico)
+# Abaixar (o avião vem na cabeça): agacha como na antecipação do pulo, mais fundo, e segura
+ABAIXA = (1.12, 0.72)               # sx, sy
+ABAIXA_U = 1.6                      # desce (bob > 0)
 BOLHA_ENCHE_S, BOLHA_ESTOURO_S = 1.6, 0.16
 ZZZ_CICLO_S = 3.6
 
@@ -210,6 +213,7 @@ class Animador:
         self._pulo_inicio: float | None = None
         self._pulo_pousou = False
         self._toque: tuple[float, float] | None = None   # (início, lado) do toque na bola
+        self._abaixar_ate = 0.0
         self._fase_passo = 0.0
         self._ultima_silaba: float | None = None
         self._maos = _maos_repouso()
@@ -280,6 +284,14 @@ class Animador:
 
     def seguir(self, alvo: Ponto | None) -> None:
         self._seguir = alvo
+
+    def abaixar(self, segundos: float) -> None:
+        """Agacha e segura (o avião passa por cima)."""
+        self._abaixar_ate = self.t + segundos
+
+    @property
+    def abaixado(self) -> bool:
+        return self.t < self._abaixar_ate
 
     def toque(self, lado: float) -> None:
         """Toque na bola com a mão do lado (+1 direita, -1 esquerda): antecipa e sobe.
@@ -401,6 +413,9 @@ class Animador:
 
         # pulinho e passo mexem na escala (a mola leva até lá; o pouso é um impulso)
         fase_pulo = self._fase_pulo(t)
+        abaixado = t < self._abaixar_ate
+        if abaixado:
+            alvo.sx, alvo.sy = alvo.sx * ABAIXA[0], alvo.sy * ABAIXA[1]
         if fase_pulo == "agacha":
             alvo.sx, alvo.sy = alvo.sx * PULO_AGACHA[0], alvo.sy * PULO_AGACHA[1]
         elif fase_pulo == "sobe":
@@ -485,6 +500,8 @@ class Animador:
             bob -= (1.0 - abs(2.0 * h - 1.0) ** PULO_TOPO) * PULO_U
         elif fase_pulo == "pousa":
             self._pulo_inicio = None
+        if abaixado:
+            bob = max(bob, 0.0) + ABAIXA_U
 
         # antenas com inércia: atrasam quando a cabeça (ou o corpo) acelera
         vy = 0.0 if self._primeiro else (bob - self._y_cab) / dt

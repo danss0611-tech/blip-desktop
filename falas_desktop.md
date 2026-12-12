@@ -89,6 +89,8 @@ conta própria entra na lista `SOZINHO` de lá.
 | `inv_guarda` | guardou um objeto de volta (botão direito nele) |
 | `jogou` | arremessou um objeto com força |
 | `bola_peteleco` | clicou na bola solta |
+| `atingido_bola` | às vezes, quando a pessoa joga a bola rápido na cabeça dele: a bola volta e ele fica tonto (olhos em espiral) |
+| `atingido_livro` | às vezes, quando a pessoa joga o livro rápido nele: o livro volta, ele leva um susto e olha de onde veio |
 | `livro_abriu` | clicou no livro e ele abriu |
 | `livro_fechou` | clicou no livro e ele fechou |
 | `livro_bateu` | o livro bateu forte no chão |
@@ -2411,6 +2413,86 @@ Inveja.
 ```text
 Bola boa.|
 Quica do jeito que eu mando.
+```
+
+## atingido_bola
+
+```text
+Bola na cabeça.|
+Anotado.
+```
+
+```text
+Tô vendo três bolas.|
+Todas suas.
+```
+
+```text
+Gol?|
+Não.
+Era a minha cara.
+```
+
+```text
+Mira boa.|
+Alvo errado.
+```
+
+```text
+A bola voltou.|
+Eu demoro mais.
+```
+
+```text
+Isso foi de propósito?|
+Não responde.
+```
+
+```text
+Tudo girando.|
+Menos a bola.
+A bola tá ótima.
+```
+
+## atingido_livro
+
+```text
+Ai.|
+Leitura forçada.
+```
+
+```text
+Ai.|
+Isso é jeito
+de emprestar livro?
+```
+
+```text
+Ai.|
+Capa dura?
+```
+
+```text
+Ai.|
+Entendi a indireta.
+```
+
+```text
+Livro na cabeça.|
+Agora eu sei tudo.
+Mentira.
+```
+
+```text
+Ai.|
+Quem jogou?|
+Eu vi.
+```
+
+```text
+Conhecimento entra
+pela cabeça.|
+Não assim.
 ```
 
 ## livro_abriu

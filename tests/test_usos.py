@@ -295,3 +295,134 @@ def test_livro_cancelado_fica_no_chao_como_estava(falas):
     soltos = _onde_esta(c, livro)
     assert len(soltos) == 1 and soltos[0].do_menu and not soltos[0].sumindo
     assert "livro" not in c._reservados and not livro.aberto
+
+
+# ------------------------------------------------------------------ atingido
+from blip_desktop.rosto import Humor  # noqa: E402
+from blip_desktop.usos import atingiu  # noqa: E402
+
+
+def _jogar(c, nome, dx=4.0, vel=900.0, ident=None):
+    """A pessoa joga o item na cabeça dele, de `dx` lados (sentido do item para ele), a `vel`
+    px/s (× k); solta a 2 lados dele. Devolve o id."""
+    x, y, w, h = c.cabeca()
+    alvo_y = y + h / 2
+    x0 = c.mundo.x + dx * c.lado
+    sentido = -1.0 if dx > 0 else 1.0
+    if ident is None:
+        ident = c.pegar_do_menu(nome, x0, alvo_y)
+    else:
+        o = c.solto(ident)
+        c.apertar_solto(ident, o.x, o.y)
+        c.mover_solto(ident, o.x, o.y - 40)
+        c.mover_solto(ident, x0, alvo_y)
+        for _ in range(10):
+            c.mover_solto(ident, x0, alvo_y)
+            c.tick(DT, None)
+    px = x0
+    while abs(px - c.mundo.x) > 2 * c.lado:
+        px += sentido * vel * c.k * DT
+        c.mover_solto(ident, px, alvo_y)
+        c.tick(DT, None)
+    c.soltar_solto(ident, px, alvo_y)
+    return ident
+
+
+def _reacoes(c, s, humor):
+    """Roda `s` s; devolve quantas vezes a reação `humor` começou."""
+    n, antes = 0, c._reacao_humor
+    for _ in range(round(s / DT)):
+        c.tick(DT, None)
+        if c._reacao_humor == humor and antes != humor:
+            n += 1
+        antes = c._reacao_humor
+    return n
+
+
+def test_atingiu_so_rapido_e_dentro_da_cabeca():
+    caixa, lado, k = (100.0, 900.0, 54.0, 50.0), 64.0, 1.0
+    assert atingiu("bola", 127, 925, -900, 0, False, caixa, lado, k)
+    assert not atingiu("bola", 127, 925, -200, 0, False, caixa, lado, k)       # devagar
+    assert not atingiu("bola", 300, 925, -900, 0, False, caixa, lado, k)       # longe
+    assert not atingiu("balao", 127, 925, -900, 0, False, caixa, lado, k)      # não reage a esse
+    assert atingiu("aviao", 200, 925, -260, 0, True, caixa, lado, k)           # vindo: abaixa antes
+    assert not atingiu("aviao", 200, 925, 260, 0, True, caixa, lado, k)        # indo embora
+    assert not atingiu("aviao", 200, 925, -260, 0, False, caixa, lado, k)      # pousado
+
+
+def test_bola_jogada_nele_uma_reacao_e_volta(falas):
+    c = ator(falas)
+    ident = _jogar(c, "bola")
+    assert _reacoes(c, 0.6, Humor.ERRO) == 1
+    b = c.solto(ident)
+    assert b.vx > 0                                   # voltou para o lado de onde veio
+    rodar(c, 2.0)
+    b.x, b.y = c.mundo.x + 2 * c.lado, c.cabeca()[1] + c.cabeca()[3] / 2   # voltando da parede
+    b.chutar(-900 * c.k, 0.0)
+    assert _reacoes(c, 1.0, Humor.ERRO) == 0
+    rodar(c, 3.0)
+    _jogar(c, "bola", ident=ident)                    # a pessoa joga de novo
+    assert _reacoes(c, 0.6, Humor.ERRO) == 1
+
+
+def test_bola_devagar_nao_e_bolada(falas):
+    c = ator(falas)
+    _jogar(c, "bola", vel=250.0)
+    assert _reacoes(c, 2.0, Humor.ERRO) == 0
+
+
+def test_dormindo_nao_reage_a_bolada(falas):
+    c = ator(falas)
+    c._sono = "dormindo"
+    ident = _jogar(c, "bola")
+    assert _reacoes(c, 1.0, Humor.ERRO) == 0
+    assert c.solto(ident).vx > 0                      # a bola não atravessa: volta igual
+
+
+def test_livro_jogado_nele_uma_fala_no_maximo(falas):
+    for semente in range(1, 7):
+        c = ator(falas, seed=semente)
+        ditos = []
+        dizer = c.dizer
+        c.dizer = lambda g, **v: ditos.append(g) or dizer(g, **v)
+        ident = _jogar(c, "livro")
+        n = _reacoes(c, 3.0, Humor.SURPRESO)
+        assert n == 1, semente
+        ditos = [g for g in ditos if g != "inv_livro"]          # a de tirar do inventário
+        assert "livro_bateu" not in ditos and len(ditos) <= 1, (semente, ditos)
+        assert ditos in ([], ["atingido_livro"]), ditos
+        assert c.solto(ident).vx >= 0 or c.solto(ident).em_repouso
+
+
+def test_aviao_vindo_ele_abaixa_sem_falar(falas):
+    c = ator(falas)
+    ditos = []
+    dizer = c.dizer
+    _jogar(c, "aviao", vel=300.0)
+    c.dizer = lambda g, **v: ditos.append(g) or dizer(g, **v)
+    abaixou = False
+    for _ in range(round(2.0 / DT)):
+        c.tick(DT, None)
+        abaixou |= c.animador.abaixado
+    assert abaixou and not [g for g in ditos if g.startswith("atingido")]
+
+
+def test_livro_bateu_do_mesmo_impacto_nao_fala_e_o_seguinte_fala(falas):
+    c = ator(falas)
+    ident = _jogar(c, "livro")
+    assert _reacoes(c, 0.6, Humor.SURPRESO) == 1
+    ditos = []
+    dizer = c.dizer
+    c.dizer = lambda g, **v: ditos.append(g) or dizer(g, **v)
+    livro = c.solto(ident)
+    c.locutor.calar()
+    c._fala_solto_em = -1e9
+    livro.avisar("fala", "livro_bateu", 1.0)             # caiu no chão logo depois de bater nele
+    rodar(c, 0.2)
+    assert "livro_bateu" not in ditos
+    rodar(c, 3.0)
+    c.locutor.calar()
+    c._fala_solto_em = -1e9
+    livro.avisar("fala", "livro_bateu", 1.0)             # outra queda, bem depois
+    rodar(c, 0.2)
+    assert "livro_bateu" in ditos

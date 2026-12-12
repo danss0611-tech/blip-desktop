@@ -27,6 +27,8 @@ class Solto:
     fica: bool = False                       # não é do inventário, mas o dono arrasta (a pista)
     sem_carta_ate: float = 0.0               # acabou de sair de uma carta: não volta para dentro já
     do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
+    lancado: bool = False                    # a pessoa jogou e ele ainda não parou nem acertou o Blip
+    sem_bateu_ate: float = 0.0               # bateu nele: o "livro_bateu" do mesmo impacto não vale
 
 
 ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo

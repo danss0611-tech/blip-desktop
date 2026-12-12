@@ -22,8 +22,8 @@ from .recolhimento import Recolhimento
 from .sossego import Sossego
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
-from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
-                       Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
+from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, Bola, CaixaPapelao,
+                       Carta, Livro, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
 from . import arara as _arara
 from . import chapeus as _chapeus
@@ -82,6 +82,8 @@ CUTUCADA_SEGUIDA_S = 8.0
 BRAVO_S = 2.5
 # arrasto e quedas
 TONTO_S = 2.5
+TONTO_BOLA_S = 1.4          # a bolada: tonto curto
+ABAIXA_S = 0.9              # o avião vindo na cabeça: fica abaixado esse tempo
 QUEDA_LONGA, QUEDA_SENTIDA = 400.0, 20.0
 JOGADO_VEL = 600.0
 FREIO_CHANCE, FREIO_ALTURA = 3, 200.0   # jogado com força e alto: 1 em 3 freia com a hélice
@@ -783,6 +785,7 @@ class Comportamento:
             self.guardar_solto(ident)                # soltou em cima do inventário aberto
             return
         o.soltar()
+        s.lancado = s.do_menu
         if (isinstance(o, Skate) and s.do_menu and self._perto_do_blip(gx, gy)
                 and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k):
             self._entregar_skate(ident)
@@ -1237,6 +1240,42 @@ class Comportamento:
             self._reagir(Humor.SURPRESO, 0.6)
             self.olhar_ponto(o.x, o.y, 0.8)
 
+    def _atingido_passo(self, s: _Solto) -> None:
+        """O item que a pessoa jogou pega nele: uma reação por arremesso (até ela pegar o item
+        de novo). Bola e livro voltam (sem atravessar o corpo); o avião passa por cima dele
+        abaixado. Reage só acordado, sem tela cheia, sem outra reação nem cena (um micro é
+        interrompido)."""
+        o = s.obj
+        if o.pego or o.em_repouso:
+            s.lancado = False
+            return
+        voando = isinstance(o, Aviao) and not o.pousou and not o.caindo
+        if not _usos.atingiu(o.nome, o.x, o.y, o.vx, o.vy, voando, self.cabeca(), self.lado, self.k):
+            return
+        s.lancado = False
+        de_onde = (o.x - 0.3 * o.vx, o.y - 0.3 * o.vy)
+        if isinstance(o, Bola):
+            o.chutar(-o.vx * _usos.REBOTE, -max(abs(o.vy) * _usos.REBOTE, 150.0 * self.k))
+        elif isinstance(o, Livro):
+            o.vx = -o.vx * _usos.REBOTE
+            s.sem_bateu_ate = self._t + 2.0
+        ativa = self.diretora.ativa
+        if not (self._sono == "acordado" and not self._tela_cheia and self._reacao_humor is None
+                and self._botao is None and (ativa is None or e_micro(ativa))):
+            return
+        if ativa is not None:
+            self.diretora.cancelar("atingido")
+        if isinstance(o, Bola):
+            self._reagir(Humor.ERRO, TONTO_BOLA_S)
+            self.animador.efeito(Efeito.REVIRAR)
+            self._falar_solto("atingido_bola", 0.5)
+        elif isinstance(o, Livro):
+            self._reagir(Humor.SURPRESO, 0.8)
+            self.olhar_ponto(*de_onde, 1.2)
+            self._falar_solto("atingido_livro", 0.5)
+        else:
+            self.animador.abaixar(ABAIXA_S)
+
     def _nova_mancha(self, x: float, y: float, cor: int) -> bool:
         """Põe uma mancha onde a bomba estourou (dentro da área). Estourou no Blip: a mancha
         vai para o chão ao lado dele. Devolve se foi no Blip."""
@@ -1269,6 +1308,8 @@ class Comportamento:
                     self._reagir(Humor.SURPRESO, 0.8)
                     if self.dizer("tinta_quase"):
                         self._fala_solto_em = self._t
+            elif tipo == "fala" and aviso[1] == "livro_bateu" and self._t < s.sem_bateu_ate:
+                pass                                 # o mesmo impacto que bateu nele: já reagiu
             elif tipo == "fala":
                 falou = True
                 if aviso[1] == "skate_kickflip":
@@ -1405,6 +1446,8 @@ class Comportamento:
                 continue                             # embrulhou uma caixa fechada
             if s.do_menu and isinstance(s.obj, Skate):
                 self._skate_passando(s)
+            elif s.lancado:
+                self._atingido_passo(s)
             if s.sumindo:
                 s.alfa -= dt / SUMIR_SOLTO_S
                 if s.alfa <= 0:
