@@ -1,0 +1,61 @@
+"""Os objetos soltos na tela: o registro, o que ficou esquecido no chão.
+
+Python puro (sem Qt). O `Comportamento` guarda um `Objetos` e anda pelo registro dele no
+passo dos adereços (física, falas, correio, susto e sumiço ficam lá). O que vem de fora
+(área, lado, linha da pipa, posição dele, ocioso) chega por parâmetro.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable
+
+from .aderecos import BombaTinta
+
+
+@dataclass
+class Solto:
+    obj: object                              # um _Pegavel (aderecos)
+    alfa: float = 1.0
+    sumindo: bool = False
+    do_menu: bool = False                    # veio do inventário: o dono pega, arrasta e guarda
+    passou: bool = False                     # skate cruzando o Blip: já levou o susto desta passagem
+    parado_s: float = 0.0                    # há quanto tempo está esquecido no chão
+    ja_andou: bool = False                   # skate: já deu a volta antes de ser guardado
+    fica: bool = False                       # não é do inventário, mas o dono arrasta (a pista)
+    sem_carta_ate: float = 0.0               # acabou de sair de uma carta: não volta para dentro já
+    do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
+
+
+class Objetos:
+    def __init__(self) -> None:
+        self.soltos: dict[int, Solto] = {}
+
+    # ------------------------------------------------------------ esquecidos
+    @staticmethod
+    def esquecido(ident: int, s: Solto, chao: float, preso: Callable[[int], bool]) -> bool:
+        """Conta para o recolhimento: do inventário, parado no chão (abaixo de `chao`), sem
+        ninguém usando (`preso`: linha da pipa, pipa dele) e sem nada que a pessoa fez
+        (guardar recria o item vazio)."""
+        o = s.obj
+        return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso and not o.guarda_algo
+                and not isinstance(o, BombaTinta) and not preso(ident) and o.y >= chao)
+
+    def contar_esquecidos(self, dt: float, chao: float, preso: Callable[[int], bool]) -> None:
+        for ident, s in self.soltos.items():
+            s.parado_s = s.parado_s + dt if self.esquecido(ident, s, chao, preso) else 0.0
+
+    def item_esquecido(self, minimo_s: float, x: float, perto: float, ausente: bool) -> int | None:
+        """O item há mais tempo esquecido, se já passou de `minimo_s`. O que está a até `perto`
+        de `x` só conta com a pessoa `ausente`."""
+        cands = [(s.parado_s, i) for i, s in self.soltos.items()
+                 if s.parado_s >= minimo_s and (ausente or abs(s.obj.x - x) > perto)]
+        return max(cands)[1] if cands else None
+
+    def ainda_esquecido(self, ident: int) -> bool:
+        s = self.soltos.get(ident)
+        return s is not None and s.parado_s > 0.0
+
+    def zerar_esquecido(self, ident: int) -> None:
+        s = self.soltos.get(ident)
+        if s is not None:
+            s.parado_s = 0.0

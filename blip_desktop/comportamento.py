@@ -36,6 +36,7 @@ from .postagem import MAX_CAIXINHAS, Postagem
 from . import skate as _skate
 from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
+from .objetos import Objetos, Solto as _Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import MEXENDO_S, Contexto, Diretor, Evento, e_micro, noite
@@ -171,20 +172,6 @@ class _NaMao:
 
 
 @dataclass
-class _Solto:
-    obj: object                              # um _Pegavel (aderecos)
-    alfa: float = 1.0
-    sumindo: bool = False
-    do_menu: bool = False                    # veio do inventário: o dono pega, arrasta e guarda
-    passou: bool = False                     # skate cruzando o Blip: já levou o susto desta passagem
-    parado_s: float = 0.0                    # há quanto tempo está esquecido no chão
-    ja_andou: bool = False                   # skate: já deu a volta antes de ser guardado
-    fica: bool = False                       # não é do inventário, mas o dono arrasta (a pista)
-    sem_carta_ate: float = 0.0               # acabou de sair de uma carta: não volta para dentro já
-    do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
-
-
-@dataclass
 class _Arrasto:
     ident: int
     x0: float
@@ -284,7 +271,7 @@ class Comportamento:
         self.ocasioes = Ocasioes(self._rng)         # reações ao app em uso, à hora e ao sistema
         self.ocasiao = None                         # a que a cena OCASIAO está encenando
         self._mao: _NaMao | None = None
-        self._soltos: dict[int, _Solto] = {}
+        self.objetos = Objetos()                   # os soltos na tela (registro, esquecidos)
         self._id_solto = 0
         self._arrasto: _Arrasto | None = None
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
@@ -320,6 +307,11 @@ class Comportamento:
         self._cena_pendente: tuple[Evento, float] | None = None   # dançar junto, quando ficar livre
         self.postagem = Postagem()                  # o aviãozinho à espera da cena e o que já pode ir
         self._chegar("abrir")
+
+    # os nomes antigos leem o registro do `objetos`
+    @property
+    def _soltos(self) -> dict[int, _Solto]:
+        return self.objetos.soltos
 
     # ------------------------------------------------------------ geometria
     @property
@@ -1306,36 +1298,22 @@ class Comportamento:
                 s.sumindo = True
 
     # ------------------------------------------------------------ recolher o que ficou no chão
-    def _esquecido(self, ident: int, s: _Solto) -> bool:
-        """Conta para o recolhimento: do inventário, parado no chão, sem ninguém usando e sem
-        nada que a pessoa fez (guardar recria o item vazio)."""
-        o = s.obj
-        return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso and not o.guarda_algo
-                and not isinstance(o, BombaTinta) and not self.linhas_pipa.tem(ident)
-                and ident != self.pipa_do_blip
-                and o.y >= self.area[1] + self.area[3] - 0.5 * self.lado)
-
     def _contar_esquecidos(self, dt: float) -> None:
-        for ident, s in self._soltos.items():
-            s.parado_s = s.parado_s + dt if self._esquecido(ident, s) else 0.0
+        chao = self.area[1] + self.area[3] - 0.5 * self.lado
+        self.objetos.contar_esquecidos(
+            dt, chao, lambda i: self.linhas_pipa.tem(i) or i == self.pipa_do_blip)
 
     def item_esquecido(self) -> int | None:
         """O item há mais tempo esquecido, se já passou de RECOLHE_S. O que está a até PERTO_L
         dele só conta com a pessoa ausente há ARRUMA_S: ele arruma antes de cochilar."""
         ausente = min(self._parado, self.atividade.ocioso) >= ARRUMA_S
-        perto = PERTO_L * self.lado
-        cands = [(s.parado_s, i) for i, s in self._soltos.items()
-                 if s.parado_s >= RECOLHE_S and (ausente or abs(s.obj.x - self.mundo.x) > perto)]
-        return max(cands)[1] if cands else None
+        return self.objetos.item_esquecido(RECOLHE_S, self.mundo.x, PERTO_L * self.lado, ausente)
 
     def ainda_esquecido(self, ident: int) -> bool:
-        s = self._soltos.get(ident)
-        return s is not None and s.parado_s > 0.0
+        return self.objetos.ainda_esquecido(ident)
 
     def zerar_esquecido(self, ident: int) -> None:
-        s = self._soltos.get(ident)
-        if s is not None:
-            s.parado_s = 0.0
+        self.objetos.zerar_esquecido(ident)
 
     def consumir_guardar_alvo(self) -> int | None:
         ident, self._guardar_alvo = self._guardar_alvo, None
