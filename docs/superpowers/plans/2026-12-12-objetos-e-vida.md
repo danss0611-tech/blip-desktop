@@ -242,6 +242,11 @@ custa se estiver errado).
 - [ ] `decisoes-repaginacao.md`: a decisão 3 deste plano.
 - [ ] Commit: `feat: recolher paga orçamento e o que está perto espera a pessoa sair`.
 
+> **Nota da execução:** os testes ficaram todos em `tests/test_inventario.py`, ao lado dos
+> testes do recolher que já existiam (o `test_skate.py` só testa o `skate.py` puro). O chapéu
+> esquecido que ele veste pelo recolher (`_buscar` dentro do `_recolher_passo`) também paga um
+> `anda`; o `BUSCAR_CHAPEU` do chapéu que caiu (jogado ou puxado) continua de graça.
+
 ## Task 4: a entrega cancela o micro
 
 **Files:** `blip_desktop/comportamento.py` (`_pode_receber` e as entregas), `tests/test_skate.py`,

@@ -66,6 +66,8 @@ ENTREGA_MAX = 300.0                            # × k: mais rápido que isso é 
 RECOLHE_S = 40.0                               # parado no chão esse tempo: ele recolhe
 RECOLHE_PAUSA = (3.0, 12.0)                    # entre um recolhimento e o próximo (sorteado)
 SKATE_ANTES = 0.4                              # chance de dar uma volta no skate antes de guardar
+PERTO_L = 3.0                                  # lados: o que está perto dele espera a pessoa sair
+ARRUMA_S = 70.0                                # sem tocar em nada: saiu (antes do sonolento dos 90 s)
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
                    "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao", "pipa_caiu",
@@ -1321,8 +1323,12 @@ class Comportamento:
             s.parado_s = s.parado_s + dt if self._esquecido(ident, s) else 0.0
 
     def item_esquecido(self) -> int | None:
-        """O item há mais tempo esquecido, se já passou de RECOLHE_S."""
-        cands = [(s.parado_s, i) for i, s in self._soltos.items() if s.parado_s >= RECOLHE_S]
+        """O item há mais tempo esquecido, se já passou de RECOLHE_S. O que está a até PERTO_L
+        dele só conta com a pessoa ausente há ARRUMA_S: ele arruma antes de cochilar."""
+        ausente = min(self._parado, self.atividade.ocioso) >= ARRUMA_S
+        perto = PERTO_L * self.lado
+        cands = [(s.parado_s, i) for i, s in self._soltos.items()
+                 if s.parado_s >= RECOLHE_S and (ausente or abs(s.obj.x - self.mundo.x) > perto)]
         return max(cands)[1] if cands else None
 
     def ainda_esquecido(self, ident: int) -> bool:
@@ -1339,32 +1345,39 @@ class Comportamento:
         return ident
 
     def _recolher_passo(self) -> bool:
-        """Livre e com algo esquecido há 40 s: vai recolher (às vezes anda no skate antes)."""
+        """Livre e com algo esquecido há 40 s: vai recolher (às vezes anda no skate antes).
+        É deslocamento que ele começa sozinho: cada começo gasta um `anda` do orçamento do
+        diretor; sem orçamento, o item espera."""
         if (not self.livre or self.mundo.estado != "chao" or self._arrasto is not None
                 or self._t < self._recolher_em):
             return False
         ident = self.item_esquecido()
         if ident is None:
             return False
+        orc = self.diretor.orcamento
+        if not orc.pode("anda", self._t, self.agitacao, self.economia):
+            return False
         s = self._soltos[ident]
         if isinstance(s.obj, Chapeu) and self.chapeu.lugar == "fora":    # sem chapéu: veste
             if self._buscar(ident):
-                self._recolhendo = True
-                return True
+                return self._recolher_comecou()
             return False
         if isinstance(s.obj, Skate) and not s.ja_andou and self._rng.random() < SKATE_ANTES:
             self.skate.volta_antes_de_guardar(ident)
             if self.diretora.iniciar(Evento.SKATE, self):
-                self._recolhendo = True
-                return True
+                return self._recolher_comecou()
             self.skate.nao_comecou()
             return False
         self._guardar_alvo = ident
         if self.diretora.iniciar(Evento.GUARDAR, self):
-            self._recolhendo = True
-            return True
+            return self._recolher_comecou()
         self._guardar_alvo = None
         return False
+
+    def _recolher_comecou(self) -> bool:
+        self._recolhendo = True
+        self.diretor.orcamento.gastar("anda", self._t)
+        return True
 
     def recolher_item(self, ident: int) -> bool:
         """Pega o item do chão: some da tela, aparece um instante na mão e volta ao inventário

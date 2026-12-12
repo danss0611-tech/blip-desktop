@@ -392,3 +392,11 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
 - **Marco só conta como comentado se a fala saiu** — com fôlego, silêncio, tela cheia ou fala
   faltando, ele tenta de novo depois de `MARCO_GAP_S`. Com "silenciar" ligado ele tenta a cada
   10 min, de graça — custo se errado: nenhum.
+- **O recolher paga orçamento e o que está perto espera a ausência (decisão 3 do plano)** —
+  cada começo do recolher (GUARDAR, a volta de skate antes de guardar e o chapéu esquecido que
+  ele veste) gasta um `anda` do orçamento do diretor (mesma agitação e economia); sem
+  orçamento, o item espera. O que está a até 3 lados dele (`PERTO_L`) só conta como esquecido
+  com a pessoa ausente há 70 s (`ARRUMA_S`, antes do sonolento dos 90 s): ele arruma o que está
+  perto e cochila. O longe segue com 40 s parado, na pausa. Inverte o "GUARDAR não gasta" do
+  orçamento: o recolher é deslocamento que ele começa sozinho, e sem isso a bola perto era
+  guardada antes de as cenas poderem usá-la — custo se errado: itens ficam mais tempo no chão.

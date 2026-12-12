@@ -1191,3 +1191,56 @@ def test_recolher_espera_a_pausa(comp):
     assert E.GUARDAR not in rodar_ocioso(comp, 60.0, 12.0)
     assert "bola" in comp.nomes_fora()
     assert E.GUARDAR in rodar_ocioso(comp, 20.0, 20.0)
+
+
+# ------------------------------------------------------------------ o recolher paga orçamento; o perto espera a ausência
+def _cenas(c, s):
+    vistas = []
+    for _ in range(round(s / DT)):
+        c.tick(DT, None)
+        a = c.diretora.ativa
+        if a is not None and (not vistas or vistas[-1] != a):
+            vistas.append(a)
+    return vistas
+
+
+def _esgotar_anda(c):
+    o = c.diretor.orcamento
+    for _ in range(o.restante("anda", c.agora, c.agitacao, c.economia)):
+        o.gastar("anda", c.agora)
+
+
+def test_perto_dele_espera_a_pessoa_sair(comp):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "bola", comp.mundo.x + 2 * comp.lado)
+    assert E.GUARDAR not in _cenas(comp, 55.0)                 # pausa (55 s), não ausência
+    assert "bola" in comp.nomes_fora()
+    assert E.GUARDAR in _cenas(comp, 20.0)                     # 75 s sem tocar em nada: arruma
+
+
+def test_longe_dele_recolhe_na_pausa_e_gasta_um_anda(comp):
+    from blip_desktop.diretor import Evento as E
+    o = comp.diretor.orcamento
+    antes = o.restante("anda", comp.agora, comp.agitacao)
+    _largar(comp, "bola", comp.mundo.x + 6 * comp.lado)
+    assert E.GUARDAR in _cenas(comp, 50.0)
+    assert o.restante("anda", comp.agora, comp.agitacao) == antes - 1
+
+
+def test_sem_orcamento_o_item_espera(comp):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "bola", comp.mundo.x + 6 * comp.lado)
+    _esgotar_anda(comp)
+    assert E.GUARDAR not in _cenas(comp, 60.0)
+    assert "bola" in comp.nomes_fora()
+    comp.diretor.orcamento._gastos["anda"].clear()             # (passou a hora)
+    assert E.GUARDAR in _cenas(comp, 5.0)
+
+
+def test_skate_esquecido_sem_orcamento_nem_volta_nem_guarda(comp, monkeypatch):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "skate", comp.mundo.x + 6 * comp.lado)
+    monkeypatch.setattr(comp._rng, "random", lambda: 0.1)      # a volta sairia no sorteio
+    _esgotar_anda(comp)
+    vistas = _cenas(comp, 60.0)
+    assert E.SKATE not in vistas and E.GUARDAR not in vistas and "skate" in comp.nomes_fora()
