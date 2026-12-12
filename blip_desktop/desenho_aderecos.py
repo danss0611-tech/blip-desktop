@@ -863,6 +863,43 @@ def _papel_rasgando(p: QPainter, i: int, f: float, w: float, h: float) -> None:
     p.restore()
 
 
+_MINIATURAS: dict[tuple[str, float], list[tuple[str, QPainterPath]]] = {}
+MINIATURAS_MAX = 16
+
+
+def _miniatura(pontos: str, w: float) -> list[tuple[str, QPainterPath]]:
+    """O desenho do rabisco em miniatura: um caminho por cor, com os trechos da mesma cor de
+    cada linha juntos. Montado uma vez por conteúdo (pintar 48×32 retângulo a retângulo a cada
+    quadro custava ~0,5–1,7 ms); o pintor só preenche os caminhos."""
+    chave = (pontos, w)
+    feita = _MINIATURAS.get(chave)
+    if feita is not None:
+        return feita
+    lw = w - 1.0
+    cel = lw / _grade.W
+    x0, y0 = -lw / 2, -(_grade.H * cel) / 2 + 0.3
+    caminhos: dict[str, QPainterPath] = {}
+    for yy in range(_grade.H):
+        linha = pontos[yy * _grade.W:(yy + 1) * _grade.W]
+        xx = 0
+        while xx < _grade.W:                                       # trechos da mesma cor juntos
+            c = linha[xx]
+            fim = xx + 1
+            while fim < _grade.W and linha[fim] == c:
+                fim += 1
+            if c != "0":
+                cam = caminhos.get(c)
+                if cam is None:
+                    cam = caminhos[c] = QPainterPath()
+                    cam.setFillRule(Qt.FillRule.WindingFill)       # emendas sobrepostas não furam
+                cam.addRect(QRectF(x0 + xx * cel, y0 + yy * cel, (fim - xx) * cel + 0.02, cel + 0.02))
+            xx = fim
+    if len(_MINIATURAS) >= MINIATURAS_MAX:
+        _MINIATURAS.pop(next(iter(_MINIATURAS)))
+    feita = _MINIATURAS[chave] = sorted(caminhos.items())
+    return feita
+
+
 def _rabisco(p: QPainter, e: dict) -> None:
     from .aderecos import PAPEL_H, PAPEL_W
     w, h = PAPEL_W, PAPEL_H
@@ -885,22 +922,9 @@ def _rabisco(p: QPainter, e: dict) -> None:
         p.drawEllipse(QPointF(-w / 2 + 1.0 + k * (w - 2.0) / 4, -h / 2 + 0.3), 0.4, 0.4)
     pontos = _grade.conferir(e.get("pontos"))
     if not _grade.vazio(pontos):                                   # o desenho, em miniatura
-        lw = w - 1.0
-        cel = lw / _grade.W
-        x0, y0 = -lw / 2, -(_grade.H * cel) / 2 + 0.3
         p.setPen(Qt.PenStyle.NoPen)
-        for yy in range(_grade.H):
-            linha = pontos[yy * _grade.W:(yy + 1) * _grade.W]
-            xx = 0
-            while xx < _grade.W:                                   # trechos da mesma cor juntos
-                c = linha[xx]
-                fim = xx + 1
-                while fim < _grade.W and linha[fim] == c:
-                    fim += 1
-                if c != "0":
-                    p.setBrush(QBrush(_cor(PALETA_TINTA[int(c) - 1])))
-                    p.drawRect(QRectF(x0 + xx * cel, y0 + yy * cel, (fim - xx) * cel + 0.02, cel + 0.02))
-                xx = fim
+        for c, caminho in _miniatura(pontos, w):
+            p.fillPath(caminho, QBrush(_cor(PALETA_TINTA[int(c) - 1])))
     if e.get("de"):
         _carimbo(p, -w / 2 + 1.6, h / 2 - 1.6)
 
