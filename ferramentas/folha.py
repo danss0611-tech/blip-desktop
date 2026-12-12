@@ -14,6 +14,9 @@
                                                     ATUALIZAR: a atualização fingida (rodinha, falas, subida)
   python ferramentas/folha.py balao SAIDA.png [TEMA]   o balão em todas as posições, entrada e saída
                                                     (TEMA: escuro ou claro, como no Windows)
+  python ferramentas/folha.py balao SAIDA.png [TEMA] ID [ID...]   falas de verdade (ids do
+                                                    falas_desktop.md, ex.: app_editor-2 spotify-3),
+                                                    inteiras, no tamanho de 64 px, no escuro e no claro
   python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]
                                                     um objeto do inventário: solto parado, jogado
                                                     ou clicado (a tela inteira, reduzida)
@@ -357,6 +360,54 @@ def _blip_com_balao(p, x: float, y: float, tela: QRect, completo, pensa: bool, a
         j.esconder(d, ja=False)
     if j.isVisible():
         j.render(p, j.pos(), renderFlags=QWidget.RenderFlag.DrawChildren)
+
+
+NOMES_FOLHA = {"nome": "Ana", "nomes": "Ana, Bia, Caio", "quantos": "3", "eu": "Duda"}
+
+
+def _trechos_da_fala(fid: str) -> tuple[list[tuple[str, bool]], bool]:
+    """A fala do falas_desktop.md como o balão mostra no fim: marcas tiradas, `|` vira pausa,
+    `{nome}` e companhia com nomes de exemplo e `{a-b}` com o número do meio."""
+    import re
+
+    from blip_desktop.comportamento import PENSAMENTOS, _trechos
+    from blip_desktop.fala import preparar
+    from blip_desktop.falas import carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = {f.id: f for f in carregar_falas(os.path.join(raiz, "falas_desktop.md"))}
+    if fid not in falas:
+        raise SystemExit(f"fala não encontrada: {fid}")
+    f = falas[fid]
+    texto = re.sub(r"\{(\d+)-(\d+)\}", lambda m: str((int(m.group(1)) + int(m.group(2))) // 2), f.texto)
+    texto = re.sub(r"\{(nome|nomes|quantos|eu)\}", lambda m: NOMES_FOLHA[m.group(1)], texto)
+    prep = preparar(texto)
+    return _trechos(prep.letras, prep.pensa), f.gatilho in PENSAMENTOS
+
+
+def balao_falas(saida: str, ids: list[str]) -> None:
+    """Uma coluna por fala: o balão inteiro acima do Blip de 64 px, no papel de parede escuro
+    e numa janela clara (regra 6: conferir fala nova no tamanho de verdade)."""
+    col, lin, topo = 300, 240, 30
+    img = QImage(col * len(ids), topo + 2 * lin, QImage.Format.Format_ARGB32)
+    img.fill(QColor(255, 255, 255))
+    p = QPainter(img)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    for i, fid in enumerate(ids):
+        completo, pensa = _trechos_da_fala(fid)
+        p.setPen(QColor(30, 34, 44)); p.setFont(QFont("Segoe UI", 9))
+        p.drawText(QRectF(i * col, 4, col, 22), Qt.AlignmentFlag.AlignCenter, fid)
+        for linha, escuro in enumerate((True, False)):
+            r = QRectF(i * col, topo + linha * lin, col, lin)
+            if escuro:
+                g = QLinearGradient(r.topLeft(), r.bottomRight())
+                g.setColorAt(0, QColor(36, 58, 98)); g.setColorAt(1, QColor(22, 30, 52))
+                p.fillRect(r, g)
+            else:
+                p.fillRect(r, QColor(243, 244, 247))
+            _blip_com_balao(p, r.x() + col / 2 - 32, r.y() + lin - 66, r.toRect(), completo, pensa, 3.0)
+    p.end()
+    img.save(saida)
+    print(saida)
 
 
 def balao(saida: str) -> None:
@@ -785,10 +836,14 @@ if __name__ == "__main__":
     elif sys.argv[1] == "pulo":
         pulo(sys.argv[2])
     elif sys.argv[1] == "balao":
-        if len(sys.argv) > 3:
+        resto = sys.argv[3:]
+        if resto and resto[0] in ("escuro", "claro"):
             from blip_desktop.balao import definir_tema
-            definir_tema(sys.argv[3])
-        balao(sys.argv[2])
+            definir_tema(resto.pop(0))
+        if resto:
+            balao_falas(sys.argv[2], resto)
+        else:
+            balao(sys.argv[2])
     elif sys.argv[1] == "solto":
         solto(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "jogar",
               float(sys.argv[5]) if len(sys.argv) > 5 else 6.0,
