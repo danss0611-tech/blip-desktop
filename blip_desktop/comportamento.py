@@ -36,7 +36,7 @@ from .postagem import MAX_CAIXINHAS, Postagem
 from . import skate as _skate
 from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
-from .objetos import Arrasto as _Arrasto, Objetos, Solto as _Solto
+from .objetos import Arrasto as _Arrasto, NaMao as _NaMao, Objetos, Solto as _Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import MEXENDO_S, Contexto, Diretor, Evento, e_micro, noite
@@ -105,7 +105,6 @@ NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banc
 QUIETO_PRA_FALAR_S = 15.0    # sem tecla nem mouse esse tempo: pode falar sozinho
 PENSAMENTOS = ("sonho", "pensamento", "spotify")
 # adereços
-ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
 SUMIR_SOLTO_S = 0.25        # o solto some com fade
 SKATE_DECK = 0.55           # u: do meio da tábua até a lixa (onde os pés ficam)
 # tela
@@ -161,25 +160,8 @@ class _Botao:
     ignorar: bool = False                    # clique que acordou: não é cutucada
 
 
-@dataclass
-class _NaMao:
-    nome: str
-    qual: str                                # "esq" | "dir" | "ambas"
-    desloc: tuple[float, float]
-    estado: dict
-    f: float = 0.0                           # 0..1: aparecendo / sumindo
-    sumindo: bool = False
-
-
 def _lim(v: float) -> float:
     return max(-1.0, min(1.0, v))
-
-
-def _volta(x: float) -> float:
-    """Sai de 0, passa um pouco de 1 e volta (pop de mola)."""
-    c = 1.70158
-    x -= 1.0
-    return 1 + (c + 1) * x ** 3 + c * x ** 2
 
 
 def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
@@ -262,8 +244,7 @@ class Comportamento:
         self.diretora = Diretora()
         self.ocasioes = Ocasioes(self._rng)         # reações ao app em uso, à hora e ao sistema
         self.ocasiao = None                         # a que a cena OCASIAO está encenando
-        self._mao: _NaMao | None = None
-        self.objetos = Objetos()                   # os soltos na tela (registro, arrasto, esquecidos)
+        self.objetos = Objetos()                   # os soltos na tela e o da mão dele
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self.skate = SkateDoBlip()                 # o pedido da cena do skate (entregue, em cima, antes de guardar)
@@ -301,6 +282,14 @@ class Comportamento:
     @property
     def _soltos(self) -> dict[int, _Solto]:
         return self.objetos.soltos
+
+    @property
+    def _mao(self) -> _NaMao | None:
+        return self.objetos.mao
+
+    @_mao.setter
+    def _mao(self, m: _NaMao | None) -> None:
+        self.objetos.mao = m
 
     @property
     def _reservados(self) -> set[str]:
@@ -609,19 +598,15 @@ class Comportamento:
                 **estado) -> dict:
         """Põe um adereço na mão (aparece com um pop). Devolve o estado dele,
         que a cena pode mexer (página, vapor...)."""
-        est = {"t": 0.0, **estado}
-        self._mao = _NaMao(nome, qual, (float(desloc[0]), float(desloc[1])), est, 1.0 if ja else 0.0)
-        est["escala"] = 1.0 if ja else 0.0
-        return est
+        return self.objetos.segurar(nome, qual, desloc, ja, **estado)
 
     def guardar(self) -> None:
         """O adereço da mão some encolhendo."""
-        if self._mao is not None:
-            self._mao.sumindo = True
+        self.objetos.guardar()
 
     def largar(self) -> None:
         """Tira da mão na hora (jogou, chutou)."""
-        self._mao = None
+        self.objetos.largar()
 
     def ponto_da_mao(self, qual: str = "dir") -> tuple[float, float]:
         u = self._u()
@@ -1352,18 +1337,7 @@ class Comportamento:
         return True
 
     def _aderecos_passo(self, dt: float) -> None:
-        m = self._mao
-        if m is not None:
-            m.estado["t"] = m.estado.get("t", 0.0) + dt
-            if m.sumindo:
-                m.f -= dt / ADERECO_S
-                if m.f <= 0:
-                    self._mao = None
-                else:
-                    m.estado["escala"] = m.f * m.f
-            else:
-                m.f = min(1.0, m.f + dt / ADERECO_S)
-                m.estado["escala"] = _volta(m.f)
+        self.objetos.passo_mao(dt)
         self._contar_esquecidos(dt)
         for ident in list(self._soltos):
             s = self._soltos.get(ident)

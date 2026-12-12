@@ -1,5 +1,5 @@
-"""Os objetos soltos na tela: o registro, o arrasto do mouse, o que ficou esquecido no chão
-e o que do inventário está fora dele.
+"""Os objetos: os soltos na tela (o registro, o arrasto do mouse, o que ficou esquecido no
+chão, o que do inventário está fora dele) e o da mão dele.
 
 Python puro (sem Qt). O `Comportamento` guarda um `Objetos` e anda pelo registro dele no
 passo dos adereços (física, falas, correio, susto e sumiço ficam lá). O que vem de fora
@@ -29,9 +29,29 @@ class Solto:
     do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
 
 
+ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
+
+
+def _volta(x: float) -> float:
+    """Sai de 0, passa um pouco de 1 e volta (pop de mola)."""
+    c = 1.70158
+    x -= 1.0
+    return 1 + (c + 1) * x ** 3 + c * x ** 2
+
+
 def nome_menu(obj) -> str:
     """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
     return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
+
+
+@dataclass
+class NaMao:
+    nome: str
+    qual: str                                # "esq" | "dir" | "ambas"
+    desloc: tuple[float, float]
+    estado: dict
+    f: float = 0.0                           # 0..1: aparecendo / sumindo
+    sumindo: bool = False
 
 
 @dataclass
@@ -48,6 +68,42 @@ class Objetos:
         self.ultimo_id = 0
         self.arrasto: Arrasto | None = None          # o solto na mão do mouse (ou só apertado)
         self.reservados: set[str] = set()            # itens do menu fora da tela, mas em uso (skate nos pés)
+        self.mao: NaMao | None = None                # o adereço na mão dele
+
+    # ------------------------------------------------------------ mão
+    def segurar(self, nome: str, qual: str = "dir", desloc=(0.0, 0.0), ja: bool = False,
+                **estado) -> dict:
+        """Põe um adereço na mão (aparece com um pop). Devolve o estado dele,
+        que a cena pode mexer (página, vapor...)."""
+        est = {"t": 0.0, **estado}
+        self.mao = NaMao(nome, qual, (float(desloc[0]), float(desloc[1])), est, 1.0 if ja else 0.0)
+        est["escala"] = 1.0 if ja else 0.0
+        return est
+
+    def guardar(self) -> None:
+        """O adereço da mão some encolhendo."""
+        if self.mao is not None:
+            self.mao.sumindo = True
+
+    def largar(self) -> None:
+        """Tira da mão na hora (jogou, chutou)."""
+        self.mao = None
+
+    def passo_mao(self, dt: float) -> None:
+        """O da mão aparece com um pop e some encolhendo."""
+        m = self.mao
+        if m is None:
+            return
+        m.estado["t"] = m.estado.get("t", 0.0) + dt
+        if m.sumindo:
+            m.f -= dt / ADERECO_S
+            if m.f <= 0:
+                self.mao = None
+            else:
+                m.estado["escala"] = m.f * m.f
+        else:
+            m.f = min(1.0, m.f + dt / ADERECO_S)
+            m.estado["escala"] = _volta(m.f)
 
     # ------------------------------------------------------------ registro
     def soltar(self, obj) -> int:
