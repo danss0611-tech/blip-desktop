@@ -317,3 +317,23 @@ def test_sinais_saem_mesmo_em_foco():
         o.sinal(0, chave)
         oc = o.tick(1, 15, QUA, em_foco=True)
         assert oc is not None and oc is SINAIS[chave].ocasiao, chave
+
+
+def test_programas_novos_pdf_email_e_edicao():
+    for exe, cat in (("AcroRd32.exe", "pdf"), ("SumatraPDF.exe", "pdf"), ("Acrobat.exe", "pdf"),
+                     ("OUTLOOK.EXE", "email"), ("olk.exe", "email"), ("thunderbird.exe", "email"),
+                     ("Photoshop.exe", "edicao"), ("gimp-2.10.exe", "edicao"), ("krita.exe", "edicao"),
+                     ("Resolve.exe", "edicao"), ("Adobe Premiere Pro.exe", "edicao")):
+        assert categoria_app(exe) == cat, exe
+        assert cat in APPS
+    assert APPS["pdf"].roteiro == "ler_junto"
+    assert categoria_app("setup.exe") is None            # instalador: fica de fora (ver o plano)
+
+
+def test_programas_novos_tem_falas():
+    import os
+    from blip_desktop.falas import carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
+    for cat in ("pdf", "email", "edicao"):
+        assert len([f for f in falas if f.gatilho == APPS[cat].gatilho]) >= 6, cat

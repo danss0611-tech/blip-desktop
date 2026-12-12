@@ -139,25 +139,28 @@ conta própria entra na lista `SOZINHO` de lá.
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
 | `freio` | jogado com força e alto, 1 em 3 vezes: liga a hélice no ar e desce devagar |
-| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_navegador` | navegador na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_musica` | player de música na frente (ele dança); numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_video` | player de vídeo na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_planilha` | Excel ou planilha na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_apresentacao` | PowerPoint ou apresentação na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_explorador` | janela de pastas do Windows na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_terminal` | terminal na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram); numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `app_paint` | Paint na frente; numa pausa (sem tecla nem mouse há 10 s), com o programa ainda na frente |
-| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
-| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir; espera uma pausa (sem tecla nem mouse há 10 s) dentro da faixa |
+| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_navegador` | navegador na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_musica` | player de música na frente (ele dança); numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_video` | player de vídeo na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_planilha` | Excel ou planilha na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_apresentacao` | PowerPoint ou apresentação na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_explorador` | janela de pastas do Windows na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_terminal` | terminal na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram); numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_paint` | Paint na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_pdf` | leitor de PDF na frente (Acrobat, SumatraPDF...): ele pega o livro dele e lê junto; fala com o livro **aberto na mão**; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_email` | Outlook ou Thunderbird na frente; cara `entediado`; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_edicao` | editor de imagem ou de vídeo na frente (Photoshop, GIMP, Krita, DaVinci...); cara `encantado`, olha de longe; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
 | `volume_max` | o volume do PC subiu até o máximo: ele tapa os ouvidos |
 | `troca_rapida` | 6 trocas de janela em 8 s: ele fica tonto |
 | `caps_lock` | Caps Lock ligado por 20 s seguidos |
@@ -4395,6 +4398,114 @@ Então eu não sei.
 ```text
 Usa mais azul.|
 Azul combina comigo.
+```
+
+## app_pdf
+
+```text
+Eu trouxe o meu.|
+Leitura em dupla.
+```
+
+```text
+Você no seu,|
+eu no meu.|
+Ninguém conta o final.
+```
+
+```text
+PDF.|
+O livro de quem
+não tem papel.
+```
+
+```text
+Lendo junto.|
+No meu ritmo.|
+Que é mais rápido.
+```
+
+```text
+Silêncio.|
+Biblioteca.
+```
+
+```text
+O meu tem figura.|
+O seu, aposto que não.
+```
+
+## app_email
+
+```text
+E-mail.|
+Nenhum é pra mim.|
+Nunca é.
+```
+
+```text
+Caixa de entrada.|
+A minha está vazia.|
+Por escolha.
+```
+
+```text
+Eu também mando carta.|
+De papel.|
+Dobrada em avião.
+```
+
+```text
+Assunto: nada.|
+Corpo: menos ainda.|
+Assinado: Blip.
+```
+
+```text
+Ninguém me manda nada.|
+Ainda bem.|
+Acho.
+```
+
+```text
+Se tiver um pra mim,|
+lê com voz de locutor.
+```
+
+## app_edicao
+
+```text
+Arte.|
+Eu fico daqui.|
+Pra não estragar.
+```
+
+```text
+Camadas.|
+Eu também tenho.|
+Uma.
+```
+
+```text
+Ficou bonito.|
+Seja lá o que for.
+```
+
+```text
+Se precisar de modelo,|
+eu tô livre.
+```
+
+```text
+Não mexo em nada.|
+Prometo.|
+Daqui nem alcanço.
+```
+
+```text
+Desfazer existe.|
+Meu comando favorito.|
+Depois de mim.
 ```
 
 ## rotina_manha

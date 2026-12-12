@@ -684,3 +684,20 @@ def test_olhar_item_em_foco_olha_a_bola_sem_sair_do_lugar(falas):
     assert all(_ENTRADA[e].mov == "fica" for e in vistos if e in _ENTRADA), vistos
     assert c.solto(ident) is b and (b.x, b.y) == onde
     assert c.mundo.x == x0
+
+
+def test_pdf_le_junto_com_o_livro_e_guarda(falas):
+    from blip_desktop.ocasioes import APPS
+    c = ator(falas)
+    c.ocasiao = APPS["pdf"]
+    assert c.encenar(Evento.OCASIAO)
+    viu_livro, x0 = False, c.mundo.x
+    for _ in range(round(20 / DT)):
+        s = c.tick(DT, None)
+        viu_livro |= s.mao is not None and s.mao[0] == "livro"
+        if c.diretora.ativa is None:
+            break
+    assert viu_livro and c.diretora.ativa is None
+    assert c.mundo.x == x0
+    assert c.ultima_fala is not None and c.ultima_fala.gatilho == "app_pdf"
+    _termina(c)

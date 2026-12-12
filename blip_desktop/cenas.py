@@ -1447,6 +1447,27 @@ def _revisar_com_lupa(ator, oc):
     yield segundos(1.5)
 
 
+@roteiro("ler_junto")
+def _ler_junto(ator, oc):
+    """Leitor de PDF na frente: ele pega o livro do bolso e lê ao lado, quieto; comenta com o
+    livro aberto na mão e guarda."""
+    a = ator.animador
+    est = ator.segurar("livro", "ambas", pagina=0.0)
+    a.maos_cena(*LIVRO_MAOS)
+    yield segundos(0.5)
+    for linha in range(3):                           # lê três linhas, sem cochilo e sem sorteio
+        a.olhar_para(-0.55, 0.5 + 0.12 * linha, 0.3)
+        yield segundos(0.2)
+        a.olhar_para(0.55, 0.5 + 0.12 * linha, 1.0)
+        yield segundos(0.8)
+    yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    est["aberto"] = False
+    yield segundos(0.3)
+    ator.guardar()
+    a.maos_cena(None, None)
+    yield segundos(0.3)
+
+
 @roteiro("dancar")
 def _dancar_ouvindo(ator, oc):
     ator.dizer(oc.gatilho)

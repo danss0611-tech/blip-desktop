@@ -47,9 +47,16 @@ for _cat, _nomes in {
                "googlemeet.exe gotomeeting.exe",
     "gerenciador": "taskmgr.exe",
     "paint": "mspaint.exe paintstudio.view.exe",
+    "pdf": "acrord32.exe acrobat.exe sumatrapdf.exe foxitpdfreader.exe foxitpdfeditor.exe "
+           "pdfxedit.exe",
+    "email": "outlook.exe olk.exe thunderbird.exe hxoutlook.exe",
+    "edicao": "photoshop.exe illustrator.exe gimp-2.10.exe gimp-3.0.exe krita.exe inkscape.exe "
+              "affinityphoto.exe affinityphoto2.exe affinitydesigner2.exe paintdotnet.exe "
+              "afterfx.exe resolve.exe kdenlive.exe shotcut.exe",
 }.items():
     for _n in _nomes.split():
         EXES[_n] = _cat
+EXES["adobe premiere pro.exe"] = "edicao"          # o único nome com espaço
 
 APPS: dict[str, Ocasiao] = {
     "editor": Ocasiao("app_editor", "app_editor", "lupa"),
@@ -63,6 +70,9 @@ APPS: dict[str, Ocasiao] = {
     "chat": Ocasiao("app_chat", "app_chat", cara="segredo"),
     "gerenciador": Ocasiao("app_gerenciador", "app_gerenciador", cara="pego"),
     "paint": Ocasiao("app_paint", "app_paint", cara="animado"),
+    "pdf": Ocasiao("app_pdf", "app_pdf", "ler_junto"),
+    "email": Ocasiao("app_email", "app_email", cara="entediado"),
+    "edicao": Ocasiao("app_edicao", "app_edicao", cara="encantado"),
 }
 
 DWELL_APP_S = 6.0          # tempo no programa antes de comentar (Alt+Tab passando não vale)
