@@ -275,7 +275,6 @@ class Comportamento:
         self._guardar_alvo: int | None = None
         self._recolhendo = False                   # a cena em curso veio do recolhimento
         self.manchas = Manchas()
-        self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
         self.superficie = None                    # topo da janela ativa, se dá para sentar
         self._ativa: InfoJanela | None = None
@@ -302,6 +301,10 @@ class Comportamento:
     @property
     def _soltos(self) -> dict[int, _Solto]:
         return self.objetos.soltos
+
+    @property
+    def _reservados(self) -> set[str]:
+        return self.objetos.reservados
 
     @property
     def _arrasto(self) -> _Arrasto | None:
@@ -678,19 +681,10 @@ class Comportamento:
 
     def nomes_fora(self) -> set[str]:
         """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
-        fora = {self._nome_menu(s.obj) for s in self._soltos.values() if s.do_menu and not s.sumindo}
-        fora |= self._reservados
+        fora = self.objetos.nomes_fora()
         if self.chapeu.lugar != "fora" and self.chapeu.modelo:      # na cabeça ou na mão
             fora.add(_chapeus.menu_de(self.chapeu.modelo))
-        for s in self._soltos.values():             # o que está dentro de uma carta ou caixa na tela
-            if isinstance(s.obj, (Carta, CaixaPapelao)) and not s.sumindo:
-                fora |= correio.menus_dentro(s.obj.conteudo)
         return fora
-
-    @staticmethod
-    def _nome_menu(obj) -> str:
-        """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
-        return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
 
     def _revelados(self) -> set[str]:
         """Chapéus ganhos que já tiveram a cena de chapéu novo (o pendente ainda é surpresa)."""

@@ -1,4 +1,5 @@
-"""Os objetos soltos na tela: o registro, o arrasto do mouse, o que ficou esquecido no chão.
+"""Os objetos soltos na tela: o registro, o arrasto do mouse, o que ficou esquecido no chão
+e o que do inventário está fora dele.
 
 Python puro (sem Qt). O `Comportamento` guarda um `Objetos` e anda pelo registro dele no
 passo dos adereços (física, falas, correio, susto e sumiço ficam lá). O que vem de fora
@@ -9,7 +10,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable
 
-from .aderecos import BombaTinta
+from . import chapeus as _chapeus
+from . import correio
+from .aderecos import BombaTinta, CaixaPapelao, Carta, Chapeu
 
 
 @dataclass
@@ -26,6 +29,11 @@ class Solto:
     do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
 
 
+def nome_menu(obj) -> str:
+    """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
+    return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
+
+
 @dataclass
 class Arrasto:
     ident: int
@@ -39,6 +47,7 @@ class Objetos:
         self.soltos: dict[int, Solto] = {}
         self.ultimo_id = 0
         self.arrasto: Arrasto | None = None          # o solto na mão do mouse (ou só apertado)
+        self.reservados: set[str] = set()            # itens do menu fora da tela, mas em uso (skate nos pés)
 
     # ------------------------------------------------------------ registro
     def soltar(self, obj) -> int:
@@ -68,6 +77,17 @@ class Objetos:
         """O arrasto acaba se era deste solto."""
         if self.arrasto is not None and self.arrasto.ident == ident:
             self.arrasto = None
+
+    # ------------------------------------------------------------ inventário
+    def nomes_fora(self) -> set[str]:
+        """Objetos do inventário fora dele: na tela, reservados (em uso fora da tela) e dentro
+        de uma carta ou caixa na tela. O chapéu na cabeça dele o `Comportamento` junta."""
+        fora = {nome_menu(s.obj) for s in self.soltos.values() if s.do_menu and not s.sumindo}
+        fora |= self.reservados
+        for s in self.soltos.values():
+            if isinstance(s.obj, (Carta, CaixaPapelao)) and not s.sumindo:
+                fora |= correio.menus_dentro(s.obj.conteudo)
+        return fora
 
     # ------------------------------------------------------------ esquecidos
     @staticmethod
