@@ -366,3 +366,29 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   antes), com frequência e tamanho proporcionais à velocidade — custo se errado: no contato o
   corpo desce como na respiração (os pés passam um pouco da linha da base); se incomodar, o
   contato só alarga (sx) e não desce.
+
+## Objetos e vida (2026-12-12)
+
+Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Partes 1 e 2).
+
+- **O recolher não conta o que a pessoa fez (`_Pegavel.guarda_algo`)** — papel com texto,
+  rabisco desenhado, avião com papel dentro, carta ou caixa com coisas e caixa embrulhada nunca
+  são recolhidos sozinhos; a pessoa guarda quando quiser. Guardar recria o item vazio, então
+  recolher era apagar — custo se errado: esses itens ficam no chão até a pessoa guardar.
+- **Pausa = 15 s sem tecla nem mouse (`Comportamento.pausa`, o `MEXENDO_S` dos atos)** para
+  tudo que ele começa sozinho fora do diretor: recolher, chapéu novo, troca do dia, marco,
+  pergunta do nome, falas e cena pendentes da rede, atualização automática. O `BUSCAR_CHAPEU`
+  fica fora (o chapéu caiu porque a pessoa jogou ou puxou) — custo se errado: essas coisas
+  chegam alguns segundos mais tarde.
+- **Fala de rede "provocada" não espera a pausa** — a regra vale para o que chega sozinho
+  (carta, caixa, avião, vizinho); o que responde ao que a pessoa acabou de fazer (abriu a carta,
+  rasgou o presente, fechou o rabisco, escolheu o nome, o resultado do envio que ela fez) sai
+  quando ele está livre, como antes. Esperar 15 s depois de um clique leria como fala solta —
+  custo se errado: um comentário de correio sai com a pessoa ainda mexendo.
+- **Atualização: `definir_atualizacao(..., pedida=True)` por padrão** — o app passa
+  `pedida=Atualizador.manual` (falso na procura automática, que então espera a pausa). O padrão
+  verdadeiro mantém a cena imediata para quem não diz de onde veio (os testes da cena) — custo
+  se errado: um chamador novo que esquecer o parâmetro começa a cena com a pessoa digitando.
+- **Marco só conta como comentado se a fala saiu** — com fôlego, silêncio, tela cheia ou fala
+  faltando, ele tenta de novo depois de `MARCO_GAP_S`. Com "silenciar" ligado ele tenta a cada
+  10 min, de graça — custo se errado: nenhum.

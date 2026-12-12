@@ -170,6 +170,9 @@ custa se estiver errado).
   caixa embrulhada.
 - [ ] Commit: `fix: ele não guarda (e apaga) papel escrito, rabisco, carta ou caixa com coisas`.
 
+> **Nota da execução:** o teste compara o que a pessoa fez (texto, pontos, conteúdo, embrulho),
+> não o `estado_desenho` inteiro: a caixa embrulhada balança (`balanco`) depois de embrulhar.
+
 ## Task 2: nada que ele começa sozinho sai com a pessoa digitando
 
 **Files:** `blip_desktop/comportamento.py` (`tick`, `_marco_passo`, `_rede_passo`,
@@ -200,6 +203,24 @@ custa se estiver errado).
 - [ ] Commits: `fix: recolher, chapéu novo, troca do dia e marco esperam a pausa`,
   `fix: pergunta do nome e pendências da rede esperam a pausa`,
   `fix: marco não se perde quando o fôlego barra a fala`.
+
+> **Nota da execução:**
+> - A atualização automática entrou no segundo commit (`... e atualização automática esperam a
+>   pausa`). O `Comportamento` não sabia se a procura foi pedida: o `Atualizador` guarda
+>   `manual` e o app passa `pedida=at.manual`; sem o parâmetro vale "pedida" (a cena imediata
+>   de hoje).
+> - As falas da rede que respondem ao que a pessoa acabou de fazer (abrir carta, rasgar presente,
+>   fechar o rabisco, escolher o nome, resultado do envio) são `provocada=True` e não esperam a
+>   pausa (decisão registrada).
+> - Testes existentes que contavam com a cena logo que ele ficava livre ganharam a espera de
+>   15 s: `test_setima_cutucada_da_bone`, `test_pendente_que_ja_esta_na_tela_sai_da_fila`,
+>   `test_pendente_que_ja_esta_na_cabeca_conta_como_feito`,
+>   `test_chapeu_novo_cancelado_vai_para_a_cabeca` e a fixture do `test_correio.py` (20 s sem
+>   tocar em nada). `test_arremesso_conta_e_comenta_marco` e `test_um_marco_por_vez_com_folga`
+>   ganharam a fala do marco no banco: sem ela o marco agora fica pendente (é o conserto).
+> - `simular.py` depois: nenhuma dessas cenas começada digitando. Sobrou uma `OCASIAO` de
+>   programa (`app_editor`) na semente 1 com itens: as ocasiões usam o foco de 10 s, não a pausa
+>   de 15 s (fora da lista desta task; ver Task 11).
 
 ## Task 3: o recolher paga orçamento; o que está perto espera a ausência
 
