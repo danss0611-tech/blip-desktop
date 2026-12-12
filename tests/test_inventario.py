@@ -1244,3 +1244,25 @@ def test_skate_esquecido_sem_orcamento_nem_volta_nem_guarda(comp, monkeypatch):
     _esgotar_anda(comp)
     vistas = _cenas(comp, 60.0)
     assert E.SKATE not in vistas and E.GUARDAR not in vistas and "skate" in comp.nomes_fora()
+
+
+# ------------------------------------------------------------------ a entrega cancela o micro
+def _espiar_falar_solto(comp):
+    pedidos = []
+    orig = comp._falar_solto
+    comp._falar_solto = lambda g, chance=1.0: pedidos.append(g) or orig(g, chance)
+    return pedidos
+
+
+def test_entregar_durante_um_micro_interrompe_o_micro(comp):
+    pedidos = _espiar_falar_solto(comp)
+    assert comp.diretora.iniciar(Evento.PISCADELA, comp)
+    _entregar(comp)
+    assert comp.diretora.ativa == Evento.SKATE and "skate_depois" not in pedidos
+
+
+def test_entregar_durante_uma_cena_de_item_continua_barrado(comp):
+    pedidos = _espiar_falar_solto(comp)
+    assert comp.diretora.iniciar(Evento.BOLA, comp)
+    _entregar(comp)
+    assert comp.diretora.ativa == Evento.BOLA and "skate_depois" in pedidos

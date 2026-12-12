@@ -132,6 +132,12 @@ def categoria(ev: Evento) -> Categoria:
     return _ENTRADA[ev].cat
 
 
+def e_micro(ev: Evento | None) -> bool:
+    """Micro do catálogo (o que fica fora dele, como GUARDAR ou PIPA, não é)."""
+    e = _ENTRADA.get(ev)
+    return e is not None and e.cat == Categoria.MICRO
+
+
 def noite(hora: int) -> bool:
     return hora >= 22 or hora < 4
 

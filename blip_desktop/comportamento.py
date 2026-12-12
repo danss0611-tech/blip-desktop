@@ -38,7 +38,7 @@ from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
-from .diretor import MEXENDO_S, Contexto, Diretor, Evento, noite
+from .diretor import MEXENDO_S, Contexto, Diretor, Evento, e_micro, noite
 from .fala import Locutor, Marca, preparar
 from .folego import Folego, sozinho
 from .movimento import em_foco
@@ -1047,10 +1047,16 @@ class Comportamento:
         return abs(gx - self.mundo.x) < self.lado and chao - 2 * self.lado <= gy <= chao + 4
 
     def _pode_receber(self) -> bool:
-        """Dá para entregar algo a ele agora? (acordado, no chão, sem cena nem botão)"""
-        return (self._sono == "acordado" and self.diretora.ativa is None and self._botao is None
+        """Dá para entregar algo a ele agora? (acordado, no chão, sem cena nem botão). Um micro
+        em curso (piscar, coçar...) não segura a entrega: ele é interrompido."""
+        ativa = self.diretora.ativa
+        if not (self._sono == "acordado" and (ativa is None or e_micro(ativa)) and self._botao is None
                 and self._chegada is None and not self._tela_cheia and self.mundo.estado == "chao"
-                and not self.mundo.no_ar)
+                and not self.mundo.no_ar):
+            return False
+        if ativa is not None:
+            self.diretora.cancelar("entrega")
+        return True
 
     def _entregar_pipa(self, ident: int) -> bool:
         """O dono soltou a linha encostado nele: ele assume a linha e empina."""
