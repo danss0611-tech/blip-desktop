@@ -34,10 +34,15 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `guarda_roupa.py` (qual cena de chapéu vem agora: chapéu novo, troca do dia, troca sorteada),
   `skate.py` (o pedido da cena do skate, onde ele larga o skate ao descer e o susto do skate
   arremessado), `linhas.LinhasPipa` (a linha de cada pipa: quem segura, cortar, agarrar, o
-  pedaço que some), `postagem.py` (o que sai para a rede, o que espera na tela, onde chega o
+  pedaço que some), `piscada.py` (a piscada lenta com o cursor parado perto, com sorteio próprio
+  que não gasta o rng das cenas), `brincadeiras.py` (cócegas, rodinha do mouse e os pontos
+  secretos do clique: ponta da antena e patinha; as reações usam a mesma interface das cenas),
+  `postagem.py` (o que sai para a rede, o que espera na tela, onde chega o
   que vem de fora e as falas do resultado e da leitura; o formato do que viaja é o `correio`). Coisa nova vira sistema; o `Comportamento` não cresce mais.
-- **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose),
-  `corpo.py` (desenho: contorno escuro, sombra de contato quando `Quadro.no_chao`).
+- **O corpo**: `mundo.py` (onde ele está, física), `animacao.py` + `rosto.py` (cara e pose; o
+  `rosto.py` também tem a geometria pura do quadro, como `ponta_antena_u`, que o desenho e o
+  clique usam), `corpo.py` (desenho: contorno escuro, sombra de contato quando `Quadro.no_chao`,
+  que o `Comportamento` atualiza a cada quadro pelo estado do mundo).
 - **O balão**: `balao.py` (fala e pensamento) com duas paletas, escura (vidro leve) e clara
   (opaca); no automático o app escolhe pelo tema do Windows (`sinais_win.ler_tema_claro`, no
   máximo 1×/min). O inventário e o `balao_form.py` usam a mesma pintura (`pintar_vidro`,
@@ -92,7 +97,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   si é `blip_desktop/atualizacao.py` (procura, baixa, agenda) e a cena `ATUALIZAR` em `cenas.py`.
 - **Folhas de conferência:** `python ferramentas/folha.py caras SAIDA.png` (todas as caras),
   `... gif SAIDA.gif troca` (troca de humor), `... cena SAIDA.gif BOLA` (uma cena do diretor) e
-  `... balao SAIDA.png [escuro|claro]` (o balão em todas as posições, entrada e saída),
+  `... balao SAIDA.png [escuro|claro]` (o balão em todas as posições, entrada e saída) ou
+  `... balao SAIDA.png [escuro|claro] ID [ID...]` (falas de verdade pelo id, ex.:
+  `app_pdf-3 carta_lida-4`, no tamanho de 64 px: para conferir fala nova),
   `... fundos SAIDA.png [ESCALA] [LADO]` (caras e chapéus sobre 5 fundos, do branco ao azul),
   `... idle SAIDA.png` (8 s parado: quadros e gráficos de respiração, LED e antenas),
   `... comparar ANTES.png DEPOIS.png SAIDA.png` (um em cima do outro) e

@@ -29,11 +29,21 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   programa ao Windows.
 
 **Novo**
+- **Mais vida no lugar** enquanto você trabalha: pensa, suspira, se embala, ajeita o chapéu e
+  lustra o visor, sem sair do lugar e sem falar. Com o cursor parado perto, às vezes pisca
+  devagar.
+- **Brinquedos**: cócegas (o cursor indo e voltando em cima dele) e a rodinha do mouse em cima
+  dele. E ele tem um ou dois lugares que respondem diferente ao clique.
+- **Mais programas**: lê junto com o leitor de PDF (com o livro dele), comenta o e-mail e
+  admira de longe os editores de imagem e de vídeo.
 - **Janela de opções** (Geral, Escritório, Privacidade); a bandeja ficou só com as ações rápidas.
 - **Primeira abertura** com duas perguntas: pode ver o tipo de programa? quer achar outros Blips?
 - **Arara de acessórios**: no inventário, o cabide abre uma arara com os chapéus.
 
 **Por baixo**
+- Falas do correio e da rede sem instrução de mouse, sem emoji e sem artigo antes do nome
+  ("de Ana", não "do Ana").
+- O rabisco em miniatura gasta metade para desenhar.
 - Log de erros em `%APPDATA%\BlipDesktop\logs\blip.log` (só no seu PC).
 - A config guarda a gravação anterior em `config.bak.json` e volta por ela se estragar.
 - Pacote 40 MB menor (sobras do Qt fora).

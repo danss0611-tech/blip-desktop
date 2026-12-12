@@ -444,3 +444,49 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
   do inventário parado a até 3 lados; sem item, o sorteio fica idêntico ao de antes (teste) —
   custo se errado: com um item perto ele olha para ele de vez em quando mesmo em foco (é o
   objetivo: só olhar, sem andar nem falar).
+
+## Semana 1 do caderno (2026-12-12, plano `2026-12-12-semana-1.md`)
+
+- **Micros mudos novos com peso baixo (A1, A6)** — `PENSAR` 6, `SUSPIRAR` 5, `EMBALAR` 5,
+  `AJEITAR_CHAPEU` 5 (só com chapéu na cabeça, filtro no `_contexto`), `LUSTRAR` 4; todos `M`,
+  `fica`, sem fala. Em foco eles dobram o rodízio (eram 7 micros no lugar); fora do foco tiram
+  ~18% do peso dos micros de antes. O `EMBALAR` é um efeito novo (`Efeito.EMBALO`) e não o
+  `BALANCO`, porque o `BALANCO` desenha a nota do cantarolar (seria o ato `CANTAROLAR` em
+  miniatura). Mudam as sequências do diretor com a mesma semente (o `simular.py` das 3
+  sementes: anda/h 3,0 · 1,5 · 4,5 e cruza/h 0,5 · 0 · 0,5, iguais ou abaixo da Task 11 do
+  objetos-e-vida) — custo se errado: baixar os pesos; nada fora do lugar muda.
+- **Piscada lenta com sorteio próprio (A2)** — `piscada.py` tira a semente do estado do rng
+  compartilhado sem gastá-lo (como a respiração) e a piscada fica **por cima** da comum, sem
+  mexer no ritmo dela: o diretor, as cenas e as falas seguem a mesma sequência com ou sem ela
+  (teste). Só com o cursor parado perto (o raio da atenção) há 3 s, livre, ~1 a cada 40 s com
+  25 s de recarga — custo se errado: rara demais para notar; mexer na `MEDIA_S`.
+- **Brinquedos fora do orçamento (C1, C2, C6)** — cócegas, rodinha e pontos secretos são
+  provocados no instante (como o clique) e não andam: reação de cara e corpo, no lugar. Valem
+  acordado, sem botão, sem tela cheia e sem cena (micro pode). A lógica e as reações ficam em
+  `brincadeiras.py` (usa a interface das cenas); o `Comportamento` só repassa o cursor, a rodinha
+  e o toque — custo se errado: nenhum no orçamento; se as cócegas dispararem sem querer (cursor
+  passando por cima), subir `COCEGAS_TROCAS`.
+- **A ponta da antena passa a pegar clique** — `acerta` ganhou a ponta da antena à vista (sem
+  chapéu, sem hélice). Antes o clique ali já era engolido pela janela dele (pixel opaco) e não
+  fazia nada. A conta da ponta saiu do `corpo.py` para `rosto.ponta_antena_u` (pura), e o
+  desenho e o clique usam a mesma — custo se errado: o alvo de clique dele cresce ~2,6 u em volta
+  de cada LED.
+- **Patinha, não pé** — o ponto secreto de baixo é a mão em repouso (decisão da embaixadinha:
+  ele não tem pé); o clique ali faz o `toque` do lado e cara feliz. Antena e patinha contam na
+  memória (`cutucadas`) mas ficam fora do "insistente" (não irritam).
+- **A rodinha só dentro dele** — `JanelaBlip.wheelEvent` aceita só com `acerta`; fora, ignora.
+  Como o clique, a rodinha em cima dos pixels dele já não chegava a quem estava embaixo.
+- **Sem voz de tutorial nas falas (F5)** — saíram "Botão direito para mandar", "Clica no papel"
+  e companhia (13 falas) e os emojis da rede; o caminho para mandar está no `LEIA-ME` e no botão
+  direito, que é o gesto comum. Testes novos guardam: sem "botão direito"/"clica n...", sem emoji,
+  sem xingamento a outro Blip — custo se errado: quem nunca abre o menu do item não descobre o
+  correio; aí entra uma dica (tooltip) na primeira carta, não fala.
+- **`{nome}` sem artigo (F6)** — "de {nome}", "para {nome}", "{nome} mandou"; "Agora ele te
+  deve uma" virou "Agora te devem uma". Teste novo proíbe `o/do/no/pro/pelo/ao {nome}`.
+- **PDF lê junto com o livro do bolso** — o roteiro `ler_junto` usa o livro dele (não o da pessoa
+  no chão) e não sorteia nada (sem cochilo), para a ocasião não mudar o rng. Instalador
+  (`setup.exe`/`msiexec.exe`) ficou de fora: roda elevado e às vezes o Windows não dá o nome; e o
+  "instalando? confio" fala do que a pessoa faz no PC dela.
+- **Miniatura do rabisco em cache** — um `QPainterPath` por cor, montado uma vez por conteúdo
+  (até 16 desenhos guardados); pintar caiu de ~0,49 para ~0,22 ms (bancada fora do
+  repositório, o mesmo desenho 300 vezes). Na folha, antes e depois iguais.

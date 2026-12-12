@@ -50,8 +50,9 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
 - **Reage ao que você está fazendo** (ele só lê: do programa só a categoria, do que você copia só
   quantas vezes, do teclado só a luz do Caps Lock):
   - **programa na frente** (na primeira pausa depois de uns segundos nele, com folgas): editor de texto (Bloco de
-    Notas, Word, Obsidian...) ele "revisa" com a lupa; música, ele dança; também navegador, vídeo,
-    planilha, apresentação, pastas, terminal, chat, Gerenciador de Tarefas e Paint;
+    Notas, Word, Obsidian...) ele "revisa" com a lupa; música, ele dança; leitor de PDF, ele lê
+    junto com o livro dele; também navegador, vídeo, planilha, apresentação, pastas, terminal,
+    chat, e-mail, editor de imagem ou de vídeo, Gerenciador de Tarefas e Paint;
   - **reunião**: com o **microfone ou a câmera em uso** por qualquer programa, com Teams/Zoom na
     frente, em modo de apresentação ou com "Não incomodar" do Windows, ele **fica quieto**: sem
     balão e sem começar nada, só respira e olha de canto. Volta 20 s depois e, se foi uma reunião
@@ -97,6 +98,8 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
 | Arrastar e jogar | voa e quica; de muito alto, leva um susto |
 | Sacudir enquanto arrasta | fica tonto |
 | Deixar o mouse parado em cima | fica curioso |
+| Passar o cursor para lá e para cá em cima dele | cócegas: ele treme feliz |
+| Girar a rodinha do mouse em cima dele | as antenas balançam para o lado do giro; rápido demais, fica tonto |
 | Clicar na bola ou no avião soltos | peteleco: a bola pula, o avião cai |
 | Botão direito na cabeça | abre o **inventário**: um balão com 3 objetos à vista e setas `‹ ›` (ou a rodinha do mouse) para ver os outros; a lista dá a volta. Tem Bola, Livro, Avião de papel, Balão, Skate, Pipa, Tinta, Papel, Carta e Caixa |
 | **Cabide** no inventário (quando já tem chapéu) | clicar nele (ou na setinha) abre a **arara de acessórios**: uma coluna que cresce do próprio inventário, em cima do cabide, com os chapéus ganhos; arraste um dali como qualquer objeto. Clicar de novo recolhe. A setinha `^` no alto (ou a rodinha) mostra os próximos |
