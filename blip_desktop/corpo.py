@@ -15,8 +15,9 @@ from .animacao import Quadro
 from .desenho_chapeus import desenhar_chapeu
 from .estilo import COR_CONTORNO, CONTORNO_U
 from .rosto import (
-    ANT_DX, ANT_LEN, BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
-    OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, olho_virado, palp_cobre,
+    BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
+    OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, base_antena_u, olho_virado, palp_cobre,
+    ponta_antena_u,
 )
 
 COR_CABECA = (200, 206, 220)
@@ -81,17 +82,11 @@ def _geo_cabeca(R: Rosto):
 
 
 def base_antena(R: Rosto, s: int) -> QPointF:
-    _, y, *_ = _geo_cabeca(R)
-    return QPointF(CENTRO_X + s * ANT_DX * R.sx + R.virar * 1.0, y + 0.4)
+    return QPointF(*base_antena_u(R, s))
 
 
 def ponta_antena(q: Quadro, s: int) -> QPointF:
-    b = base_antena(q.rosto, s)
-    queda = q.rosto.queda_e if s < 0 else q.rosto.queda_d
-    bal = q.balanco[0] if s < 0 else q.balanco[1]
-    ang = math.radians(s * (18 + queda * 55) + bal)
-    comp = ANT_LEN - max(0.0, queda) * 0.7
-    return QPointF(b.x() + comp * math.sin(ang), b.y() - comp * math.cos(ang))
+    return QPointF(*ponta_antena_u(q.rosto, q.balanco[0] if s < 0 else q.balanco[1], s))
 
 
 # ---------------------------------------------------------------- desenho

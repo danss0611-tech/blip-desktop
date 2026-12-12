@@ -110,6 +110,21 @@ class Rosto:
     queda_d: float = 0.0
 
 
+def base_antena_u(R: Rosto, s: int) -> tuple[float, float]:
+    """Onde a antena do lado `s` (-1 esquerda, 1 direita) sai da cabeça, em u do quadro."""
+    return CENTRO_X + s * ANT_DX * R.sx + R.virar * 1.0, CAB_BASE - CAB_A * R.sy + 0.4
+
+
+def ponta_antena_u(R: Rosto, balanco: float, s: int, antenas: float = 1.0) -> tuple[float, float]:
+    """A ponta da antena (o LED), em u do quadro: o desenho e o clique usam a mesma conta.
+    `balanco` em graus (Quadro.balanco do lado); `antenas` < 1 encolhe (chapéu), > 1 estica."""
+    bx, by = base_antena_u(R, s)
+    queda = R.queda_e if s < 0 else R.queda_d
+    ang = math.radians(s * (18 + queda * 55) + balanco)
+    comp = (ANT_LEN - max(0.0, queda) * 0.7) * antenas
+    return bx + comp * math.sin(ang), by - comp * math.cos(ang)
+
+
 def _ambos(r: Rosto, **kw) -> None:
     for o in r.olhos:
         for k, v in kw.items():

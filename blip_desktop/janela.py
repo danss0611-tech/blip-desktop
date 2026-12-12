@@ -2,8 +2,9 @@
 
 Sem moldura, sempre por cima, sem foco e sem botão na barra de tarefas. O
 fundo é transparente (no Windows o clique em pixel transparente passa para
-quem está embaixo) e, por garantia, o clique só vale dentro da cabeça ou do
-chapéu na cabeça (`acerta`; puxar o chapéu tira ele).
+quem está embaixo) e, por garantia, o clique só vale dentro da cabeça, do
+chapéu na cabeça ou da ponta da antena (`acerta`; puxar o chapéu tira ele). A rodinha do mouse
+em cima dele é brinquedo (`Comportamento.rodinha`).
 """
 from __future__ import annotations
 
@@ -104,3 +105,12 @@ class JanelaBlip(QWidget):
             self._apertado = False
             g = ev.globalPosition()
             self._comp.soltar_botao(g.x(), g.y())
+
+    def wheelEvent(self, ev) -> None:
+        """Rodinha em cima dele: brinquedo (as antenas giram); fora dele, nada."""
+        g = ev.globalPosition()
+        if not self._comp.acerta(g.x(), g.y()):
+            ev.ignore()
+            return
+        ev.accept()
+        self._comp.rodinha(ev.angleDelta().y())

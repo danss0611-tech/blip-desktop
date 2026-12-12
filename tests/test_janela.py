@@ -420,3 +420,25 @@ def test_sombra_de_contato_so_quando_pisa_em_algo():
     comp.mundo.estado = "chao"
     motor.quadro()
     assert motor._janela._quadro.no_chao
+
+
+def _roda(j, local, delta=120):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QWheelEvent
+    glob = j.mapToGlobal(local)
+    ev = QWheelEvent(QPointF(local), QPointF(glob), QPoint(0, 0), QPoint(0, delta),
+                     Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                     Qt.ScrollPhase.NoScrollPhase, False)
+    j.wheelEvent(ev)
+    return ev
+
+
+def test_rodinha_so_dentro_dele():
+    comp, j, s = preparar()
+    giros = []
+    comp.rodinha = lambda delta: giros.append(delta)
+    fora = _roda(j, QPoint(2, 2))
+    assert giros == [] and not fora.isAccepted()
+    x, y, w, h = comp.cabeca()
+    dentro = _roda(j, QPoint(round(x + w / 2) - j.x(), round(y + h / 2) - j.y()), -240)
+    assert giros == [-240] and dentro.isAccepted()

@@ -218,6 +218,7 @@ class Animador:
         self._seguir: Ponto | None = None
         self._piscando, self._inicio_piscar = False, 0.0
         self._lenta_inicio: float | None = None
+        self._led_aceso_ate, self._led_aceso_dur = 0.0, 1.0
         self._espera_piscar = self._rng.uniform(1.2, 3.5)
         self._efeito, self._efeito_inicio, self._efeito_dur = Efeito.NENHUM, 0.0, 0.0
         self._prox_bocejo = self._rng.uniform(6, 12)
@@ -297,6 +298,15 @@ class Animador:
 
     def seguir(self, alvo: Ponto | None) -> None:
         self._seguir = alvo
+
+    def acender_led(self, segundos: float) -> None:
+        """O LED das antenas acende e apaga uma vez, devagar."""
+        self._led_aceso_ate, self._led_aceso_dur = self.t + segundos, segundos
+
+    def girar_antenas(self, graus_s: float) -> None:
+        """Empurra o balanço das antenas (a rodinha do mouse): a mola delas volta sozinha."""
+        for m in self._bal_m:
+            m.v += graus_s
 
     def piscar_devagar(self) -> None:
         """Fecha os olhos bem devagar e abre (a piscada lenta de quem está à vontade)."""
@@ -496,6 +506,8 @@ class Animador:
         cor = {Humor.CORACAO: COR_ROSA, Humor.INDISPOSTO: COR_OLHOS_INDISPOSTO}.get(hm, COR_OLHOS)
         if gesto == Gesto.DANCAR:                   # sobe a 1,0 no tempo da batida do corpo
             led = max(led, 0.6 + 0.4 * (0.5 + 0.5 * math.sin(t * 8)))
+        if t < self._led_aceso_ate:                 # acende e apaga devagar (sem piscar de alarme)
+            led = max(led, math.sin(math.pi * (1 - (self._led_aceso_ate - t) / self._led_aceso_dur)))
 
         # falando: cada sílaba acende o LED e aperta os olhos
         abertura = fator_piscar

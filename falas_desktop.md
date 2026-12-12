@@ -56,6 +56,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | `acordou` | clicaram nele enquanto dormia |
 | `noite` | à noite (22h–4h), no lugar de parte das falas sozinho |
 | `carinho` | seguraram o clique em cima dele |
+| `cocegas` | o cursor foi e voltou rápido em cima dele, sem clicar (1 em 3 vezes); cara `feliz`, tremendo |
 | `insistente` | do 3º ao 6º clique seguido, uma por clique, nesta ordem |
 | `easter` | 7º clique seguido |
 | `dormir` | vai dormir (ninguém mexe no mouse faz tempo); já está sonolento, pegando no sono |
@@ -1165,6 +1166,40 @@ girar a hélice à toa.
 ```text
 Modo noturno ativado.|
 Seu juízo, não.
+```
+
+## cocegas
+
+```text
+Para.|
+Para.|
+Tá, mais um pouco.
+```
+
+```text
+Isso é cócega?|
+Robô não sente cócega.|
+Sente um pouco.
+```
+
+```text
+Robô não ri.|
+Isso foi um ruído.
+```
+
+```text
+Ei.|
+Esse cursor tem dedo?
+```
+
+```text
+Não conta pra ninguém|
+que funcionou.
+```
+
+```text
+Cócega em horário comercial.|
+Ousado.
 ```
 
 ## carinho

@@ -28,6 +28,7 @@ from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PIST
 from . import rabisco as grade_rabisco
 from . import arara as _arara
 from . import chapeus as _chapeus
+from .brincadeiras import Brincadeiras, ponto_secreto
 from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
 from .textos import t as texto
@@ -196,6 +197,7 @@ class Comportamento:
         self.sossego = Sossego()                    # "Sossegar por 1 hora" (bandeja): quieto também
         self.atividade = Atividade()                # teclado: não dorme com você digitando
         self.piscada = PiscadaLenta(self._rng)      # cursor parado perto: às vezes pisca devagar
+        self.brincadeiras = Brincadeiras()          # cócegas, rodinha e pontos secretos
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
@@ -333,10 +335,11 @@ class Comportamento:
         return qx + CENTRO_X * u, qy + OLHO_Y * u
 
     def acerta(self, gx: float, gy: float) -> bool:
-        """O clique cai na cabeça ou no chapéu na cabeça."""
+        """O clique cai na cabeça, no chapéu na cabeça ou na ponta de uma antena à vista."""
         if self.mundo.sumido:
             return False
-        return self._na_cabeca(gx, gy) or self._no_chapeu(gx, gy)
+        return (self._na_cabeca(gx, gy) or self._no_chapeu(gx, gy)
+                or ponto_secreto(*self.ponto_u(gx, gy), self._quadro) == "antena")
 
     def _na_cabeca(self, gx: float, gy: float) -> bool:
         x, y, w, h = self.cabeca()
@@ -2121,7 +2124,7 @@ class Comportamento:
             return
         if b.ignorar or b.carinho or self._t - b.t0 >= TOQUE_S:
             return
-        self._toque()
+        self._toque(b.x0, b.y0)
 
     def _sortear_freio(self) -> bool:
         return self._rng.randrange(FREIO_CHANCE) == 0
@@ -2141,10 +2144,15 @@ class Comportamento:
             self._voo = None                      # pousa de hélice: nada de "jogado"
             self.dizer("freio")
 
-    def _toque(self) -> None:
+    def _toque(self, gx: float, gy: float) -> None:
         self._contar("cutucadas")
         if self.locutor.falando:
             self.locutor.completar()
+            return
+        ux, uy = self.ponto_u(gx, gy)
+        ponto = ponto_secreto(ux, uy, self._quadro)
+        if ponto is not None:                        # antena ou patinha: fora da conta do "insistente"
+            self.brincadeiras.tocar(self, ponto, ux)
             return
         t = self._t
         seguida = t - self._ultima_cutucada < CUTUCADA_SEGUIDA_S
@@ -2168,6 +2176,15 @@ class Comportamento:
             self._segredos_passo("cutucada_7")
         else:
             self.expressao("recusando")
+
+    def _pode_brincar(self) -> bool:
+        ativa = self.diretora.ativa
+        return (self._sono == "acordado" and self._botao is None and self.mundo.estado != "arrastado"
+                and not self._tela_cheia and (ativa is None or e_micro(ativa)))
+
+    def rodinha(self, delta: float) -> str | None:
+        """Rodinha do mouse girada em cima dele (o Qt manda 120 por passo)."""
+        return self.brincadeiras.rodinha(self, self._t, delta / 120.0, self._pode_brincar())
 
     def _carinho(self) -> None:
         self._contar("carinhos")
@@ -2428,6 +2445,9 @@ class Comportamento:
         if self.sossego.passo(self._t) == "acabou":      # volta sem fala: o fim não é motivo
             self._falta = max(self._falta, self._intervalo())
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
+        if mouse is not None:
+            self.brincadeiras.cursor(self, self._t, self.cursor[0], self.acerta(*self.cursor),
+                                     self._pode_brincar())
         if self.piscada.passo(dt, self._t, mouse is not None and self._t < self._atento_ate and self._parado > 0,
                               self._sono == "acordado" and self.diretora.ativa is None
                               and not self.locutor.ativo and self._botao is None):

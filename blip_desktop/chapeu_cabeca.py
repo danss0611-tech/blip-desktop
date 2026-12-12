@@ -15,6 +15,7 @@ GANHO_ANG = 0.002     # rad por (u/s²)
 DESLIZE_SONO = 0.25   # rad para a frente dormindo
 POP = -0.6            # dy inicial ao vestir
 SALTO_ANTENAS = 6.0   # velocidade inicial das antenas ao tirar
+BOING_V = 9.0                          # clique na ponta da antena: estica e volta
 AJEITA_DY_V, AJEITA_ANG_V = -3.0, 4.0   # ajeitar: sobe um pouco e gira (a mola assenta)
 
 
@@ -53,6 +54,11 @@ class ChapeuCabeca:
         """Da mão de volta para a cabeça (o tirado continua fora)."""
         if self.modelo and self.lugar != "fora":
             self.lugar = "cabeca"
+
+    def boing(self) -> None:
+        """Clique na ponta da antena: ela estica e volta (só sem chapéu; com ele, estão escondidas)."""
+        if self.lugar != "cabeca":
+            self._antenas.v += BOING_V
 
     def ajeitar(self, lado: float) -> None:
         """A mão ajeitou: o chapéu sobe um pouco, gira para o `lado` e a mola assenta."""
