@@ -28,6 +28,11 @@ class Evento(Enum):
     COCAR = auto()
     TIQUE = auto()
     OLHAR_ITEM = auto()         # olha o item do inventário parado perto dele (só com um perto)
+    PENSAR = auto()             # olha para cima com a cara de pensando, sem balão
+    SUSPIRAR = auto()
+    EMBALAR = auto()            # balança a cabeça devagar, quieto (sem a nota do cantarolar)
+    AJEITAR_CHAPEU = auto()     # a mão na aba e o chapéu assenta (só com chapéu na cabeça)
+    LUSTRAR = auto()            # esfrega o visor com a mão e o olho brilha
     PASSEAR = auto()
     VOO_CURTO = auto()          # pulinho de hélice até outro ponto do chão
     # atos (30–120 s, contam na cota)
@@ -92,6 +97,11 @@ CATALOGO: tuple[Entrada, ...] = (
     Entrada(E.COCAR, M, "gesto", 10),
     Entrada(E.TIQUE, M, "glitch", 4),
     Entrada(E.OLHAR_ITEM, M, "olhar", 5),
+    Entrada(E.PENSAR, M, "rosto", 6),
+    Entrada(E.SUSPIRAR, M, "rosto", 5),
+    Entrada(E.EMBALAR, M, "corpo", 5),
+    Entrada(E.AJEITAR_CHAPEU, M, "cuidado", 5),
+    Entrada(E.LUSTRAR, M, "cuidado", 4),
     Entrada(E.PASSEAR, M, "corpo", 12, mov="anda"),
     Entrada(E.VOO_CURTO, M, "voo", 14, mov="anda"),
     Entrada(E.ACENAR, A, "gesto", 8),

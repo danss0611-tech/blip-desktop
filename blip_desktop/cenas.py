@@ -16,7 +16,7 @@ from .mundo import MARGEM
 from .animacao import TOQUE_ANTECIPA_S, Gesto
 from .diretor import Evento
 from .usos import BOLA_ALCANCE_L, LIVRO_ALCANCE_L
-from .rosto import Efeito, Humor
+from .rosto import CAB_Y, CENTRO_X, Efeito, Humor
 
 
 class Ator(Protocol):
@@ -214,6 +214,65 @@ def _cocar(ator):
 def _tique(ator):
     ator.animador.efeito(Efeito.TREMOR, 0.12)
     yield segundos(0.2)
+
+
+# micros mudos (vida no lugar): valem em foco, sem andar, sem fala e sem balão
+@cena(Evento.PENSAR)
+def _pensar(ator):
+    lado = ator.rng.choice((-1.0, 1.0))
+    ator.reagir(Humor.PENSANDO, 2.4)
+    ator.animador.olhar_para(0.45 * lado, -0.9, 2.2)
+    yield segundos(2.5)
+
+
+@cena(Evento.SUSPIRAR)
+def _suspirar(ator):
+    ator.animador.efeito(Efeito.SUSPIRO)
+    yield segundos(1.1)
+
+
+@cena(Evento.EMBALAR)
+def _embalar(ator):
+    ator.animador.efeito(Efeito.EMBALO)
+    yield segundos(3.3)
+
+
+AJEITA_MAO = (CENTRO_X + 9.0, CAB_Y - 0.3)       # a mão direita na aba do chapéu (u do quadro)
+
+
+@cena(Evento.AJEITAR_CHAPEU)
+def _ajeitar_chapeu(ator):
+    """A mão sobe até a aba, o chapéu dá uma ajeitada e assenta (a mola dele)."""
+    lado = ator.rng.choice((-1.0, 1.0))
+    ator.animador.olhar_para(0.35, -0.85, 1.4)
+    ator.animador.maos_cena(None, AJEITA_MAO)
+    yield segundos(0.45)
+    ator.chapeu.ajeitar(lado)
+    yield segundos(0.55)
+    ator.animador.maos_cena(None, None)
+    yield segundos(0.4)
+
+
+LUSTRA_S = 1.3
+LUSTRA_CENTRO = (CENTRO_X + 3.2, CAB_Y + 8.0)      # o lado direito do visor
+LUSTRA_RAIO = (1.4, 0.9)
+LUSTRA_HZ = 2.2
+
+
+@cena(Evento.LUSTRAR)
+def _lustrar(ator):
+    """Esfrega o visor com a mão em roda, de olho meio fechado, e o olho brilha no fim."""
+    a = ator.animador
+    t0 = ator.agora
+    while ator.agora - t0 < LUSTRA_S:
+        ang = (ator.agora - t0) * LUSTRA_HZ * 2 * math.pi
+        a.maos_cena(None, (LUSTRA_CENTRO[0] + LUSTRA_RAIO[0] * math.cos(ang),
+                           LUSTRA_CENTRO[1] + LUSTRA_RAIO[1] * math.sin(ang)))
+        a.olhar_para(-0.2, 0.1, 0.3)
+        yield quadro()
+    a.maos_cena(None, None)
+    ator.reagir(Humor.BRILHO, 0.9)
+    yield segundos(1.0)
 
 
 @cena(Evento.PASSEAR)

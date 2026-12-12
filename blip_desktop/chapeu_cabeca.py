@@ -15,6 +15,7 @@ GANHO_ANG = 0.002     # rad por (u/s²)
 DESLIZE_SONO = 0.25   # rad para a frente dormindo
 POP = -0.6            # dy inicial ao vestir
 SALTO_ANTENAS = 6.0   # velocidade inicial das antenas ao tirar
+AJEITA_DY_V, AJEITA_ANG_V = -3.0, 4.0   # ajeitar: sobe um pouco e gira (a mola assenta)
 
 
 def _lim(x: float, m: float) -> float:
@@ -52,6 +53,12 @@ class ChapeuCabeca:
         """Da mão de volta para a cabeça (o tirado continua fora)."""
         if self.modelo and self.lugar != "fora":
             self.lugar = "cabeca"
+
+    def ajeitar(self, lado: float) -> None:
+        """A mão ajeitou: o chapéu sobe um pouco, gira para o `lado` e a mola assenta."""
+        if self.lugar == "cabeca":
+            self._dy.v += AJEITA_DY_V
+            self._ang.v += AJEITA_ANG_V * (1.0 if lado >= 0 else -1.0)
 
     def passo(self, dt: float, ay_u: float, ax_u: float, dormindo: bool) -> None:
         na_cabeca = self.lugar == "cabeca"

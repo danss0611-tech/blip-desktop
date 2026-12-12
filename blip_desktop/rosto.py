@@ -79,6 +79,7 @@ class Efeito(Enum):
     BALANCO = auto()     # cantarolar
     ASSOBIO = auto()
     CORACOES = auto()    # carinho
+    EMBALO = auto()      # balança devagar, olhos meio fechados, quieto (sem nota)
 
 
 @dataclass
@@ -215,7 +216,8 @@ def olho_virado(lado: int, virar: float) -> tuple[float, float]:
 EFEITO_DURACAO: dict[Efeito, float] = {
     Efeito.MENEIO: 1.4, Efeito.SUSTO: 0.75, Efeito.SUSPIRO: 1.0, Efeito.BOCEJO: 1.6,
     Efeito.TREMOR: 0.6, Efeito.REVIRAR: 1.5, Efeito.MURCHAR: 2.5, Efeito.ESTICAR: 0.5,
-    Efeito.BALANCO: 3.0, Efeito.ASSOBIO: 2.5, Efeito.CORACOES: 2.6, Efeito.NENHUM: 0.0,
+    Efeito.BALANCO: 3.0, Efeito.ASSOBIO: 2.5, Efeito.CORACOES: 2.6, Efeito.EMBALO: 3.2,
+    Efeito.NENHUM: 0.0,
 }
 
 DOIS_PI = 2 * math.pi
@@ -269,6 +271,10 @@ def efeito_aplicar(ef: Efeito, ts: float, dur: float, r: Rosto) -> tuple[float, 
         r.sy *= 1 + 0.12 * s; r.sx *= 1 - 0.05 * s
     elif ef == Efeito.BALANCO:
         r.virar += 0.3 * math.sin(ts * DOIS_PI * 1.0)
+    elif ef == Efeito.EMBALO:
+        r.virar += 0.2 * s * math.sin(ts * DOIS_PI * 0.6)
+        for o in r.olhos:
+            o.palp_cima = max(o.palp_cima, 0.35 * s)
     elif ef == Efeito.ASSOBIO:
         r.queda_e = -0.5 + 0.5 * math.sin(ts * DOIS_PI * 1.5)
         r.queda_d = -0.5 + 0.5 * math.sin(ts * DOIS_PI * 1.5 + math.pi)

@@ -19,6 +19,7 @@ from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
 from .atividade import Atividade
 from .recolhimento import Recolhimento
+from .piscada import PiscadaLenta
 from .sossego import Sossego
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
@@ -194,6 +195,7 @@ class Comportamento:
         self.recolhimento = Recolhimento()          # reunião/apresentação: quieto (sistema próprio)
         self.sossego = Sossego()                    # "Sossegar por 1 hora" (bandeja): quieto também
         self.atividade = Atividade()                # teclado: não dorme com você digitando
+        self.piscada = PiscadaLenta(self._rng)      # cursor parado perto: às vezes pisca devagar
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
@@ -504,6 +506,8 @@ class Comportamento:
             permitidos -= {Evento.TROCAR_CHAPEU}
         if self.item_perto() is None:
             permitidos -= {Evento.OLHAR_ITEM}
+        if self.chapeu.lugar != "cabeca":
+            permitidos -= {Evento.AJEITAR_CHAPEU}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
@@ -2424,6 +2428,10 @@ class Comportamento:
         if self.sossego.passo(self._t) == "acabou":      # volta sem fala: o fim não é motivo
             self._falta = max(self._falta, self._intervalo())
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
+        if self.piscada.passo(dt, self._t, mouse is not None and self._t < self._atento_ate and self._parado > 0,
+                              self._sono == "acordado" and self.diretora.ativa is None
+                              and not self.locutor.ativo and self._botao is None):
+            self.animador.piscar_devagar()
         if not self._tela_cheia:
             self._espontanea_passo(dt)
         self._janela_passo()

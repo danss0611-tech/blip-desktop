@@ -87,6 +87,18 @@ BOLHA_ENCHE_S, BOLHA_ESTOURO_S = 1.6, 0.16
 ZZZ_CICLO_S = 3.6
 
 
+LENTA_S = (0.55, 0.4, 0.6)   # piscada lenta: fecha, fica fechado, abre
+
+
+def _abertura_lenta(tl: float) -> float:
+    fecha, segura, abre = LENTA_S
+    if tl < fecha:
+        return 1 - _suave(tl / fecha)
+    if tl < fecha + segura:
+        return 0.0
+    return _suave((tl - fecha - segura) / abre)
+
+
 class Gesto(Enum):
     NENHUM = auto()
     ACENAR = auto()
@@ -205,6 +217,7 @@ class Animador:
         self._olhadela_em, self._olhadela_espera = 0.0, 1.5
         self._seguir: Ponto | None = None
         self._piscando, self._inicio_piscar = False, 0.0
+        self._lenta_inicio: float | None = None
         self._espera_piscar = self._rng.uniform(1.2, 3.5)
         self._efeito, self._efeito_inicio, self._efeito_dur = Efeito.NENHUM, 0.0, 0.0
         self._prox_bocejo = self._rng.uniform(6, 12)
@@ -285,6 +298,14 @@ class Animador:
     def seguir(self, alvo: Ponto | None) -> None:
         self._seguir = alvo
 
+    def piscar_devagar(self) -> None:
+        """Fecha os olhos bem devagar e abre (a piscada lenta de quem está à vontade)."""
+        self._lenta_inicio = self.t
+
+    @property
+    def piscando_devagar(self) -> bool:
+        return self._lenta_inicio is not None
+
     def abaixar(self, segundos: float) -> None:
         """Agacha e segura (o avião passa por cima)."""
         self._abaixar_ate = self.t + segundos
@@ -345,6 +366,12 @@ class Animador:
                     fator_piscar = abs(1 - 2 * f)
         else:
             self._piscando = False
+        if self._lenta_inicio is not None:          # piscada lenta: por cima da comum, sem mexer nela
+            tl = t - self._lenta_inicio
+            if tl >= sum(LENTA_S) or hm not in PODE_PISCAR:
+                self._lenta_inicio = None
+            else:
+                fator_piscar = min(fator_piscar, _abertura_lenta(tl))
 
         # alvo do rosto: humor + vida do humor + efeito
         alvo = rosto_do_humor(hm)
