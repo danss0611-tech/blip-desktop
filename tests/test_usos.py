@@ -226,3 +226,72 @@ def test_a_fala_das_embaixadinhas_diz_quantos_toques_ele_deu(falas):
     falou = [v for g, v in ditos if g == "bola_embaixadinha"]
     assert falou == [{"quantos": toques}]
     assert not any(g in ("bola", "bola_chao") for g, _ in ditos)       # uma fala só
+
+
+# ------------------------------------------------------------------ livro
+def _ate_acabar_livro(c, livro, limite=40.0):
+    """Roda até a cena acabar; devolve (duração, se o livro da pessoa esteve na mão, falas)."""
+    ditos = []
+    dizer = c.dizer
+    c.dizer = lambda g, **v: ditos.append(g) or dizer(g, **v)
+    t0, na_mao = c.agora, False
+    while c.diretora.ativa is not None and c.agora - t0 < limite:
+        c.tick(DT, None)
+        na_mao |= c._mao is not None and c._mao.obj is livro
+    rodar(c, 3.0)                                    # assenta no chão
+    return c.agora - t0, na_mao, ditos
+
+
+@pytest.mark.parametrize("aberto", [False, True])
+def test_livro_entregue_le_o_mesmo_e_devolve_como_achou(falas, aberto):
+    c = ator(falas)
+    ident = _largar(c, "livro", 5)
+    livro = c.solto(ident)
+    livro.abrir_quieto(aberto)
+    rodar(c, 2.0)
+    _entregar(c, ident)
+    assert c.diretora.ativa == Evento.LIVRO
+    _, na_mao, ditos = _ate_acabar_livro(c, livro)
+    assert na_mao and livro.aberto is aberto
+    soltos = _onde_esta(c, livro)
+    assert len(soltos) == 1 and soltos[0].do_menu and not soltos[0].sumindo
+    assert "livro" not in c._reservados
+    assert not {"livro_abriu", "livro_fechou", "livro_bateu"} & set(ditos), ditos
+
+
+def test_livro_ao_alcance_ele_le_esse(falas):
+    c = ator(falas)
+    ident = _largar(c, "livro", 0.8)
+    livro = c.solto(ident)
+    onde = c.mundo.x
+    assert c.encenar(Evento.LIVRO)
+    _, na_mao, ditos = _ate_acabar_livro(c, livro)
+    assert na_mao and not livro.aberto and _onde_esta(c, livro)
+    assert c.mundo.x == onde                         # não andou
+    assert "livro_entregue" not in ditos
+
+
+def test_livro_a_tres_lados_e_o_do_bolso(falas):
+    c = ator(falas)
+    ident = _largar(c, "livro", 3)
+    livro = c.solto(ident)
+    pos = (livro.x, livro.y)
+    assert c.encenar(Evento.LIVRO)
+    _, na_mao, _ = _ate_acabar_livro(c, livro)
+    assert not na_mao and c.solto(ident) is livro and (livro.x, livro.y) == pos
+
+
+def test_livro_cancelado_fica_no_chao_como_estava(falas):
+    c = ator(falas)
+    ident = _largar(c, "livro", 5)
+    livro = c.solto(ident)
+    assert not livro.aberto
+    _entregar(c, ident)
+    rodar(c, 2.0)
+    assert c._mao is not None and c._mao.obj is livro
+    c.menu_aberto()                                  # cancela
+    rodar(c, 3.0)
+    assert c.diretora.ativa is None
+    soltos = _onde_esta(c, livro)
+    assert len(soltos) == 1 and soltos[0].do_menu and not soltos[0].sumindo
+    assert "livro" not in c._reservados and not livro.aberto

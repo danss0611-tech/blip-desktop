@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from .diretor import Evento
 
-ENTREGA = {"bola": Evento.BOLA}            # item entregue -> a cena que ele começa
+ENTREGA = {"bola": Evento.BOLA, "livro": Evento.LIVRO}    # item entregue -> a cena que ele começa
 BOLA_ALCANCE_L = 6.0                        # lados: a BOLA do sorteio vai até a bola da pessoa
+LIVRO_ALCANCE_L = 1.0                       # lados: o LIVRO (fica) só pega o que está ao alcance
 
 
 class Usos:

@@ -15,7 +15,7 @@ from .aderecos import BOLA_R, GRAVIDADE, PISTA_CAIXA, PISTA_MEIO, PISTA_TOPO, Av
 from .mundo import MARGEM
 from .animacao import TOQUE_ANTECIPA_S, Gesto
 from .diretor import Evento
-from .usos import BOLA_ALCANCE_L
+from .usos import BOLA_ALCANCE_L, LIVRO_ALCANCE_L
 from .rosto import Efeito, Humor
 
 
@@ -462,13 +462,70 @@ def _cafe(ator):
     yield from _beber(ator, "cafe", "cafe")
 
 
+LIVRO_MAOS = ((6.6, 21.4), (19.4, 21.4))      # uma pega em cada lateral
+
+
 @cena(Evento.LIVRO)
 def _livro(ator):
-    a, rng, inicio = ator.animador, ator.rng, ator.agora
-    maos = ((6.6, 21.4), (19.4, 21.4))
-    est = ator.segurar("livro", "ambas", pagina=0.0)          # uma pega em cada lateral
-    a.maos_cena(*maos)
+    """Lê o livro que a pessoa entregou ou o dela ao alcance da mão (vira e pega, sem andar;
+    devolve ao chão como achou, aberto ou fechado), ou o do bolso (fecha e guarda)."""
+    entregue = ator.consumir_entregue()
+    ident = entregue if entregue is not None and ator.solto(entregue) is not None else None
+    if ident is None:
+        entregue = None
+        ident = ator.item_perto("livro", LIVRO_ALCANCE_L)
+    if ident is not None:
+        yield from _livro_da_pessoa(ator, ident, entregue is not None)
+        return
+    inicio = ator.agora
+    est = ator.segurar("livro", "ambas", pagina=0.0)
+    ator.animador.maos_cena(*LIVRO_MAOS)
     yield segundos(0.5)
+    yield from _ler(ator, est, inicio)
+    est["aberto"] = False
+    yield segundos(0.3)
+    ator.guardar()
+    yield segundos(0.3)
+
+
+def _livro_da_pessoa(ator, ident: int, entregue: bool):
+    """Esse livro, a mesma instância: fechado, ele abre quieto (sem pulinho nem aviso); no fim
+    volta ao estado em que achou e fica no chão."""
+    a, m, inicio = ator.animador, ator.mundo, ator.agora
+    o = ator.solto(ident)
+    estava_aberto = o.aberto
+    a.olhar_para(0.6 if o.x >= m.x else -0.6, 0.6, 0.5)      # vira para ele
+    yield segundos(0.3)
+    o = ator.solto(ident)
+    if o is None or o.pego:
+        return
+    est = ator.pegar_do_chao(ident, "ambas")
+    if est is None:
+        return
+    est["pagina"] = 0.0
+    try:
+        if not o.aberto:
+            o.abrir_quieto(True)
+            est["aberto"] = True
+        a.maos_cena(*LIVRO_MAOS)
+        yield segundos(0.5)
+        disse = entregue and ator.dizer("livro_entregue")
+        yield from _ler(ator, est, inicio, falar=not disse)
+        o.abrir_quieto(estava_aberto)
+        est["aberto"] = estava_aberto
+        yield segundos(0.3)
+        a.maos_cena(None, None)
+        ator.largar_no_chao()
+        yield segundos(0.4)
+    finally:
+        o.abrir_quieto(estava_aberto)               # cancelada no meio: também volta como achou
+
+
+def _ler(ator, est: dict, inicio: float, falar: bool = True):
+    """Lê o livro da mão (olhos nas linhas, vira a página); às vezes cochila. `falar`: no fim,
+    a fala do livro às vezes (o cochilo sempre tem a dele)."""
+    a, rng = ator.animador, ator.rng
+    maos = LIVRO_MAOS
     cochila = rng.randrange(3) == 0
     for pagina in range(1 if cochila else rng.choice((1, 2))):
         for linha in range(3):
@@ -494,12 +551,8 @@ def _livro(ator):
         resta = CENA_MAX_S - (ator.agora - inicio)
         if resta >= FALA_FOLGA_S and ator.dizer("livro_cochilo"):
             yield ate_parar_de_falar(resta - 0.5)
-    else:
+    elif falar:
         yield from _talvez_falar(ator, "livro", inicio)
-    est["aberto"] = False
-    yield segundos(0.3)
-    ator.guardar()
-    yield segundos(0.3)
 
 
 @cena(Evento.VASSOURA)

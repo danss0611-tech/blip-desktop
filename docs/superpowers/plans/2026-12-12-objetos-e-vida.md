@@ -482,6 +482,15 @@ perto), `tests/test_diretor.py`, `tests/test_cenas.py`.
   - `test_rng_estavel.py` verde.
 - [ ] Commit: `feat: livro de verdade (entregue ou ao alcance)`.
 
+> **Nota da execução:**
+> - A leitura virou `_ler` (o miolo de antes, mesmas chamadas ao rng: `test_rng_estavel.py`
+>   verde); o livro do bolso continua fechando e guardando, o da pessoa (`_livro_da_pessoa`)
+>   vira para ele, pega sem andar, abre quieto se estava fechado e, no fim (ou cancelado no
+>   meio, pelo `finally`), volta ao estado em que achou e é largado no chão.
+> - `livro_entregue` sai logo que ele abre o livro entregue; aí o fim não diz `livro` (uma
+>   fala por cena; o cochilo continua com a dele).
+> - Os testes ficaram no `tests/test_usos.py`.
+
 ## Task 10: reação a ser atingido
 
 **Files:** `blip_desktop/usos.py` (`atingiu(...)`), `blip_desktop/comportamento.py` (uma chamada

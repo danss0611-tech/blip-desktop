@@ -76,7 +76,8 @@ conta própria entra na lista `SOZINHO` de lá.
 | `bola_chao` | às vezes, no fim da cena da bola com a bola da pessoa (a que ela entregou ou a que estava perto): chutou, correu atrás e a bola ficou parada no chão perto dele, sem ele pegar |
 | `bola_embaixadinha` | depois das embaixadinhas (3 toques ou mais) com a bola que a pessoa entregou: acabou de chutar pelo chão e vai correr atrás; `{quantos}` é o número de toques; cara animada |
 | `cafe` | às vezes, na cena do café: acabou de beber, xícara fumegando, cara de alívio |
-| `livro` | às vezes, na cena do livro |
+| `livro` | às vezes, no fim da cena do livro (o do bolso ou o da pessoa, lendo de verdade); com o livro entregue, só se não disse `livro_entregue` |
+| `livro_entregue` | começou a ler o livro que a pessoa entregou (soltou devagar encostado nele): livro aberto nas duas mãos |
 | `livro_cochilo` | cochilou lendo e acordou |
 | `vassoura` | às vezes, na cena da vassoura |
 | `lupa` | às vezes, na cena da lupa |
@@ -1901,6 +1902,44 @@ Eu nem li o fim.
 Leitura.|
 Não me interrompe.
 A não ser com café.
+```
+
+## livro_entregue
+
+```text
+Livro seu.|
+Leitura minha.
+```
+
+```text
+Me deu um livro.|
+Isso é indireta?
+```
+
+```text
+Emprestado.|
+Por tempo indeterminado.
+```
+
+```text
+Vou ler.|
+Não pergunta o que acontece.
+```
+
+```text
+Já li esse.|
+Mentira.
+Vou ler agora.
+```
+
+```text
+Livro na mão.|
+Agora não me chama.
+```
+
+```text
+Obrigado.|
+Não vou devolver no prazo.
 ```
 
 ## livro_cochilo
