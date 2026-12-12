@@ -203,7 +203,8 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
         if s.mao is not None:
             nome, est, (mx, my) = s.mao
             def na_mao(pp, nome=nome, est=est, mx=mx, my=my):
-                pp.translate(mx, my); desenhar_adereco(pp, nome, 1.0, est)
+                from blip_desktop.desenho_aderecos import desenhar_na_mao
+                desenhar_na_mao(pp, nome, est, (mx, my))
         desenhar_blip(p, s.quadro, lado, na_mao)
         p.restore()
         p.setPen(QColor(220, 224, 232)); p.setFont(QFont("Segoe UI", 10))
@@ -252,7 +253,8 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
     if s.mao is not None:
         nome, est, (mx, my) = s.mao
         def na_mao(pp, nome=nome, est=est, mx=mx, my=my):
-            pp.translate(mx, my); desenhar_adereco(pp, nome, 1.0, est)
+            from blip_desktop.desenho_aderecos import desenhar_na_mao
+            desenhar_na_mao(pp, nome, est, (mx, my))
     desenhar_blip(p, s.quadro, lado, na_mao)
     p.restore()
     p.resetTransform()

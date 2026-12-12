@@ -107,6 +107,25 @@ TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.
             "celular": 1.0, "papel": 1.0, "carta": 1.0, "caixa": 1.0, "rabisco": 1.0, "embrulho": 1.0}
 
 
+# Ponto de pega: onde a mão encosta, em coordenadas do desenho base (antes do TAMANHO). Na mão,
+# esse ponto vai para o centro da mão (o giro e o pop são em volta dele). Quase todos foram
+# desenhados com a origem na pega (a alça da caneca, a ponta do lanche e do cabo da lupa, o cabo
+# da vassoura, o meio do avião, a base do celular); o livro tem uma pega para cada mão (as
+# laterais, perto de baixo) e a bola vai na palma (pega por baixo: a mão não a esconde).
+PEGA: dict[str, tuple[tuple[float, float], ...]] = {
+    "cafe": ((0.0, 0.0),), "lanche": ((0.0, 0.0),), "lupa": ((0.0, 0.0),), "vassoura": ((0.0, 0.0),),
+    "aviao": ((0.0, 0.0),), "celular": ((0.0, 0.0),), "tinta": ((0.0, 0.0),),
+    "livro": ((-5.8, -2.36), (5.8, -2.36)),
+    "bola": ((0.0, 0.75 * BOLA_R),),
+}
+
+
+def pega(nome: str) -> tuple[float, float]:
+    """O ponto que vai no centro da mão (com duas pegas, o meio delas, que vai no meio das mãos)."""
+    pts = PEGA.get(nome, ((0.0, 0.0),))
+    return sum(x for x, _ in pts) / len(pts), sum(y for _, y in pts) / len(pts)
+
+
 def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
@@ -114,7 +133,15 @@ def caixa(nome: str) -> float:
             "chapeu": 10.0, "papel": 6.5, "carta": 7.5, "caixa": 9.5, "rabisco": 6.5, "embrulho": 6.5}.get(nome, 6.0)
 
 
-def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None) -> None:
+def desenhar_na_mao(p: QPainter, nome: str, estado: dict | None, ponto) -> None:
+    """O adereço segurado, com o pintor em u (dentro do `desenhar_blip`): `ponto` é o centro
+    da mão (ou o meio das duas)."""
+    p.translate(QPointF(*ponto))
+    desenhar_adereco(p, nome, 1.0, estado, na_mao=True)
+
+
+def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = None,
+                     na_mao: bool = False) -> None:
     e = estado or {}
     esc = max(0.0, min(1.2, e.get("escala", 1.0)))
     alfa = max(0.0, min(1.0, e.get("alfa", 1.0)))
@@ -129,6 +156,9 @@ def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = Non
     t = esc * TAMANHO.get(nome, 1.0)
     p.scale(u * t * (-1 if e.get("lado", 1) < 0 else 1), u * t)
     p.rotate(math.degrees(e.get("inclina", 0.0)))
+    if na_mao:
+        gx, gy = pega(nome)
+        p.translate(-gx, -gy)
     f(p, e)
     p.restore()
 

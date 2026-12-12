@@ -343,3 +343,16 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   escura). A mancha na tela (`desenhar_mancha`) ficou igual: é tinta líquida espalhada, não
   um objeto, e contorno a faria parecer adesivo — custo se errado: a mancha amarela some um
   pouco em papel de parede claro; aí ela ganha uma borda em `sombra(cor)`.
+- **Mãos: 2,1 u com a ponta na linha dos pés, volta por fora do visor e pega explícita** —
+  a mão de 1,5 u lia como rodinha; com 2,1 u o centro em repouso desce para BASE_U − MAO_R
+  (a ponta continua em BASE_U e metade fica atrás da base da cabeça). A cor própria
+  (186,194,212) fica entre o aro e as hastes. Fora de cena, a mão que atravessaria o visor
+  dá a volta (`animacao.contornar`: sai pelo lado do alvo por trás da cabeça e sobe por
+  fora); alvo que já está na frente do visor é de propósito (tapar o rosto, segredo) e as
+  mãos de cena (`maos_cena`) seguem o caminho que a cena escolheu, para não mexer nos tempos.
+  O aceno mira um arco com o dobro da abertura do que se vê, porque a mola da mão come ~40% do
+  balanço. `PEGA` formaliza onde a mão encosta: quase todos os adereços já tinham a origem na
+  pega e ficaram iguais; o livro trocou o `desloc` por uma pega em cada lateral (mesmo
+  desenho); a bola passou a ir na palma, porque a mão de 2,1 u sobre o centro dela a
+  reduzia a um anel — custo se errado: a volta por fora deixa um gesto ~0,2 s mais lento
+  para chegar; se pesar, a mola da mão fica mais rápida só durante a volta.

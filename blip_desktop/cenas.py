@@ -445,7 +445,7 @@ def _cafe(ator):
 def _livro(ator):
     a, rng, inicio = ator.animador, ator.rng, ator.agora
     maos = ((6.6, 21.4), (19.4, 21.4))
-    est = ator.segurar("livro", "ambas", desloc=(0.0, 2.6), pagina=0.0)
+    est = ator.segurar("livro", "ambas", pagina=0.0)          # uma pega em cada lateral
     a.maos_cena(*maos)
     yield segundos(0.5)
     cochila = rng.randrange(3) == 0

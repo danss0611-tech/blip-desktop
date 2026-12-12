@@ -14,7 +14,7 @@ from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
 
 from .corpo import desenhar_blip
-from .desenho_aderecos import desenhar_adereco
+from .desenho_aderecos import desenhar_na_mao
 
 LARGURA, ALTURA = 2.2, 2.0           # em lados
 CANTO_X, CANTO_Y = 0.6, 0.9          # canto do quadro dentro da janela, em lados
@@ -76,9 +76,8 @@ class JanelaBlip(QWidget):
         p.end()
 
     def _na_mao(self, p: QPainter) -> None:
-        nome, estado, (x, y) = self._mao
-        p.translate(QPointF(x, y))
-        desenhar_adereco(p, nome, 1.0, estado)
+        nome, estado, ponto = self._mao
+        desenhar_na_mao(p, nome, estado, ponto)
 
     # ------------------------------------------------------------ mouse
     def mousePressEvent(self, ev) -> None:
