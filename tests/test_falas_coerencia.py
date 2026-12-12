@@ -22,7 +22,7 @@ ACORDADO = ALEGRES | {"bravo", "atento", "entediado", "orgulhoso", "tramando", "
 
 # gatilho -> (caras que não podem aparecer, o que o código mostra quando ele é dito)
 CARAS_PROIBIDAS = {
-    "tonto": (ALEGRES, "o código põe confuso + revirar os olhos"),
+    "tonto": (ALEGRES, "o código põe a espiral (Humor.ERRO) + revirar os olhos"),
     "troca_rapida": (ALEGRES, "roteiro tonto: confuso, olhando em volta"),
     "volume_max": (ALEGRES, "mãos nos ouvidos, indisposto"),
     "dormir": (ACORDADO, "ele está pegando no sono (já estava sonolento)"),
@@ -79,6 +79,20 @@ SEM_NUMERO = ("app_*", "copiou_muito", "caps_lock")
 # em nenhum gatilho: zoar quem a pessoa é ou cobrar produtividade
 CONTRA_A_PESSOA = ["você continua igual", "diferente de você", "nada dura com você",
                    "mentiroso", "sabe ler", "só que não", "ou é fuga"]
+
+# xingar o outro Blip (ou o dono dele) é zoar quem alguém é: vale para toda fala com {nome}
+# e para as da rede ("Fraco.", "Amador.", "Nerd." já saíram à mão)
+CONTRA_OUTRO_BLIP = re.compile(r"\b(fraco|fraca|amador|amadora|nerd|ot[áa]ri[oa]|idiota|burr[oa]"
+                               r"|perdedor|perdedora|lerd[oa]|bob[ãa]o|bobona|trouxa|rid[íi]cul[oa]"
+                               r"|pat[ée]tic[oa]|in[úu]til|fracassad[oa]|pregui[çc]os[oa])\b")
+
+# voz de tutorial (F5): instrução de mouse é da interface, não do Blip
+TUTORIAL = re.compile(r"\bbot[ãa]o direito\b|\bclica (n[oa]|nel[ea]|para|no papel)\b")
+
+# gênero (F6): "o {nome}" vira "no Ana"; {nome} vai sem artigo
+ARTIGO_NOME = re.compile(r"\b(o|do|no|pro|pelo|ao)\s+\{nome\}", re.IGNORECASE)
+
+EMOJI = re.compile("[\U0001F000-\U0001FFFF\u2600-\u27BF]")
 
 # personagem ou frase famosa de terceiros (CLAUDE.md, regra 4)
 DE_TERCEIROS = ["receio que não posso", "42. sempre 42", "três leis", "29 de agosto",
@@ -192,3 +206,27 @@ def test_fala_de_pensamento_nao_muda_a_cara(falas):
     """Pensamento é sem voz: uma cara no meio dele parece fala."""
     ruins = [f.id for f in falas if f.gatilho in ("pensamento", "sonho") and _MARCA.search(f.texto)]
     assert not ruins
+
+
+def _da_rede(f):
+    return "{nome}" in f.texto or f.gatilho.startswith("rede_")
+
+
+def test_nao_xinga_outro_blip(falas):
+    ruins = [(f.id, m.group(0)) for f in falas if _da_rede(f)
+             for m in [CONTRA_OUTRO_BLIP.search(_texto_corrido(f))] if m]
+    assert not ruins
+
+
+def test_sem_voz_de_tutorial(falas):
+    ruins = [(f.id, m.group(0)) for f in falas for m in [TUTORIAL.search(_texto_corrido(f))] if m]
+    assert not ruins
+
+
+def test_nome_sem_artigo(falas):
+    ruins = [(f.id, m.group(0)) for f in falas for m in [ARTIGO_NOME.search(f.texto)] if m]
+    assert not ruins
+
+
+def test_sem_emoji(falas):
+    assert not [f.id for f in falas if EMOJI.search(f.texto)]

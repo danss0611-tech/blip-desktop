@@ -478,7 +478,7 @@ Fico assim mesmo.[murchou]
 ```
 
 ```text
-Deu ruim.|
+Não foi.|
 A culpa é da internet.
 ```
 
@@ -4547,7 +4547,7 @@ Menos eu.
 ## rotina_sexta
 
 ```text
-Sextou.|
+Sexta.|
 Vou dançar.
 Ninguém viu.
 ```
@@ -4836,8 +4836,8 @@ com o ponteiro?|
 ## freio
 
 ```text
-Não dessa vez,|
-humano insolente.[orgulhoso]
+Não dessa vez.|
+Eu tenho hélice.[orgulhoso]
 ```
 
 ```text
@@ -5036,7 +5036,7 @@ Eu decidi.~
 ```text
 Papel.|
 Escreve alguma coisa.
-Botão direito nele.
+Eu não espio. Muito.
 ```
 
 ```text
@@ -5072,8 +5072,9 @@ Para variar.
 
 ```text
 Uma carta.|
-Para quem?
-Botão direito nela.
+Para quem?|
+Se for para mim,
+eu finjo surpresa.
 ```
 
 ```text
@@ -5159,7 +5160,7 @@ Agora é só mandar.
 
 ```text
 Fechada.|
-Botão direito para mandar.
+Agora ela quer viajar.
 ```
 
 ```text
@@ -5214,7 +5215,7 @@ Não precisa agradecer.
 ```
 
 ```text
-Chegou no {nome}.|
+Chegou para {nome}.|
 Correio do Blip.
 Nunca falha.
 ```
@@ -5226,13 +5227,13 @@ Ou não.
 ```
 
 ```text
-Voou para o {nome}.|
+Voou para {nome}.|
 Eu sou rápido.
 ```
 
 ```text
-Carta no {nome}.|
-Agora ele te deve uma.
+Carta com {nome}.|
+Agora te devem uma.
 ```
 
 ```text
@@ -5244,7 +5245,7 @@ Cortesia do Blip.
 ## carta_falhou
 
 ```text
-[triste]A carta não chegou no {nome}.|
+[triste]A carta não chegou para {nome}.|
 Não foi culpa minha.
 ```
 
@@ -5255,22 +5256,22 @@ A carta voltou para o vazio.
 
 ```text
 Não deu.|
-O {nome} não atendeu.
+{nome} não atendeu.
 Grosseria.
 ```
 
 ```text
 Carta perdida.|
-O {nome} nem estava lá.
+{nome} nem estava lá.
 ```
 
 ```text
 Falhou.|
-A rede não quis levar pro {nome}.
+A rede não quis levar para {nome}.
 ```
 
 ```text
-[confuso]Cadê o {nome}?|
+[confuso]Cadê {nome}?|
 A carta voltou de mãos vazias.
 ```
 
@@ -5278,37 +5279,37 @@ A carta voltou de mãos vazias.
 
 ```text
 [surpreso]Chegou uma carta.|
-É do {nome}.
+É de {nome}.
 Pode abrir. Eu deixo.
 ```
 
 ```text
 Correio!|
-Uma carta do {nome}.
-Clica nela para abrir.
+Uma carta de {nome}.
+Lacrada. Por enquanto.
 ```
 
 ```text
 Caiu uma carta do céu.|
-Mandada pelo {nome}.
+Mandada por {nome}.
 Abre logo, estou curioso.
 ```
 
 ```text
 [animado]Uma carta!|
-Do {nome}.
+De {nome}.
 Abre. Agora.
 ```
 
 ```text
-Chegou correio do {nome}.|
+Chegou correio de {nome}.|
 Está ali, lacrada.
 Você abre, eu comento.
 ```
 
 ```text
 Alguém lembrou de você.|
-O {nome}.
+{nome}.
 Abre a carta.
 ```
 
@@ -5322,19 +5323,21 @@ Quase.
 ```
 
 ```text
-O {nome} mandou isso.|
+{nome} mandou isso.|
 Interessante.
-Para ele.
+Para quem mandou.
 ```
 
 ```text
-Coisas do {nome}.|
-Clica no papel para ler.
+Coisas de {nome}.|
+O papel é seu.
+A curiosidade é minha.
 ```
 
 ```text
-O {nome} escreveu.|
-Clica no papel.
+{nome} escreveu.|
+Lê você.
+Eu fico com o envelope.
 ```
 
 ```text
@@ -5345,7 +5348,7 @@ e não posso.
 ```
 
 ```text
-Isso veio do {nome}.|
+Isso veio de {nome}.|
 [pensando]Responde, vai.
 ```
 
@@ -5353,7 +5356,7 @@ Isso veio do {nome}.|
 
 ```text
 [atento]Tem outro Blip na rede.|
-O {nome}.
+{nome}.
 ```
 
 ```text
@@ -5364,19 +5367,19 @@ Menos bonito, com certeza.
 
 ```text
 Senti um Blip por perto.|
-É o {nome}.
+É {nome}.
 Vou fingir que não vi.
 ```
 
 ```text
-O {nome} apareceu na rede.|
+{nome} apareceu na rede.|
 Oi, {nome}.
 Não gostei.
 ```
 
 ```text
 [surpreso]Um Blip!|
-O {nome}.
+{nome}.
 Na minha rede.
 ```
 
@@ -5424,33 +5427,33 @@ Vou cobrar entrada.
 ## rede_papo_um
 
 ```text
-O {nome} está na rede.|
+{nome} está na rede.|
 Manda uma carta pra ele.
 Ou eu mando.
 ```
 
 ```text
-~Será que o {nome} é mais bonito que eu?
+~Será que {nome} é mais bonito que eu?
 Não.~
 ```
 
 ```text
-Só eu e o {nome} na rede.|
+Só eu e {nome} na rede.|
 Um de nós é o favorito.
 Sou eu.
 ```
 
 ```text
-O {nome} está quieto.|
+{nome} está quieto.|
 Suspeito.
 ```
 
 ```text
-~Será que o {nome} tem um humano melhor?~
+~Será que {nome} tem um humano melhor?~
 ```
 
 ```text
-Manda carta pro {nome}.|
+Manda carta para {nome}.|
 Ou eu fico com ciúmes.
 De quem, não sei.
 ```
@@ -5633,7 +5636,8 @@ Cheiro de papelão novo.
 
 ```text
 Fechou.|
-Botão direito para mandar.
+Pronta para viajar.
+Sem mim dentro.
 ```
 
 ```text
@@ -5703,7 +5707,7 @@ Frete grátis.
 ```
 
 ```text
-Chegou no {nome}.|
+Chegou para {nome}.|
 Transportadora Blip.
 Nunca atrasa.
 ```
@@ -5714,8 +5718,8 @@ Espero que não fosse frágil.
 ```
 
 ```text
-Caixa no {nome}.|
-Agora ele te deve uma.
+Caixa com {nome}.|
+Agora te devem uma.
 ```
 
 ```text
@@ -5725,7 +5729,7 @@ Cortesia do Blip.
 ```
 
 ```text
-Foi para o {nome}.|
+Foi para {nome}.|
 Embalagem caprichada.
 A minha.
 ```
@@ -5733,7 +5737,7 @@ A minha.
 ## caixa_falhou
 
 ```text
-[triste]A caixa não chegou no {nome}.|
+[triste]A caixa não chegou para {nome}.|
 Não foi culpa minha.
 ```
 
@@ -5744,109 +5748,110 @@ A caixa voltou para o vazio.
 
 ```text
 Não deu.|
-O {nome} não abriu a porta.
+{nome} não abriu a porta.
 ```
 
 ```text
-[confuso]Cadê o {nome}?|
+[confuso]Cadê {nome}?|
 A caixa se perdeu.
 ```
 
 ```text
 Caixa perdida.|
-O {nome} nem estava lá.
+{nome} nem estava lá.
 ```
 
 ```text
 Falhou.|
-A rede não quis levar pro {nome}.
+A rede não quis levar para {nome}.
 ```
 
 ## caixa_chegou
 
 ```text
 [surpreso]Chegou uma caixa.|
-Do {nome}.
+De {nome}.
 Abre. Agora.
 ```
 
 ```text
 Encomenda!|
-Uma caixa do {nome}.
-Clica nela.
+Uma caixa de {nome}.
+Pesada? Leve?
+Só abrindo.
 ```
 
 ```text
 Caiu uma caixa do céu.|
-Mandada pelo {nome}.
+Mandada por {nome}.
 Será que é para mim?
 ```
 
 ```text
-[animado]Caixa do {nome}!|
+[animado]Caixa de {nome}!|
 Eu abro. Não, você abre.
 Rápido.
 ```
 
 ```text
 Alguém lembrou de você.|
-O {nome}.
+{nome}.
 Abre a caixa.
 ```
 
 ```text
-Chegou encomenda do {nome}.|
+Chegou encomenda de {nome}.|
 Você abre, eu comento.
 ```
 
 ## caixa_lida
 
 ```text
-Olha o que o {nome} mandou.|
+Olha o que {nome} mandou.|
 Interessante.
-Para ele.
+Para quem mandou.
 ```
 
 ```text
-Presentes do {nome}.|
+Presentes de {nome}.|
 Tudo meu agora.
 ```
 
 ```text
-O {nome} esvaziou a casa.|
+{nome} esvaziou a casa.|
 E mandou para cá.
 ```
 
 ```text
-Coisas do {nome}.|
+Coisas de {nome}.|
 [pensando]Manda algo de volta.
 ```
 
 ```text
-Isso veio do {nome}.|
+Isso veio de {nome}.|
 Cuidado com o que voa.
 ```
 
 ```text
-O {nome} mandou tudo isso.|
+{nome} mandou tudo isso.|
 Generosidade suspeita.
 ```
 
 ## aviao_enviado
 
 ```text
-O aviãozinho pousou no {nome}.|
+O aviãozinho pousou no PC de {nome}.|
 Piloto Blip.
 ```
 
 ```text
-Chegou no {nome}.|
+Chegou para {nome}.|
 Pela borda da tela.
 Eu sou bom nisso.
 ```
 
 ```text
-Voou até o {nome}.|
+Voou até {nome}.|
 Sem escala.
 ```
 
@@ -5857,7 +5862,7 @@ Como sempre.
 ```
 
 ```text
-Pousou no PC do {nome}.|
+Pousou no PC de {nome}.|
 Aplausos, por favor.
 ```
 
@@ -5869,7 +5874,7 @@ Entrega aérea feita.|
 ## aviao_falhou
 
 ```text
-[triste]O avião não chegou no {nome}.|
+[triste]O avião não chegou para {nome}.|
 Caiu no meio do caminho.
 ```
 
@@ -5879,43 +5884,43 @@ O avião ficou rodando.
 ```
 
 ```text
-[confuso]Cadê o {nome}?|
+[confuso]Cadê {nome}?|
 O aviãozinho se perdeu.
 ```
 
 ```text
 Não deu.|
 Vento contra.
-Culpa do {nome}.
+Culpa de {nome}.
 ```
 
 ```text
 Falhou.|
-A rede não quis levar pro {nome}.
+A rede não quis levar para {nome}.
 ```
 
 ```text
 O aviãozinho voltou.|
-O {nome} não estava lá.
+{nome} não estava lá.
 ```
 
 ## aviao_chegou
 
 ```text
 [surpreso]Um aviãozinho!|
-Do {nome}.
+De {nome}.
 Entrou pela borda.
 ```
 
 ```text
 Olha ali.|
-Avião do {nome}.
-Clica nele quando pousar.
+Avião de {nome}.
+Pousa, pousa...
 ```
 
 ```text
 Correio aéreo.|
-Do {nome}.
+De {nome}.
 Mais rápido que carta.
 ```
 
@@ -5927,7 +5932,7 @@ Aposto que tem.
 
 ```text
 Tem avião entrando.|
-É do {nome}.
+É de {nome}.
 Abaixa!
 ```
 
@@ -5953,7 +5958,7 @@ Vou fazer barulho.~
 
 ```text
 Shh.|
-O Blip de {nome} tá dormindo 💤
+O Blip de {nome} tá dormindo.
 Não que eu me importe.
 ```
 
@@ -6010,7 +6015,7 @@ Tem música no PC de {nome}.|
 ## rede_skate
 
 ```text
-O Blip de {nome} tá de skate 🛹|
+O Blip de {nome} tá de skate.|
 Eu ando melhor.
 ```
 
@@ -6110,7 +6115,7 @@ Aposto que é gibi.
 ## rede_pipa
 
 ```text
-O Blip de {nome} tá empinando pipa 🪁|
+O Blip de {nome} tá empinando pipa.|
 A minha sobe mais.
 ```
 
@@ -6142,7 +6147,7 @@ Vento bom lá.
 ## rede_cafe
 
 ```text
-O Blip de {nome} tá tomando café ☕|
+O Blip de {nome} tá tomando café.|
 E nem me chamou.
 ```
 
@@ -6176,7 +6181,7 @@ Agora deu vontade.~
 ```text
 Um bloquinho.|
 Desenha alguma coisa.
-Botão direito nele.
+Eu posso posar.
 ```
 
 ```text
@@ -6260,7 +6265,7 @@ Manda para alguém.
 
 ```text
 Presente pronto.|
-Botão direito para mandar.
+Falta alguém merecer.
 ```
 
 ```text
@@ -6311,34 +6316,34 @@ Mentira.
 
 ```text
 [surpreso]Um presente!|
-Do {nome}.
+De {nome}.
 Rasga logo.
 ```
 
 ```text
-Chegou um presente do {nome}.|
+Chegou um presente de {nome}.|
 Com laço.
-Clica para rasgar.
+Laço foi feito pra rasgar.
 ```
 
 ```text
-[animado]O {nome} mandou um presente!|
+[animado]{nome} mandou um presente!|
 Abre. Abre. Abre.
 ```
 
 ```text
 Caiu um embrulho do céu.|
-É do {nome}.
+É de {nome}.
 Eu sacudiria primeiro.
 ```
 
 ```text
-Presente do {nome}.|
+Presente de {nome}.|
 [pensando]Será que é para mim?
 ```
 
 ```text
-Um pacote do {nome}.|
+Um pacote de {nome}.|
 Tem laço.
 Tem cara de coisa boa.
 ```
@@ -6347,41 +6352,41 @@ Tem cara de coisa boa.
 
 ```text
 [surpreso]Um desenho!|
-O {nome} desenhou.
-Botão direito para ver.
+{nome} desenhou.
+Tô curioso. Muito.
 ```
 
 ```text
-O {nome} mandou um rabisco.|
+{nome} mandou um rabisco.|
 Arte de verdade.
 Ou quase.
 ```
 
 ```text
-[animado]Olha, um rabisco do {nome}!|
+[animado]Olha, um rabisco de {nome}!|
 Vamos ver o que é.
 ```
 
 ```text
-Um rabisco do {nome}.|
+Um rabisco de {nome}.|
 Vou pendurar na geladeira.
 Não tenho geladeira.
 ```
 
 ```text
-O {nome} desenhou para você.|
+{nome} desenhou para você.|
 Que fofo.
 ```
 
 ```text
 Correio artístico.|
-Do {nome}.
+De {nome}.
 ```
 
 ## rabisco_visto
 
 ```text
-O {nome} desenha bem.|
+{nome} desenha bem.|
 Para um humano.
 ```
 
@@ -6391,7 +6396,7 @@ Acho.
 ```
 
 ```text
-Bonito o rabisco do {nome}.|
+Bonito o rabisco de {nome}.|
 Manda um de volta.
 ```
 
@@ -6401,12 +6406,12 @@ Vou dizer que era.
 ```
 
 ```text
-Obra do {nome}.|
+Obra de {nome}.|
 Cinco cores bem usadas.
 ```
 
 ```text
-O {nome} tem estilo.|
+{nome} tem estilo.|
 Estilo próprio.
 Muito próprio.
 ```
