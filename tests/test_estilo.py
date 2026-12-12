@@ -147,10 +147,10 @@ def _degrades(arquivo: str, texto: str | None = None) -> list[str]:
 
 
 ADERECOS = pytest.mark.xfail(strict=True, reason="adereços: Task 3")
-ARQUIVOS = ["desenho_chapeus.py", "desenho_arara.py",
+ARQUIVOS = ["desenho_estilo.py", "desenho_chapeus.py", "desenho_arara.py",
             pytest.param("desenho_aderecos.py", marks=ADERECOS)]
 # os adereços já não têm degradê: só as larguras esperam a Task 3
-ARQUIVOS_DEGRADE = ARQUIVOS[:2] + ["desenho_aderecos.py"]
+ARQUIVOS_DEGRADE = ARQUIVOS[:3] + ["desenho_aderecos.py"]
 
 
 @pytest.mark.parametrize("arquivo", ARQUIVOS_DEGRADE)

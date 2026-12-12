@@ -15,9 +15,11 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QPainter, QPainterPath
 
-from .estilo import BRILHO, COR_CONTORNO, LINHA, LINHA_DETALHE, PALETA, linha, sombra
+from .desenho_estilo import (caneta as _caneta, cor as _cor, curva as _curva, detalhe as _detalhe,
+                             lua as _lua, lw as _lw, peca as _peca, poligono as _poligono)
+from .estilo import BRILHO, COR_CONTORNO, LINHA_DETALHE, PALETA, sombra
 
 COR_VERMELHO, COR_BRANCO = PALETA["coral"], PALETA["papel"]
 COR_CONE, COR_CONE_FAIXA = PALETA["roxo"], PALETA["amarelo"]
@@ -38,81 +40,6 @@ CAIXA: dict[str, tuple[float, float, float, float]] = {
 }
 
 FRANJA_L = 0.42          # as tirinhas de papel na ponta do cone: o traço é a própria forma
-
-
-# ------------------------------------------------------------------ cores e pincéis
-def _cor(rgb, alfa: float = 1.0) -> QColor:
-    c = QColor(*rgb)
-    c.setAlphaF(max(0.0, min(1.0, alfa)))
-    return c
-
-
-def _caneta(rgb, largura: float, alfa: float = 1.0) -> QPen:
-    return QPen(_cor(rgb, alfa), largura, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
-                Qt.PenJoinStyle.RoundJoin)
-
-
-def _lw(p: QPainter, largura: float = LINHA) -> float:
-    """A largura em u na escala de agora, nunca abaixo de 1 px (o chapéu não sabe o lado)."""
-    t = p.worldTransform()
-    return linha(largura, math.sqrt(abs(t.determinant())) or 1.0)
-
-
-def _peca(p: QPainter, forma: QPainterPath, rgb, sombra_em: QPainterPath | None = None,
-          contorno: bool = True) -> None:
-    """Uma peça chapada: contorno `LINHA` todo por fora (como o do corpo), a cor base e,
-    se `sombra_em`, o tom de sombra nessa área (cortada pela forma)."""
-    if contorno:
-        p.setBrush(Qt.BrushStyle.NoBrush)
-        p.setPen(_caneta(COR_CONTORNO, 2 * _lw(p)))      # a metade de dentro some sob a cor
-        p.drawPath(forma)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(_cor(rgb))
-    p.drawPath(forma)
-    if sombra_em is not None:
-        _sombrear(p, forma, sombra_em, rgb)
-
-
-def _sombrear(p: QPainter, forma: QPainterPath, area: QPainterPath, rgb) -> None:
-    p.save()
-    p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(_cor(sombra(rgb)))
-    p.drawPath(area)
-    p.restore()
-
-
-def _lua(forma: QPainterPath, dx: float, dy: float) -> QPainterPath:
-    """A borda de baixo e da direita: a forma menos ela mesma puxada para cima e a esquerda."""
-    return forma.subtracted(forma.translated(-dx, -dy))
-
-
-def _detalhe(p: QPainter, caminho: QPainterPath, dentro: QPainterPath | None = None,
-             rgb=COR_CONTORNO) -> None:
-    """Linha de dentro (costura, dobra): `LINHA_DETALHE`; com `dentro`, não sai da forma."""
-    p.save()
-    if dentro is not None:
-        p.setClipPath(dentro, Qt.ClipOperation.IntersectClip)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta(rgb, _lw(p, LINHA_DETALHE)))
-    p.drawPath(caminho)
-    p.restore()
-
-
-def _curva(*pts) -> QPainterPath:
-    """Caminho por pontos: o primeiro, depois trincas (c1, c2, fim) de Bézier."""
-    c = QPainterPath(QPointF(*pts[0]))
-    resto = pts[1:]
-    for i in range(0, len(resto) - 2, 3):
-        c.cubicTo(QPointF(*resto[i]), QPointF(*resto[i + 1]), QPointF(*resto[i + 2]))
-    return c
-
-
-def _poligono(*pts) -> QPainterPath:
-    c = QPainterPath()
-    c.addPolygon(QPolygonF([QPointF(x, y) for x, y in pts]))
-    c.closeSubpath()
-    return c
 
 
 def _pelucia(cx: float, cy: float, w: float, h: float, bolhas: int) -> QPainterPath:
