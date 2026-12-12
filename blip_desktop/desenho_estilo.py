@@ -9,12 +9,15 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPolygonF, QTransform
 
 from .estilo import COR_CONTORNO, LINHA, LINHA_DETALHE, linha, sombra
 
 FIO_BORDA = 0.2          # a borda escura de cada lado do fio claro (1 px a 64 px)
 FIO_BORDA_ALFA = 0.6     # sutil: o fio lê no branco sem virar risco preto
+# o Qt aplaina as curvas nas operações de forma (unir, subtrair) com tolerância fixa nas
+# unidades do caminho; em u (formas de 1 a 10) isso facetava: opera 16× maior e volta
+PRECISAO = 16.0
 
 
 def cor(rgb, alfa: float = 1.0) -> QColor:
@@ -62,9 +65,22 @@ def sombrear(p: QPainter, forma: QPainterPath, area: QPainterPath, rgb, alfa: fl
     p.restore()
 
 
+def _escala(forma: QPainterPath, k: float) -> QPainterPath:
+    return QTransform.fromScale(k, k).map(forma)
+
+
+def unir(*formas: QPainterPath) -> QPainterPath:
+    """A união das formas, sem facetar as curvas."""
+    r = _escala(formas[0], PRECISAO)
+    for f in formas[1:]:
+        r = r.united(_escala(f, PRECISAO))
+    return _escala(r, 1 / PRECISAO)
+
+
 def lua(forma: QPainterPath, dx: float, dy: float) -> QPainterPath:
     """A borda de baixo e da direita: a forma menos ela mesma puxada para cima e a esquerda."""
-    return forma.subtracted(forma.translated(-dx, -dy))
+    a = _escala(forma, PRECISAO)
+    return _escala(a.subtracted(a.translated(-dx * PRECISAO, -dy * PRECISAO)), 1 / PRECISAO)
 
 
 def detalhe(p: QPainter, caminho: QPainterPath, dentro: QPainterPath | None = None,

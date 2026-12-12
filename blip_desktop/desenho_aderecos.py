@@ -20,20 +20,25 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygon
 from . import rabisco as _grade
 from .aderecos import BALAO_R, BOLA_R
 from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
-from .desenho_estilo import detalhe, elipse, fio as _fio, lua, peca, poligono, ret, sombrear
+from .desenho_estilo import (caneta, detalhe, elipse, fio as _fio, lua, lw, peca, poligono, ret, sombrear,
+                             unir)
 from .estilo import BRILHO, PALETA, sombra
 from .estilo import COR_CONTORNO as CONTORNO
 
 COR_CONTORNO = (52, 58, 74)
 COR_BOLA = PALETA["coral"]
-COR_CANECA, COR_CAFE = (244, 176, 82), (92, 58, 40)
+COR_CANECA, COR_CAFE = PALETA["amarelo"], CONTORNO          # café: mais escuro que a paleta
+ALCA_L = 0.7                 # a alça da caneca: o traço é a forma (contorno por baixo)
 COR_VAPOR = (225, 230, 240)
-COR_CAPA, COR_PAPEL, COR_LINHA = (84, 118, 196), (246, 240, 224), (170, 168, 160)
-COR_CABO, COR_PALHA, COR_PO = (150, 104, 66), (226, 196, 110), (205, 200, 188)
+COR_CAPA, COR_PAPEL = sombra(PALETA["azul"]), PALETA["papel"]
+COR_LINHA = sombra(COR_PAPEL)
+COR_CABO, COR_PALHA, COR_PO = sombra(PALETA["papelao"]), PALETA["madeira"], PALETA["cinza_azulado"]
+COR_AMARRA = PALETA["coral"]
+CABO_L = 0.8                 # cabo da vassoura: o traço é a forma (contorno por baixo)
 COR_ARO, COR_VIDRO = (78, 84, 100), (150, 220, 255)
 COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
-COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190, 96)
-COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
+COR_PAO, COR_GERGELIM, COR_ALFACE = PALETA["papelao"], PALETA["papel"], PALETA["verde"]
+COR_QUEIJO, COR_TOMATE = PALETA["amarelo"], PALETA["coral"]
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = PALETA["rosa"], (178, 96, 122), PALETA["cinza_azulado"]
 FIO_L = 0.3                  # barbante do balão e cauda da pipa: o traço é a forma (borda em `fio`)
 COR_TABUA, COR_RODA, COR_EIXO = PALETA["turquesa"], PALETA["papel"], sombra(PALETA["cinza_azulado"])
@@ -129,14 +134,16 @@ def _cafe(p: QPainter, e: dict) -> None:
     # pega na alça: o corpo da caneca fica à esquerda do ponto de pega
     w, h = 4.4, 4.8
     x0, y0 = -w - 1.2, -h / 2
-    _contorno(p, COR_CONTORNO, 0.35)
-    p.drawEllipse(QRectF(-2.0, -1.6, 2.4, 3.2))                 # alça
-    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CANECA)
-    p.drawRoundedRect(QRectF(x0, y0, w, h), 0.9, 0.9)
-    _cheio(p, COR_CAFE)
-    p.drawRoundedRect(QRectF(x0 + 0.45, y0 + 0.4, w - 0.9, 0.9), 0.4, 0.4)
-    _cheio(p, (255, 255, 255), 0.35)
-    p.drawRoundedRect(QRectF(x0 + 0.7, y0 + 1.7, 0.7, h - 2.4), 0.3, 0.3)
+    alca = QPainterPath()                                        # alça: anel com contorno
+    alca.addEllipse(QRectF(-2.0 + ALCA_L / 2, -1.6 + ALCA_L / 2, 2.4 - ALCA_L, 3.2 - ALCA_L))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(caneta(CONTORNO, ALCA_L + 2 * lw(p)))
+    p.drawPath(alca)
+    p.setPen(caneta(COR_CANECA, ALCA_L))
+    p.drawPath(alca)
+    caneca = ret(x0, y0, w, h, 0.9)
+    peca(p, caneca, COR_CANECA, lua(caneca, 1.1, 0.0))
+    peca(p, ret(x0 + 0.45, y0 + 0.4, w - 0.9, 0.9, 0.4), COR_CAFE, contorno=False)
     vapor = e.get("vapor", 1.0)
     if vapor <= 0.01:
         return
@@ -158,29 +165,31 @@ def _lanche(p: QPainter, e: dict) -> None:
     # alface e a cúpula com gergelim
     w, h = 5.4, 4.4
     x0, y0 = -w - 0.5, -h / 2
-    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_PAO)
-    p.drawRoundedRect(QRectF(x0 + 0.1, y0 + h - 1.1, w - 0.2, 1.1), 0.5, 0.5)      # pão de baixo
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_QUEIJO)
-    p.drawRect(QRectF(x0 - 0.2, y0 + h - 1.7, w + 0.4, 0.65))
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_TOMATE)
-    p.drawRoundedRect(QRectF(x0 + 0.2, y0 + h - 2.45, w - 0.4, 0.8), 0.35, 0.35)
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_ALFACE)
-    caminho = QPainterPath(QPointF(x0 - 0.3, y0 + h - 2.4))
+    baixo = ret(x0 + 0.1, y0 + h - 1.1, w - 0.2, 1.1, 0.5)                          # pão de baixo
+    queijo = ret(x0 - 0.2, y0 + h - 1.7, w + 0.4, 0.65)
+    tomate = ret(x0 + 0.2, y0 + h - 2.45, w - 0.4, 0.8, 0.35)
+    alface = QPainterPath(QPointF(x0 - 0.3, y0 + h - 2.4))
     n = 6
     for i in range(n):
         xa = x0 - 0.3 + (w + 0.6) * (i + 0.5) / n
         xb = x0 - 0.3 + (w + 0.6) * (i + 1) / n
-        caminho.quadTo(QPointF(xa, y0 + h - 3.3 + (0.35 if i % 2 else -0.05)), QPointF(xb, y0 + h - 2.4))
-    p.drawPath(caminho)
-    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_PAO)
+        alface.quadTo(QPointF(xa, y0 + h - 3.3 + (0.35 if i % 2 else -0.05)), QPointF(xb, y0 + h - 2.4))
+    alface.closeSubpath()
     topo = QPainterPath()
     topo.moveTo(x0, y0 + 1.7)
     topo.cubicTo(QPointF(x0, y0 - 0.5), QPointF(x0 + w, y0 - 0.5), QPointF(x0 + w, y0 + 1.7))
     topo.closeSubpath()
-    p.drawPath(topo)
-    _cheio(p, COR_GERGELIM)
-    for gx, gy in ((0.28, 0.75), (0.5, 0.45), (0.72, 0.75), (0.4, 1.05), (0.62, 1.1)):
-        p.drawEllipse(QPointF(x0 + w * gx, y0 + gy), 0.22, 0.14)
+    # um contorno só, na silhueta do lanche: com linha em cada camada ele virava só contorno
+    silhueta = unir(baixo, queijo, tomate, alface, topo)
+    peca(p, silhueta, COR_PAO)
+    peca(p, baixo, COR_PAO, lua(baixo, 0.0, 0.4), contorno=False)
+    peca(p, queijo, COR_QUEIJO, contorno=False)
+    peca(p, tomate, COR_TOMATE, contorno=False)
+    peca(p, alface, COR_ALFACE, contorno=False)
+    peca(p, topo, COR_PAO, lua(topo, 1.0, 0.5), contorno=False)
+    _cheio(p, COR_GERGELIM)                     # gergelim: três, compridos como o mínimo do guia
+    for gx, gy in ((0.3, 0.75), (0.52, 0.45), (0.7, 0.85)):
+        p.drawEllipse(QPointF(x0 + w * gx, y0 + gy), 0.6, 0.28)
 
 
 def _livro(p: QPainter, e: dict) -> None:
@@ -189,53 +198,49 @@ def _livro(p: QPainter, e: dict) -> None:
     if e.get("solto"):                      # solto: a origem é o centro da caixa, não a borda de baixo
         p.translate(0, 2.8 if not e.get("aberto", True) else 2.7)
     if not e.get("aberto", True):
-        _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CAPA)
-        p.drawRoundedRect(QRectF(-4.0, -h, 8.0, h), 0.6, 0.6)
-        _cheio(p, COR_PAPEL)
-        p.drawRect(QRectF(3.2, -h + 0.5, 0.5, h - 1.0))
+        capa = ret(-4.0, -h, 8.0, h, 0.6)
+        peca(p, capa, COR_CAPA, lua(capa, 0.0, 0.9))
+        peca(p, ret(3.2, -h + 0.5, 0.5, h - 1.0), COR_PAPEL, contorno=False)   # as folhas de lado
         return
-    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_CAPA)
-    p.drawRoundedRect(QRectF(-w / 2 - 0.4, -h - 0.2, w + 0.8, h + 0.6), 0.6, 0.6)
+    peca(p, ret(-w / 2 - 0.4, -h - 0.2, w + 0.8, h + 0.6, 0.6), COR_CAPA)
     for s in (-1, 1):
-        _contorno(p, COR_CONTORNO, 0.25, fundo=COR_PAPEL)
         x = -w / 2 if s < 0 else 0.0
         caminho = QPainterPath(QPointF(x, -h + 0.4))
         caminho.quadTo(QPointF(x + w / 4, -h - 0.4), QPointF(x + w / 2, -h + 0.4))
         caminho.lineTo(QPointF(x + w / 2, 0))
         caminho.quadTo(QPointF(x + w / 4, -0.6), QPointF(x, 0))
         caminho.closeSubpath()
-        p.drawPath(caminho)
-        _contorno(p, COR_LINHA, 0.3)
+        peca(p, caminho, COR_PAPEL)
+        linhas = QPainterPath()
         for i in range(4):
             yl = -h + 1.5 + i * 1.0
-            p.drawLine(QPointF(x + 0.9, yl), QPointF(x + w / 2 - 0.9 - (1.2 if i == 3 else 0), yl))
+            linhas.moveTo(x + 0.9, yl)
+            linhas.lineTo(x + w / 2 - 0.9 - (1.2 if i == 3 else 0), yl)
+        detalhe(p, linhas, caminho, COR_LINHA)
     pag = e.get("pagina", 0.0)
     if 0.0 < pag < 1.0:
         larg = math.cos(math.pi * pag) * w / 2        # folha virando: direita -> esquerda
-        _contorno(p, COR_CONTORNO, 0.25, fundo=COR_PAPEL)
         sobe = math.sin(math.pi * pag) * 1.2
-        p.drawPolygon(QPolygonF([QPointF(0, -h + 0.4), QPointF(larg, -h + 0.4 - sobe),
-                                 QPointF(larg, -sobe * 0.6), QPointF(0, 0)]))
+        peca(p, poligono((0, -h + 0.4), (larg, -h + 0.4 - sobe), (larg, -sobe * 0.6), (0, 0)), COR_PAPEL)
 
 
 def _vassoura(p: QPainter, e: dict) -> None:
     p.save()
     p.rotate(math.degrees(e.get("varre", 0.0)))
     topo, base = QPointF(2.2, -7.5), QPointF(-2.6, 5.2)
-    _contorno(p, COR_CONTORNO, 1.25)
-    p.drawLine(topo, base)
-    _contorno(p, COR_CABO, 0.8)
-    p.drawLine(topo, base)
+    for rgb, largura in ((CONTORNO, CABO_L + 2 * lw(p)), (COR_CABO, CABO_L)):   # contorno por baixo
+        p.setPen(caneta(rgb, largura))
+        p.drawLine(topo, base)
     p.translate(base)
     p.rotate(-20)
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PALHA)
-    p.drawPolygon(QPolygonF([QPointF(-1.0, -0.3), QPointF(1.0, -0.3), QPointF(2.4, 3.2),
-                             QPointF(-2.4, 3.2)]))
-    _contorno(p, (180, 150, 70), 0.25)
+    palha = poligono((-1.0, -0.3), (1.0, -0.3), (2.4, 3.2), (-2.4, 3.2))
+    peca(p, palha, COR_PALHA, poligono((0.4, -0.3), (1.0, -0.3), (2.4, 3.2), (1.0, 3.2)))
+    fios = QPainterPath()
     for i in range(-2, 3):
-        p.drawLine(QPointF(i * 0.35, 0.3), QPointF(i * 0.9, 3.0))
-    _cheio(p, (196, 70, 60))
-    p.drawRect(QRectF(-1.1, -0.6, 2.2, 0.6))
+        fios.moveTo(i * 0.35, 0.3)
+        fios.lineTo(i * 0.9, 3.0)
+    detalhe(p, fios, palha, sombra(COR_PALHA))
+    peca(p, ret(-1.1, -0.6, 2.2, 0.6), COR_AMARRA)
     p.restore()
     po = e.get("po", 0.0)
     if po > 0.01:
@@ -245,7 +250,7 @@ def _vassoura(p: QPainter, e: dict) -> None:
             x = -3.5 + (i - 2.5) * 1.1 - 2.5 * f
             y = 8.2 - 3.0 * f + 0.4 * math.sin(i * 2.1 + t * 5)
             _cheio(p, COR_PO, po * (1 - f) * 0.8)
-            p.drawEllipse(QPointF(x, y), 0.35 + 0.4 * f, 0.35 + 0.4 * f)
+            p.drawEllipse(QPointF(x, y), 0.6 + 0.4 * f, 0.6 + 0.4 * f)     # DETALHE_MIN de diâmetro
 
 
 def _lupa(p: QPainter, e: dict) -> None:
@@ -377,8 +382,8 @@ def _pipa(p: QPainter, e: dict) -> None:
     _fio(p, linha, COR_FIO, FIO_L)
     for i, (dx, dy) in enumerate(cauda):
         if i % 2 == 0:                         # lacinhos: só a cor (com contorno pesavam na cauda)
-            laco = poligono((dx, dy), (dx - 0.8, dy - 0.45), (dx - 0.8, dy + 0.45)).united(
-                poligono((dx, dy), (dx + 0.8, dy - 0.45), (dx + 0.8, dy + 0.45)))
+            laco = unir(poligono((dx, dy), (dx - 0.8, dy - 0.45), (dx - 0.8, dy + 0.45)),
+                        poligono((dx, dy), (dx + 0.8, dy - 0.45), (dx + 0.8, dy + 0.45)))
             peca(p, laco, COR_LACO, contorno=False)
     p.restore()
     topo, dir_, base, esq = (QPointF(0, -PIPA_ALTO), QPointF(PIPA_LARGO, -0.6), QPointF(0, PIPA_ALTO),
