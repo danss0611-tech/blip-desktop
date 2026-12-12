@@ -313,3 +313,14 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   `turquesa` para a paleta (a mais de 45 de todas). A bola continua com o raio da física: com
   o contorno por fora ela já cresce ~1 px de cada lado — custo se errado: a linha da pipa fica
   ~2 px mais grossa no total; se pesar na tela, baixar o alfa da borda.
+- **Adereços, grupo 2: caneca amarela, lanche com um contorno só, lupa de aro claro, vapor
+  cinza-azulado médio e operações de forma em 16×** — o laranja da caneca ficava a 33 do
+  `amarelo` e juntou com ele; o café virou a cor do contorno (mais escuro que a paleta). O
+  lanche com contorno em cada camada virava só linha num objeto de ~18 px: agora o contorno
+  é só da silhueta (`unir` das camadas) e o recheio se separa pela cor. A lupa ganhou aro
+  `cinza_azulado` com contorno por fora e por dentro (lê no visor escuro e no branco), vidro
+  ciano a 0,2 e um risco de brilho só. O vapor ficou `sombra(cinza_azulado)`, que aparece no
+  branco sem virar fumaça preta. O Qt aplaina curvas nas operações de forma com tolerância
+  fixa nas unidades do caminho, e em u isso facetava: `unir` e `lua` operam 16× maiores e
+  voltam (os chapéus mudam só alguns pixels de borda da sombra) — custo se errado: unir e
+  subtrair caminhos 16× maiores custa um pouco mais por quadro; se pesar, guardar as formas.

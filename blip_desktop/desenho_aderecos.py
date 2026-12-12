@@ -29,13 +29,16 @@ COR_CONTORNO = (52, 58, 74)
 COR_BOLA = PALETA["coral"]
 COR_CANECA, COR_CAFE = PALETA["amarelo"], CONTORNO          # café: mais escuro que a paleta
 ALCA_L = 0.7                 # a alça da caneca: o traço é a forma (contorno por baixo)
-COR_VAPOR = (225, 230, 240)
+COR_VAPOR = sombra(PALETA["cinza_azulado"])   # médio: aparece no branco e no escuro
+VAPOR_L = 0.5                # o fiapo de vapor: o traço é a forma
 COR_CAPA, COR_PAPEL = sombra(PALETA["azul"]), PALETA["papel"]
 COR_LINHA = sombra(COR_PAPEL)
 COR_CABO, COR_PALHA, COR_PO = sombra(PALETA["papelao"]), PALETA["madeira"], PALETA["cinza_azulado"]
 COR_AMARRA = PALETA["coral"]
 CABO_L = 0.8                 # cabo da vassoura: o traço é a forma (contorno por baixo)
-COR_ARO, COR_VIDRO = (78, 84, 100), (150, 220, 255)
+COR_ARO, COR_VIDRO = PALETA["cinza_azulado"], PALETA["ciano"]   # aro claro: lê no escuro
+ARO_L, LUPA_CABO_L = 0.9, 1.0  # aro e cabo da lupa: largura da forma (o contorno vem por fora)
+LUPA_BRILHO_L = 0.45          # o risco de brilho do vidro (o único da lupa)
 COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
 COR_PAO, COR_GERGELIM, COR_ALFACE = PALETA["papelao"], PALETA["papel"], PALETA["verde"]
 COR_QUEIJO, COR_TOMATE = PALETA["amarelo"], PALETA["coral"]
@@ -153,7 +156,7 @@ def _cafe(p: QPainter, e: dict) -> None:
         a = (f / 0.2 if f < 0.2 else 1 - (f - 0.2) / 0.8) * 0.75 * vapor
         cx = x0 + w / 2 + (i - 1) * 1.2
         ytopo = y0 - 0.6 - 4.0 * f
-        _contorno(p, COR_VAPOR, 0.5, min(1.0, a * 1.2))
+        _contorno(p, COR_VAPOR, VAPOR_L, min(1.0, a * 1.2))
         c = QPainterPath(QPointF(cx, ytopo + 1.6))
         c.cubicTo(QPointF(cx + 0.7 * math.sin(t * 3 + i), ytopo + 1.0),
                   QPointF(cx - 0.7 * math.sin(t * 3 + i), ytopo + 0.5), QPointF(cx, ytopo))
@@ -258,16 +261,18 @@ def _lupa(p: QPainter, e: dict) -> None:
     r = 5.2
     d = math.hypot(dx, dy) or 1.0
     borda = QPointF(dx - dx / d * r, dy - dy / d * r)
-    _contorno(p, COR_CONTORNO, 1.5)
-    p.drawLine(QPointF(0.6, 0.6), borda)
-    _contorno(p, COR_CABO, 1.0)
-    p.drawLine(QPointF(0.6, 0.6), borda)
-    _cheio(p, COR_VIDRO, 0.16)
+    for rgb, largura in ((CONTORNO, LUPA_CABO_L + 2 * lw(p)), (COR_CABO, LUPA_CABO_L)):   # cabo
+        p.setPen(caneta(rgb, largura))
+        p.drawLine(QPointF(0.6, 0.6), borda)
+    _cheio(p, COR_VIDRO, 0.2)
     p.drawEllipse(QPointF(dx, dy), r, r)
-    _contorno(p, COR_ARO, 0.9)
-    p.drawEllipse(QPointF(dx, dy), r, r)
-    _contorno(p, (255, 255, 255), 0.45, 0.6)
-    p.drawArc(QRectF(dx - r + 1.0, dy - r + 1.0, 2 * r - 2.0, 2 * r - 2.0), 100 * 16, 60 * 16)
+    aro = QPainterPath()                         # anel: contorno escuro por fora e por dentro
+    aro.addEllipse(QPointF(dx, dy), r + ARO_L / 2, r + ARO_L / 2)
+    aro.addEllipse(QPointF(dx, dy), r - ARO_L / 2, r - ARO_L / 2)
+    peca(p, aro, COR_ARO)
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    p.setPen(caneta(BRILHO, LUPA_BRILHO_L, 0.85))
+    p.drawArc(QRectF(dx - r + 1.2, dy - r + 1.2, 2 * r - 2.4, 2 * r - 2.4), 105 * 16, 55 * 16)
 
 
 def _aviao(p: QPainter, e: dict) -> None:

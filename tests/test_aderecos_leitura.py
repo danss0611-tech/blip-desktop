@@ -65,3 +65,32 @@ def test_bola_sem_faixa_reta(angulo):
     brancos = sum(1 for x, y in pontos
                   if min(img.pixelColor(int(x), int(y)).getRgb()[:3]) > 215)
     assert brancos / len(pontos) < 0.25
+
+
+@pytest.mark.parametrize("fundo, claro", [((32, 32, 32), True), ((255, 255, 255), False)])
+def test_aro_da_lupa_le_no_claro_e_no_escuro(fundo, claro):
+    """O aro escuro sumia no escuro: aro claro com contorno escuro lê nos dois."""
+    from blip_desktop.desenho_aderecos import TAMANHO
+    dx, dy = -5.6 / 1.1, -5.8 / 1.1                    # a lente, como no estado padrão
+    img = _pinta("lupa", {}, 6.0, 140, 140, 100, 100, fundo=fundo)
+    u = 6.0 * TAMANHO["lupa"]                          # o desenho da lupa vem ampliado
+    r = 5.2
+    for ang in (0.3, 1.9, 3.5, 5.0):                   # longe do cabo
+        lums = [_lum(img.pixelColor(int(100 + (dx + math.cos(ang) * rr) * u),
+                                    int(100 + (dy + math.sin(ang) * rr) * u)))
+                for rr in [r - 1.2 + 0.1 * k for k in range(25)]]
+        if claro:
+            assert max(lums) > 150, (ang, lums)        # o aro claro aparece no escuro
+        else:
+            assert min(lums) < 90, (ang, lums)         # o contorno escuro aparece no branco
+
+
+def test_vapor_do_cafe_aparece_no_branco():
+    from blip_desktop.desenho_aderecos import TAMANHO
+    u = 6.0 * TAMANHO["cafe"]                          # o desenho do café vem ampliado
+    menor = 255.0
+    for t in (0.2, 0.5, 0.9):
+        img = _pinta("cafe", {"vapor": 1.0, "t": t}, 6.0, 160, 160, 110, 120)
+        # acima da caneca (topo em y = -2,4, mais o contorno): só o vapor
+        menor = min(menor, _mais_escuro(img, 110 - 5.4 * u, 110 - 1.4 * u, 120 - 7.0 * u, 120 - 2.9 * u))
+    assert menor < 205
