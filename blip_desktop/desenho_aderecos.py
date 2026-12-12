@@ -500,8 +500,7 @@ def _confete(p: QPainter, f: float) -> None:
         p.restore()
     if f < 0.35:                      # o "pá": um anel que abre
         rr = 2.0 + 10.0 * f
-        _contorno(p, PALETA["papel"], ANEL_L, (0.35 - f) / 0.35 * 0.8)
-        p.drawEllipse(QPointF(0, 0), rr, rr)
+        _fio(p, elipse(0, 0, rr), PALETA["papel"], ANEL_L, (0.35 - f) / 0.35 * 0.8)
 
 
 def _celular(p: QPainter, e: dict) -> None:

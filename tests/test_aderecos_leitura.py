@@ -106,3 +106,16 @@ def test_formas_fixas_dos_aderecos_montadas_uma_vez():
     for nome in nomes:
         _pinta(nome, {"t": 0.6}, U, 80, 80, 40, 40)
     assert {k: id(v) for k, v in da._FIXAS.items()} == ids
+
+
+def test_anel_do_estouro_aparece_no_branco():
+    """O "pá" do balão (anel que abre) era branco puro: no fundo claro não existia."""
+    u = 8.0
+    img = _pinta("balao", {"estouro": 0.02}, u, 80, 80, 40, 40)
+    escuros = 0
+    for k in range(72):                      # o anel (raio 2,2 u), fora do miolo de confete
+        a = 2 * math.pi * k / 72
+        for d in (2.3, 2.45):
+            c = img.pixelColor(int(40 + math.cos(a) * d * u), int(40 + math.sin(a) * d * u))
+            escuros += _lum(c) < 215
+    assert escuros > 72
