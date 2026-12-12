@@ -1,4 +1,4 @@
-"""Os objetos soltos na tela: o registro, o que ficou esquecido no chão.
+"""Os objetos soltos na tela: o registro, o arrasto do mouse, o que ficou esquecido no chão.
 
 Python puro (sem Qt). O `Comportamento` guarda um `Objetos` e anda pelo registro dele no
 passo dos adereços (física, falas, correio, susto e sumiço ficam lá). O que vem de fora
@@ -26,9 +26,48 @@ class Solto:
     do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
 
 
+@dataclass
+class Arrasto:
+    ident: int
+    x0: float
+    y0: float
+    arrastando: bool
+
+
 class Objetos:
     def __init__(self) -> None:
         self.soltos: dict[int, Solto] = {}
+        self.ultimo_id = 0
+        self.arrasto: Arrasto | None = None          # o solto na mão do mouse (ou só apertado)
+
+    # ------------------------------------------------------------ registro
+    def soltar(self, obj) -> int:
+        self.ultimo_id += 1
+        self.soltos[self.ultimo_id] = Solto(obj)
+        return self.ultimo_id
+
+    def solto(self, ident: int):
+        s = self.soltos.get(ident)
+        return None if s is None else s.obj
+
+    def recolher(self, ident: int) -> None:
+        self.soltos.pop(ident, None)
+
+    def sumir(self, ident: int) -> None:
+        s = self.soltos.get(ident)
+        if s is not None:
+            s.sumindo = True
+
+    def tirar(self, ident: int) -> Solto | None:
+        """Tira o solto do registro; se era o do arrasto, o arrasto acaba junto."""
+        s = self.soltos.pop(ident, None)
+        self.soltar_arrasto(ident)
+        return s
+
+    def soltar_arrasto(self, ident: int) -> None:
+        """O arrasto acaba se era deste solto."""
+        if self.arrasto is not None and self.arrasto.ident == ident:
+            self.arrasto = None
 
     # ------------------------------------------------------------ esquecidos
     @staticmethod

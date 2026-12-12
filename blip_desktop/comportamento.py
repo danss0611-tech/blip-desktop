@@ -36,7 +36,7 @@ from .postagem import MAX_CAIXINHAS, Postagem
 from . import skate as _skate
 from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
-from .objetos import Objetos, Solto as _Solto
+from .objetos import Arrasto as _Arrasto, Objetos, Solto as _Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
 from .diretor import MEXENDO_S, Contexto, Diretor, Evento, e_micro, noite
@@ -171,14 +171,6 @@ class _NaMao:
     sumindo: bool = False
 
 
-@dataclass
-class _Arrasto:
-    ident: int
-    x0: float
-    y0: float
-    arrastando: bool
-
-
 def _lim(v: float) -> float:
     return max(-1.0, min(1.0, v))
 
@@ -271,9 +263,7 @@ class Comportamento:
         self.ocasioes = Ocasioes(self._rng)         # reações ao app em uso, à hora e ao sistema
         self.ocasiao = None                         # a que a cena OCASIAO está encenando
         self._mao: _NaMao | None = None
-        self.objetos = Objetos()                   # os soltos na tela (registro, esquecidos)
-        self._id_solto = 0
-        self._arrasto: _Arrasto | None = None
+        self.objetos = Objetos()                   # os soltos na tela (registro, arrasto, esquecidos)
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self.skate = SkateDoBlip()                 # o pedido da cena do skate (entregue, em cima, antes de guardar)
@@ -312,6 +302,14 @@ class Comportamento:
     @property
     def _soltos(self) -> dict[int, _Solto]:
         return self.objetos.soltos
+
+    @property
+    def _arrasto(self) -> _Arrasto | None:
+        return self.objetos.arrasto
+
+    @_arrasto.setter
+    def _arrasto(self, a: _Arrasto | None) -> None:
+        self.objetos.arrasto = a
 
     # ------------------------------------------------------------ geometria
     @property
@@ -633,21 +631,16 @@ class Comportamento:
         return qx + mx * u, qy + (my + q.bob) * u
 
     def soltar(self, obj) -> int:
-        self._id_solto += 1
-        self._soltos[self._id_solto] = _Solto(obj)
-        return self._id_solto
+        return self.objetos.soltar(obj)
 
     def solto(self, ident: int):
-        s = self._soltos.get(ident)
-        return None if s is None else s.obj
+        return self.objetos.solto(ident)
 
     def recolher(self, ident: int) -> None:
-        self._soltos.pop(ident, None)
+        self.objetos.recolher(ident)
 
     def sumir_solto(self, ident: int) -> None:
-        s = self._soltos.get(ident)
-        if s is not None:
-            s.sumindo = True
+        self.objetos.sumir(ident)
 
     def clicar_solto(self, ident: int, gx: float, gy: float) -> None:
         """Clicaram num adereço solto: cada um responde do seu jeito (peteleco, cai, abre...)."""
@@ -805,8 +798,7 @@ class Comportamento:
         if s is None or s.sumindo or not s.do_menu:
             return
         s.sumindo = True
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.soltar_arrasto(ident)
         o = s.obj
         if isinstance(o, Chapeu) and o.modelo == self.colecao.cabeca and self.chapeu.lugar == "fora":
             self.colecao.tirar()                      # guardou o chapéu dele: fica sem nenhum
@@ -866,9 +858,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or not isinstance(s.obj, Chapeu) or s.obj.pego:
             return False
-        del self._soltos[ident]
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.tirar(ident)
         modelo = s.obj.modelo
         if self.colecao.cabeca != modelo:
             self.colecao.vestir(modelo, self.dia)
@@ -910,8 +900,7 @@ class Comportamento:
         """Fim da cena do chapéu novo (inteira ou cancelada): o que caiu some e ele está com o
         chapéu na cabeça; a coleção tira da fila."""
         if ident is not None and self._soltos.pop(ident, None) is not None:
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.soltar_arrasto(ident)
         self.vestir_chapeu(id)
         self.colecao.cena_feita(id, self.dia)
 
@@ -1164,9 +1153,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or s.obj.pego:
             return None
-        del self._soltos[ident]
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.tirar(ident)
         self.skate.montou()
         self._reservados.add("skate")
         self.mundo.altura_extra = (SKATE_ALTO + SKATE_DECK) * self._u()
@@ -1361,9 +1348,7 @@ class Comportamento:
         if s is None or s.sumindo or s.obj.pego:
             return False
         o = s.obj
-        del self._soltos[ident]
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.tirar(ident)
         if isinstance(o, Chapeu):
             self.segurar(o.nome, "dir", modelo=o.modelo)
         else:
@@ -1478,8 +1463,7 @@ class Comportamento:
             self.clicar_solto(ident, o.x, o.y)
         elif o.menu in ("destinos", "escrever", "rabiscar") and not getattr(o, "enviando", False):
             self._interagiu()
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.soltar_arrasto(ident)
             self._pedido_menu = (ident, o.menu)
         elif s.do_menu:
             self.guardar_solto(ident)
@@ -1547,8 +1531,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or not isinstance(s.obj, (Carta, CaixaPapelao)) or s.obj.enviando:
             return None
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.soltar_arrasto(ident)
         itens = [dict(i) for i in s.obj.conteudo]
         s.obj.enviar()
         self._interagiu()
@@ -1613,9 +1596,7 @@ class Comportamento:
                 item["_de"] = s.obj.de
             if not dentro.por(item):
                 return False
-            del self._soltos[ident]
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.tirar(ident)
             self._interagiu()
             self.olhar_ponto(dentro.x, dentro.y, 1.0)
             if s.do_menu:
@@ -1632,9 +1613,7 @@ class Comportamento:
             if (cid == ident or c.sumindo or not isinstance(caixa, CaixaPapelao)
                     or not caixa.acerta(o.x, o.y) or not caixa.embrulhar(o.estampa)):
                 continue
-            del self._soltos[ident]
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.tirar(ident)
             self._interagiu()
             self.olhar_ponto(caixa.x, caixa.y, 1.0)
             self._falar_solto("presente_embrulhou", 1.0)
@@ -1675,8 +1654,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or not isinstance(s.obj, Papel) or s.obj.de:
             return False
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.soltar_arrasto(ident)
         o = s.obj
         del self._soltos[ident]
         self._interagiu()
