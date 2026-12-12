@@ -15,7 +15,7 @@ FOLGA_S = {"pouco": 600.0, "normal": 240.0, "muito": 75.0}
 # gatilhos que ele diz sem ninguém pedir (ver a tabela em falas_desktop.md)
 SOZINHO = frozenset({
     "papo_sozinho", "pensamento", "sonho", "noite", "spotify", "dormir", "voltou", "voo",
-    "bola", "cafe", "livro", "livro_cochilo", "vassoura", "lupa", "aviao_longe", "aviao_perto",
+    "bola", "bola_chao", "cafe", "livro", "livro_cochilo", "vassoura", "lupa", "aviao_longe", "aviao_perto",
     "janela_sentou", "cursor_pegou", "cursor_escapou", "guarda_item", "chapeu_de_volta",
     "chapeu_troca", "pipa_puxao_blip", "pipa_recolhe", "volume_max", "troca_rapida",
     "caps_lock", "copiou_muito", "reuniao_fim", "atualizando",

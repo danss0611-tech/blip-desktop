@@ -34,6 +34,7 @@ from .guarda_roupa import GuardaRoupa
 from . import postagem as _postagem
 from .postagem import MAX_CAIXINHAS, Postagem
 from . import skate as _skate
+from . import usos as _usos
 from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
 from .objetos import Arrasto as _Arrasto, NaMao as _NaMao, Objetos, Solto as _Solto
@@ -248,6 +249,7 @@ class Comportamento:
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self.skate = SkateDoBlip()                 # o pedido da cena do skate (entregue, em cima, antes de guardar)
+        self.usos = _usos.Usos()                   # o pedido da cena do item entregue (bola)
         self._pouso_skate = False                  # solto pelo dono: confere o skate ao assentar
         self.linhas_pipa = LinhasPipa()             # a linha de cada pipa e os pedaços sumindo
         self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
@@ -791,6 +793,9 @@ class Comportamento:
         if (isinstance(o, Chapeu) and s.do_menu and self._perto_do_blip(gx, gy)
                 and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k and self._dar_chapeu(ident)):
             return
+        if (s.do_menu and o.nome in _usos.ENTREGA and self._perto_do_blip(gx, gy)
+                and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k and self._entregar_uso(ident)):
+            return
         falou = self._tratar_avisos(s)
         if not falou and math.hypot(o.vx, o.vy) > JOGADA_FORTE * self.k:
             self._falar_solto("jogou", 0.6)
@@ -1050,6 +1055,23 @@ class Comportamento:
             self._pipa_entregue = None
             return False
         return True
+
+    def _entregar_uso(self, ident: int) -> bool:
+        """O dono soltou o item devagar encostado nele: ele brinca com esse (fora do sorteio e
+        do orçamento: a pessoa provocou)."""
+        if not self._pode_receber():
+            return False
+        self.locutor.calar()
+        self._reacao_humor, self._reacao_ate = None, 0.0
+        self.usos.entregar(ident)
+        if self.diretora.iniciar(_usos.ENTREGA[self._soltos[ident].obj.nome], self):
+            return True
+        self.usos.esquecer()
+        return False
+
+    def consumir_entregue(self) -> int | None:
+        """O item que a pessoa entregou para a cena em curso (uma vez só)."""
+        return self.usos.consumir()
 
     def consumir_pipa_entregue(self) -> int | None:
         ident, self._pipa_entregue = self._pipa_entregue, None

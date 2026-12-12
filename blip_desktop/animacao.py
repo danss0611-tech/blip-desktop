@@ -75,6 +75,11 @@ ACENO_PIVO, ACENO_RAIO = (24.5, 13.5), 8.0
 # meia abertura do alvo: a mola da mão come ~40% do balanço, e o que se vê fica em ~1,8 u
 ACENO_ANG, ACENO_ABRE = math.radians(65.0), math.radians(23.0)
 ACENO_FREQ = 14.0                                                 # rad/s
+# Toque (embaixadinha): ele não tem pé; a mão do lado (a "patinha" em repouso) recua um
+# pouco para dentro e para baixo (antecipação) e dá um peteleco para fora e para cima
+TOQUE_ANTECIPA_S, TOQUE_S = 0.08, 0.32
+TOQUE_RECUA_U = (1.0, 0.4)          # para dentro, para baixo
+TOQUE_SOBE_U = (2.2, 3.4)           # para fora, para cima (no pico)
 BOLHA_ENCHE_S, BOLHA_ESTOURO_S = 1.6, 0.16
 ZZZ_CICLO_S = 3.6
 
@@ -204,6 +209,7 @@ class Animador:
         self._prox_bolha = self._rng.uniform(20, 40)
         self._pulo_inicio: float | None = None
         self._pulo_pousou = False
+        self._toque: tuple[float, float] | None = None   # (início, lado) do toque na bola
         self._fase_passo = 0.0
         self._ultima_silaba: float | None = None
         self._maos = _maos_repouso()
@@ -274,6 +280,11 @@ class Animador:
 
     def seguir(self, alvo: Ponto | None) -> None:
         self._seguir = alvo
+
+    def toque(self, lado: float) -> None:
+        """Toque na bola com a mão do lado (+1 direita, -1 esquerda): antecipa e sobe.
+        O contato é TOQUE_ANTECIPA_S depois de chamar."""
+        self._toque = (self.t, 1.0 if lado >= 0 else -1.0)
 
     def pular(self) -> None:
         self._pulo_inicio, self._pulo_pousou = self.t, False
@@ -572,6 +583,21 @@ class Animador:
             eX, dX, eY, dY = 9.0, 17.0, CAB_BASE + 1.3, CAB_BASE + 1.3
         elif g == Gesto.PENDURADO:
             eX, eY, dX, dY = 1.0, 6.6 + s(t * 5) * 0.4, 25.0, 6.6 - s(t * 5) * 0.4  # acima dos cantos
+        if self._toque is not None:
+            dt_t, lado = t - self._toque[0], self._toque[1]
+            if dt_t >= TOQUE_S:
+                self._toque = None
+            else:
+                if dt_t < TOQUE_ANTECIPA_S:
+                    f = _suave(dt_t / TOQUE_ANTECIPA_S)
+                    ox, oy = -TOQUE_RECUA_U[0] * f, TOQUE_RECUA_U[1] * f
+                else:
+                    f = math.sin(math.pi * (dt_t - TOQUE_ANTECIPA_S) / (TOQUE_S - TOQUE_ANTECIPA_S))
+                    ox, oy = TOQUE_SOBE_U[0] * f, -TOQUE_SOBE_U[1] * f
+                if lado > 0:
+                    dX, dY = dX + ox, dY + oy
+                else:
+                    eX, eY = eX - ox, eY + oy
         if self._maos_cena is not None:
             esq, dir_ = self._maos_cena
             if esq is not None:

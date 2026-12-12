@@ -443,6 +443,21 @@ perto), `tests/test_diretor.py`, `tests/test_cenas.py`.
   - os três jeitos duram 4–15 s.
 - [ ] Commit: `feat: bola de verdade (entregue e achada perto), largada no chão no fim`.
 
+> **Nota da execução:**
+> - Ele não tem pé: as "patinhas" do desenho são as mãos em repouso. A embaixadinha é um toque
+>   da mão do lado (`Animador.toque(lado)`: recua para dentro e para baixo em 80 ms e dá um
+>   peteleco para fora e para cima), sem mexer no `corpo.py`. A bola é jogada para cima e
+>   rebatida pela física dela, à altura da mão (`TOQUE_ALTO_L`), 1 lado de altura por toque.
+>   Conferido numa tira de quadros (`ferramentas/saida/t6/embaixadinha.png`).
+> - O `ENTREGA` só tem a bola nesta task; o livro entra na Task 9 (senão a entrega do livro
+>   começaria a cena do livro do bolso).
+> - A cena virou `_bola` (escolhe pelo estado) + `_bola_do_bolso` (o código de antes, mesmas
+>   chamadas ao rng na mesma ordem: `test_rng_estavel.py` verde) + `_bola_achada` +
+>   `_bola_entregue`, com o "corre atrás" num ajudante (`_correr_atras`) usado pelos três.
+> - `bola_embaixadinha` sai sempre que ele deu 3 toques ou mais (provocada), logo depois do
+>   chute pelo chão; aí o fim não diz `bola_chao` (uma fala por cena).
+> - Os testes ficaram no `tests/test_usos.py` (os da cena também), não no `test_cenas.py`.
+
 ## Task 9: livro de verdade
 
 **Files:** `blip_desktop/usos.py`, `blip_desktop/cenas.py` (`_livro`), `tests/test_cenas.py`,

@@ -11,10 +11,11 @@ import math
 from dataclasses import dataclass
 from typing import Callable, Generator, Protocol
 
-from .aderecos import BOLA_R, PISTA_CAIXA, PISTA_MEIO, PISTA_TOPO, Aviao, Bola
+from .aderecos import BOLA_R, GRAVIDADE, PISTA_CAIXA, PISTA_MEIO, PISTA_TOPO, Aviao, Bola
 from .mundo import MARGEM
-from .animacao import Gesto
+from .animacao import TOQUE_ANTECIPA_S, Gesto
 from .diretor import Evento
+from .usos import BOLA_ALCANCE_L
 from .rosto import Efeito, Humor
 
 
@@ -647,13 +648,68 @@ def _aviao_rede(ator):
             ator.lancar_aviao_rede(m.x, m.y - lado, sentido)
 
 
+EMBAIXADINHA = (3, 8)         # quantos toques na bola entregue (sorteado só nesse jeito)
+EMBAIXADINHA_L = 1.0          # altura de cada toque, em lados
+TOQUE_ALTO_L = 0.3            # a bola bate na mão a essa altura do chão, em lados
+
+
 @cena(Evento.BOLA)
 def _bola(ator):
+    """Três jeitos, escolhidos pelo estado (sem sorteio): a bola que a pessoa entregou
+    (embaixadinhas e chute), a dela parada perto (vai até ela e chuta) ou a do bolso (chuta,
+    corre atrás e pega de volta). A da pessoa fica no chão no fim."""
+    entregue = ator.consumir_entregue()
+    if entregue is not None and ator.solto(entregue) is not None:
+        yield from _bola_entregue(ator, entregue)
+        return
+    achada = ator.item_perto("bola", BOLA_ALCANCE_L)
+    if achada is not None:
+        yield from _bola_achada(ator, achada)
+        return
+    yield from _bola_do_bolso(ator)
+
+
+def _correr_atras(ator, ident: int, inicio: float, empurroes: int, limite: float = 7.0):
+    """Corre atrás da bola chutada e dá mais `empurroes` chutes (até `limite` s depois de
+    `inicio`). Devolve a bola parada perto dele (ou onde parou), ou None se ela sumiu."""
+    a, m, lado, k, rng = ator.animador, ator.mundo, ator.lado, ator.k, ator.rng
+    r = BOLA_R * lado / 26.0
+    x0, larg = ator.area[0], ator.area[2]
+    perto = 0.42 * lado + r                        # bola encostada no pé
+    chutes = 0
+    while True:
+        t0 = ator.agora
+        while ator.agora - t0 < 3.5:               # corre atrás
+            b = ator.solto(ident)
+            if b is None:
+                return None
+            lado_b = 1.0 if b.x >= m.x else -1.0
+            alvo = b.x - lado_b * perto
+            ator.olhar_ponto(b.x, b.y, 0.3)
+            if abs(b.vx) < 40 * k and (abs(alvo - m.x) < 0.12 * lado or m.chegou):
+                break
+            m.andar_para(alvo, rapido=True)
+            yield quadro()
+        m.parar()
+        b = ator.solto(ident)
+        if b is None:
+            return None
+        if chutes >= empurroes or ator.agora - inicio > limite:
+            return b
+        chutes += 1                                 # mais um chute
+        lado_b = 1.0 if b.x >= m.x else -1.0
+        espaco = (x0 + larg - b.x) if lado_b > 0 else (b.x - x0)
+        chute = lado_b if espaco > 3 * lado else -lado_b
+        b.chutar(chute * rng.uniform(180, 260) * k, -rng.uniform(80, 200) * k)
+        a.pular()
+        yield segundos(0.35)
+
+
+def _bola_do_bolso(ator):
     a, m, lado, k, rng = ator.animador, ator.mundo, ator.lado, ator.k, ator.rng
     inicio = ator.agora
     r = BOLA_R * lado / 26.0
     chao = ator.area[1] + ator.area[3]
-    x0, larg = ator.area[0], ator.area[2]
     perto = 0.42 * lado + r                        # bola encostada no pé
     sentido = _sentido_livre(ator, m.x, 6 * lado)
     try:
@@ -670,33 +726,9 @@ def _bola(ator):
         a.pular()
         yield segundos(0.3)
         empurroes = 2 if rng.randrange(4) == 0 else 1
-        chutes = 0
-        while True:
-            t0 = ator.agora
-            while ator.agora - t0 < 3.5:           # corre atrás
-                b = ator.solto(ident)
-                if b is None:
-                    return
-                lado_b = 1.0 if b.x >= m.x else -1.0
-                alvo = b.x - lado_b * perto
-                ator.olhar_ponto(b.x, b.y, 0.3)
-                if abs(b.vx) < 40 * k and (abs(alvo - m.x) < 0.12 * lado or m.chegou):
-                    break
-                m.andar_para(alvo, rapido=True)
-                yield quadro()
-            m.parar()
-            b = ator.solto(ident)
-            if b is None:
-                return
-            if chutes >= empurroes or ator.agora - inicio > 7.0:
-                break
-            chutes += 1                             # mais um chute
-            lado_b = 1.0 if b.x >= m.x else -1.0
-            espaco = (x0 + larg - b.x) if lado_b > 0 else (b.x - x0)
-            chute = lado_b if espaco > 3 * lado else -lado_b
-            b.chutar(chute * rng.uniform(180, 260) * k, -rng.uniform(80, 200) * k)
-            a.pular()
-            yield segundos(0.35)
+        b = yield from _correr_atras(ator, ident, inicio, empurroes)
+        if b is None:
+            return
         lado_b = 1.0 if b.x >= m.x else -1.0
         if abs(b.x - m.x) > perto + 0.4 * lado:     # não alcançou: deixa pra lá
             ator.sumir_solto(ident)
@@ -714,6 +746,126 @@ def _bola(ator):
         yield segundos(0.4)
     finally:
         m.parar()
+
+
+def _bola_achada(ator, ident: int):
+    """A bola da pessoa parada perto: anda até ela, chuta e corre atrás. Ela fica no chão."""
+    a, m, lado, k, rng = ator.animador, ator.mundo, ator.lado, ator.k, ator.rng
+    inicio = ator.agora
+    r = BOLA_R * lado / 26.0
+    perto = 0.42 * lado + r
+    try:
+        b = ator.solto(ident)
+        lado_b = 1.0 if b.x >= m.x else -1.0
+        ator.olhar_ponto(b.x, b.y, 1.0)
+        ator.reagir(Humor.ANIMADO, 0.8)
+        t0, andando = ator.agora, False
+        while ator.agora - t0 < 4.0:                # vai até ela
+            b = ator.solto(ident)
+            if b is None or b.pego:
+                return
+            lado_b = 1.0 if b.x >= m.x else -1.0
+            alvo = b.x - lado_b * perto
+            if abs(alvo - m.x) < 0.12 * lado or (andando and m.chegou):
+                break
+            m.andar_para(alvo)
+            andando = True
+            yield quadro()
+        m.parar()
+        b = ator.solto(ident)
+        if b is None or b.pego or abs(b.x - m.x) > perto + 0.4 * lado:
+            return
+        b.chutar(lado_b * rng.uniform(260, 360) * k, -rng.uniform(160, 280) * k)
+        a.pular()
+        yield segundos(0.3)
+        empurroes = 2 if rng.randrange(4) == 0 else 1
+        if (yield from _correr_atras(ator, ident, ator.agora, empurroes, 5.0)) is None:
+            return
+        yield from _bola_fica(ator, ident, inicio, "bola_chao")
+    finally:
+        m.parar()
+
+
+def _bola_entregue(ator, ident: int):
+    """A bola que a pessoa entregou: pega essa (a mesma), faz embaixadinhas, chuta pelo chão
+    para o lado com mais espaço e corre atrás. Ela fica no chão."""
+    a, m, lado, k, rng = ator.animador, ator.mundo, ator.lado, ator.k, ator.rng
+    inicio = ator.agora
+    r = BOLA_R * lado / 26.0
+    x0, larg = ator.area[0], ator.area[2]
+    perto = 0.42 * lado + r
+    try:
+        b = ator.solto(ident)
+        lado_b = 1.0 if b.x >= m.x else -1.0
+        if ator.pegar_do_chao(ident, _mao_do_lado(lado_b)) is None:
+            return
+        a.maos_cena(*_segurando(lado_b, 21.5, 19.5))
+        ator.reagir(Humor.ANIMADO, 0.8)
+        a.olhar_para(lado_b * 0.5, 0.5, 0.8)
+        yield segundos(0.6)
+        a.maos_cena(None, None)
+        quantos = rng.randint(*EMBAIXADINHA)
+        alvo = m.x + lado_b * perto
+        ident = ator.largar_no_chao(alvo)
+        if ident is None:
+            return
+        toques = yield from _embaixadinhas(ator, ident, lado_b, alvo, quantos)
+        b = ator.solto(ident)
+        if b is None or b.pego:
+            return
+        chute = 1.0 if (x0 + larg - b.x) >= (b.x - x0) else -1.0     # pelo chão, para o lado livre
+        b.chutar(chute * rng.uniform(260, 360) * k, -rng.uniform(60, 120) * k)
+        a.pular()
+        disse = toques >= EMBAIXADINHA[0] and ator.dizer("bola_embaixadinha", quantos=toques)
+        yield segundos(0.3)
+        empurroes = 2 if rng.randrange(4) == 0 else 1
+        if (yield from _correr_atras(ator, ident, ator.agora, empurroes, 4.0)) is None:
+            return
+        yield from _bola_fica(ator, ident, inicio, None if disse else "bola_chao")
+    finally:
+        m.parar()
+
+
+def _embaixadinhas(ator, ident: int, lado_b: float, alvo: float, quantos: int):
+    """A bola sobe e desce na mão do lado (ele não tem pé): joga para cima e, cada vez que ela
+    desce até a altura do toque, a mão antecipa e a manda de volta. Devolve quantos toques
+    deu (para antes se a bola sumir, for pega ou cair no chão)."""
+    a, lado, k = ator.animador, ator.lado, ator.k
+    g = GRAVIDADE * k
+    r = BOLA_R * lado / 26.0
+    contato = ator.area[1] + ator.area[3] - r - TOQUE_ALTO_L * lado
+    v = math.sqrt(2 * g * EMBAIXADINHA_L * lado)
+    voo = 2 * v / g
+    b = ator.solto(ident)
+    b.chutar(0.0, -0.8 * v)                         # joga para cima
+    toques, armou, t0 = 0, False, ator.agora
+    while toques < quantos and ator.agora - t0 < (quantos + 1) * voo + 1.0:
+        b = ator.solto(ident)
+        if b is None or b.pego:
+            return toques
+        ator.olhar_ponto(b.x, b.y, 0.3)
+        if b.vy > 0 and b.y >= contato:
+            b.chutar((alvo - b.x) / voo, -v)
+            toques, armou = toques + 1, False
+        elif b.no_chao:
+            return toques
+        elif b.vy > 0 and not armou and (contato - b.y) <= b.vy * TOQUE_ANTECIPA_S:
+            a.toque(lado_b)                         # a mão antecipa antes do contato
+            armou = True
+        yield quadro()
+    return toques
+
+
+def _bola_fica(ator, ident: int, inicio: float, gatilho: str | None):
+    """Fim com a bola da pessoa: ela fica no chão; ele olha e, às vezes, comenta."""
+    b = ator.solto(ident)
+    if b is None:
+        return
+    ator.olhar_ponto(b.x, b.y, 1.0)
+    yield segundos(0.5)
+    if gatilho is not None:
+        yield from _talvez_falar(ator, gatilho, inicio)
+    yield segundos(0.3)
 
 
 SKATE_VOLTA_S = (6.0, 10.0)   # quanto tempo ele anda em cima

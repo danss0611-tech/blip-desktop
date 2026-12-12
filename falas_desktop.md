@@ -72,7 +72,9 @@ conta própria entra na lista `SOZINHO` de lá.
 | `chamado` | clicaram enquanto ele espiava da borda, ou "Chamar o Blip" na bandeja |
 | `voltou` | voltou depois de se esconder na barra de tarefas |
 | `reuniao_fim` | acabou uma reunião longa (microfone, câmera ou app de reunião); durante ela ele fica quieto |
-| `bola` | às vezes, na cena da bola: chutou pelo chão, correu atrás e pegou de volta |
+| `bola` | às vezes, na cena da bola do bolso: chutou pelo chão, correu atrás e pegou de volta |
+| `bola_chao` | às vezes, no fim da cena da bola com a bola da pessoa (a que ela entregou ou a que estava perto): chutou, correu atrás e a bola ficou parada no chão perto dele, sem ele pegar |
+| `bola_embaixadinha` | depois das embaixadinhas (3 toques ou mais) com a bola que a pessoa entregou: acabou de chutar pelo chão e vai correr atrás; `{quantos}` é o número de toques; cara animada |
 | `cafe` | às vezes, na cena do café: acabou de beber, xícara fumegando, cara de alívio |
 | `livro` | às vezes, na cena do livro |
 | `livro_cochilo` | cochilou lendo e acordou |
@@ -2291,6 +2293,85 @@ Não. Retiro.
 ```text
 Bola boa.|
 Dono duvidoso.
+```
+
+## bola_chao
+
+```text
+Fica aí, bola.|
+Depois eu volto.
+Talvez.
+```
+
+```text
+Chutei.|
+Corri atrás.|
+Cansei antes dela.
+```
+
+```text
+A bola é sua.|
+O gol foi meu.
+```
+
+```text
+Jogo encerrado.|
+Placar: eu.
+```
+
+```text
+Ela parou.|
+Eu também.
+Empate.
+```
+
+```text
+Deixo no chão.|
+Vai que você quer jogar.
+```
+
+```text
+Ela fica aí.|
+Eu fico de olho.
+```
+
+## bola_embaixadinha
+
+```text
+{quantos} embaixadinhas.|
+Anota aí.
+```
+
+```text
+{quantos}.|
+Recorde pessoal.
+De hoje.
+```
+
+```text
+Viu essa?|
+{quantos} sem deixar cair.
+```
+
+```text
+{quantos} toques.|
+Sem pé nenhum.[piscadela]
+```
+
+```text
+Você me deu a bola.|
+Eu dei o show.
+```
+
+```text
+Contei {quantos}.|
+Você contou menos.
+Inveja.
+```
+
+```text
+Bola boa.|
+Quica do jeito que eu mando.
 ```
 
 ## livro_abriu
