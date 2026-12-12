@@ -292,3 +292,13 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   si, então ganham uma constante nomeada (a varredura do `test_estilo.py` proíbe número solto
   na largura, não nome) — custo se errado: uma constante nomeada pode esconder uma largura
   "de contorno" fora do guia; a folha `pecas` é que pega.
+- **Chapéus: contorno todo por fora, sem a sombra de contato, e boné/touca na sombra da
+  paleta** — o contorno do chapéu é desenhado como o do corpo (caneta de 2 × `LINHA` antes do
+  preenchimento, só a metade de fora aparece), então a aba cobre o contorno da cabeça e fica um
+  traço só, sem linha dupla; a sombrinha borrada embaixo da aba saiu (o guia proíbe sombra
+  borrada). O boné e a touca eram escuros de propósito, para contrastar com o aro claro: a base
+  virou `sombra(azul)` e `sombra(roxo)` (perto das cores antigas), com a barra da touca em
+  `roxo`, em vez de pôr dois azuis/roxos novos na paleta (ficariam a menos de 45 um do outro).
+  O chapéu não sabe o lado: a largura mínima de 1 px sai da escala do pintor
+  (`worldTransform`) — custo se errado: num pintor com escala esticada só num eixo, o mínimo
+  usa a média; num tema muito claro o boné escuro pode pedir um tom de volta.
