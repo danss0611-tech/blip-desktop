@@ -15,7 +15,7 @@ from typing import Callable
 
 from .mola import Mola, mola_parada, mola_passo
 from .rosto import (
-    CENTRO_X, CAB_BASE, EFEITO_DURACAO, MAO_REPOUSO_DX, MAO_REPOUSO_Y, OLHO_CAMPOS,
+    BORDA, CENTRO_X, CAB_BASE, CAB_L, CAB_Y, EFEITO_DURACAO, MAO_R, MAO_REPOUSO_DX, MAO_REPOUSO_Y, OLHO_CAMPOS,
     PODE_PISCAR, Efeito, Humor, Rosto, TrocaHumor, efeito_aplicar, humor_vivo,
     ritmo_olhar, rosto_do_humor, sortear_olhar,
 )
@@ -43,6 +43,22 @@ ANT_DESVIO_GRAUS = 1.0          # antenas paradas: um desvio pequeno que muda de
 ANT_DESVIO_S = (3.0, 6.0)
 OLHAR_FIXO_S = 4.0
 PULO_S, PULO_U = 0.42, 4.0
+
+# Mãos e visor: a mão (centro) nesta faixa cobre o visor e é desenhada por cima dele (abaixo
+# de CAB_BASE - 1 ela vai atrás da cabeça). Fora de cena, só ROSTO, SEGREDO e as poses de
+# baixo (cruzar, esfregar) param ali; o resto dá a volta por fora em vez de atravessar.
+VISOR_X0 = CENTRO_X - CAB_L / 2 + BORDA - MAO_R
+VISOR_X1 = CENTRO_X + CAB_L / 2 - BORDA + MAO_R
+VISOR_Y0, VISOR_Y1 = CAB_Y + BORDA, CAB_BASE - 1
+VOLTA_FOLGA = 1.5           # quanto além da faixa a mão mira ao dar a volta (chega mais rápido)
+
+# Aceno: antecipa (desce) e depois balança num arco largo por fora da cabeça, acima dos olhos
+ACENO_ANTECIPA_S = 0.12
+ACENO_DESCE_U = 1.0
+ACENO_PIVO, ACENO_RAIO = (24.5, 13.5), 8.0
+# meia abertura do alvo: a mola da mão come ~40% do balanço, e o que se vê fica em ~1,8 u
+ACENO_ANG, ACENO_ABRE = math.radians(65.0), math.radians(23.0)
+ACENO_FREQ = 14.0                                                 # rad/s
 BOLHA_ENCHE_S, BOLHA_ESTOURO_S = 1.6, 0.16
 ZZZ_CICLO_S = 3.6
 
@@ -96,6 +112,28 @@ def _maos_repouso() -> list[float]:
     return [CENTRO_X - MAO_REPOUSO_DX, MAO_REPOUSO_Y, CENTRO_X + MAO_REPOUSO_DX, MAO_REPOUSO_Y]
 
 
+def _na_faixa_do_visor(x: float, y: float) -> bool:
+    return VISOR_X0 < x < VISOR_X1 and VISOR_Y0 < y < VISOR_Y1
+
+
+def _cruza_o_visor(x0: float, y0: float, x1: float, y1: float) -> bool:
+    n = 16
+    return any(_na_faixa_do_visor(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(1, n))
+
+
+def contornar(x: float, y: float, tx: float, ty: float) -> Ponto:
+    """Para onde a mão mira agora para chegar a (tx, ty) sem passar na frente do visor: se o
+    caminho reto atravessa, primeiro sai para o lado do alvo (por trás da cabeça ou por cima)
+    e depois sobe ou desce por fora. Um alvo que já está na frente do visor é de propósito."""
+    if _na_faixa_do_visor(tx, ty) or not _cruza_o_visor(x, y, tx, ty):
+        return tx, ty
+    if tx >= CENTRO_X:
+        borda, fora = VISOR_X1 + VOLTA_FOLGA, x >= VISOR_X1
+    else:
+        borda, fora = VISOR_X0 - VOLTA_FOLGA, x <= VISOR_X0
+    return (borda, ty) if fora else (borda, y)
+
+
 def _fator(por_quadro: float, dt: float) -> float:
     """Converte 'aproxima x por quadro a 30 fps' para qualquer dt."""
     return 1 - (1 - por_quadro) ** (dt * 30)
@@ -127,7 +165,7 @@ class Animador:
         self._rng = rng or random.Random()
         self.t = 0.0
         self._troca = TrocaHumor(humor)
-        self._gesto, self._gesto_fim = Gesto.NENHUM, 0.0
+        self._gesto, self._gesto_fim, self._gesto_inicio = Gesto.NENHUM, 0.0, 0.0
         self._maos_cena: tuple[Ponto | None, Ponto | None] | None = None
         self._olhar = [0.0, 0.0]
         self._alvo = [0.0, 0.0]
@@ -198,7 +236,7 @@ class Animador:
         self._efeito_dur = dur if dur else EFEITO_DURACAO.get(ef, 0.0)
 
     def gesto(self, g: Gesto, dur: float) -> None:
-        self._gesto, self._gesto_fim = g, self.t + dur
+        self._gesto, self._gesto_fim, self._gesto_inicio = g, self.t + dur, self.t
 
     def maos_cena(self, esq: Ponto | None, dir: Ponto | None) -> None:
         """Mãos comandadas por uma cena (segurar adereço). None = repouso."""
@@ -342,8 +380,13 @@ class Animador:
         # mãos: só aparecem quando agem
         alvo_maos = self._alvo_maos(hm, gesto, t)
         km = _fator(0.3, dt)
-        for i in range(4):
-            self._maos[i] += (alvo_maos[i] - self._maos[i]) * km
+        for i in (0, 2):
+            if self._maos_cena is None:              # a cena escolhe o caminho dela
+                mx, my = contornar(self._maos[i], self._maos[i + 1], alvo_maos[i], alvo_maos[i + 1])
+            else:
+                mx, my = alvo_maos[i], alvo_maos[i + 1]
+            self._maos[i] += (mx - self._maos[i]) * km
+            self._maos[i + 1] += (my - self._maos[i + 1]) * km
         maos_quietas = all(abs(self._maos[i] - alvo_maos[i]) < 0.05 for i in (1, 3))
 
         # LED das antenas
@@ -436,13 +479,19 @@ class Animador:
         dY -= respira
         s = math.sin
         if g == Gesto.ACENAR:
-            dX, dY = 23.6 + s(t * 14) * 0.8, 5.6 + math.cos(t * 14) * 0.3
+            dt_g = t - self._gesto_inicio
+            if dt_g < ACENO_ANTECIPA_S:                         # antecipação: desce um pouco
+                dY += ACENO_DESCE_U
+            else:
+                ang = ACENO_ANG + ACENO_ABRE * s((dt_g - ACENO_ANTECIPA_S) * ACENO_FREQ)
+                dX = ACENO_PIVO[0] + math.cos(ang) * ACENO_RAIO
+                dY = ACENO_PIVO[1] - math.sin(ang) * ACENO_RAIO
         elif g == Gesto.COMEMORAR:
             eX, eY, dX, dY = 1.8, 5.2 + s(t * 16) * 0.8, 24.2, 5.2 - s(t * 16) * 0.8
         elif g == Gesto.COCAR:
             eX, eY = 5.8 + s(t * 22) * 0.7, 7.6
         elif g == Gesto.DANCAR:
-            eX, eY, dX, dY = 1.6, 13 + s(t * 8) * 7, 24.4, 13 - s(t * 8) * 7
+            eX, eY, dX, dY = 0.4, 13 + s(t * 8) * 7, 25.6, 13 - s(t * 8) * 7     # pelos lados
         elif g == Gesto.CINTURA:
             eX, eY, dX, dY = 1.6, 20.6, 24.4, 20.6
         elif g == Gesto.CRUZAR:
@@ -459,7 +508,7 @@ class Animador:
         elif g == Gesto.PENDER:
             eX, dX, eY, dY = 9.0, 17.0, CAB_BASE + 1.3, CAB_BASE + 1.3
         elif g == Gesto.PENDURADO:
-            eX, eY, dX, dY = 3.0, 9.0 + s(t * 5) * 0.4, 23.0, 9.0 - s(t * 5) * 0.4
+            eX, eY, dX, dY = 1.0, 6.6 + s(t * 5) * 0.4, 25.0, 6.6 - s(t * 5) * 0.4  # acima dos cantos
         if self._maos_cena is not None:
             esq, dir_ = self._maos_cena
             if esq is not None:

@@ -201,3 +201,51 @@ def test_indisposto_tem_olho_apagado_e_encantado_cora():
     assert novo(Humor.INDISPOSTO).passo(DT).cor_olhos == COR_OLHOS_INDISPOSTO != COR_OLHOS
     assert novo(Humor.ENCANTADO).passo(DT).corar and novo(Humor.BRILHO).passo(DT).corar
     assert not novo(Humor.NORMAL).passo(DT).corar
+
+
+# ------------------------------------------------------------------ mãos e visor (V6)
+def _na_frente_do_visor(x, y):
+    """A mão (centro) cobre o visor e é desenhada por cima dele."""
+    from blip_desktop.rosto import BORDA, CAB_BASE, CAB_L, CAB_Y, MAO_R
+    x0 = CENTRO_X - CAB_L / 2 + BORDA - MAO_R + 0.3
+    x1 = CENTRO_X + CAB_L / 2 - BORDA + MAO_R - 0.3
+    return x0 < x < x1 and CAB_Y + BORDA < y < CAB_BASE - 1
+
+
+def test_aceno_fora_do_visor_em_arco_largo():
+    from blip_desktop.rosto import OLHO_Y
+    a = novo()
+    rodar(a, 0.5)
+    a.gesto(Gesto.ACENAR, 1.4)
+    qs = rodar(a, 1.4)
+    assert not any(_na_frente_do_visor(*q.maos[1]) for q in qs)
+    meio = [q.maos[1] for q in qs[round(0.5 / DT):round(1.3 / DT)]]
+    assert all(x >= 25.5 and y < OLHO_Y for x, y in meio)
+    xs = [x for x, _ in meio]
+    assert max(xs) - min(xs) >= 3.0                      # amplitude ~1,8 u para cada lado
+
+
+def test_aceno_antecipa_descendo():
+    a = novo()
+    rodar(a, 0.5)
+    y0 = a.passo(DT).maos[1][1]
+    a.gesto(Gesto.ACENAR, 1.4)
+    ys = [q.maos[1][1] for q in rodar(a, 0.15)]
+    assert max(ys) > y0 + 0.3                            # desce antes de subir
+
+
+@pytest.mark.parametrize("g", [Gesto.ACENAR, Gesto.COMEMORAR, Gesto.DANCAR, Gesto.COCAR, Gesto.PENDURADO])
+def test_gesto_nao_atravessa_o_visor(g):
+    """Ida, gesto e volta: só ROSTO (tapar o rosto) e SEGREDO passam na frente de propósito."""
+    a = novo()
+    rodar(a, 0.5)
+    a.gesto(g, 1.4)
+    qs = rodar(a, 2.6)
+    for q in qs:
+        for x, y in q.maos:
+            assert not _na_frente_do_visor(x, y), (g, round(q.t, 2), x, y)
+
+
+def test_acenar_pede_cara_feliz():
+    from blip_desktop.reacoes import reacao
+    assert reacao("acenando").humor == Humor.FELIZ
