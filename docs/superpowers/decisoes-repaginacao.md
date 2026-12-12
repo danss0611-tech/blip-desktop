@@ -333,3 +333,13 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   2 u. Os furos da espiral, com diâmetro DETALHE_MIN, encostavam e viravam uma faixa preta:
   ficaram em 0,8 u e separados — custo se errado: o bloquinho perde um pouco da cara de
   papel milimetrado; voltar a 1 u com a linha em `papel` mais escura.
+- **Adereços, grupo 4: celular cinza-azulado médio, confete sem contorno e mancha de tinta
+  como estava** — o celular era quase preto e sumia no visor escuro na hora em que ele o
+  segura na frente do rosto: virou `sombra(sombra(cinza_azulado))`, que lê no visor e no
+  branco, com a tela em `ciano`. A bolota de tinta tem um contorno só para o corpo e a gota
+  (`unir`), tampinha em `papel` e um brilho. O confete fica sem contorno (são partículas de
+  ~2 px; contorno viraria só linha), nas cores da paleta, que já eram as dele. O anel do
+  "pá" era branco puro e não existia no fundo claro: agora é um `fio` (claro com borda
+  escura). A mancha na tela (`desenhar_mancha`) ficou igual: é tinta líquida espalhada, não
+  um objeto, e contorno a faria parecer adesivo — custo se errado: a mancha amarela some um
+  pouco em papel de parede claro; aí ela ganha uma borda em `sombra(cor)`.

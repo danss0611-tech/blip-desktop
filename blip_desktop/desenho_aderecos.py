@@ -25,7 +25,6 @@ from .desenho_estilo import (caneta, detalhe, elipse, fio as _fio, lua, lw, peca
 from .estilo import BRILHO, PALETA, sombra
 from .estilo import COR_CONTORNO as CONTORNO
 
-COR_CONTORNO = (52, 58, 74)
 COR_BOLA = PALETA["coral"]
 COR_CANECA, COR_CAFE = PALETA["amarelo"], CONTORNO          # café: mais escuro que a paleta
 ALCA_L = 0.7                 # a alça da caneca: o traço é a forma (contorno por baixo)
@@ -52,12 +51,14 @@ COR_PAPELAO_DENTRO = sombra(sombra(COR_PAPELAO))       # o fundo da caixa aberta
 COR_FITA = PALETA["madeira"]
 COR_MADEIRA, COR_COPING = PALETA["madeira"], PALETA["cinza_azulado"]
 SETA_CAIXA_L = 0.4           # as setas "este lado para cima" carimbadas: o traço é a forma
-COR_CELULAR, COR_TELA = (44, 48, 62), (120, 220, 255)
+COR_CELULAR = sombra(sombra(PALETA["cinza_azulado"]))   # médio: lê no visor escuro e no branco
+COR_TELA, COR_MENSAGEM = PALETA["ciano"], PALETA["papel"]
+COR_TAMPA = PALETA["papel"]
 COR_FOLHA, COR_PAUTA = PALETA["papel"], PALETA["cinza_azulado"]
 COR_ENVELOPE, COR_ENVELOPE_ESC = PALETA["papel"], sombra(PALETA["papel"])
 COR_ENVELOPE_DENTRO = sombra(PALETA["papelao"])
 COR_SELO = PALETA["coral"]
-PALETA_TINTA = ((240, 82, 120), (84, 160, 236), (250, 208, 76), (126, 190, 96), (190, 120, 230))
+PALETA_TINTA = tuple(PALETA[n] for n in ("rosa", "azul", "amarelo", "verde", "roxo"))
 COR_QUADRICULA = PALETA["cinza_azulado"]
 QUADRICULA_U = 2.0           # o quadriculado do bloquinho (a 1 u, com linha de 1 px, virava cinza)
 # papel de presente: (fundo, detalhe, fita e laço) — listras, bolinhas, estrelas, xadrez
@@ -66,7 +67,8 @@ ESTAMPAS = ((PALETA["coral"], PALETA["papel"], PALETA["amarelo"]),
             (sombra(PALETA["roxo"]), PALETA["amarelo"], PALETA["papel"]),
             (PALETA["verde"], sombra(PALETA["verde"]), PALETA["coral"]))
 LISTRA_L = 0.7               # as listras do papel de presente: o traço é a forma
-CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
+CONFETE = tuple(PALETA[n] for n in ("amarelo", "verde", "azul", "rosa", "roxo"))
+ANEL_L = 0.4                 # o anel do "pá" do balão: o traço é a forma (borda em `fio`)
 
 
 def _cor(rgb, alfa: float = 1.0) -> QColor:
@@ -80,10 +82,11 @@ def _cheio(p: QPainter, rgb, alfa: float = 1.0) -> None:
     p.setBrush(QBrush(_cor(rgb, alfa)))
 
 
-def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -> None:
+def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0) -> None:
+    """Traço que é a própria forma (vapor, listra, seta carimbada), sem preenchimento."""
     p.setPen(QPen(_cor(rgb, alfa), largura, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                   Qt.PenJoinStyle.RoundJoin))
-    p.setBrush(QBrush(_cor(fundo)) if fundo is not None else Qt.BrushStyle.NoBrush)
+    p.setBrush(Qt.BrushStyle.NoBrush)
 
 
 _FIXAS: dict = {}
@@ -432,16 +435,17 @@ def _tinta(p: QPainter, e: dict) -> None:
     from .aderecos import TINTA_R
     r = TINTA_R * 0.9
     cor = PALETA_TINTA[int(e.get("cor", 0)) % len(PALETA_TINTA)]
-    _contorno(p, COR_CONTORNO, 0.35, fundo=cor)
-    p.drawEllipse(QPointF(0, 0.2), r, r)
-    _contorno(p, COR_CONTORNO, 0.3, fundo=(236, 238, 244))
-    p.drawRoundedRect(QRectF(-0.9, -r - 0.6, 1.8, 1.1), 0.3, 0.3)        # tampinha
-    _cheio(p, cor)
-    gota = QPainterPath(QPointF(r * 0.45, r * 0.55))
-    gota.quadTo(QPointF(r * 0.6, r * 1.15), QPointF(r * 0.5, r * 1.25))
-    gota.quadTo(QPointF(r * 0.3, r * 1.1), QPointF(r * 0.45, r * 0.55))
-    p.drawPath(gota)
-    _cheio(p, (255, 255, 255), 0.5)
+
+    def montar():
+        gota = QPainterPath(QPointF(r * 0.45, r * 0.55))
+        gota.quadTo(QPointF(r * 0.6, r * 1.15), QPointF(r * 0.5, r * 1.25))
+        gota.quadTo(QPointF(r * 0.3, r * 1.1), QPointF(r * 0.45, r * 0.55))
+        bolota = unir(elipse(0, 0.2, r), gota)              # a gota escorrendo: um contorno só
+        return bolota, lua(bolota, 0.3 * r, 0.3 * r)
+    bolota, sombra_bolota = _fixa(("tinta", r), montar)
+    peca(p, bolota, cor, sombra_bolota)
+    peca(p, ret(-0.9, -r - 0.6, 1.8, 1.1, 0.3), COR_TAMPA)          # tampinha
+    _cheio(p, BRILHO)
     p.drawEllipse(QPointF(-r * 0.4, -r * 0.3), 0.55, 0.4)
 
 
@@ -495,8 +499,8 @@ def _confete(p: QPainter, f: float) -> None:
         p.drawRect(QRectF(-0.45, -0.22, 0.9, 0.44))
         p.restore()
     if f < 0.35:                      # o "pá": um anel que abre
-        _contorno(p, (255, 255, 255), 0.4, (0.35 - f) / 0.35 * 0.8)
         rr = 2.0 + 10.0 * f
+        _contorno(p, PALETA["papel"], ANEL_L, (0.35 - f) / 0.35 * 0.8)
         p.drawEllipse(QPointF(0, 0), rr, rr)
 
 
@@ -504,12 +508,11 @@ def _celular(p: QPainter, e: dict) -> None:
     # origem na mão; o aparelho de pé, um pouco acima, a tela virada para ele
     p.save()
     p.rotate(-12)
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_CELULAR)
-    p.drawRoundedRect(QRectF(-1.6, -5.4, 3.2, 5.8), 0.6, 0.6)
+    corpo = ret(-1.6, -5.4, 3.2, 5.8, 0.6)
+    peca(p, corpo, COR_CELULAR, _fixa("celular", lambda: lua(corpo, 0.6, 0.0)))
     brilho = 0.75 + 0.25 * math.sin(e.get("t", 0.0) * 9.0)
-    _cheio(p, COR_TELA, brilho)
-    p.drawRoundedRect(QRectF(-1.2, -4.9, 2.4, 4.6), 0.3, 0.3)
-    _cheio(p, (255, 255, 255), 0.7)
+    peca(p, ret(-1.2, -4.9, 2.4, 4.6, 0.3), COR_TELA, contorno=False, alfa=brilho)
+    _cheio(p, COR_MENSAGEM, 0.7)
     for i in range(3):                                   # as mensagens subindo na tela
         y = -4.4 + ((i * 1.4 + e.get("t", 0.0) * 1.2) % 4.0)
         p.drawRoundedRect(QRectF(-0.9 + 0.4 * (i % 2), y, 1.4, 0.45), 0.2, 0.2)
