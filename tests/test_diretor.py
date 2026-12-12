@@ -248,3 +248,26 @@ def test_pista_nunca_sai_no_sorteio():
     d = Diretor(random.Random(4))
     ev = simular(d, 10 * 3600, ctx(permitidos=frozenset(CENAS)), passo=2.0)
     assert ev and Evento.PISTA not in {e for _, e in ev}
+
+
+def test_olhar_item_sem_item_perto_nao_muda_o_sorteio(monkeypatch):
+    """Sem item perto, o OLHAR_ITEM fica fora dos permitidos: com a mesma semente, 2 h de diretor
+    dão a mesma sequência com e sem a entrada nova no catálogo (em foco e na pausa)."""
+    import blip_desktop.diretor as dm
+    sem_item = TODOS - {Evento.OLHAR_ITEM}
+    velho = tuple(e for e in dm.CATALOGO if e.ev != Evento.OLHAR_ITEM)
+    assert len(velho) == len(dm.CATALOGO) - 1
+    for semente in (1, 2, 3):
+        for ocioso in (2.0, 60.0):
+            c = ctx(permitidos=sem_item, ocioso_s=ocioso)
+            com = simular(Diretor(random.Random(semente)), 7200, c)
+            with monkeypatch.context() as mp:
+                mp.setattr(dm, "CATALOGO", velho)
+                sem = simular(Diretor(random.Random(semente)), 7200, c)
+            assert com == sem, (semente, ocioso)
+
+
+def test_olhar_item_e_micro_no_lugar_de_peso_baixo():
+    e = _ENTRADA[Evento.OLHAR_ITEM]
+    assert e.cat == Categoria.MICRO and e.mov == "fica" and e.grupo == "olhar"
+    assert 4 <= e.peso <= 6

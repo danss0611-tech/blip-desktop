@@ -159,6 +159,26 @@ def _olhar_em_volta(ator):
     yield segundos(1.0)
 
 
+@cena(Evento.OLHAR_ITEM)
+def _olhar_item(ator):
+    """Olha o item parado perto dele, sem andar, sem fala e sem mexer nele. O livro aberto ele
+    espia de canto: olha, disfarça e olha de novo."""
+    ident = ator.item_perto()
+    o = None if ident is None else ator.solto(ident)
+    if o is None:
+        return
+    if o.nome == "livro" and o.aberto:
+        ator.olhar_ponto(o.x, o.y, 0.8)
+        yield segundos(0.8)
+        ator.animador.olhar_para(0.0, -0.1, 0.6)
+        yield segundos(0.6)
+        ator.olhar_ponto(o.x, o.y, 0.5)
+        yield segundos(0.5)
+    else:
+        ator.olhar_ponto(o.x, o.y, 1.4)
+        yield segundos(1.4)
+
+
 @cena(Evento.PISCADELA)
 def _piscadela(ator):
     ator.reagir(Humor.PISCADELA, 0.8)

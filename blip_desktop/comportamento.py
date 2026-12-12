@@ -499,6 +499,8 @@ class Comportamento:
             permitidos -= {Evento.SKATE}
         if not GuardaRoupa.pode_trocar(self.chapeu.lugar, self.colecao):
             permitidos -= {Evento.TROCAR_CHAPEU}
+        if self.item_perto() is None:
+            permitidos -= {Evento.OLHAR_ITEM}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
@@ -1296,6 +1298,10 @@ class Comportamento:
         dele só conta com a pessoa ausente há ARRUMA_S: ele arruma antes de cochilar."""
         ausente = min(self._parado, self.atividade.ocioso) >= ARRUMA_S
         return self.objetos.item_esquecido(RECOLHE_S, self.mundo.x, PERTO_L * self.lado, ausente)
+
+    def item_perto(self, nome: str | None = None, lados: float = PERTO_L) -> int | None:
+        """O item do inventário (`nome`, ou qualquer um) parado no chão a até `lados` dele."""
+        return self.objetos.perto(nome, self.mundo.x, lados * self.lado)
 
     def ainda_esquecido(self, ident: int) -> bool:
         return self.objetos.ainda_esquecido(ident)

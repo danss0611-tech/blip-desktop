@@ -638,3 +638,49 @@ def test_troca_no_catalogo_rara_e_uma_por_dia():
     e = next(e for e in CATALOGO if e.ev == Evento.TROCAR_CHAPEU)
     assert e.cat == Categoria.ATO and e.peso == 3 and e.uma_por_dia
     assert all(e.ev != Evento.CHAPEU_NOVO for e in CATALOGO)
+
+
+def test_olhar_item_so_com_item_perto(falas):
+    c = ator(falas)
+    assert Evento.OLHAR_ITEM not in c._contexto().permitidos
+    x = c.mundo.x + 2 * c.lado
+    ident = c.pegar_do_menu("bola", x, 900)
+    c.mover_solto(ident, x, 900)
+    c.soltar_solto(ident, x, 900)
+    rodar(c, 4)
+    assert Evento.OLHAR_ITEM in c._contexto().permitidos
+    c.guardar_solto(ident)
+    rodar(c, 1)
+    longe = c.mundo.x + 6 * c.lado
+    ident = c.pegar_do_menu("bola", longe, 900)
+    c.mover_solto(ident, longe, 900)
+    c.soltar_solto(ident, longe, 900)
+    rodar(c, 4)
+    assert c.solto(ident).em_repouso
+    assert Evento.OLHAR_ITEM not in c._contexto().permitidos
+
+
+def test_olhar_item_em_foco_olha_a_bola_sem_sair_do_lugar(falas):
+    """Bola a 2 lados, 1 h digitando: ele olha a bola de vez em quando, nada de andar nem
+    cruzar, e a bola fica onde a pessoa deixou."""
+    from blip_desktop.diretor import _ENTRADA
+    c = ator(falas, quieto=False, seed=4)
+    x = c.mundo.x + 2 * c.lado
+    ident = c.pegar_do_menu("bola", x, 900)
+    c.mover_solto(ident, x, 900)
+    c.soltar_solto(ident, x, 900)
+    rodar(c, 4)
+    b = c.solto(ident)
+    onde, x0 = (b.x, b.y), c.mundo.x
+    dt, vistos, olhou = 1 / 20, [], 0
+    for _ in range(round(3600 / dt)):
+        c.definir_ocioso(2.0)
+        c.tick(dt, None)
+        a = c.diretora.ativa
+        if a is not None and (not vistos or vistos[-1] != a):
+            vistos.append(a)
+            olhou += a == Evento.OLHAR_ITEM
+    assert olhou >= 2, vistos
+    assert all(_ENTRADA[e].mov == "fica" for e in vistos if e in _ENTRADA), vistos
+    assert c.solto(ident) is b and (b.x, b.y) == onde
+    assert c.mundo.x == x0

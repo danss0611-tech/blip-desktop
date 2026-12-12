@@ -187,11 +187,11 @@ class Objetos:
                 fora |= correio.menus_dentro(s.obj.conteudo)
         return fora
 
-    def perto(self, nome: str, x: float, alcance: float) -> int | None:
-        """O item do inventário `nome` mais perto de `x`, parado (no chão), sem estar na mão do
-        mouse nem sumindo, a até `alcance`."""
+    def perto(self, nome: str | None, x: float, alcance: float) -> int | None:
+        """O item do inventário `nome` (None: qualquer um) mais perto de `x`, parado (no chão),
+        sem estar na mão do mouse nem sumindo, a até `alcance`."""
         cands = [(abs(s.obj.x - x), i) for i, s in self.soltos.items()
-                 if s.do_menu and not s.sumindo and s.obj.nome == nome and s.obj.em_repouso
+                 if s.do_menu and not s.sumindo and nome in (None, s.obj.nome) and s.obj.em_repouso
                  and abs(s.obj.x - x) <= alcance]
         return min(cands)[1] if cands else None
 
