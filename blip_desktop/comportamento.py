@@ -38,7 +38,7 @@ from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
-from .diretor import Contexto, Diretor, Evento, noite
+from .diretor import MEXENDO_S, Contexto, Diretor, Evento, noite
 from .fala import Locutor, Marca, preparar
 from .folego import Folego, sozinho
 from .movimento import em_foco
@@ -379,6 +379,13 @@ class Comportamento:
             return False
         x, y, w, h = cx
         return x <= gx <= x + w and y <= gy <= y + h
+
+    @property
+    def pausa(self) -> bool:
+        """A pessoa parou (≥ MEXENDO_S sem tecla nem mouse, o mesmo dos atos): o que ele começa
+        sozinho (recolher, chapéu novo, troca do dia, marco, rede, atualização automática) só
+        sai assim. Digitando, nada disso começa."""
+        return min(self._parado, self.atividade.ocioso) >= MEXENDO_S
 
     @property
     def livre(self) -> bool:
@@ -2393,10 +2400,10 @@ class Comportamento:
             pass
         elif self._buscar_chapeu_passo():
             pass
-        elif self._recolher_passo():
+        elif self.pausa and self._recolher_passo():
             pass
-        elif self.livre and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
-                             or self._marco_passo()):
+        elif self.livre and self.pausa and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
+                                            or self._marco_passo()):
             pass
         elif self.livre:
             oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao,

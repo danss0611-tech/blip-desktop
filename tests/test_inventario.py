@@ -1171,3 +1171,23 @@ def test_aviao_com_papel_dentro_nao_e_recolhido(comp):
     rodar(comp, 120.0)
     assert comp.solto(ident) is not None and comp.solto(ident).texto == "um recado"
 
+
+# ------------------------------------------------------------------ nada que ele começa sozinho sai digitando
+def rodar_ocioso(c, s, ocioso):
+    """Roda com o Windows dizendo `ocioso` s sem tecla (12 s: pausa para o foco de 10 s, não para
+    a regra dos 15 s; 20 s: pausa)."""
+    vistos = set()
+    for _ in range(round(s / DT)):
+        c.definir_ocioso(ocioso)
+        c.tick(DT, None)
+        if c.diretora.ativa is not None:
+            vistos.add(c.diretora.ativa)
+    return vistos
+
+
+def test_recolher_espera_a_pausa(comp):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "bola", comp.mundo.x + 300)
+    assert E.GUARDAR not in rodar_ocioso(comp, 60.0, 12.0)
+    assert "bola" in comp.nomes_fora()
+    assert E.GUARDAR in rodar_ocioso(comp, 20.0, 20.0)

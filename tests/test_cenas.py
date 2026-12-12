@@ -572,7 +572,7 @@ def test_chapeu_novo_cai_na_cabeca(falas):
 def test_chapeu_novo_cancelado_vai_para_a_cabeca(falas):
     c = ator(falas)
     c.colecao.ganhar("touca")
-    for _ in range(round(3 / DT)):
+    for _ in range(round(8 / DT)):                           # (espera a pausa de 15 s)
         c.tick(DT, None)
         if c.diretora.ativa == Evento.CHAPEU_NOVO:
             break

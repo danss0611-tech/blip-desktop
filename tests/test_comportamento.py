@@ -564,7 +564,7 @@ def test_setima_cutucada_da_bone():
         tocar(c); rodar(c, 1.0)                        # (com menos, o toque só completa a fala)
     assert c.ultima_fala.gatilho == "easter"          # o 7º continua dizendo "absolutamente nada"
     assert "bone_cutuque" in c.colecao.ganhos
-    rodar(c, 15)
+    rodar(c, 25)                                      # (o chapéu novo espera a pausa de 15 s)
     assert c.chapeu.modelo == "bone_cutuque" and c.colecao.pendentes == []
     assert c.colecao.cabeca == "bone_cutuque"
 
@@ -763,7 +763,7 @@ def test_pendente_que_ja_esta_na_tela_sai_da_fila():
     ident = c.pegar_do_menu("chapeu:coroa", c.mundo.x + 300, 900)   # ele já estava fora)
     c.soltar_solto(ident, c.mundo.x + 300, 900)
     c.colecao.pendentes.append("coroa")
-    rodar(c, 3)
+    rodar(c, 17)                                       # (a fila só anda na pausa de 15 s)
     assert c.colecao.pendentes == [] and c.colecao.cabeca == ""
     assert c.diretora.ativa != Evento.CHAPEU_NOVO
 
@@ -773,7 +773,7 @@ def test_pendente_que_ja_esta_na_cabeca_conta_como_feito():
     c = novo()
     c.colecao.ganhar("touca")
     c.vestir_chapeu("touca", pop=False)
-    rodar(c, 1)
+    rodar(c, 4)                                        # (a fila só anda na pausa de 15 s)
     assert c.colecao.pendentes == [] and c.colecao.cabeca == "touca"
     assert c.diretora.ativa != Evento.CHAPEU_NOVO
 
@@ -1061,3 +1061,46 @@ def test_pouso_do_mundo_achata_pela_velocidade_da_queda():
 
 def rodar_quadros(c, segundos):
     return [c.tick(DT, LONGE).quadro.rosto.sy for _ in range(round(segundos / DT))]
+
+
+# ------------------------------------------------------------------ nada que ele começa sozinho sai digitando
+def rodar_ocioso(c, segundos, ocioso, mouse=LONGE):
+    """Roda com o Windows dizendo `ocioso` s sem tecla (12 s: pausa para o foco de 10 s, não para
+    a regra dos 15 s; 20 s: pausa). Devolve as cenas que começaram."""
+    vistas, antes = [], None
+    for _ in range(round(segundos / DT)):
+        c.definir_ocioso(ocioso)
+        c.tick(DT, mouse)
+        agora = c.diretora.ativa
+        if agora is not None and agora != antes:
+            vistas.append(agora.name)
+        antes = agora
+    return vistas
+
+
+def test_chapeu_novo_espera_a_pausa():
+    c = novo()
+    c.colecao.ganhar("touca")
+    assert "CHAPEU_NOVO" not in rodar_ocioso(c, 30, 12.0)
+    assert c.colecao.pendentes == ["touca"]
+    assert "CHAPEU_NOVO" in rodar_ocioso(c, 10, 20.0)
+
+
+def test_troca_do_dia_espera_a_pausa():
+    c = novo(); c.colecao.ganhar("gorro_natal"); c.colecao.cena_feita("gorro_natal", 0)
+    c.colecao.ganhar("touca"); c.colecao.cena_feita("touca", 0); c.colecao.dar("touca", 0)
+    c.definir_agora(datetime(2026, 12, 24, 10, 0))
+    assert "TROCAR_CHAPEU" not in rodar_ocioso(c, 30, 12.0)
+    assert c.chapeu.modelo != "gorro_natal"
+    assert "TROCAR_CHAPEU" in rodar_ocioso(c, 10, 20.0)
+
+
+def test_marco_espera_a_pausa():
+    c = novo()
+    c.banco = Banco([Fala("M", "memoria_carinhos", "COMUM", "Carinho {quantos}.")], random.Random(1))
+    c.memoria.contar("carinhos", 10)
+    rodar_ocioso(c, 30, 12.0)
+    assert c.memoria.marco_pendente() == ("carinhos", 10)
+    rodar_ocioso(c, 3, 20.0)
+    assert c.ultima_fala is not None and c.ultima_fala.texto == "Carinho 10."
+    assert c.memoria.marco_pendente() is None
