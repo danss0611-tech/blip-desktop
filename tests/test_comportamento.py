@@ -229,8 +229,18 @@ def test_chacoalhar_fica_tonto():
         c.mover(px, y - 200)
         c.tick(1 / 30, (px, y - 200))
         vistos.add(c.animador.humor_alvo)
-    assert Humor.CONFUSO in vistos
+    assert Humor.ERRO in vistos                    # zonzo de verdade: olhos em espiral
     assert c.ultima_fala.gatilho == "tonto"
+
+
+def test_falas_de_tonto_nao_trocam_a_espiral_por_confuso():
+    import os
+    from blip_desktop.falas import carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
+    for f in falas:
+        if f.gatilho == "tonto":
+            assert "[confuso]" not in f.texto, f.texto
 
 
 def test_ciclo_de_sono():

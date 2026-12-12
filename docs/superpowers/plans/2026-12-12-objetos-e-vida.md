@@ -528,6 +528,25 @@ no laço dos soltos, ao lado do `_skate_passando`), `blip_desktop/animacao.py` (
 - [ ] Commits: `feat: reação a item jogado nele (bola, livro, avião), com rebote` e
   `feat: tonto com a cara de espiral (chacoalhado e bolada)`.
 
+> **Nota da execução:**
+> - "Uma reação por arremesso": o solto ganhou `lancado` (a pessoa soltou um item do
+>   inventário; acaba quando ele acerta o Blip, para ou é pego de novo). O chute dele numa
+>   cena não arma `lancado`, então a bola da cena da bola nunca dá bolada nele.
+> - `usos.atingiu` é puro: bola e livro acima de `ATINGE_VEL` (500 × k; a entrega é até 300)
+>   com o centro dentro da cabeça (folga de 0,15 lado); avião voando, na altura da cabeça e
+>   vindo para ela a até 1,2 lado (ele abaixa antes).
+> - O rebote acontece mesmo dormindo ou numa cena (física: nada atravessa o corpo); a reação
+>   não. O livro marca `sem_bateu_ate` (2 s) e o `_tratar_avisos` ignora o `livro_bateu`
+>   desse impacto. Nos arremessos dos testes o livro não chegou a dar `livro_bateu`; o
+>   consumo tem teste direto.
+> - Livro: `SURPRESO` 0,8 s e olha para trás do caminho dele. Avião: `Animador.abaixar` (agacha
+>   como a antecipação do pulo, mais fundo, 0,9 s), sem fala. Conferido em tiras de quadros
+>   (`ferramentas/saida/t6/atingido_bola.png`, `atingido_aviao.png`).
+> - Com a fala de tirar do inventário (`inv_livro`) ainda no ar, a de atingido não sai (a
+>   folga do `_falar_solto`).
+> - A regra 4.1.2 do `CLAUDE.md` usa o tonto com `confuso` como exemplo; o exemplo ficou
+>   velho (o código põe `ERRO`). Não mexi no `CLAUDE.md`.
+
 ## Task 11: conferência das Partes 1 e 2
 
 - [ ] `python ferramentas/simular.py --horas 2`, sementes 1–3, sem e com `--itens`:

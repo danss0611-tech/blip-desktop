@@ -2343,7 +2343,7 @@ class Comportamento:
             self.animador.efeito(Efeito.SUSTO)
             self.dizer("janela_sumiu")
         elif nome == "tonto":
-            self._reagir(Humor.CONFUSO, TONTO_S)
+            self._reagir(Humor.ERRO, TONTO_S)          # zonzo de verdade: espiral (a bolada também)
             self.animador.efeito(Efeito.REVIRAR)
             self.dizer("tonto")
         elif nome == "pousou" and self._voo is not None:

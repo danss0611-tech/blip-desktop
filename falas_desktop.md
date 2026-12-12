@@ -61,7 +61,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | `dormir` | vai dormir (ninguém mexe no mouse faz tempo); já está sonolento, pegando no sono |
 | `arrastado` | às vezes, quando é arrastado |
 | `jogado` | às vezes, quando é jogado e pousa |
-| `tonto` | depois de ser chacoalhado; cara confusa, olhos revirando |
+| `tonto` | depois de ser chacoalhado; olhos em espiral (`Humor.ERRO`), revirando |
 | `pousou_longe` | às vezes, depois de uma queda alta |
 | `hover` | às vezes, com o cursor parado em cima dele |
 | `janela_sentou` | às vezes, quando senta em cima de uma janela |
@@ -1414,7 +1414,7 @@ Mas eu, pode, né?
 
 ```text
 O mundo tá girando.|
-Ou é você.[confuso]
+Ou é você.
 ```
 
 ```text
