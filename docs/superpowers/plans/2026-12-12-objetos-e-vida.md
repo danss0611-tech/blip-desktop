@@ -642,3 +642,21 @@ inteiro numa sessão só.)
 ## Números
 
 (Preencher na Task 0 e na Task 11: `simular.py --horas 2`, sementes 1–3, sem e com `--itens`.)
+
+**Task 0 (antes de tudo, 2026-12-12).** `--itens bola,livro,skate` larga os três a 20%, 45% e
+70% da largura. "anda" é o que o catálogo conta (o `simular.py` não contava o GUARDAR, que até
+aqui não gasta orçamento: vai à parte). "Digitando" = cenas que não são micro no lugar,
+começadas no modo "digita".
+
+| semente | itens | anda/h | GUARDAR/h | cruza/h | atos/h | digitando (cenas) | falas sozinho digitando |
+|---|---|---|---|---|---|---|---|
+| 1 | — | 2,0 | 0 | 0,0 | 2,5 | 0 | 0 |
+| 1 | bola, livro, skate | 3,0 | 1,5 | 1,0 (PISTA 2) | 2,5 | 2 (GUARDAR 1, OCASIAO 1) | 1 (`app_editor`) |
+| 2 | — | 1,0 | 0 | 0,0 | 1,5 | 0 | 0 |
+| 2 | bola, livro, skate | 2,0 | 1,5 | 1,5 (PISTA 1) | 2,5 | 4 (GUARDAR 3, SKATE 1) | 0 |
+| 3 | — | 4,5 | 0 | 0,5 | 3,5 | 0 | 0 |
+| 3 | bola, livro, skate | 4,0 | 1,5 | 1,5 (PISTA 2) | 3,5 | 0 | 0 |
+
+Com itens, os três são guardados na primeira pausa longa (GUARDAR 3 em toda semente); o SKATE
+digitando da semente 2 é a volta antes de guardar. `test_rng_estavel.py`: BOLA 158/171/173 e
+LIVRO 140/167/148 chamadas ao rng em 60 s (sementes 5/6/7). Suíte: 1208 verdes.
