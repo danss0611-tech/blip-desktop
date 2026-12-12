@@ -142,6 +142,9 @@ falas em `falas_desktop.md`.
 - **Adesivo "BLIP" escrito na pista de skate** (`desenho_aderecos.py`, 2 px): mesmo caso do
   "SKATE" da caixa (texto desenhado, ilegível). É o nome, então não precisa de tradução, mas
   um desenho (a carinha dele) leria melhor.
+- **Rabisco em miniatura custa ~1,7 ms por desenho** (`desenho_aderecos._rabisco`, já antes
+  da repaginação): pinta o desenho 48×32 retângulo a retângulo a cada quadro. Montar a
+  miniatura numa `QImage` uma vez por conteúdo e só pintar a imagem.
 
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.

@@ -39,7 +39,7 @@ CABO_L = 0.8                 # cabo da vassoura: o traço é a forma (contorno p
 COR_ARO, COR_VIDRO = PALETA["cinza_azulado"], PALETA["ciano"]   # aro claro: lê no escuro
 ARO_L, LUPA_CABO_L = 0.9, 1.0  # aro e cabo da lupa: largura da forma (o contorno vem por fora)
 LUPA_BRILHO_L = 0.45          # o risco de brilho do vidro (o único da lupa)
-COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
+COR_PAPEL_AVIAO, COR_DOBRA = PALETA["papel"], sombra(PALETA["papel"])
 COR_PAO, COR_GERGELIM, COR_ALFACE = PALETA["papelao"], PALETA["papel"], PALETA["verde"]
 COR_QUEIJO, COR_TOMATE = PALETA["amarelo"], PALETA["coral"]
 COR_BALAO, COR_BALAO_MURCHO, COR_FIO = PALETA["rosa"], (178, 96, 122), PALETA["cinza_azulado"]
@@ -47,21 +47,25 @@ FIO_L = 0.3                  # barbante do balão e cauda da pipa: o traço é a
 COR_TABUA, COR_RODA, COR_EIXO = PALETA["turquesa"], PALETA["papel"], sombra(PALETA["cinza_azulado"])
 COR_PIPA_A, COR_PIPA_B, COR_LACO = PALETA["amarelo"], PALETA["azul"], PALETA["rosa"]
 COR_VARETA = sombra(PALETA["papelao"])
-COR_PAPELAO, COR_PAPELAO_ESC, COR_PAPELAO_BORDA = (200, 152, 98), (168, 122, 74), (120, 84, 50)
-COR_FITA, COR_TINTA_CAIXA = (226, 200, 150), (52, 40, 34)
+COR_PAPELAO = PALETA["papelao"]
+COR_PAPELAO_DENTRO = sombra(sombra(COR_PAPELAO))       # o fundo da caixa aberta, mais escuro
+COR_FITA = PALETA["madeira"]
 COR_MADEIRA, COR_COPING = PALETA["madeira"], PALETA["cinza_azulado"]
 SETA_CAIXA_L = 0.4           # as setas "este lado para cima" carimbadas: o traço é a forma
 COR_CELULAR, COR_TELA = (44, 48, 62), (120, 220, 255)
-COR_FOLHA, COR_PAUTA, COR_ESCRITA = (250, 250, 244), (176, 200, 232), (70, 78, 100)
-COR_ENVELOPE, COR_ENVELOPE_ESC, COR_ENVELOPE_DENTRO = (244, 230, 200), (218, 198, 160), (150, 124, 92)
-COR_SELO = (226, 84, 70)
+COR_FOLHA, COR_PAUTA = PALETA["papel"], PALETA["cinza_azulado"]
+COR_ENVELOPE, COR_ENVELOPE_ESC = PALETA["papel"], sombra(PALETA["papel"])
+COR_ENVELOPE_DENTRO = sombra(PALETA["papelao"])
+COR_SELO = PALETA["coral"]
 PALETA_TINTA = ((240, 82, 120), (84, 160, 236), (250, 208, 76), (126, 190, 96), (190, 120, 230))
-COR_QUADRICULA = (214, 226, 240)
+COR_QUADRICULA = PALETA["cinza_azulado"]
+QUADRICULA_U = 2.0           # o quadriculado do bloquinho (a 1 u, com linha de 1 px, virava cinza)
 # papel de presente: (fundo, detalhe, fita e laço) — listras, bolinhas, estrelas, xadrez
-ESTAMPAS = (((226, 84, 70), (250, 246, 240), (250, 208, 76)),
-            ((84, 160, 236), (250, 250, 244), (240, 82, 120)),
-            ((120, 84, 170), (250, 208, 76), (250, 246, 240)),
-            ((96, 170, 110), (66, 130, 84), (226, 84, 70)))
+ESTAMPAS = ((PALETA["coral"], PALETA["papel"], PALETA["amarelo"]),
+            (PALETA["azul"], PALETA["papel"], PALETA["rosa"]),
+            (sombra(PALETA["roxo"]), PALETA["amarelo"], PALETA["papel"]),
+            (PALETA["verde"], sombra(PALETA["verde"]), PALETA["coral"]))
+LISTRA_L = 0.7               # as listras do papel de presente: o traço é a forma
 CONFETE = ((250, 208, 76), (126, 190, 96), (84, 160, 236), (240, 82, 120), (190, 120, 230))
 
 
@@ -292,12 +296,12 @@ def _aviao(p: QPainter, e: dict) -> None:
     p.save()
     p.rotate(math.degrees(e.get("angulo", 0.0)))
     nariz, cauda_alta, cauda_baixa = QPointF(3.8, 0.3), QPointF(-3.6, -1.9), QPointF(-3.2, 0.5)
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_DOBRA)
-    p.drawPolygon(QPolygonF([nariz, QPointF(-2.8, 0.5), QPointF(-2.4, 1.7)]))     # quilha
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_PAPEL_AVIAO)
-    p.drawPolygon(QPolygonF([nariz, cauda_alta, cauda_baixa]))                     # asa
-    _contorno(p, COR_DOBRA, 0.25)
-    p.drawLine(nariz, QPointF(-3.4, -0.7))
+    peca(p, poligono(nariz, (-2.8, 0.5), (-2.4, 1.7)), COR_DOBRA)                   # quilha: na sombra
+    asa = poligono(nariz, cauda_alta, cauda_baixa)
+    peca(p, asa, COR_PAPEL_AVIAO)                                                  # asa
+    dobra = QPainterPath(nariz)
+    dobra.lineTo(-3.4, -0.7)
+    detalhe(p, dobra, asa, COR_DOBRA)
     p.restore()
 
 
@@ -595,36 +599,46 @@ def _pista(p: QPainter, e: dict) -> None:
 
 
 def _folha(p: QPainter, escrito: bool, w: float, h: float) -> None:
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_FOLHA)
     dobra = 1.6
-    folha = QPolygonF([QPointF(-w / 2, -h / 2), QPointF(w / 2 - dobra, -h / 2), QPointF(w / 2, -h / 2 + dobra),
-                       QPointF(w / 2, h / 2), QPointF(-w / 2, h / 2)])
-    p.drawPolygon(folha)
-    _contorno(p, COR_CONTORNO, 0.25, fundo=COR_PAUTA)              # orelha dobrada
-    p.drawPolygon(QPolygonF([QPointF(w / 2 - dobra, -h / 2), QPointF(w / 2 - dobra, -h / 2 + dobra),
-                             QPointF(w / 2, -h / 2 + dobra)]))
+    folha = poligono((-w / 2, -h / 2), (w / 2 - dobra, -h / 2), (w / 2, -h / 2 + dobra),
+                     (w / 2, h / 2), (-w / 2, h / 2))
+    peca(p, folha, COR_FOLHA)
+    peca(p, poligono((w / 2 - dobra, -h / 2), (w / 2 - dobra, -h / 2 + dobra), (w / 2, -h / 2 + dobra)),
+         sombra(COR_FOLHA))                                         # orelha dobrada
+    pauta, escrita = QPainterPath(), QPainterPath()
     n = int((h - 2.4) / 1.3)
     for i in range(n):
         y = -h / 2 + 2.2 + i * 1.3
-        _contorno(p, COR_PAUTA, 0.18)
-        p.drawLine(QPointF(-w / 2 + 0.7, y), QPointF(w / 2 - 0.7, y))
+        pauta.moveTo(-w / 2 + 0.7, y)
+        pauta.lineTo(w / 2 - 0.7, y)
         if escrito and i < n - 1:                                  # rabisco de letra
             fim = w / 2 - 0.9 - (1.8 if i % 3 == 2 else 0.4 * (i % 2))
-            _contorno(p, COR_ESCRITA, 0.28)
-            cam = QPainterPath(QPointF(-w / 2 + 0.9, y - 0.35))
             x = -w / 2 + 0.9
+            escrita.moveTo(x, y - 0.35)
             while x < fim:
-                cam.quadTo(QPointF(x + 0.3, y - 0.9), QPointF(min(x + 0.6, fim), y - 0.35))
+                escrita.quadTo(QPointF(x + 0.3, y - 0.9), QPointF(min(x + 0.6, fim), y - 0.35))
                 x += 0.6
-            p.drawPath(cam)
+    detalhe(p, pauta, folha, COR_PAUTA)
+    if escrito:
+        detalhe(p, escrita, folha)
+
+
+def _carimbo(p: QPainter, x: float, y: float) -> None:
+    """Veio pelo correio: o carimbo redondo no canto."""
+    detalhe(p, elipse(x, y, 1.0), rgb=COR_SELO)
+
+
+def _selo(p: QPainter, x: float, y: float, lado: float) -> None:
+    """Veio de longe: o selo (papel com a borda vermelha)."""
+    peca(p, ret(x, y, lado, lado), PALETA["papel"])
+    detalhe(p, ret(x + 0.3, y + 0.3, lado - 0.6, lado - 0.6), rgb=COR_SELO)
 
 
 def _papel(p: QPainter, e: dict) -> None:
     from .aderecos import PAPEL_H, PAPEL_W
     _folha(p, e.get("escrito", False), PAPEL_W, PAPEL_H)
-    if e.get("de"):                                               # veio pelo correio: carimbo
-        _contorno(p, COR_SELO, 0.25)
-        p.drawEllipse(QPointF(-PAPEL_W / 2 + 1.6, PAPEL_H / 2 - 1.6), 1.0, 1.0)
+    if e.get("de"):
+        _carimbo(p, -PAPEL_W / 2 + 1.6, PAPEL_H / 2 - 1.6)
 
 
 def _carta(p: QPainter, e: dict) -> None:
@@ -637,40 +651,38 @@ def _carta(p: QPainter, e: dict) -> None:
     corpo = QRectF(-w / 2, -h / 2, w, h)
     aberta = e.get("aberta", False)
     if aberta:                                                    # aba de trás, para cima
-        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_ENVELOPE_ESC)
-        p.drawPolygon(QPolygonF([QPointF(-w / 2, -h / 2), QPointF(0, -h / 2 - h * 0.55), QPointF(w / 2, -h / 2)]))
-        _cheio(p, COR_ENVELOPE_DENTRO)
-        p.drawRect(corpo.adjusted(0.3, 0.3, -0.3, -h * 0.4))
+        peca(p, poligono((-w / 2, -h / 2), (0, -h / 2 - h * 0.55), (w / 2, -h / 2)), COR_ENVELOPE_ESC)
+        peca(p, ret(-w / 2 + 0.3, -h / 2 + 0.3, w - 0.6, h * 0.6 - 0.6), COR_ENVELOPE_DENTRO, contorno=False)
         for i in range(min(2, e.get("papeis", 0))):               # o que tem dentro aparece
             p.save()
             p.translate(-1.2 + i * 2.2, -h / 2 - 0.6)
             p.rotate(-8 + 14 * i)
-            _contorno(p, COR_CONTORNO, 0.25, fundo=COR_FOLHA)
-            p.drawRect(QRectF(-2.4, -2.0, 4.8, 5.0))
-            _contorno(p, COR_PAUTA, 0.18)
+            folha = ret(-2.4, -2.0, 4.8, 5.0)
+            peca(p, folha, COR_FOLHA)
+            pauta = QPainterPath()
             for j in range(3):
-                p.drawLine(QPointF(-1.8, -1.0 + j * 1.1), QPointF(1.8, -1.0 + j * 1.1))
+                pauta.moveTo(-1.8, -1.0 + j * 1.1)
+                pauta.lineTo(1.8, -1.0 + j * 1.1)
+            detalhe(p, pauta, folha, COR_PAUTA)
             p.restore()
         for i, cor in enumerate(e.get("tintas", [])[:3]):
-            _contorno(p, COR_CONTORNO, 0.25, fundo=PALETA_TINTA[cor % len(PALETA_TINTA)])
-            p.drawEllipse(QPointF(2.6 - i * 1.6, -h / 2 + 0.2), 1.3, 1.3)
-    _contorno(p, COR_CONTORNO, 0.35, fundo=COR_ENVELOPE)
+            peca(p, elipse(2.6 - i * 1.6, -h / 2 + 0.2, 1.3), PALETA_TINTA[cor % len(PALETA_TINTA)])
     if aberta:                                                    # frente: bolso em V
-        p.drawPolygon(QPolygonF([QPointF(-w / 2, -h / 2 + 0.3), QPointF(0, h * 0.08), QPointF(w / 2, -h / 2 + 0.3),
-                                 QPointF(w / 2, h / 2), QPointF(-w / 2, h / 2)]))
+        peca(p, poligono((-w / 2, -h / 2 + 0.3), (0, h * 0.08), (w / 2, -h / 2 + 0.3),
+                         (w / 2, h / 2), (-w / 2, h / 2)), COR_ENVELOPE)
     else:
-        p.drawRoundedRect(corpo, 0.5, 0.5)
-        _contorno(p, COR_ENVELOPE_ESC, 0.3)
-        p.drawLine(QPointF(-w / 2 + 0.3, h / 2 - 0.3), QPointF(-0.6, 0.6))
-        p.drawLine(QPointF(w / 2 - 0.3, h / 2 - 0.3), QPointF(0.6, 0.6))
-        _contorno(p, COR_CONTORNO, 0.3, fundo=COR_ENVELOPE_ESC)   # aba fechada
-        p.drawPolygon(QPolygonF([QPointF(-w / 2, -h / 2), QPointF(0, h * 0.12), QPointF(w / 2, -h / 2)]))
+        env = ret(corpo.x(), corpo.y(), w, h, 0.5)
+        peca(p, env, COR_ENVELOPE)
+        dobras = QPainterPath(QPointF(-w / 2 + 0.3, h / 2 - 0.3))
+        dobras.lineTo(-0.6, 0.6)
+        dobras.moveTo(w / 2 - 0.3, h / 2 - 0.3)
+        dobras.lineTo(0.6, 0.6)
+        detalhe(p, dobras, env, COR_ENVELOPE_ESC)
+        peca(p, poligono((-w / 2, -h / 2), (0, h * 0.12), (w / 2, -h / 2)), COR_ENVELOPE_ESC)   # aba fechada
         if e.get("papeis") or e.get("tintas") or e.get("outros") or e.get("de"):
-            _contorno(p, COR_CONTORNO, 0.25, fundo=COR_SELO)       # lacre: tem coisa dentro
-            p.drawEllipse(QPointF(0, h * 0.08), 1.1, 1.1)
-    if e.get("de"):                                               # selo no canto: veio de longe
-        _contorno(p, COR_SELO, 0.25, fundo=(255, 246, 240))
-        p.drawRect(QRectF(w / 2 - 2.6, h / 2 - 2.6, 1.9, 1.9))
+            peca(p, elipse(0, h * 0.08, 1.1), COR_SELO)           # lacre: tem coisa dentro
+    if e.get("de"):
+        _selo(p, w / 2 - 2.6, h / 2 - 2.6, 1.9)
 
 
 def _caixa(p: QPainter, e: dict) -> None:
@@ -685,8 +697,7 @@ def _caixa(p: QPainter, e: dict) -> None:
         _presente(p, e, w, h)
         return
     if f > 0:                                                      # o fundo escuro, por dentro
-        _cheio(p, COR_PAPELAO_BORDA)
-        p.drawRect(QRectF(-w / 2 + 0.4, -h - 0.2, w - 0.8, 1.6))
+        peca(p, ret(-w / 2 + 0.4, -h - 0.2, w - 0.8, 1.6), COR_PAPELAO_DENTRO, contorno=False)
         for i, nome in enumerate(e.get("dentro", [])[:3]):         # o que tem dentro aparece
             d = _DESENHOS.get(nome)
             if d is None:
@@ -701,23 +712,21 @@ def _caixa(p: QPainter, e: dict) -> None:
         p.save()
         p.translate(lado * w / 2, -h)
         p.rotate(lado * 125 * f)
-        _contorno(p, COR_PAPELAO_BORDA, 0.3, fundo=COR_PAPELAO_ESC if f > 0 else COR_PAPELAO)
-        p.drawPolygon(QPolygonF([QPointF(0, 0), QPointF(-lado * w / 2, 0), QPointF(-lado * w / 2, -0.8),
-                                 QPointF(0, -0.8)]))
+        peca(p, poligono((0, 0), (-lado * w / 2, 0), (-lado * w / 2, -0.8), (0, -0.8)),
+             sombra(COR_PAPELAO) if f > 0 else COR_PAPELAO)
         p.restore()
-    _contorno(p, COR_PAPELAO_BORDA, 0.35, fundo=COR_PAPELAO)
-    p.drawRoundedRect(QRectF(-w / 2, -h, w, h), 0.5, 0.5)
-    _contorno(p, COR_PAPELAO_ESC, 0.25)                            # dobra do papelão
-    p.drawLine(QPointF(-w / 2 + 0.6, -h + 1.4), QPointF(w / 2 - 0.6, -h + 1.4))
+    caixa_ = ret(-w / 2, -h, w, h, 0.5)
+    peca(p, caixa_, COR_PAPELAO, _fixa(("caixinha", w, h), lambda: lua(caixa_, 1.2, 0.0)))
+    dobra = QPainterPath(QPointF(-w / 2 + 0.6, -h + 1.4))           # dobra do papelão
+    dobra.lineTo(w / 2 - 0.6, -h + 1.4)
+    detalhe(p, dobra, caixa_, sombra(COR_PAPELAO))
     if f == 0 and (e.get("cheia") or e.get("de")):                 # fechada com coisa: fita
-        _cheio(p, COR_FITA, 0.85)
-        p.drawRect(QRectF(-0.9, -h - 0.8, 1.8, 3.6))
-    _contorno(p, COR_TINTA_CAIXA, 0.3)                             # setinha "este lado para cima"
+        peca(p, ret(-0.9, -h - 0.8, 1.8, 3.6), COR_FITA, contorno=False)
+    _contorno(p, CONTORNO, SETA_CAIXA_L)                           # setinha "este lado para cima"
     p.drawLine(QPointF(-2.4, -h * 0.25), QPointF(-2.4, -h * 0.55))
     p.drawPolyline(QPolygonF([QPointF(-3.0, -h * 0.45), QPointF(-2.4, -h * 0.58), QPointF(-1.8, -h * 0.45)]))
-    if e.get("de"):                                               # selo: veio de longe
-        _contorno(p, COR_SELO, 0.25, fundo=(255, 246, 240))
-        p.drawRect(QRectF(w / 2 - 2.8, -h * 0.5, 1.9, 1.9))
+    if e.get("de"):
+        _selo(p, w / 2 - 2.8, -h * 0.5, 1.9)
     rasgo, rasgado = e.get("rasgo", 1.0), e.get("rasgado")
     if rasgado is not None and 0.0 <= rasgo < 1.0:
         _papel_rasgando(p, int(rasgado), rasgo, w, h)
@@ -727,66 +736,61 @@ def _cores_estampa(i) -> tuple:
     return ESTAMPAS[int(i) % len(ESTAMPAS)] if isinstance(i, int) else ESTAMPAS[0]
 
 
-def _estampa(p: QPainter, ret: QRectF, i: int, raio: float = 0.5) -> None:
-    """Retângulo de papel de presente: fundo, desenho da estampa (cortado no papel), contorno."""
-    fundo, detalhe, _ = _cores_estampa(i)
-    forma = QPainterPath()
-    forma.addRoundedRect(ret, raio, raio)
-    _cheio(p, fundo)
-    p.drawPath(forma)
+def _estampa(p: QPainter, r: QRectF, i: int, raio: float = 0.5) -> None:
+    """Retângulo de papel de presente: fundo com contorno e o desenho da estampa (cortado)."""
+    fundo, cor_detalhe, _ = _cores_estampa(i)
+    forma = ret(r.x(), r.y(), r.width(), r.height(), raio)
+    peca(p, forma, fundo)
     p.save()
     p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
     tipo = int(i) % len(ESTAMPAS)
     if tipo == 0:                                                  # listras diagonais
-        _contorno(p, detalhe, 0.7)
-        x = ret.left() - ret.height()
-        while x < ret.right():
-            p.drawLine(QPointF(x, ret.bottom()), QPointF(x + ret.height(), ret.top()))
+        _contorno(p, cor_detalhe, LISTRA_L)
+        x = r.left() - r.height()
+        while x < r.right():
+            p.drawLine(QPointF(x, r.bottom()), QPointF(x + r.height(), r.top()))
             x += 1.8
-    elif tipo == 1:                                                # bolinhas
-        _cheio(p, detalhe)
-        y, linha = ret.top() + 0.8, 0
-        while y < ret.bottom() + 0.5:
-            x = ret.left() + (0.8 if linha % 2 == 0 else 1.9)
-            while x < ret.right() + 0.5:
-                p.drawEllipse(QPointF(x, y), 0.45, 0.45)
+    elif tipo == 1:                                                # bolinhas (DETALHE_MIN de diâmetro)
+        _cheio(p, cor_detalhe)
+        y, linha = r.top() + 0.8, 0
+        while y < r.bottom() + 0.5:
+            x = r.left() + (0.8 if linha % 2 == 0 else 1.9)
+            while x < r.right() + 0.5:
+                p.drawEllipse(QPointF(x, y), 0.6, 0.6)
                 x += 2.2
             y, linha = y + 1.6, linha + 1
     elif tipo == 2:                                                # estrelinhas
-        _cheio(p, detalhe)
-        y, linha = ret.top() + 1.0, 0
-        while y < ret.bottom() + 0.6:
-            x = ret.left() + (1.0 if linha % 2 == 0 else 2.3)
-            while x < ret.right() + 0.6:
+        _cheio(p, cor_detalhe)
+        y, linha = r.top() + 1.0, 0
+        while y < r.bottom() + 0.6:
+            x = r.left() + (1.0 if linha % 2 == 0 else 2.3)
+            while x < r.right() + 0.6:
                 p.drawPolygon(QPolygonF([QPointF(x + (0.65 if k % 2 == 0 else 0.27) * math.sin(k * math.pi / 5),
                                                  y - (0.65 if k % 2 == 0 else 0.27) * math.cos(k * math.pi / 5))
                                          for k in range(10)]))
                 x += 2.6
             y, linha = y + 2.0, linha + 1
     else:                                                          # xadrez
-        _cheio(p, detalhe, 0.8)
+        _cheio(p, cor_detalhe)
         lado = 1.2
-        y, linha = ret.top(), 0
-        while y < ret.bottom():
-            x = ret.left() + (lado if linha % 2 else 0.0)
-            while x < ret.right():
+        y, linha = r.top(), 0
+        while y < r.bottom():
+            x = r.left() + (lado if linha % 2 else 0.0)
+            while x < r.right():
                 p.drawRect(QRectF(x, y, lado, lado))
                 x += 2 * lado
             y, linha = y + lado, linha + 1
     p.restore()
-    _contorno(p, COR_CONTORNO, 0.3)
-    p.drawPath(forma)
 
 
 def _laco(p: QPainter, x: float, y: float, cor, esc: float = 1.0) -> None:
-    _contorno(p, COR_CONTORNO, 0.25, fundo=cor)
     for lado in (-1, 1):
         p.save()
         p.translate(x + lado * 0.9 * esc, y - 0.6 * esc)
         p.rotate(lado * 25)
-        p.drawEllipse(QPointF(0, 0), 1.1 * esc, 0.65 * esc)
+        peca(p, elipse(0, 0, 1.1 * esc, 0.65 * esc), cor)
         p.restore()
-    p.drawEllipse(QPointF(x, y - 0.4 * esc), 0.45 * esc, 0.45 * esc)
+    peca(p, elipse(x, y - 0.4 * esc, 0.6 * esc), cor)                # o nó (DETALHE_MIN)
 
 
 def _presente(p: QPainter, e: dict, w: float, h: float) -> None:
@@ -794,19 +798,17 @@ def _presente(p: QPainter, e: dict, w: float, h: float) -> None:
     i = e["embrulho"]
     _, _, fita = _cores_estampa(i)
     _estampa(p, QRectF(-w / 2 - 0.2, -h - 0.2, w + 0.4, h + 0.2), i)
-    _cheio(p, fita, 0.95)
-    p.drawRect(QRectF(-0.6, -h - 0.2, 1.2, h + 0.2))
-    p.drawRect(QRectF(-w / 2 - 0.2, -h * 0.55, w + 0.4, 1.1))
+    peca(p, ret(-0.6, -h - 0.2, 1.2, h + 0.2), fita, contorno=False)
+    peca(p, ret(-w / 2 - 0.2, -h * 0.55, w + 0.4, 1.1), fita, contorno=False)
     _laco(p, 0.0, -h - 0.2, fita, 1.2)
-    if e.get("de"):                                               # selo: veio de longe
-        _contorno(p, COR_SELO, 0.25, fundo=(255, 246, 240))
-        p.drawRect(QRectF(w / 2 - 2.6, -h * 0.35, 1.7, 1.7))
+    if e.get("de"):
+        _selo(p, w / 2 - 2.6, -h * 0.35, 1.7)
 
 
 def _papel_rasgando(p: QPainter, i: int, f: float, w: float, h: float) -> None:
     """Os pedaços do papel de presente voando e caindo (f: 0..1), e o laço subindo. Posições
     fixas por pedaço: o desenho é o mesmo a cada quadro com o mesmo f."""
-    fundo, detalhe, fita = _cores_estampa(i)
+    fundo, cor_detalhe, fita = _cores_estampa(i)
     alfa = max(0.0, 1.0 - f)
     p.save()
     p.setOpacity(p.opacity() * alfa)
@@ -819,11 +821,11 @@ def _papel_rasgando(p: QPainter, i: int, f: float, w: float, h: float) -> None:
         p.save()
         p.translate(x, y)
         p.rotate(k * 47 + f * 300 * (1 if k % 2 else -1))
-        _contorno(p, COR_CONTORNO, 0.2, fundo=fundo)
-        p.drawPolygon(QPolygonF([QPointF(-1.3, -0.9), QPointF(1.1, -1.2), QPointF(1.4, 0.8),
-                                 QPointF(0.2, 1.1), QPointF(-1.1, 0.7)]))
-        _contorno(p, detalhe, 0.3)
-        p.drawLine(QPointF(-0.8, -0.3), QPointF(0.8, 0.3))
+        pedaco = poligono((-1.3, -0.9), (1.1, -1.2), (1.4, 0.8), (0.2, 1.1), (-1.1, 0.7))
+        peca(p, pedaco, fundo)
+        risco = QPainterPath(QPointF(-0.8, -0.3))
+        risco.lineTo(0.8, 0.3)
+        detalhe(p, risco, pedaco, cor_detalhe)
         p.restore()
     _laco(p, 0.0, -h - 0.4 - 7.0 * f, fita, 1.2)
     p.restore()
@@ -832,20 +834,23 @@ def _papel_rasgando(p: QPainter, i: int, f: float, w: float, h: float) -> None:
 def _rabisco(p: QPainter, e: dict) -> None:
     from .aderecos import PAPEL_H, PAPEL_W
     w, h = PAPEL_W, PAPEL_H
-    _contorno(p, COR_CONTORNO, 0.3, fundo=COR_FOLHA)
-    p.drawRect(QRectF(-w / 2, -h / 2, w, h))
-    _cheio(p, COR_CONTORNO)                                        # espiral do bloquinho
-    for k in range(5):
-        p.drawEllipse(QPointF(-w / 2 + 1.0 + k * (w - 2.0) / 4, -h / 2 + 0.2), 0.28, 0.28)
-    _contorno(p, COR_QUADRICULA, 0.12)
+    folha = ret(-w / 2, -h / 2, w, h)
+    peca(p, folha, COR_FOLHA)
+    grade = QPainterPath()
     y = -h / 2 + 1.2
     while y < h / 2:
-        p.drawLine(QPointF(-w / 2 + 0.2, y), QPointF(w / 2 - 0.2, y))
-        y += 1.0
+        grade.moveTo(-w / 2 + 0.2, y)
+        grade.lineTo(w / 2 - 0.2, y)
+        y += QUADRICULA_U
     x = -w / 2 + 1.0
     while x < w / 2:
-        p.drawLine(QPointF(x, -h / 2 + 0.6), QPointF(x, h / 2 - 0.2))
-        x += 1.0
+        grade.moveTo(x, -h / 2 + 0.6)
+        grade.lineTo(x, h / 2 - 0.2)
+        x += QUADRICULA_U
+    detalhe(p, grade, folha, COR_QUADRICULA)
+    _cheio(p, CONTORNO)                                            # espiral do bloquinho: furos
+    for k in range(5):                                             # separados (juntos viravam faixa)
+        p.drawEllipse(QPointF(-w / 2 + 1.0 + k * (w - 2.0) / 4, -h / 2 + 0.3), 0.4, 0.4)
     pontos = _grade.conferir(e.get("pontos"))
     if not _grade.vazio(pontos):                                   # o desenho, em miniatura
         lw = w - 1.0
@@ -864,9 +869,8 @@ def _rabisco(p: QPainter, e: dict) -> None:
                     p.setBrush(QBrush(_cor(PALETA_TINTA[int(c) - 1])))
                     p.drawRect(QRectF(x0 + xx * cel, y0 + yy * cel, (fim - xx) * cel + 0.02, cel + 0.02))
                 xx = fim
-    if e.get("de"):                                               # veio pelo correio: carimbo
-        _contorno(p, COR_SELO, 0.25)
-        p.drawEllipse(QPointF(-w / 2 + 1.6, h / 2 - 1.6), 1.0, 1.0)
+    if e.get("de"):
+        _carimbo(p, -w / 2 + 1.6, h / 2 - 1.6)
 
 
 def _embrulho(p: QPainter, e: dict) -> None:
@@ -876,10 +880,10 @@ def _embrulho(p: QPainter, e: dict) -> None:
     p.save()
     p.rotate(-6)
     _estampa(p, QRectF(-3.8, -2.8, 7.6, 5.6), i, 0.3)
-    _contorno(p, COR_CONTORNO, 0.2)                                # a dobra
-    p.drawLine(QPointF(-3.8, 1.2), QPointF(3.8, 1.2))
-    _cheio(p, fita, 0.95)
-    p.drawRect(QRectF(1.6, -2.8, 0.9, 5.6))
+    dobra = QPainterPath(QPointF(-3.8, 1.2))                       # a dobra
+    dobra.lineTo(3.8, 1.2)
+    detalhe(p, dobra)
+    peca(p, ret(1.6, -2.8, 0.9, 5.6), fita, contorno=False)
     p.restore()
 
 

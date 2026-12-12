@@ -324,3 +324,12 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   fixa nas unidades do caminho, e em u isso facetava: `unir` e `lua` operam 16× maiores e
   voltam (os chapéus mudam só alguns pixels de borda da sombra) — custo se errado: unir e
   subtrair caminhos 16× maiores custa um pouco mais por quadro; se pesar, guardar as formas.
+- **Adereços, grupo 3: papéis na cor `papel` da paleta, quadriculado do bloquinho a cada 2 u
+  e furos da espiral separados** — folha, envelope e avião deixaram os brancos azulados e
+  creme soltos e usam `papel` com a dobra em `sombra(papel)`; selo, lacre e carimbo em `coral`;
+  papelão e fita da caixa em `papelao` e `madeira`; as quatro estampas de presente nas cores da
+  paleta (a roxa em `sombra(roxo)`, para a estrela amarela ler). O quadriculado do rabisco a
+  cada 1 u, com a linha mínima de 1 px, virava um cinza chapado a ~2,5 px por u: passou a
+  2 u. Os furos da espiral, com diâmetro DETALHE_MIN, encostavam e viravam uma faixa preta:
+  ficaram em 0,8 u e separados — custo se errado: o bloquinho perde um pouco da cara de
+  papel milimetrado; voltar a 1 u com a linha em `papel` mais escura.
