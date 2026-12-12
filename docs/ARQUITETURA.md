@@ -44,6 +44,14 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `pintar_sombra`) e a mesma paleta.
 - **Os objetos**: `aderecos.py` (física de cada item), `desenho_aderecos.py` (desenho),
   `inventario.py`/`carrossel.py`/`arara.py` (o balão de itens e a arara de acessórios).
+  `objetos.py` (puro) é o registro dos soltos na tela (ids, o arrasto do mouse, o que ficou
+  esquecido no chão, o que do inventário está fora dele) e a mão dele; `pegar_do_chao` e
+  `largar_no_chao` levam a mesma instância do chão para a mão e de volta (o livro continua
+  aberto, o papel com o texto), e `perto` acha o item parado perto dele. O `Comportamento`
+  anda pelo registro no passo dos adereços (física, falas, correio, susto). `usos.py` (puro) é
+  o que ele faz com o item da pessoa: o pedido da entrega (bola, livro; skate e pipa têm o
+  deles) e `atingiu` (item jogado nele: bola e livro voltam, o avião passa por cima dele
+  abaixado).
 - **O estilo**: `docs/estilo-visual.md` é o guia (contorno único, luz chapada com um tom de
   sombra, detalhe mínimo, sem texto no desenho; paleta-mãe); `estilo.py` tem as constantes dele em Python puro e
   `desenho_estilo.py` os pincéis em Qt (`peca`, `lua`, `detalhe`, `fio`) que o Blip, os

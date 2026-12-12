@@ -1,7 +1,7 @@
 # Ideias do Blip Desktop
 
 Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi descartado.
-(Atualizado em 2026-12-04.)
+(Atualizado em 2026-12-12.)
 
 ## Feito
 
@@ -16,6 +16,7 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Itens novos: balão (sobe, murcha, estoura), skate (rola, kickflip; o Blip anda nele quando recebe ou acha um no chão), pipa (flutua, cauda, puxão), bomba de tinta (manchas que somem, transparentes ao mouse) | `aderecos.py` (`FABRICAS`), `desenho_aderecos.py`, `manchas.py`, `janela_mancha.py`, cena `SKATE` em `cenas.py` |
 | Pipa com linha (caída por padrão; empinada pelo cursor ou pelo Blip; cortar e agarrar a linha), skate 1,5× e Blip largado em cima dele, inventário que some ao pegar, recolhimento dos esquecidos (40 s) | `aderecos.py` (`Pipa`), `linhas.py`, `janela_linha.py`, cenas `PIPA` e `GUARDAR` em `cenas.py` |
 | Conquistas e chapéus (primeiro lote): 5 chapéus (gorro de Natal, cone de Ano Novo, boné, touca, coroa), segredos que os dão, chapéu que cai e é buscado, chapéus dos outros Blips na rede, pistas, memória (contadores e marcos) | `chapeus.py`, `colecao.py`, `segredos.py`, `memoria.py`, `datas.py`, `chapeu_cabeca.py`, falas `chapeu_*`, `pista_*`, `memoria_*` |
+| Objetos de verdade: o recolher não apaga o que a pessoa fez e espera a pausa (o que está perto espera ela sair); bola e livro entregues ou achados perto (embaixadinhas, leitura do livro dela); olha o item parado perto (micro no lugar); reação a item jogado nele (bolada com cara de tonto, livro com rebote, abaixa do avião); pista só na segunda entrega do skate | `objetos.py`, `usos.py`, cenas `BOLA`, `LIVRO`, `OLHAR_ITEM`, `PISTA` em `cenas.py`; plano `2026-12-12-objetos-e-vida.md` |
 | Primeira impressão visual: contorno escuro, respiração irregular e LED quieto, balão escuro/claro pelo tema do Windows, caras que se distinguem a 48 px, sem vermelho de alarme nem arco-íris, sombra de contato, inventário a 8 pt | `corpo.py`, `animacao.py`, `rosto.py`, `balao.py`, `sinais_win.py`, `inventario.py`; decisões em `decisoes-repaginacao.md` |
 
 ## Para depois (aprovadas ou quase)
@@ -25,7 +26,6 @@ Da análise (`docs/analise-experiencia.md`), não entrou no plano:
 - **Calmo como padrão nos primeiros dias**, e ele ganha espaço conforme a pessoa interage (C3).
 - **Discreto / Normal / Animado na primeira abertura**, com o Ctrl+Alt+B e "clique nele para
   acalmar" (C10).
-- **Pista de skate fora do sorteio**: só quando a pessoa entrega o skate (C7).
 - **Blocos de humor de 10–20 min** (lendo, cochilando, curioso, arrumando) com micro coerentes
   (C8).
 - **Estado na rede**: não mandar o "dormindo"; partilhar estado vira opção separada (C5).
@@ -146,6 +146,80 @@ falas em `falas_desktop.md`.
   da repaginação): pinta o desenho 48×32 retângulo a retângulo a cada quadro. Montar a
   miniatura numa `QImage` uma vez por conteúdo e só pintar a imagem.
 
+### Objetos e vida: o que ficou de fora (plano `2026-12-12-objetos-e-vida.md`)
+A Parte 3 do plano (saída como estado, canto dele, os outros itens) é esboço e fica lá até as
+fases e o ritmo do plano de continuidade rodarem. Sem data:
+- Andar no topo da janela em que ele já está sentado (o `Mundo` já sabe; só na pausa, `anda`).
+- Viagem pela barra de tarefas.
+- Favorito: o item que ele mais usou; ele reage diferente quando a pessoa entrega.
+- Ler um capítulo por dia, com marcador salvo (o número das falas vem do código).
+- Largado em cima da caixa ou do livro, ele entra ou lê (como o "largado em cima do skate").
+- Skate e pipa no `usos.ENTREGA`, se um dia isso deixar menos código.
+
+Ideias da segunda revisão, cada uma já passou pelo teste do escritório (esforço P/M/G),
+agrupadas pelos planos novos que a revisão propôs:
+
+**Plano "Vida no lugar"** (o que mais rende: vale em foco)
+- **A1 Repertório mudo (P):** três micros novos no lugar: pensar (olha para cima com a cara
+  `pensando`, sem balão), suspirar (`Efeito.SUSPIRO`) e balançar cantarolando sem som.
+- **A2 Piscada lenta (P):** com o cursor parado perto, às vezes fecha os olhos bem devagar; mais
+  vezes no vínculo "apegado".
+- **A3 Posturas de descanso (M):** sentado, de bruços, encostado; troca a cada 10–20 min.
+- **A4 Antenas que contam o dia (P):** em pé de manhã, uma caída depois do almoço; o café
+  levanta. Sem parecer a cara `indisposto`.
+- **A5 Atenção de canto (P):** quando a janela da frente muda, olha para ela uma vez; no máximo
+  um olhar a cada 1–2 min. Só o retângulo que já é lido.
+- **A6 Cuidado de si (P):** ajeita o chapéu (só com chapéu), lustra o visor.
+- **A7 Expediente junto (G):** depois de ~25 min de foco, na pausa pega o livro e lê quieto ao
+  lado; precisa de repouso com adereço parado.
+- Junto: o repouso com adereço parado na mão (`comportamento.py:2456`).
+
+**Plano "Brinquedos e raros"**
+- **C1 Rodinha do mouse (P):** girar em cima dele gira as antenas; rápido demais, fica tonto.
+- **C2 Cócegas (P):** cursor indo e voltando rápido em cima dele, sem clicar: ele treme feliz.
+- **C6 Pontos secretos (P):** ponta da antena, pé, LED: cada um responde de um jeito.
+- **C5 Soluço (P–M):** raro, só na pausa; a pessoa cura com um susto ou um clique.
+- **F1 Visitante (P–M):** uma joaninha de pixel pousa na antena, ele fica vesgo, ela vai embora.
+- **F2 Espirro (P):** o chapéu voa e ele vai buscar (gasta `anda`; gatilho próprio).
+- **F3 Datas pequenas (P):** 1º de abril (dorme de mentira e pisca), sexta-feira 13, dia 256,
+  solstícios, bolinho nos marcos de convivência.
+
+**Plano "Afazeres dele"**
+- **B1 Jeitos de passear (P):** pé ante pé, marchando, saltitando, de costas.
+- **B2 Ginástica dele (P–M):** na pausa depois de muito foco, polichinelos; nunca manda a pessoa
+  levantar.
+- **B3 Pescaria (M):** pesca um 0, um 1, um pixel, uma meia; mostra e solta.
+- **B4 Proezas que dão errado (M):** blocos que caem, malabarismo, pião.
+- **B5 Bolhas (P):** abana uma varinha; as bolhas ficam dentro do quadro dele.
+- **B6 Assiste junto (M):** com player de vídeo local na frente, senta e assiste quieto.
+- **B8 Consequências que ele resolve depois (M):** antena torta depois de um arremesso forte,
+  que ele desentorta na pausa; sacode a poeira; lava a caneca.
+
+**Plano "Itens 2"** (depois da progressão)
+- **D1 Ioiô (M)**, **D2 Cobertor (P–M**, entregue com ele dormindo, ele se cobre),
+  **D3 Cubo mágico (M**, precisa do inventário guardar o estado do item),
+  **D4 Lanterna (P**, leitura depois das 22h), **D5 Óculos e fones (M**, acessórios da arara).
+
+**Plano "Lembranças"**
+- **F4 Sonha com o dia (P–M):** o sonho mostra o último item que ele usou (o `usos` avisa).
+- **E1 Presentinho (M):** raro, ele deixa um achado ao lado; vai para a coleção.
+- **E2 O dia dele (M):** na bandeja, três linhas sobre o dia **dele** ("2 cafés. 1 voo.").
+- **E3 Álbum (M):** fotos só do desenho dele em momentos marcantes, nunca da tela.
+- **F5 Manias que nascem do uso (M):** contadores liberam jeitos novos sem aviso.
+
+**Top 10 da revisão por vida/esforço:** A1, A2, C1+C2+C6, A6, B1, A5, F2, C5, F4, B8.
+**Por marco:** semana 1 = A1, A2, A6, C1/C2/C6, B1, C4 + bola e livro entregues (este plano);
+mês 1 = fases e vínculo, A3, A5, B8 com F2, F4, B2, D1, D2, E2; mês 3 = F5, E1, E3, D3, D5, F1,
+F3, A7, B3, B6.
+
+Notado ao aplicar:
+- O desenho do celular (`desenho_aderecos._celular`) ficou sem cena que o use (a pista não
+  pede mais pelo celular).
+- O exemplo da regra 4.1.2 do `CLAUDE.md` ("em `tonto` o código põe `confuso`") ficou velho: o
+  tonto agora é `Humor.ERRO`.
+- O prefixo `pista_` do fôlego vale para a pista de skate e para as pistas de chapéu
+  (`pista_<chapeu>`); se um dia uma das duas virar provocada, separar os nomes.
+
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.
 - **Primeira abertura do dia** com "quanto tempo faz" desde a última vez.
@@ -167,6 +241,31 @@ falas em `falas_desktop.md`.
 15. **Cenas e falas por arquivo**: terceiros criam travessuras sem mexer em Python.
 
 ## Descartadas
+
+Do plano `2026-12-12-objetos-e-vida.md` (rascunho 1):
+
+| Ideia do rascunho 1 | Por quê |
+|---|---|
+| Consertar um pixel "torto" | Pane fingida no monitor da pessoa. "Falso erro, glitch e HAL saíram de vez… fingir pane vira chamado para a TI" (`decisoes-repaginacao.md:134`) |
+| Carta aberta e lida | Ou mostra o texto da pessoa num balão (tela compartilhada), ou finge ler: espionagem (§1.3; F1, `carta_lida`) |
+| Rabiscar o papel, dobrar papel com texto | Estraga o que a pessoa escreveu (`escrever_papel`, `comportamento.py:1521`) |
+| Mancha de tinta no corpo | Contradiz o desvio da tinta (`comportamento.py:1226`) e as falas "Quase."/"Errou."; lê como sujeira em tela compartilhada |
+| Assinar mancha no chão | Pouco ganho e perto do "carimbar adesivo", descartado como intrusivo |
+| Varrer a mancha; a vassoura limpar de verdade | A mancha some sozinha em 7 s (`manchas.py:8-9`); fazer ela ficar é sujeira na tela |
+| Passe, avião e presente "perto do cursor" | Item solto pega clique (`janela_adereco.py:1-8`; `decisoes-repaginacao.md:32`) |
+| Correr atrás do cursor como reação; cutucar o cursor parado | Mouse mexendo é foco (`diretor.py:253`); reação fica fora do orçamento; cursor parado é o de quem digita (C7) |
+| Pedir ajuda olhando para o cursor | Pede que a pessoa pare o que faz. Vira "tenta, desiste" (balão, Parte 3) |
+| Pular de uma janela para outra | Ler as outras janelas é leitura nova (§2: só com opção) e Win32 a mais (§5); hoje só se lê a da frente (`tela_win.py:122`) |
+| Construção, uma peça por dia | Sequência diária disfarçada: vira obrigação de abrir |
+| Post-it de tarefas na bandeja | Lista de feito/falta é cobrança, mesmo opcional |
+| `tarefas.py` como agenda do dia | Terceiro decisor ao lado do diretor e das fases; tarefa vira viés da fase "arrumado" da continuidade |
+| Livro de degrau, empilhar itens para subir | A física dos itens usa o chão (`decisoes-repaginacao.md:36`); `inv_livro` diz "Não é pra empilhar." |
+| Livro de travesseiro para cochilar | Sono falso fora do sistema de sono; `livro_cochilo` diz "Eu tava lendo." |
+| Ele ir buscar os itens da progressão | A continuidade decidiu: caixa na pausa, a pessoa abre, sem lembrete (`2026-12-11-continuidade.md:234`) |
+| Entregar o correio | Rede congelada (C9) |
+
+Antes:
+
 
 - **Eventos de sistema raros** (bateria fraca, carregador, pendrive, lixeira cheia): não
   acontecem com frequência; a rodada de "interações comuns" acima toma o lugar.

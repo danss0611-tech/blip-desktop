@@ -417,3 +417,30 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
   o comentário do programa saía com a pessoa ainda digitando (o `simular.py` pegou um
   `app_editor`). Os sinais do sistema (volume, Caps Lock...) continuam saindo em foco: reagem a
   algo que acabou de acontecer — custo se errado: comentário de programa um pouco mais raro.
+- **A instância da pessoa nunca se perde (Task 6)** — com o item da pessoa na mão dele
+  (`pegar_do_chao`), `segurar` outra coisa, `largar` e o fim de cena largam o item no chão; só
+  `guardar` o devolve ao inventário (encolhendo). Uma cena que esquecer de largar não some com
+  o livro aberto ou o papel escrito — custo se errado: um item pode aparecer no chão onde a
+  cena não esperava (nunca some).
+- **Embaixadinha com a mão (Task 8)** — ele não tem pé (as "patinhas" do desenho são as mãos em
+  repouso); o toque é da mão do lado, com antecipação (`Animador.toque`), e a bola é rebatida
+  pela física dela. Não mexe no `corpo.py` — custo se errado: se um dia ele ganhar pé, trocar o
+  gesto.
+- **Bola e livro da pessoa (Tasks 8 e 9)** — a BOLA do sorteio vai até a bola dela a até 6
+  lados (é `anda`); o LIVRO (`fica`) só pega o dela ao alcance da mão (1 lado), sem andar. O
+  livro volta ao estado em que estava (aberto ou fechado), também se a cena for cancelada; a
+  bola fica no chão onde parou. A escolha do jeito é pelo estado, sem sorteio, e o jeito do
+  bolso não mudou nenhuma chamada ao rng — custo se errado: com itens da pessoa na tela, as
+  cenas de bola e livro ficam quase sempre com o dela.
+- **Tonto é `Humor.ERRO` (decisão 2 do plano)** — chacoalhado e bolada usam a espiral; o
+  `CONFUSO` fica para a confusão de cabeça. Saiu o `[confuso]` das falas de `tonto` — custo se
+  errado: a espiral aparece mais (é a cara do "zonzo de verdade").
+- **Bater nele tem física sempre, reação às vezes (Task 10)** — a bola e o livro jogados nele
+  voltam (rebote) mesmo com ele dormindo ou numa cena; a reação (tonto, susto, abaixar) só
+  acordado, sem tela cheia, sem outra reação e sem cena (micro é interrompido). Uma reação por
+  arremesso da pessoa (`Solto.lancado`) — custo se errado: nada atravessa o corpo dele, mesmo
+  quando ele não reage.
+- **Olhar o item perto (Task 7)** — micro no lugar de peso 5, só nos `permitidos` com um item
+  do inventário parado a até 3 lados; sem item, o sorteio fica idêntico ao de antes (teste) —
+  custo se errado: com um item perto ele olha para ele de vez em quando mesmo em foco (é o
+  objetivo: só olhar, sem andar nem falar).

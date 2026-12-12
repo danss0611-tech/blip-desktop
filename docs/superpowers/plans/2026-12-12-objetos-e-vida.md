@@ -569,6 +569,23 @@ no laço dos soltos, ao lado do `_skate_passando`), `blip_desktop/animacao.py` (
   ferramentas/admin.py` (entregar bola e livro, jogar a bola nele, segunda entrega do skate).
 - [ ] `python -m pytest tests -q` verde.
 
+> **Nota da execução:**
+> - Números em "Números", no fim. Nenhuma cena começada digitando; com itens, o anda do
+>   catálogo caiu; sem itens, a média de 9 sementes subiu um pouco (3,4→3,8 anda/h,
+>   0,5→0,8 cruza/h), explicado pela PISTA sair dos pesos dos atos. Dois `fix:` saíram daqui: o
+>   comentário de programa e rotina espera a pausa de 15 s (era o `app_editor` digitando), e o
+>   `simular.py` conta GUARDAR e PISTA no orçamento.
+> - Conferência visual sem a `folha.py` de cena (ela só sabe começar cenas pelo sorteio): um
+>   script de conferência fora do repositório usa o `_quadro_tela` da folha e gera tiras de
+>   quadros em `ferramentas/saida/t6/` (bola e livro na mão, embaixadinha, bolada com a
+>   espiral, o abaixar do avião).
+> - Falas relidas contra as cenas: `bola` agora é só a do bolso (a tabela diz); `bola_chao`,
+>   `bola_embaixadinha`, `livro_entregue`, `atingido_*` têm a linha na tabela com o estado;
+>   `tonto` sem `[confuso]`; `pista_*` batem com a caixa caindo do céu e o skate ficando no
+>   chão.
+> - Fica para o dono, no app de verdade (`python ferramentas/admin.py`): entregar bola e
+>   livro, jogar bola, livro e avião nele, a segunda entrega do skate.
+
 ---
 
 ## Parte 3 — esboço (depois das fases e do ritmo do plano de continuidade)
@@ -762,3 +779,35 @@ começadas no modo "digita".
 Com itens, os três são guardados na primeira pausa longa (GUARDAR 3 em toda semente); o SKATE
 digitando da semente 2 é a volta antes de guardar. `test_rng_estavel.py`: BOLA 158/171/173 e
 LIVRO 140/167/148 chamadas ao rng em 60 s (sementes 5/6/7). Suíte: 1208 verdes.
+
+**Task 11 (depois das Partes 1 e 2, 2026-12-12).** Mesmas condições. Agora o `simular.py`
+conta o GUARDAR como `anda` e a PISTA como `cruza` (pagam orçamento desde as Tasks 3 e 5):
+"anda/h" já inclui o GUARDAR; "catálogo" é o anda/h sem ele, para comparar com a Task 0.
+
+| semente | itens | anda/h | catálogo | GUARDAR/h | cruza/h | atos/h | digitando (cenas) | falas sozinho digitando |
+|---|---|---|---|---|---|---|---|---|
+| 1 | — | 3,0 | 3,0 | 0 | 0,5 | 2,5 | 0 | 0 |
+| 1 | bola, livro, skate | 4,0 | 2,5 | 1,5 | 1,5 | 3,0 | 0 | 0 |
+| 2 | — | 2,0 | 2,0 | 0 | 0,0 | 1,5 | 0 | 0 |
+| 2 | bola, livro, skate | 3,0 | 1,5 | 1,5 | 0,5 | 1,5 | 0 | 0 |
+| 3 | — | 4,5 | 4,5 | 0 | 1,0 | 3,5 | 0 | 0 |
+| 3 | bola, livro, skate | 5,0 | 3,5 | 1,5 | 0,0 | 4,0 | 0 | 0 |
+
+- **Digitando:** nenhuma cena começada por ele com a pessoa digitando, nem fala sozinho (eram
+  2 e 4 cenas e um `app_editor` nas com itens). O `app_editor` saía entre 10 e 15 s sem tecla:
+  as ocasiões de programa e rotina agora esperam a pausa de 15 s.
+- **Com itens:** o anda do catálogo caiu nas três (3,0→2,5, 2,0→1,5, 4,0→3,5); o total sobe
+  pelo GUARDAR, que agora paga. A PISTA não sai mais sem a segunda entrega; o `cruza` foi de
+  1,0/1,5/1,5 para 1,5/0,5/0,0. `OLHAR_ITEM` apareceu 10 e 2 vezes (sementes 2 e 3), sempre
+  em foco e no lugar.
+- **Sem itens:** anda e cruza subiram 0,5–1,0/h nas sementes 1 e 2. Para separar ruído de
+  tendência, rodei mais 6 sementes (4–9) no código de antes (exportado do commit do plano) e no
+  de agora: em 9 sementes, anda/h 3,4 → 3,8 e cruza/h 0,5 → 0,8 em média, com sementes indo
+  para os dois lados (anda: 7 e 9 caíram, 5, 6 e 8 subiram). A causa das sequências mudarem é a
+  PISTA sair do catálogo: antes ela entrava nos pesos dos atos com o skate no inventário (saiu
+  no sorteio nas sementes 4 e 9), e tirar o peso dela redistribui os outros atos. Tudo dentro do
+  orçamento (8 anda e 3 cruza por hora no normal). Fica anotado: se o uso real mostrar mais
+  travessias, baixar o peso de `OUTRA_TELA`/`SENTAR_JANELA` em vez de mexer no teto.
+
+`test_rng_estavel.py` sem mudança (BOLA 158/171/173, LIVRO 140/167/148). Suíte: 1286 verdes.
+Saídas em `ferramentas/saida/num/` (fora do git).
