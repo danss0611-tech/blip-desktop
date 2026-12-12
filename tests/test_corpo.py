@@ -232,10 +232,19 @@ def test_sombra_de_contato_no_chao():
 
 
 def test_sombra_encolhe_no_pulo_e_some_voando():
+    """Medida na sombra sozinha: as mãos em repouso cobrem parte dela no chão."""
     from blip_desktop.animacao import PULO_U
-    chao, _ = _sombra_px(quadro())
-    pulo, _ = _sombra_px(dataclasses.replace(quadro(), bob=-PULO_U))
-    assert 0 < len(pulo) < 0.8 * len(chao)
+    from blip_desktop.corpo import _sombra_contato
+
+    def area(bob):
+        img = QImage(LADO, LADO, QImage.Format.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        p.scale(LADO / 26, LADO / 26)
+        _sombra_contato(p, bob, 1.0)
+        p.end()
+        return sum(img.pixelColor(x, y).alpha() for x in range(LADO) for y in range(LADO))
+    assert 0 < area(-PULO_U) < 0.8 * area(0.0)
     assert _sombra_px(quadro(helice=1.0))[0] == []
 
 
@@ -252,3 +261,30 @@ def test_respirar_nao_mexe_na_sombra():
         p.end()
         return img
     assert so_sombra(-RESPIRA_U) == so_sombra(RESPIRA_U) == so_sombra(0.0)   # nada pulsando
+
+
+# ------------------------------------------------------------------ mãos (V6)
+def test_mao_grande_e_pe_na_linha_da_base():
+    """Mão de ~2 u (lê como patinha, não como rodinha) e a ponta dela é a linha dos pés."""
+    from blip_desktop.rosto import BASE_U, CAB_BASE, MAO_R, MAO_REPOUSO_Y
+    assert MAO_R >= 2.0
+    assert MAO_REPOUSO_Y + MAO_R == pytest.approx(BASE_U)
+    assert 0.4 <= (BASE_U - CAB_BASE) / (2 * MAO_R) <= 0.6       # metade atrás da base da cabeça
+
+
+def test_mao_clara_com_contorno():
+    """A mão é mais clara que as hastes das antenas (perto do aro) e tem o contorno do estilo."""
+    from blip_desktop.corpo import COR_CABECA, COR_MAO, COR_MEMBROS
+    from blip_desktop.estilo import COR_CONTORNO
+    from blip_desktop.rosto import BASE_U, CAB_BASE
+    assert _lum(*COR_MEMBROS) < _lum(*COR_MAO) <= _lum(*COR_CABECA)
+    lado = 128
+    q = quadro()
+    img = _sobre(q, (255, 255, 255), lado)
+    u = lado / 26
+    mx, _ = q.maos[1]
+    meio = img.pixelColor(int(mx * u), int((CAB_BASE + BASE_U) / 2 * u))
+    assert all(abs(a - b) <= 10 for a, b in zip((meio.red(), meio.green(), meio.blue()), COR_MAO))
+    borda = min(_lum(*img.pixelColor(int(mx * u), y).getRgb()[:3]) for y in range(int((BASE_U - 0.5) * u),
+                                                                                 int((BASE_U + 0.6) * u)))
+    assert borda < _lum(*COR_CONTORNO) + 0.1

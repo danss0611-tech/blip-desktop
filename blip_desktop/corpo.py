@@ -22,6 +22,7 @@ from .rosto import (
 COR_CABECA = (200, 206, 220)
 COR_CABECA_BAIXO = (168, 176, 194)      # o aro escurece para baixo: volume, não brilho
 COR_MEMBROS = (150, 158, 178)
+COR_MAO = (186, 194, 212)                # entre o aro e as hastes: a mão lê no escuro e no claro
 COR_VISOR = (10, 14, 24)
 COR_ROSA = (255, 86, 150)
 COR_OLHOS = (120, 220, 255)
@@ -196,7 +197,7 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
 
 def _maos(p: QPainter, maos, c: float) -> None:
     """Mãos com contorno escuro por fora."""
-    for rgb, r in ((COR_CONTORNO, MAO_R + c), (COR_MEMBROS, MAO_R)):
+    for rgb, r in ((COR_CONTORNO, MAO_R + c), (COR_MAO, MAO_R)):
         _cheio(p, rgb)
         for mx, my in maos:
             p.drawEllipse(QPointF(mx, my), r, r)

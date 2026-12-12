@@ -20,9 +20,9 @@ OLHO_Y = CAB_Y + CAB_A / 2               # centro do visor
 OLHAR_AX, OLHAR_AY = 2.4, 1.6
 OLHO_ESC = 1.85                          # olho 1,85x a "unidade de olho"
 ANT_DX, ANT_LEN = 5.5, 5.0
-MAO_R = 1.5
-MAO_REPOUSO_DX, MAO_REPOUSO_Y = 4.5, CAB_BASE + 0.4
 BASE_U = 25.0                            # linha dos "pés" (ponta das mãos em repouso)
+MAO_R = 2.1                              # patinha: a 1,5 lia como rodinha
+MAO_REPOUSO_DX, MAO_REPOUSO_Y = 4.5, BASE_U - MAO_R   # metade atrás da base da cabeça
 
 
 class Humor(Enum):
