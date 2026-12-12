@@ -12,6 +12,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QWidget
 
 from .desenho_aderecos import COR_FIO
+from .desenho_estilo import fio
 from .linhas import curva
 
 FAIXA_PX = 6.0              # × k: largura da faixa que pega o clique
@@ -73,10 +74,7 @@ class JanelaLinha(QWidget):
             p.setPen(QPen(QColor(0, 0, 0, 1), FAIXA_PX * self._k, Qt.PenStyle.SolidLine,
                           Qt.PenCapStyle.RoundCap))
             p.drawPath(c)
-        cor = QColor(*COR_FIO)
-        cor.setAlphaF(max(0.0, min(1.0, l.alfa)) * cor.alphaF())
-        p.setPen(QPen(cor, max(1.0, TRACO_PX * self._k), Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
-        p.drawPath(c)
+        fio(p, c, COR_FIO, max(1.0, TRACO_PX * self._k), max(0.0, min(1.0, l.alfa)))   # borda escura: lê no branco
         p.end()
 
     def mousePressEvent(self, ev) -> None:

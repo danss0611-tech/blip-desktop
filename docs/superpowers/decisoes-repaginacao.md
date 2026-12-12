@@ -302,3 +302,14 @@ Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (anál
   O chapéu não sabe o lado: a largura mínima de 1 px sai da escala do pintor
   (`worldTransform`) — custo se errado: num pintor com escala esticada só num eixo, o mínimo
   usa a média; num tema muito claro o boné escuro pode pedir um tom de volta.
+- **Adereços, grupo 1: costura clara na bola, laço da pipa sem contorno, fio com borda
+  escura sutil e o adesivo da pista sem texto** — a faixa branca reta da bola lia como placa
+  de "proibido"; costura escura perto do meio lia como bola de basquete, então ficaram duas
+  costuras claras (`papel`) perto da borda, que giram com a bola (a luz não gira). Os laços da
+  cauda com contorno viravam uma mancha escura na cauda: ficaram só na cor. O fio claro (balão,
+  cauda e a linha comprida da pipa na `janela_linha`) ganhou por baixo uma borda de 1 px na cor
+  do contorno com alfa 0,6 (`desenho_estilo.fio`): lê no branco e não vira risco preto no
+  escuro. O adesivo "BLIP" da pista virou a carinha do Blip (regra 4). O skate trouxe o
+  `turquesa` para a paleta (a mais de 45 de todas). A bola continua com o raio da física: com
+  o contorno por fora ela já cresce ~1 px de cada lado — custo se errado: a linha da pipa fica
+  ~2 px mais grossa no total; se pesar na tela, baixar o alfa da borda.

@@ -20,12 +20,12 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygon
 from . import rabisco as _grade
 from .aderecos import BALAO_R, BOLA_R
 from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
-from .desenho_estilo import detalhe, elipse, lua, peca, poligono, ret, sombrear
+from .desenho_estilo import detalhe, elipse, fio as _fio, lua, peca, poligono, ret, sombrear
 from .estilo import BRILHO, PALETA, sombra
 from .estilo import COR_CONTORNO as CONTORNO
 
 COR_CONTORNO = (52, 58, 74)
-COR_BOLA, COR_FAIXA = (236, 98, 84), (250, 246, 240)
+COR_BOLA = PALETA["coral"]
 COR_CANECA, COR_CAFE = (244, 176, 82), (92, 58, 40)
 COR_VAPOR = (225, 230, 240)
 COR_CAPA, COR_PAPEL, COR_LINHA = (84, 118, 196), (246, 240, 224), (170, 168, 160)
@@ -34,7 +34,8 @@ COR_ARO, COR_VIDRO = (78, 84, 100), (150, 220, 255)
 COR_PAPEL_AVIAO, COR_DOBRA = (244, 246, 252), (196, 202, 216)
 COR_PAO, COR_GERGELIM, COR_ALFACE = (232, 178, 100), (252, 232, 190), (126, 190, 96)
 COR_QUEIJO, COR_TOMATE = (250, 208, 76), (226, 84, 70)
-COR_BALAO, COR_BALAO_MURCHO, COR_FIO = (240, 82, 120), (178, 96, 122), (220, 224, 232)
+COR_BALAO, COR_BALAO_MURCHO, COR_FIO = PALETA["rosa"], (178, 96, 122), PALETA["cinza_azulado"]
+FIO_L = 0.3                  # barbante do balão e cauda da pipa: o traço é a forma (borda em `fio`)
 COR_TABUA, COR_RODA, COR_EIXO = PALETA["turquesa"], PALETA["papel"], sombra(PALETA["cinza_azulado"])
 COR_PIPA_A, COR_PIPA_B, COR_LACO = PALETA["amarelo"], PALETA["azul"], PALETA["rosa"]
 COR_VARETA = sombra(PALETA["papelao"])
@@ -107,22 +108,21 @@ def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = Non
 
 # ------------------------------------------------------------------ cada um
 def _bola(p: QPainter, e: dict) -> None:
+    # bola de borracha: duas costuras curvas que giram com ela (a faixa reta lia como "proibido");
+    # a luz e a sombra não giram
     r = BOLA_R
-    _cheio(p, COR_BOLA)
-    p.drawEllipse(QPointF(0, 0), r, r)
+    bola = elipse(0, 0, r)
+    peca(p, bola, COR_BOLA, lua(bola, 0.22 * r, 0.22 * r))
     p.save()
-    caminho = QPainterPath()
-    caminho.addEllipse(QPointF(0, 0), r, r)
-    p.setClipPath(caminho, Qt.ClipOperation.IntersectClip)
     p.rotate(math.degrees(e.get("angulo", 0.0)))
-    _cheio(p, COR_FAIXA)
-    p.drawRect(QRectF(-r, -0.55, 2 * r, 1.1))
-    p.drawEllipse(QPointF(0, -r * 0.95), 0.9, 0.9)
+    costuras = QPainterPath()                    # claras e perto da borda (escuras no meio = basquete)
+    for lado in (-1, 1):
+        costuras.moveTo(lado * 0.8 * r, -r)
+        costuras.quadTo(lado * 0.4 * r, 0, lado * 0.8 * r, r)
+    detalhe(p, costuras, bola, PALETA["papel"])
     p.restore()
-    _contorno(p, COR_CONTORNO, 0.35)
-    p.drawEllipse(QPointF(0, 0), r, r)
-    _cheio(p, (255, 255, 255), 0.5)
-    p.drawEllipse(QPointF(-r * 0.4, -r * 0.45), 0.6, 0.45)
+    _cheio(p, BRILHO)
+    p.drawEllipse(QPointF(-r * 0.42, -r * 0.45), 0.6, 0.5)
 
 
 def _cafe(p: QPainter, e: dict) -> None:
@@ -308,10 +308,9 @@ def _balao(p: QPainter, e: dict) -> None:
         onda = 0.5 * math.sin(t * 3.1)
         fim = QPointF(fio * comp * 0.8 + onda * 0.4, ry + 0.7 + comp)
         meio = QPointF(fio * comp * 0.2 - onda, ry + 0.7 + comp * 0.5)
-    _contorno(p, COR_FIO, 0.25, 0.9)
     c = QPainterPath(ini)
     c.quadTo(meio, fim)
-    p.drawPath(c)
+    _fio(p, c, COR_FIO, FIO_L)
     # nó
     cor = _mistura(COR_BALAO, COR_BALAO_MURCHO, m)
     peca(p, poligono((-0.6, ry + 0.8), (0.6, ry + 0.8), (0, ry - 0.2)), cor)
@@ -372,11 +371,10 @@ def _pipa(p: QPainter, e: dict) -> None:
     p.rotate(-math.degrees(inclina))
     c, s_ = math.cos(inclina), math.sin(inclina)
     ini = QPointF(-s_ * PIPA_ALTO, c * PIPA_ALTO)
-    _contorno(p, COR_FIO, 0.3, 0.9)
     linha = QPainterPath(ini)
     for dx, dy in cauda:
         linha.lineTo(QPointF(dx, dy))
-    p.drawPath(linha)
+    _fio(p, linha, COR_FIO, FIO_L)
     for i, (dx, dy) in enumerate(cauda):
         if i % 2 == 0:                         # lacinhos: só a cor (com contorno pesavam na cauda)
             laco = poligono((dx, dy), (dx - 0.8, dy - 0.45), (dx - 0.8, dy + 0.45)).united(

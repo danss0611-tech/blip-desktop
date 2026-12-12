@@ -221,14 +221,13 @@ def cena(saida: str, evento: str, semente: int = 1, lado: int = 64, fps: int = 3
 def _linhas(p, s, x0: float, y0: float) -> None:
     """As linhas de pipa da saída (vivas e sumindo), deslocadas por (x0, y0)."""
     from blip_desktop.desenho_aderecos import COR_FIO
+    from blip_desktop.desenho_estilo import fio
     from blip_desktop.linhas import curva
     for l in getattr(s, "linhas", []):
-        cor = QColor(*COR_FIO); cor.setAlphaF(max(0.0, min(1.0, l.alfa)))
-        p.setPen(QPen(cor, 1.5)); p.setBrush(Qt.BrushStyle.NoBrush)
         cx, cy = curva(l)
         c = QPainterPath(QPointF(l.x0 - x0, l.y0 - y0))
         c.quadTo(QPointF(cx - x0, cy - y0), QPointF(l.x1 - x0, l.y1 - y0))
-        p.drawPath(c)
+        fio(p, c, COR_FIO, 1.5, max(0.0, min(1.0, l.alfa)))          # como a janela_linha
 
 
 def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
