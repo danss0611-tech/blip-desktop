@@ -227,7 +227,7 @@ class Animador:
         self._desvio, self._desvio_alvo, self._desvio_prox = 0.0, 0.0, 0.0
         self.corar = False
         self.helice = False
-        self.no_chao = True                 # quem sabe é o mundo; o app avisa a cada quadro
+        self.no_chao = True                 # quem sabe é o mundo; o Comportamento avisa a cada quadro
         self.ajuste: Callable[[Rosto], None] | None = None
         self.em_repouso = False
         self._molas_no_rosto(humor)

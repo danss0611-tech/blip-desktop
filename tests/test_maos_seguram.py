@@ -40,7 +40,6 @@ def _segurando(nome, semente=1):
     assert comp.encenar(Evento[evento])
     vistos = []
     for _ in range(60 * 40):
-        comp.animador.no_chao = comp.mundo.estado in ("chao", "janela")
         s = comp.tick(1 / 60, None)
         m = s.mao
         if m is not None and m[0] == nome and m[1].get("escala", 1.0) >= 0.999 and not comp._mao.sumindo:

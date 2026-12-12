@@ -1168,3 +1168,16 @@ def test_atualizacao_automatica_espera_a_pausa_e_a_pedida_nao():
     d = novo()
     d.definir_atualizacao("baixando", "1.1.0")            # pedida na bandeja: na hora
     assert "ATUALIZAR" in rodar_ocioso(d, 1, 12.0)
+
+
+def test_sombra_de_contato_segue_o_mundo_sem_o_app_avisar():
+    c = novo()
+    assert c.tick(DT, LONGE).quadro.no_chao
+    x, y = centro(c)
+    c.apertar(x, y)
+    c.mover(x, y - 200)                      # pegou e levantou: no ar, sem sombra
+    s = c.tick(DT, LONGE)
+    assert not s.quadro.no_chao
+    c.soltar_botao(x, y - 200)
+    s = rodar(c, 3)                          # caiu e assentou
+    assert c.mundo.estado == "chao" and s.quadro.no_chao

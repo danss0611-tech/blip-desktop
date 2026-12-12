@@ -2414,6 +2414,7 @@ class Comportamento:
         if self._agora_definido:                 # o dia segue a data informada (o app manda os dois)
             dia = self._agora.toordinal()
         self.hora, self.dia = hora, dia
+        self.animador.no_chao = self.mundo.estado in ("chao", "janela")   # sombra: o estado do começo do quadro
         mexeu = self._ler_mouse(dt, mouse)
         self.atividade.passo(dt)
         self._botao_passo()
