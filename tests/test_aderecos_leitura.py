@@ -94,3 +94,15 @@ def test_vapor_do_cafe_aparece_no_branco():
         # acima da caneca (topo em y = -2,4, mais o contorno): só o vapor
         menor = min(menor, _mais_escuro(img, 110 - 5.4 * u, 110 - 1.4 * u, 120 - 7.0 * u, 120 - 2.9 * u))
     assert menor < 205
+
+
+def test_formas_fixas_dos_aderecos_montadas_uma_vez():
+    from blip_desktop import desenho_aderecos as da
+    nomes = ("bola", "cafe", "lanche", "balao", "skate", "pipa", "pista")
+    for nome in nomes:
+        _pinta(nome, {"t": 0.3}, U, 80, 80, 40, 40)
+    ids = {k: id(v) for k, v in da._FIXAS.items()}
+    assert {"bola", "caneca", "lanche", "balao", "skate", "laco", "pista_caixa"} <= set(ids)
+    for nome in nomes:
+        _pinta(nome, {"t": 0.6}, U, 80, 80, 40, 40)
+    assert {k: id(v) for k, v in da._FIXAS.items()} == ids

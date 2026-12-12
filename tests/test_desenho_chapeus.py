@@ -57,3 +57,16 @@ def test_forma_cabe_na_caixa(id):
     assert x - folga <= x0 and x1 <= x + w + folga, (id, x0, x1)
     assert y - folga <= y0 and y1 <= y + h + folga, (id, y0, y1)
     assert (x1 - x0) >= 0.85 * w and (y1 - y0) >= 0.85 * h, (id, x1 - x0, y1 - y0)
+
+
+def test_formas_montadas_uma_vez():
+    """Unir e subtrair caminhos pesa: as formas fixas saem do cache nos quadros seguintes."""
+    from blip_desktop import desenho_chapeus as dc
+    for c in CHAPEUS:
+        _pinta(c.id)
+    antes = {n: f.cache_info().misses for n, f in vars(dc).items() if n.startswith("_formas_")}
+    assert len(antes) == 5
+    for c in CHAPEUS:
+        _pinta(c.id)
+    depois = {n: f.cache_info().misses for n, f in vars(dc).items() if n.startswith("_formas_")}
+    assert depois == antes

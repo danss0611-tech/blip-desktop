@@ -82,6 +82,18 @@ def _contorno(p: QPainter, rgb, largura: float, alfa: float = 1.0, fundo=None) -
     p.setBrush(QBrush(_cor(fundo)) if fundo is not None else Qt.BrushStyle.NoBrush)
 
 
+_FIXAS: dict = {}
+
+
+def _fixa(chave, montar):
+    """Forma que não muda entre quadros (só a escala do pintor), montada uma vez: unir e
+    subtrair caminhos é o que pesa. A `chave` tem que dizer tudo de que a forma depende."""
+    forma = _FIXAS.get(chave)
+    if forma is None:
+        forma = _FIXAS[chave] = montar()
+    return forma
+
+
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
             "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0, "tinta": 1.0, "pista": 1.0,
@@ -120,7 +132,7 @@ def _bola(p: QPainter, e: dict) -> None:
     # a luz e a sombra não giram
     r = BOLA_R
     bola = elipse(0, 0, r)
-    peca(p, bola, COR_BOLA, lua(bola, 0.22 * r, 0.22 * r))
+    peca(p, bola, COR_BOLA, _fixa("bola", lambda: lua(bola, 0.22 * r, 0.22 * r)))
     p.save()
     p.rotate(math.degrees(e.get("angulo", 0.0)))
     costuras = QPainterPath()                    # claras e perto da borda (escuras no meio = basquete)
@@ -145,7 +157,7 @@ def _cafe(p: QPainter, e: dict) -> None:
     p.setPen(caneta(COR_CANECA, ALCA_L))
     p.drawPath(alca)
     caneca = ret(x0, y0, w, h, 0.9)
-    peca(p, caneca, COR_CANECA, lua(caneca, 1.1, 0.0))
+    peca(p, caneca, COR_CANECA, _fixa("caneca", lambda: lua(caneca, 1.1, 0.0)))
     peca(p, ret(x0 + 0.45, y0 + 0.4, w - 0.9, 0.9, 0.4), COR_CAFE, contorno=False)
     vapor = e.get("vapor", 1.0)
     if vapor <= 0.01:
@@ -183,13 +195,14 @@ def _lanche(p: QPainter, e: dict) -> None:
     topo.cubicTo(QPointF(x0, y0 - 0.5), QPointF(x0 + w, y0 - 0.5), QPointF(x0 + w, y0 + 1.7))
     topo.closeSubpath()
     # um contorno só, na silhueta do lanche: com linha em cada camada ele virava só contorno
-    silhueta = unir(baixo, queijo, tomate, alface, topo)
+    silhueta, sombra_baixo, sombra_topo = _fixa("lanche", lambda: (
+        unir(baixo, queijo, tomate, alface, topo), lua(baixo, 0.0, 0.4), lua(topo, 1.0, 0.5)))
     peca(p, silhueta, COR_PAO)
-    peca(p, baixo, COR_PAO, lua(baixo, 0.0, 0.4), contorno=False)
+    peca(p, baixo, COR_PAO, sombra_baixo, contorno=False)
     peca(p, queijo, COR_QUEIJO, contorno=False)
     peca(p, tomate, COR_TOMATE, contorno=False)
     peca(p, alface, COR_ALFACE, contorno=False)
-    peca(p, topo, COR_PAO, lua(topo, 1.0, 0.5), contorno=False)
+    peca(p, topo, COR_PAO, sombra_topo, contorno=False)
     _cheio(p, COR_GERGELIM)                     # gergelim: três, compridos como o mínimo do guia
     for gx, gy in ((0.3, 0.75), (0.52, 0.45), (0.7, 0.85)):
         p.drawEllipse(QPointF(x0 + w * gx, y0 + gy), 0.6, 0.28)
@@ -202,7 +215,7 @@ def _livro(p: QPainter, e: dict) -> None:
         p.translate(0, 2.8 if not e.get("aberto", True) else 2.7)
     if not e.get("aberto", True):
         capa = ret(-4.0, -h, 8.0, h, 0.6)
-        peca(p, capa, COR_CAPA, lua(capa, 0.0, 0.9))
+        peca(p, capa, COR_CAPA, _fixa("livro", lambda: lua(capa, 0.0, 0.9)))
         peca(p, ret(3.2, -h + 0.5, 0.5, h - 1.0), COR_PAPEL, contorno=False)   # as folhas de lado
         return
     peca(p, ret(-w / 2 - 0.4, -h - 0.2, w + 0.8, h + 0.6, 0.6), COR_CAPA)
@@ -329,7 +342,9 @@ def _balao(p: QPainter, e: dict) -> None:
     corpo.moveTo(0, ry)
     corpo.cubicTo(QPointF(-rx * 1.25, ry * 0.55), QPointF(-rx * 1.1, -ry), QPointF(0, -ry))
     corpo.cubicTo(QPointF(rx * 1.1, -ry), QPointF(rx * 1.25, ry * 0.55), QPointF(0, ry))
-    peca(p, corpo, cor, lua(corpo, 0.3 * rx, 0.25 * ry))
+    sombra_corpo = (_fixa("balao", lambda: lua(corpo, 0.3 * rx, 0.25 * ry)) if m == 0
+                    else lua(corpo, 0.3 * rx, 0.25 * ry))         # murchando: muda a cada quadro
+    peca(p, corpo, cor, sombra_corpo)
     _cheio(p, BRILHO, 1.0 - 0.6 * m)                     # o ponto de brilho (látex)
     p.drawEllipse(QPointF(-rx * 0.42, -ry * 0.48), rx * 0.18, ry * 0.24)
 
@@ -362,7 +377,7 @@ def _skate(p: QPainter, e: dict) -> None:
     tabua.quadTo(QPointF(-m - 1.0, 0.15), QPointF(-m - 1.3, -1.15))     # rabeta
     tabua.lineTo(QPointF(-m - 1.0, -1.3))
     tabua.quadTo(QPointF(-m - 0.8, -0.55), QPointF(-m, -0.55))
-    peca(p, tabua, COR_TABUA, lua(tabua, 0.0, 0.3))
+    peca(p, tabua, COR_TABUA, _fixa("skate", lambda: lua(tabua, 0.0, 0.3)))
     lixa = QPainterPath(QPointF(-m + 0.2, -0.45))                       # a lixa em cima
     lixa.lineTo(m - 0.2, -0.45)
     detalhe(p, lixa)
@@ -387,8 +402,9 @@ def _pipa(p: QPainter, e: dict) -> None:
     _fio(p, linha, COR_FIO, FIO_L)
     for i, (dx, dy) in enumerate(cauda):
         if i % 2 == 0:                         # lacinhos: só a cor (com contorno pesavam na cauda)
-            laco = unir(poligono((dx, dy), (dx - 0.8, dy - 0.45), (dx - 0.8, dy + 0.45)),
-                        poligono((dx, dy), (dx + 0.8, dy - 0.45), (dx + 0.8, dy + 0.45)))
+            laco = _fixa("laco", lambda: unir(poligono((0, 0), (-0.8, -0.45), (-0.8, 0.45)),
+                                              poligono((0, 0), (0.8, -0.45), (0.8, 0.45))))
+            laco = laco.translated(dx, dy)
             peca(p, laco, COR_LACO, contorno=False)
     p.restore()
     topo, dir_, base, esq = (QPointF(0, -PIPA_ALTO), QPointF(PIPA_LARGO, -0.6), QPointF(0, PIPA_ALTO),
@@ -545,7 +561,7 @@ def _pista(p: QPainter, e: dict) -> None:
              sombra(COR_PAPELAO) if f > 0 else COR_PAPELAO)
         p.restore()
     caixa_ = ret(-w, -h, 2 * w, h, 0.6)
-    peca(p, caixa_, COR_PAPELAO, lua(caixa_, 1.4, 0.0))
+    peca(p, caixa_, COR_PAPELAO, _fixa("pista_caixa", lambda: lua(caixa_, 1.4, 0.0)))
     dobra = QPainterPath(QPointF(-w + 1.0, -1.6))
     dobra.lineTo(w - 1.0, -1.6)
     detalhe(p, dobra, caixa_, sombra(COR_PAPELAO))

@@ -13,6 +13,7 @@ com `LINHA_DETALHE`. A coroa tem o único ponto de brilho.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QPainter, QPainterPath
@@ -41,7 +42,11 @@ CAIXA: dict[str, tuple[float, float, float, float]] = {
 
 FRANJA_L = 0.42          # as tirinhas de papel na ponta do cone: o traço é a própria forma
 
+# As formas não mudam de um quadro para o outro (só a escala do pintor): as funções `_formas_*`
+# montam cada uma uma vez (unir e subtrair caminhos é o que pesa) e o desenho só pinta.
 
+
+@lru_cache(maxsize=None)
 def _pelucia(cx: float, cy: float, w: float, h: float, bolhas: int) -> QPainterPath:
     """Faixa fofa (barra de pelúcia): um retângulo arredondado com a borda em ondinhas."""
     r = h / 2
@@ -57,7 +62,8 @@ def _pelucia(cx: float, cy: float, w: float, h: float, bolhas: int) -> QPainterP
     return caminho
 
 
-def _pompom(p: QPainter, x: float, y: float, r: float, rgb=COR_BRANCO, fofo: bool = True) -> None:
+@lru_cache(maxsize=None)
+def _forma_pompom(x: float, y: float, r: float, fofo: bool) -> tuple[QPainterPath, QPainterPath]:
     if fofo:                                   # borda em tufinhos
         forma = QPainterPath()
         forma.addEllipse(QPointF(x, y), r * 0.82, r * 0.82)
@@ -70,30 +76,42 @@ def _pompom(p: QPainter, x: float, y: float, r: float, rgb=COR_BRANCO, fofo: boo
     else:
         forma = QPainterPath()
         forma.addEllipse(QPointF(x, y), r, r)
-    _peca(p, forma, rgb, _lua(forma, 0.35 * r, 0.35 * r))
+    return forma, _lua(forma, 0.35 * r, 0.35 * r)
+
+
+def _pompom(p: QPainter, x: float, y: float, r: float, rgb=COR_BRANCO, fofo: bool = True) -> None:
+    forma, sombra_forma = _forma_pompom(x, y, r, fofo)
+    _peca(p, forma, rgb, sombra_forma)
 
 
 # ------------------------------------------------------------------ os chapéus
-def _gorro_natal(p: QPainter) -> None:
+@lru_cache(maxsize=None)
+def _formas_gorro():
     corpo = _curva((-6.2, -1.2),
                    (-6.6, -6.2), (-2.6, -8.9), (1.2, -8.0),
                    (4.2, -7.5), (6.1, -5.8), (6.9, -3.6),        # a ponta cai de lado
                    (6.4, -2.6), (6.3, -1.8), (6.2, -1.2))
     corpo.closeSubpath()
-    _peca(p, corpo, COR_VERMELHO, _lua(corpo, 1.6, 1.2))
-    _detalhe(p, _curva((1.6, -6.6), (3.4, -6.2), (4.8, -5.0), (5.6, -3.6)), corpo)   # dobra
+    dobra = _curva((1.6, -6.6), (3.4, -6.2), (4.8, -5.0), (5.6, -3.6))
     barra = _pelucia(0.0, -1.15, 14.6, 2.9, 8)
-    _peca(p, barra, COR_BRANCO, _lua(barra, 0.0, 0.8))
+    return corpo, _lua(corpo, 1.6, 1.2), dobra, barra, _lua(barra, 0.0, 0.8)
+
+
+def _gorro_natal(p: QPainter) -> None:
+    corpo, sombra_corpo, dobra, barra, sombra_barra = _formas_gorro()
+    _peca(p, corpo, COR_VERMELHO, sombra_corpo)
+    _detalhe(p, dobra, corpo)
+    _peca(p, barra, COR_BRANCO, sombra_barra)
     _pompom(p, 7.0, -3.4, 1.85)
 
 
-def _cone_ano_novo(p: QPainter) -> None:
+@lru_cache(maxsize=None)
+def _formas_cone():
     cone = _curva((-5.0, 0.0), (-3.4, -2.6), (-1.4, -6.0), (-0.3, -8.0),
                   (0.0, -8.4), (0.0, -8.4), (0.3, -8.0),
                   (1.4, -6.0), (3.4, -2.6), (5.0, 0.0))
     cone.cubicTo(QPointF(2.0, 0.8), QPointF(-2.0, 0.8), QPointF(-5.0, 0.0))   # base curva (é redondo)
     lado = _poligono((0.9, -9.0), (7.0, -9.0), (7.0, 1.5), (2.2, 1.5))        # o lado direito na sombra
-    _peca(p, cone, COR_CONE, lado)
     faixas = QPainterPath()
     for y in (-1.6, -4.6):                                   # faixas em espiral
         faixa = _curva((-6.5, y + 0.9), (-2.0, y + 0.2), (2.5, y - 1.6), (6.5, y - 2.4))
@@ -101,7 +119,12 @@ def _cone_ano_novo(p: QPainter) -> None:
         faixa.cubicTo(QPointF(2.5, y - 0.1), QPointF(-2.0, y + 1.7), QPointF(-6.5, y + 2.4))
         faixa.closeSubpath()
         faixas = faixas.united(faixa)
-    faixas = faixas.intersected(cone)
+    return cone, lado, faixas.intersected(cone)
+
+
+def _cone_ano_novo(p: QPainter) -> None:
+    cone, lado, faixas = _formas_cone()
+    _peca(p, cone, COR_CONE, lado)
     _peca(p, faixas, COR_CONE_FAIXA, lado, contorno=False)
     p.save()
     p.setClipPath(cone, Qt.ClipOperation.IntersectClip)
@@ -118,6 +141,13 @@ def _cone_ano_novo(p: QPainter) -> None:
     _pompom(p, 0.0, -8.5, 0.85, COR_CONE_FAIXA, fofo=False)
 
 
+@lru_cache(maxsize=None)
+def _formas_bone():
+    cupula = _curva((-6.6, 0.3), (-6.8, -7.9), (6.8, -7.9), (6.6, 0.3))
+    cupula.cubicTo(QPointF(2.5, 0.8), QPointF(-2.5, 0.8), QPointF(-6.6, 0.3))
+    return cupula, _lua(cupula, 1.6, 1.4)
+
+
 def _bone_cutuque(p: QPainter) -> None:
     # aba para a frente (direita), por baixo da cúpula
     aba = _curva((2.0, -0.6), (4.5, -2.2), (8.6, -1.9), (9.3, -0.6),
@@ -126,9 +156,8 @@ def _bone_cutuque(p: QPainter) -> None:
     aba.closeSubpath()
     _peca(p, aba, COR_BONE_ABA)
     _detalhe(p, _curva((4.6, -1.1), (6.2, -1.6), (8.0, -1.4), (8.7, -0.5)), aba, PALETA["azul"])   # pesponto
-    cupula = _curva((-6.6, 0.3), (-6.8, -7.9), (6.8, -7.9), (6.6, 0.3))
-    cupula.cubicTo(QPointF(2.5, 0.8), QPointF(-2.5, 0.8), QPointF(-6.6, 0.3))
-    _peca(p, cupula, COR_BONE, _lua(cupula, 1.6, 1.4))
+    cupula, sombra_cupula = _formas_bone()
+    _peca(p, cupula, COR_BONE, sombra_cupula)
     for x0 in (-3.4, 3.4):                                   # gomos (costuras)
         _detalhe(p, _curva((0.0, -5.9), (x0 * 0.5, -4.6), (x0, -2.0), (x0 * 1.1, 0.6)), cupula)
     _pompom(p, 0.0, -5.95, 0.85, COR_BONE_ABA, fofo=False)                  # botãozinho
@@ -144,7 +173,8 @@ def _bone_cutuque(p: QPainter) -> None:
     p.drawPath(estrela)
 
 
-def _touca(p: QPainter) -> None:
+@lru_cache(maxsize=None)
+def _formas_touca():
     corpo = _curva((-6.4, -1.0),
                    (-6.4, -6.4), (-1.5, -8.6), (1.5, -7.0),
                    (-1.0, -8.2), (-6.0, -8.0), (-8.4, -4.6),         # longa, cai para a esquerda
@@ -152,15 +182,19 @@ def _touca(p: QPainter) -> None:
                    (-7.0, -3.4), (-1.0, -6.0), (3.0, -6.2),
                    (5.5, -5.6), (6.4, -3.0), (6.4, -1.0))
     corpo.closeSubpath()
-    _peca(p, corpo, COR_TOUCA, _lua(corpo, 1.4, 1.2))
+    barra = QPainterPath()
+    barra.addRoundedRect(QRectF(-7.0, -2.65, 14.0, 3.1), 1.35, 1.35)
+    return corpo, _lua(corpo, 1.4, 1.2), barra, _lua(barra, 0.0, 0.9)
+
+
+def _touca(p: QPainter) -> None:
+    corpo, sombra_corpo, barra, sombra_barra = _formas_touca()
+    _peca(p, corpo, COR_TOUCA, sombra_corpo)
     for i in range(3):                                           # tricô: carreiras curvas
         y = -3.0 - 1.6 * i
         _detalhe(p, _curva((-10.5, y + 2.4 - 0.2 * i), (-5.0, y - 0.6), (1.0, y - 1.0), (7.0, y + 0.5)),
                  corpo, sombra(COR_TOUCA))
-    # barra canelada
-    barra = QPainterPath()
-    barra.addRoundedRect(QRectF(-7.0, -2.65, 14.0, 3.1), 1.35, 1.35)
-    _peca(p, barra, COR_TOUCA_FAIXA, _lua(barra, 0.0, 0.9))
+    _peca(p, barra, COR_TOUCA_FAIXA, sombra_barra)                # barra canelada
     x = -5.6
     while x < 6.0:                                               # caneluras a cada DETALHE_MIN+
         _detalhe(p, _curva((x, -2.0), (x, -1.3), (x, -0.6), (x, 0.0)), barra, sombra(COR_TOUCA_FAIXA))
@@ -177,10 +211,8 @@ def _gema(p: QPainter, x: float, y: float, r: float, rgb, brilho: bool = False) 
         p.drawEllipse(QPointF(x - 0.3 * r, y - 0.35 * r), 0.3 * r, 0.3 * r)
 
 
-def _coroa(p: QPainter) -> None:
-    # o lado de dentro (atrás), no tom de sombra: dá profundidade
-    dentro = _poligono((-5.6, -3.0), (-5.0, -6.2), (5.0, -6.2), (5.6, -3.0))
-    _peca(p, dentro, COR_OURO_ESC, contorno=False)
+@lru_cache(maxsize=None)
+def _formas_coroa():
     frente = _curva((-6.0, 0.0), (-6.1, -2.4), (-6.3, -4.6), (-6.4, -7.1))
     frente.lineTo(-3.0, -4.4)
     frente.lineTo(0.0, -8.0)
@@ -188,7 +220,15 @@ def _coroa(p: QPainter) -> None:
     frente.lineTo(6.4, -7.1)
     frente.cubicTo(QPointF(6.3, -4.6), QPointF(6.1, -2.4), QPointF(6.0, 0.0))
     frente.cubicTo(QPointF(2.5, 0.6), QPointF(-2.5, 0.6), QPointF(-6.0, 0.0))
-    _peca(p, frente, COR_OURO, _lua(frente, 1.4, 0.0))
+    return frente, _lua(frente, 1.4, 0.0)
+
+
+def _coroa(p: QPainter) -> None:
+    # o lado de dentro (atrás), no tom de sombra: dá profundidade
+    dentro = _poligono((-5.6, -3.0), (-5.0, -6.2), (5.0, -6.2), (5.6, -3.0))
+    _peca(p, dentro, COR_OURO_ESC, contorno=False)
+    frente, sombra_frente = _formas_coroa()
+    _peca(p, frente, COR_OURO, sombra_frente)
     faixa = _curva((-6.25, -2.75), (-2.5, -2.25), (2.5, -2.25), (6.25, -2.75))
     faixa.lineTo(6.1, 0.0)
     faixa.cubicTo(QPointF(2.5, 0.6), QPointF(-2.5, 0.6), QPointF(-6.1, 0.0))
