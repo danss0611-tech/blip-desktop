@@ -168,3 +168,19 @@ def test_tema_do_balao_vem_automatico_e_confere(tmp_path):
     assert carregar_config(str(p)).tema_balao == "claro"
     p.write_text('{"tema_balao": "roxo"}', encoding="utf-8")
     assert carregar_config(str(p)).tema_balao == "auto"
+
+
+def test_entradas_guarda_e_ignora_lixo(tmp_path):
+    """O histórico das entradas (entradas.py) vai e volta; lixo vira o padrão."""
+    from blip_desktop.entradas import normalizar
+    caminho = str(tmp_path / "c.json")
+    d = normalizar({"hist": [["subir", 739000], ["fininho", 739001]], "ultima": 12.5,
+                    "vistas": {"fininho": 739001}, "hoje": [739001, 1], "especiais": ["fininho"]})
+    salvar_config(caminho, Config(entradas=d))
+    assert carregar_config(caminho).entradas == d
+    (tmp_path / "c.json").write_text('{"entradas": [1, 2]}', encoding="utf-8")
+    assert carregar_config(caminho).entradas == {}
+    (tmp_path / "c.json").write_text('{"entradas": {"hist": [["x", "y"]], "ultima": -3}}',
+                                     encoding="utf-8")
+    assert carregar_config(caminho).entradas == {}
+    assert Config().entradas == {}                   # config nova: o Entradas começa do zero

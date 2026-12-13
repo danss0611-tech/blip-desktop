@@ -10,6 +10,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 
 from .chapeus import conferir_id
+from .entradas import normalizar as normalizar_entradas
 from .memoria import Memoria
 
 FREQUENCIAS = ("pouco", "normal", "muito")
@@ -44,6 +45,7 @@ class Config:
     ler_programa: bool = True                       # olhar que tipo de programa está na frente
     primeira_vez_feita: bool = False                # já respondeu as perguntas da primeira abertura
     tema_balao: str = "auto"                        # balão e inventário: auto, escuro ou claro
+    entradas: dict = field(default_factory=dict)    # histórico das entradas (ver entradas.py)
 
 
 MAX_BLOQUEADOS = 200
@@ -68,6 +70,12 @@ def _idioma(v) -> str:
     if isinstance(v, str) and 2 <= len(v) <= 10 and all(c.isalpha() or c == "-" for c in v):
         return v
     return "pt-BR"
+
+
+def _entradas(v) -> dict:
+    """Conferido pelo `entradas.normalizar`; sem nada que preste, vazio (como uma config nova)."""
+    d = normalizar_entradas(v)
+    return {} if d == normalizar_entradas({}) else d
 
 
 def novo_id_rede() -> str:
@@ -159,6 +167,7 @@ def carregar_config(caminho: str) -> Config:
         ler_programa=sim_nao("ler_programa"),
         primeira_vez_feita=sim_nao("primeira_vez_feita"),
         tema_balao=escolha("tema_balao", TEMAS_BALAO),
+        entradas=_entradas(d.get("entradas")),
     )
 
 

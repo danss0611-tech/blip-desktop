@@ -183,7 +183,7 @@ class Entradas:
 
 **Período:** manhã 5–12h, tarde 12–18h, noite 18–23h, madrugada 23–5h.
 
-- [ ] Testes primeiro (todos com semente):
+- [x] Testes primeiro (todos com semente):
   - **invariante:** 2.000 aberturas simuladas (horas, agitações e intervalos variados) e
     nenhuma entrada igual à anterior;
   - quieto devolve `aparecer` e não mexe no histórico;
@@ -197,9 +197,9 @@ class Entradas:
   - reabrir em 10 min dá `rapida`;
   - salvar e carregar preserva o histórico; dado corrompido vira o padrão;
   - criar `Entradas` e escolher não muda a sequência do rng compartilhado.
-- [ ] Acrescentar ao `ferramentas/simular.py` um modo `--entradas DIAS` que imprime a
+- [x] Acrescentar ao `ferramentas/simular.py` um modo `--entradas DIAS` que imprime a
   sequência e a contagem por id (sementes 1–3). Guardar a saída do "depois" na Task 14.
-- [ ] Commit: `feat: sorteio das entradas (variedade, sem repetir, histórico salvo)`.
+- [x] Commit: `feat: sorteio das entradas (variedade, sem repetir, histórico salvo)`.
 
 A tabela de entradas começa só com as normais e `aparecer`/`rapida`; cada especial entra na
 tabela na Task em que a cena dela fica pronta.

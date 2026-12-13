@@ -518,3 +518,35 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
   eventos e não pode pesar como um de 70), ao lado do "ruído" de blocos sorteados ao acaso.
   A anti-repetição deixa os blocos mais parecidos que o acaso, então a comparação que vale é
   antes × depois, não medida × ruído.
+
+## Entradas e primeira vez (2026-12-13, plano `2026-12-13-entradas-e-primeira-vez.md`)
+
+As 10 decisões do plano valem como escritas lá (caixa só na primeira vez e em ocasião,
+histórico no `config.json`, chance de especial 0,20/0,33/0,45 + 0,12 por normal até 0,80, peso
+×3 da não vista e ×(1 + dias/7, até 2), sorteio próprio, cenas fora do `CATALOGO` em
+`cenas_entrada.py`, item só se liberado, primeira vez espera o momento, padrão seguro nas
+configurações, projeção como janela Qt). O que foi decidido ao aplicar:
+
+- **Commit da Task 1 da continuidade feito por aqui** — o plano das entradas pedia as fases
+  commitadas antes; a pessoa autorizou. Um commit `feat:` só com as fases (código, testes,
+  simulador e docs dela) e outro `docs:` com o plano das entradas. — Custo se errado: nenhum.
+- **As 3 últimas especiais têm lista própria no histórico (`especiais`)** — o `hist` guarda só
+  as 8 últimas aberturas; depois de 8 normais seguidas, a especial mais antiga sairia dele e
+  poderia voltar antes de outras 3. — Custo se errado: nenhum (3 ids a mais no config).
+- **Reabriu em menos de 30 min: nunca especial** — a segunda reabertura seguida (a anterior foi
+  `rapida`) é uma normal sorteada, não especial: a regra 7 diz "entrada rápida, sem cena", e
+  especial a cada travada do PC viraria enxurrada. — Custo se errado: nenhum que se veja.
+- **A especial nunca vista pesa ×3 × 2** — sem "última vez", o fator de dias vale o teto (×2),
+  como se fizesse muito tempo. — Custo se errado: as primeiras semanas têm mais especiais
+  novas; é o que a regra 4 pede.
+- **`nao_depois` na tabela** — `acordar` não sai logo depois de `primeira_vez` (ele acabou de
+  acordar na primeira vez); a mesma regra serve para qualquer par parecido que surgir. A caixa
+  de ocasião espera se a anterior foi caixa (versão nova seguida de outra versão nova).
+- **"Seis normais seguidas raras" medido como sequências**: das sequências de normais entre
+  duas especiais, menos de 2% têm 6 ou mais. Com 2 aberturas por dia, sem reabrir.
+- **Histórico vazio fica `{}` no config** — `carregar_config` devolve `{}` quando nada do campo
+  presta, para a config nova continuar igual à `Config()` (os testes de ida e volta comparam).
+- **`Contexto.agora` é o relógio de parede** (`time.time()` no app), porque o "reabriu em 30
+  min" atravessa o fechar do app. Relógio que volta para trás não vira `rapida`.
+- **Simulador das entradas**: um PC de escritório (abre de manhã nos dias úteis, 45% depois do
+  almoço, 15% à noite, fim de semana 30%, 1 em 10 reabre em minutos), todos os itens liberados.

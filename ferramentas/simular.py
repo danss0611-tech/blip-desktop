@@ -13,7 +13,10 @@ espalhados pela tela; sem a opção, nada muda.
 
 No fim imprime: cenas iniciadas por tipo, cenas e falas começadas em cada modo, as cenas que não
 são micro no lugar começadas digitando, deslocamentos (`anda`) e travessias (`cruza`) por hora,
-tempo de hélice e deslocamento em larguras de tela. Depois, a contagem por grupo do `CATALOGO`
+tempo de hélice e deslocamento em larguras de tela. Com `--entradas DIAS`, só o sorteio das
+entradas da abertura (entradas.py): a sequência, a contagem por id, a % de normais, a maior
+sequência de normais, as repetidas seguidas (tem que ser 0) e o dia em que todas as especiais
+possíveis já saíram. Depois, a contagem por grupo do `CATALOGO`
 em blocos de 15 min (com a fase que mais durou no bloco, quando houver) e a dispersão entre os
 blocos: a distância média (variação total, 0–1) entre o que saiu no bloco e o total, ao lado
 do ruído (a mesma conta com blocos sorteados ao acaso do total). A anti-repetição do diretor
@@ -312,6 +315,80 @@ def resumo(r: dict) -> str:
     return "\n".join(linhas)
 
 
+def simular_entradas(dias: int, agitacao: str = "normal", semente: int = 1, monitores: int = 1) -> dict:
+    """`dias` de aberturas do app num PC de escritório: dia útil abre de manhã (às vezes também
+    depois do almoço e à noite), fim de semana às vezes; 1 em 10 reabre em minutos (travou,
+    reiniciou). Só o sorteio (entradas.py), com todos os itens liberados."""
+    from blip_desktop.aderecos import FABRICAS
+    from blip_desktop.entradas import TABELA, Contexto, Entradas
+    rng = random.Random(semente + 5000)
+    e = Entradas(random.Random(semente), {})
+    liberados = frozenset(FABRICAS)
+    seq: list[tuple[int, int, str]] = []
+    for d in range(dias):
+        dia = DIA + d
+        util = date.fromordinal(dia).weekday() < 5
+        horas = []
+        if util or rng.random() < 0.3:
+            horas.append(rng.choice((7, 8, 8, 9, 9, 10)))
+            if rng.random() < 0.45:
+                horas.append(rng.choice((13, 14, 15)))
+            if rng.random() < 0.15:
+                horas.append(rng.choice((19, 20, 21, 22)))
+        for h in horas:
+            agora = d * 86400.0 + h * 3600 + rng.uniform(0, 3000)
+            ctx = Contexto(agora=agora, hora=h, dia=dia, agitacao=agitacao, monitores=monitores,
+                           liberados=liberados)
+            seq.append((d, h, e.escolher(ctx)))
+            if rng.random() < 0.1:
+                ctx.agora += rng.uniform(60, 1200)
+                seq.append((d, h, e.escolher(ctx)))
+    tipos = {x.id: x.tipo for x in TABELA}
+    tipos.update({"rapida": "normal"})
+    possiveis = {x.id for x in TABELA if x.tipo == "especial"
+                 and agitacao in x.agitacoes and ("2_monitores" not in x.precisa or monitores >= 2)}
+    return {"seq": seq, "tipos": tipos, "possiveis": possiveis}
+
+
+def resumo_entradas(r: dict) -> str:
+    seq, tipos = r["seq"], r["tipos"]
+    ids = [i for _, _, i in seq]
+    n = len(ids)
+    cont = Counter(ids)
+    normais = sum(tipos.get(i) == "normal" for i in ids)
+    maior, atual = 0, 0
+    for i in ids:
+        atual = atual + 1 if tipos.get(i) == "normal" else 0
+        maior = max(maior, atual)
+    repetidas = sum(a == b for a, b in zip(ids, ids[1:]))
+    vistas, todas_em = set(), None
+    for d, _, i in seq:
+        if i in r["possiveis"]:
+            vistas.add(i)
+            if todas_em is None and vistas >= r["possiveis"]:
+                todas_em = d + 1
+    por_dia = Counter(d for d, _, i in seq if tipos.get(i) == "especial")
+    linhas = ["sequência (dia hora:id):"]
+    dia_ant, linha = None, []
+    for d, h, i in seq:
+        if d != dia_ant and linha:
+            linhas.append("  " + " ".join(linha))
+            linha = []
+        dia_ant = d
+        marca = "*" if tipos.get(i) == "especial" else ""
+        linha.append(f"d{d + 1:02d} {h:02d}h:{i}{marca}")
+    if linha:
+        linhas.append("  " + " ".join(linha))
+    linhas.append("contagem: " + ", ".join(f"{k} {v}" for k, v in cont.most_common()))
+    linhas.append(f"aberturas {n}   normais {normais / max(1, n):.0%}   maior sequência de normais "
+                  f"{maior}   repetidas seguidas {repetidas}   especiais no dia (máx) "
+                  f"{max(por_dia.values(), default=0)}")
+    faltam = sorted(r["possiveis"] - vistas)
+    linhas.append("todas as especiais possíveis saíram " + (f"no dia {todas_em}" if todas_em else
+                  "— não" + (f" (faltam: {', '.join(faltam)})" if faltam else " (nenhuma na tabela)")))
+    return "\n".join(linhas)
+
+
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--horas", type=float, default=1.0)
@@ -320,7 +397,14 @@ def main(argv=None) -> None:
     p.add_argument("--monitores", type=int, default=1)
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--itens", default="", help="itens do inventário soltos no chão no começo (bola,livro,skate)")
+    p.add_argument("--entradas", type=int, default=0, metavar="DIAS",
+                   help="só o sorteio das entradas, DIAS dias de aberturas (entradas.py)")
     a = p.parse_args(argv)
+    if a.entradas:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        print(resumo_entradas(simular_entradas(a.entradas, a.agitacao, a.semente, a.monitores)))
+        return
     itens = tuple(n for n in a.itens.split(",") if n)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
