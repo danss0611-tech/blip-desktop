@@ -43,6 +43,7 @@ from .linhas import Linha, LinhasPipa
 from .objetos import Arrasto as _Arrasto, NaMao as _NaMao, Objetos, Solto as _Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
+from . import cenas_entrada as _cenas_entrada        # registra as cenas de entrada no CENAS
 from .diretor import MEXENDO_S, Contexto, Diretor, Evento, e_micro, noite
 from .fala import Locutor, Marca, preparar
 from .folego import Folego, sozinho
@@ -1951,6 +1952,23 @@ class Comportamento:
         self._chegada = "caixa"
         self._chegada_espera = 0.0
 
+    def abrir(self, entrada: str) -> None:
+        """Abertura do app com a entrada que o `Entradas` escolheu (entradas.py): a cena dela
+        (cenas_entrada.py) roda e o diretor espera ela acabar; `aparecer` é só aparecer, e a
+        caixa continua a da ocasião (versão nova)."""
+        if entrada.startswith("caixa"):
+            self.abrir_caixa()
+            return
+        self.caixa = None
+        self.diretora.cancelar("entrada")
+        self._espiada = 0.0
+        ev = _cenas_entrada.EVENTOS.get(entrada)
+        self._chegada = None if ev is None else "entrada"
+        if ev is None or not self.diretora.iniciar(ev, self):
+            self._chegada = None
+            self.mundo.colocar(self.area[0] + self.area[2] / 2)
+            self.mundo.sumir(0.0, ja=True)
+
     def clicar_caixa(self, gx: float, gy: float) -> bool:
         if self.caixa is None or not self.caixa.acerta(gx, gy):
             return False
@@ -2382,6 +2400,13 @@ class Comportamento:
                     self.dizer("jogado")
 
     def _chegada_passo(self, dt: float) -> None:
+        if self._chegada == "entrada":               # a cena de entrada acabou: livre
+            if self.diretora.ativa is None:
+                self._chegada = None
+                anuncio = self.versao.pegar_anuncio()  # versão nova sem a caixa (a última foi caixa)
+                if anuncio is not None:
+                    self.dizer(anuncio)
+            return
         if self._chegada is None or self._chegada == "caixa":
             return
         if self._chegada_espera > 0:

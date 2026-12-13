@@ -310,3 +310,9 @@ def test_simulador_das_entradas():
     ids = [i for _, _, i in r["seq"]]
     assert ids and all(a != b for a, b in zip(ids, ids[1:]))
     assert "repetidas seguidas 0" in sim.resumo_entradas(r)
+
+
+def test_liberados_por_enquanto_sao_todos_os_itens():
+    """Gancho com a progressão (continuidade, Task 4): até ela existir, tudo do inventário."""
+    from blip_desktop.aderecos import FABRICAS
+    assert en.liberados() == frozenset(FABRICAS)

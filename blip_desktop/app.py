@@ -27,6 +27,7 @@ from .atalho_win import AtalhoWin
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
 from .correio import MAX_NOME, limpar_nome
 from .datas import chapeu_do_dia
+from . import entradas as _entradas
 from .desenho_aderecos import caixa as meia_caixa
 from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
@@ -113,6 +114,29 @@ def versao_na_abertura(cfg, atual: str) -> tuple[str | None, bool]:
     if not para:
         return None, False
     return (atual, False) if para == atual else (None, True)
+
+
+def contexto_entrada(cfg, agora: datetime, monitores: int, versao_nova: bool, quieto: bool,
+                     agora_s: float | None = None) -> _entradas.Contexto:
+    """O momento da abertura para o sorteio da entrada (entradas.py)."""
+    return _entradas.Contexto(agora=time.time() if agora_s is None else agora_s, hora=agora.hour,
+                              dia=agora.toordinal(), agitacao=cfg.agitacao, quieto=quieto,
+                              monitores=monitores, liberados=_entradas.liberados(),
+                              versao_nova=versao_nova)
+
+
+def abrir_do_dia(comp: Comportamento, cfg, caminho: str, agora: datetime, monitores: int,
+                 versao_nova: bool, quieto: bool, agora_s: float | None = None) -> str:
+    """Escolhe a entrada desta abertura, põe para rodar e guarda o histórico."""
+    ent = _entradas.Entradas(comp.rng, cfg.entradas)
+    ident = ent.escolher(contexto_entrada(cfg, agora, monitores, versao_nova, quieto, agora_s))
+    comp.abrir(ident)
+    cfg.entradas = ent.dados()
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass                                            # sem gravar: amanhã ele só pode repetir
+    return ident
 
 
 class Motor(QObject):
@@ -663,8 +687,9 @@ def main() -> int:
     if de_hoje:
         comp.vestir_chapeu(de_hoje, pop=False)
         comp.colecao.vestir(de_hoje, hoje)
-    comp.abrir_caixa()                                  # chega numa caixa que cai do alto
     comp.anunciar_versao(nova, falhou)                  # voltou de uma atualização?
+    abrir_do_dia(comp, cfg, caminho, agora, len(app.screens()), versao_nova=bool(nova or falhou),
+                 quieto=cfg.silenciado)                 # cada dia ele chega de um jeito
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
     if not cfg.id_rede:
         cfg.id_rede = novo_id_rede()

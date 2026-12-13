@@ -192,3 +192,50 @@ def test_aplicador_na_abertura_poe_tudo_em_vigor(tmp_path):
     ap.aplicar_tudo()
     assert redes == [False] and ap.atalho.ligado and ap.comp.recolhimento.ligado
     assert ("silenciar", False) in ap.comp.feito
+
+
+# ------------------------------------------------------------------ entrada do dia
+def _comp():
+    import random
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.falas import Banco
+    return Comportamento((0, 0, 1920, 1040), 64, Banco([], random.Random(1)), random.Random(1))
+
+
+def test_abrir_do_dia_escolhe_abre_e_salva(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config, carregar_config
+    from blip_desktop.entradas import NORMAIS
+    caminho = str(tmp_path / "c.json")
+    cfg = Config(primeira_vez_feita=True)
+    comp = _comp()
+    ident = A.abrir_do_dia(comp, cfg, caminho, datetime(2026, 12, 14, 9, 5), 1, versao_nova=False,
+                           quieto=False, agora_s=2_000_000_000.0)
+    assert ident in {e.id for e in NORMAIS}               # a primeira do histórico: normal
+    assert comp.caixa is None                              # a caixa não é mais a entrada do dia
+    assert carregar_config(caminho).entradas["hist"][-1][0] == ident
+    # reabriu 5 min depois: rápida, e o histórico segue
+    comp2 = _comp()
+    cfg2 = carregar_config(caminho)
+    assert A.abrir_do_dia(comp2, cfg2, caminho, datetime(2026, 12, 14, 9, 10), 1, versao_nova=False,
+                          quieto=False, agora_s=2_000_000_300.0) == "rapida"
+
+
+def test_abrir_do_dia_com_versao_nova_e_a_caixa(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config
+    comp = _comp()
+    assert A.abrir_do_dia(comp, Config(), str(tmp_path / "c.json"), datetime(2026, 12, 14, 9),
+                          1, versao_nova=True, quieto=False, agora_s=1e9) == "caixa_versao"
+    assert comp.caixa is not None
+
+
+def test_contexto_da_entrada():
+    from datetime import datetime
+    from blip_desktop.config import Config
+    from blip_desktop.entradas import liberados
+    c = A.contexto_entrada(Config(agitacao="calmo"), datetime(2026, 12, 14, 21, 30), 2,
+                           versao_nova=False, quieto=True, agora_s=5.0)
+    assert (c.hora, c.dia, c.agitacao, c.quieto, c.monitores, c.agora) == (
+        21, datetime(2026, 12, 14).toordinal(), "calmo", True, 2, 5.0)
+    assert c.liberados == liberados()

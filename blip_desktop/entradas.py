@@ -94,6 +94,13 @@ def periodo(hora: int) -> str:
     return "madrugada"
 
 
+def liberados() -> frozenset:
+    """Os itens que a pessoa já tem (para as entradas com item). Gancho com a progressão
+    (plano de continuidade, Task 4): até ela existir, todos os itens do inventário."""
+    from .aderecos import FABRICAS
+    return frozenset(FABRICAS)
+
+
 def _inteiro(v) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
 

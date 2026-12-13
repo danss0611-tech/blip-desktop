@@ -48,7 +48,9 @@ conta própria entra na lista `SOZINHO` de lá.
 
 | Gatilho | Quando ele diz |
 | --- | --- |
-| `abrir` | ao abrir, quando sobe pela borda de baixo da tela |
+| `abrir` | ao abrir, quando sobe pela borda de baixo da tela (entrada `subir`, 1 em 2; acabou de dar o pulinho, cara `normal`); também a reserva da caixa |
+| `entrada_acordar` | ao abrir, entrada `acordar` (1 em 3): estava abaixado dormindo no lugar, o LED acendeu, piscou devagar, se espreguiçou e acabou de levantar; em pé, cara `normal`, nada na mão. Qualquer hora: nada de "bom dia" |
+| `entrada_descer` | ao abrir, entrada `descer` (1 em 3): desceu de hélice do alto e acabou de pousar no chão; cara `normal`, nada na mão, hélice já guardada |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -288,6 +290,74 @@ Não joga fora.
 Tinha fita demais.|
 Parece que alguém
 tinha medo de mim.[tramando]
+```
+
+## entrada_acordar
+
+```text
+Ah.| Já?[sonolento]
+Tá.| Pode começar.
+```
+
+```text
+Eu tava aqui o tempo todo.|
+Só de olho fechado.
+```
+
+```text
+Hm.|
+Mais cinco minutos.|
+Já foram.[entediado]
+```
+
+```text
+Acordei porque quis.|
+Não foi por você.
+```
+
+```text
+Iniciando.|
+Quase.[sonolento]|
+Pronto.[volta]
+```
+
+```text
+Sonhei com uma pasta vazia.|
+Era a sua.[piscadela]
+```
+
+## entrada_descer
+
+```text
+Pousei.|
+Pode aplaudir.
+```
+
+```text
+Vim por cima.|
+A borda de baixo
+é pra amador.
+```
+
+```text
+Pouso perfeito.|
+Nota dez.|
+Eu que dei.[orgulhoso]
+```
+
+```text
+Estacionei.|
+Não mexe.
+```
+
+```text
+Lá de cima
+seu PC parece menor.[pensando]
+```
+
+```text
+Desci devagar.|
+Pressa é coisa de humano.
 ```
 
 ## atualizacao_achou

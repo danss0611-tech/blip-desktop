@@ -550,3 +550,21 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   min" atravessa o fechar do app. Relógio que volta para trás não vira `rapida`.
 - **Simulador das entradas**: um PC de escritório (abre de manhã nos dias úteis, 45% depois do
   almoço, 15% à noite, fim de semana 30%, 1 em 10 reabre em minutos), todos os itens liberados.
+- **`subir` também é cena (`ENTRADA_SUBIR`)**, não o `_chegar("abrir")` — assim as 5 entradas
+  com cena passam pelo mesmo caminho (o clique que pula e o quieto da Task 3 valem para todas)
+  e a fala `abrir` sai 1 em 2. O `_chegar("abrir")` do construtor fica como está (os testes e a
+  `folha.py` partem dele; o app troca logo pela entrada sorteada). — Custo se errado: nenhum.
+- **"Sentado" = abaixado** — o Blip não tem pose de sentado; o `acordar` usa o `abaixar` do
+  animador (o mesmo do avião passando) com a cara `DORMINDO`, o LED acende, piscada lenta,
+  `ESTICAR` e levanta. Lê como "encolhido dormindo". — Custo se errado: uma pose nova no
+  `corpo.py` depois, sem mexer na cena.
+- **`descer` leva ~4,5 s, não 2,5** — a hélice do passeio (`VOO_VEL`) desce a tela inteira
+  nesse tempo e freia perto do chão; mais rápido deixaria de ser "devagar". `espiar` fica em
+  ~3 s (entra 1–2,2 lados andando, a 45 px/s). — Custo se errado: só ritmo.
+- **A cena de entrada espera a fala acabar**, como as outras cenas (senão o
+  `test_cada_cena_termina` acha ele falando depois do fim). O corpo já está parado e no chão
+  quando a fala começa. O teste dos 6 s mede o corpo (com ele silenciado).
+- **A caixa da versão que não sai (porque a anterior foi caixa) não perde o anúncio**: a fala
+  `atualizou`/`atualizacao_falhou` sai no fim da entrada normal.
+- **Cada entrada sorteia o lugar no terço do meio** com o rng compartilhado, como qualquer cena
+  (só o sorteio de *qual* entrada é que tem rng próprio). `aparecer` fica no meio, sem sorteio.

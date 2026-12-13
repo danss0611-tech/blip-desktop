@@ -226,11 +226,11 @@ tabela na Task em que a cena dela fica pronta.
   com teste, no mesmo commit.
 - Falas novas na voz dele (Bíblia no topo do `falas_desktop.md`): seco, curto, egoísta; nada
   de "bom dia" fora do gatilho de manhã. Linha na tabela de gatilhos com o estado (cara, pose).
-- [ ] Testes primeiro: cada cena termina limpa (`test_cada_cena_termina` cobre as novas);
+- [x] Testes primeiro: cada cena termina limpa (`test_cada_cena_termina` cobre as novas);
   `abrir` com cada id deixa ele no chão, visível, sem cena, em até 6 s; o diretor não sorteia
   nada durante a entrada; a abertura não cai mais na caixa (`caixa is None`).
-- [ ] GIF de cada uma com a `folha.py`.
-- [ ] Commit: `feat: entradas normais no lugar da caixa diária`.
+- [x] GIF de cada uma com a `folha.py`.
+- [x] Commit: `feat: entradas normais no lugar da caixa diária`.
 
 ### Task 3: quieto, clique que pula e reabertura
 

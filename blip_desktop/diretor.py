@@ -69,6 +69,12 @@ class Evento(Enum):
     OCASIAO = auto()
     # sair para se atualizar: fora do catálogo, pedida pelo comportamento
     ATUALIZAR = auto()
+    # entradas da abertura do app (cenas_entrada.py): fora do catálogo, pedidas pelo `abrir`
+    ENTRADA_SUBIR = auto()
+    ENTRADA_ACORDAR = auto()
+    ENTRADA_ESPIAR = auto()
+    ENTRADA_DESCER = auto()
+    ENTRADA_RAPIDA = auto()
 
 
 class Categoria(Enum):
