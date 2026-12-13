@@ -232,6 +232,31 @@ Notado ao aplicar:
   "programa" já tem a opção `ler_programa`.
 - **O desenho do celular** segue sem cena que o use.
 
+### Entradas e primeira vez (plano `2026-12-13-entradas-e-primeira-vez.md`)
+Pedidas em 2026-12-13. A caixa que cai do alto **toda** abertura cansa: num PC de escritório
+ele abre todo dia com o Windows. A caixa vira o desembrulhar da primeira vez e o sinal de
+"chegou coisa nova"; no dia a dia, uma entrada **normal** (curta, com variações) e, de vez em
+quando, uma **especial**. Regras de variedade no plano (seção "Como não ficar chato").
+- **Primeira vez:** a caixa cai uma vez só e abre com ele **desligado** dentro. Clique → ele
+  liga, projeta um painel de luz com a **logo** (curta, pulável), a **apresentação** na voz dele
+  e as **configurações**; o painel recolhe e ele **acorda**. Sem clique, o LED pisca devagar e
+  a bandeja tem "Ligar o Blip". Ele nunca liga sozinho.
+- **Entradas normais** (a base, a maioria das aberturas): sobe pela borda, acorda no lugar,
+  espia da borda lateral e entra, desce devagar de hélice.
+- **Especiais da pessoa:** cobertor + café de manhã ("Bom dia. Não liga não, só tô passando.",
+  sai e volta sem); varrendo do canto ("~Tudo eu nessa casa~"); dentro de um avião de papel
+  gigante cruzando todos os monitores.
+- **Especiais da conversa:** batendo ponto num relógio de ponto ("Entrada registrada."); atrasado
+  de skate com café ("Não conta pra ninguém."); pendurado na pipa, pousa de cara ("Era pra ser
+  elegante."); perícia com a lupa ("~Alguém mexeu aqui~"); lendo e andando, tromba na borda;
+  turno da noite com a caneca; descendo de balão de festa, solta e o balão sobe; de fininho
+  ("~Ninguém percebeu~"); tropeção ("Não viu nada."); aquecimento que não leva a nada.
+- **A caixa só em ocasião:** versão nova (já existe: `atualizou`), muito tempo fora (≥ 14 dias
+  de uso sem abrir), aniversário da instalação (com chapéu, se houver um para dar).
+- **Para depois:** "mudança" (entra empurrando a caixa com as coisas dele, "Me mudei. De
+  novo."); entrada que espera a pessoa mexer quando o app abre junto com o Windows; som curto
+  de "blip" na logo (com opção de desligar); entradas de datas (Natal, Ano Novo).
+
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.
 - **Primeira abertura do dia** com "quanto tempo faz" desde a última vez.
