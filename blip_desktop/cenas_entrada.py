@@ -34,6 +34,8 @@ EVENTOS: dict[str, E] = {
     "varrendo": E.ENTRADA_VARRENDO,
     "pericia": E.ENTRADA_PERICIA,
     "lendo": E.ENTRADA_LENDO,
+    "cobertor": E.ENTRADA_COBERTOR,
+    "noite": E.ENTRADA_NOITE,
     "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
@@ -422,6 +424,93 @@ def _lendo(ator):
         a.maos_cena(None, None)
         yield segundos(0.3)
     finally:
+        m.sumir(0.0)
+        m.parar()
+
+
+MAO_COBERTOR = (21.6, 21.0)      # a mesma do desenho (desenho_aderecos.MAO_COBERTOR)
+
+
+@cena(E.ENTRADA_COBERTOR)
+def _cobertor(ator):
+    """Só de manhã. Enrolado no cobertor, com o café, cara de sono: sai do canto (lado sorteado)
+    ou desce de hélice (sorteio), para, olha para o cursor e diz que só está passando; segue e
+    some pela borda de baixo. Volta logo, sem cobertor e sem café, espiando da lateral."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    a.maos_cena(None, MAO_COBERTOR)
+    try:
+        if rng.randrange(2):                           # do canto
+            sentido, _nome, borda = _da_borda(ator)
+            ator.segurar("cobertor", "dir", ja=True, cafe=True)
+            ator.reagir(Humor.SONOLENTO, 12.0)
+            yield segundos(rng.uniform(0.3, 0.5))
+            a.olhar_para(sentido, 0.1, 6.0)
+            yield from _entrar(ator)
+            m.andar_para(borda + sentido * rng.uniform(2.2, 3.0) * lado)
+            yield ate_chegar(6.0)
+        else:                                          # de hélice, do alto
+            sentido = rng.choice((-1.0, 1.0))
+            x = x_meio(ator)
+            m.colocar(x)
+            m.sumir(0.0, ja=True)
+            m.y = ator.area[1] - 1.2 * lado
+            ator.segurar("cobertor", "dir", ja=True, cafe=True)
+            ator.reagir(Humor.SONOLENTO, 12.0)
+            m.voar_para(x + rng.uniform(-1.0, 1.0) * lado, ator.area[1] + ator.area[3])
+            a.olhar_para(0.0, 0.8, 6.0)
+            yield ate_pousar(8.0)
+            m.encerrar_voo()
+        m.parar()
+        _olhar_cursor(ator, 4.0)
+        yield segundos(0.5)
+        if rng.randrange(3) < 2 and ator.dizer("entrada_cobertor"):   # ele está mesmo só passando
+            yield ate_parar_de_falar(10.0)
+        else:
+            yield segundos(1.0)
+        a.olhar_para(sentido, 0.2, 3.0)
+        m.andar_para(m.x + sentido * 1.5 * lado)
+        m.sumir(1.0, "baixo")                          # segue e desce pela borda de baixo
+        yield from _ate(ator, lambda: m.sumido, 3.0)
+        m.parar()
+        ator.largar()                                  # escondido: tira sem pop
+        a.maos_cena(None, None)
+        ator.reagir(Humor.NORMAL, 0.1)
+        yield segundos(rng.uniform(0.6, 1.2))
+    finally:
+        m.encerrar_voo()
+        m.sumir(0.0)
+        m.parar()
+    yield from _espiar(ator)
+
+
+@cena(E.ENTRADA_NOITE)
+def _noite(ator):
+    """Noite ou madrugada: entra devagar pela lateral com a caneca, boceja, senta. Às vezes
+    comenta o turno (sem "você ainda aqui": pode ser a primeira abertura da noite)."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido, _nome, borda = _da_borda(ator)
+    ator.segurar("cafe", "dir", ja=True)
+    a.maos_cena(None, (25.0, 20.5))
+    try:
+        yield segundos(rng.uniform(0.3, 0.6))
+        a.olhar_para(sentido, 0.2, 8.0)
+        ator.reagir(Humor.SONOLENTO, 10.0)
+        yield from _entrar(ator)
+        m.andar_para(borda + sentido * rng.uniform(1.2, 1.6) * lado, devagar=True)
+        yield ate_chegar(8.0)
+        m.parar()
+        a.efeito(Efeito.BOCEJO)
+        yield segundos(1.7)
+        a.abaixar(30.0)                                # senta
+        a.olhar_para(0.0, 0.1, 2.0)
+        yield segundos(0.6)
+        yield from _talvez(ator, "entrada_noite", 3, 2)
+        yield segundos(0.4)
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.4)
+    finally:
+        a.abaixar(0.0)
         m.sumir(0.0)
         m.parar()
 

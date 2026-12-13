@@ -82,6 +82,8 @@ class Evento(Enum):
     ENTRADA_VARRENDO = auto()
     ENTRADA_PERICIA = auto()
     ENTRADA_LENDO = auto()
+    ENTRADA_COBERTOR = auto()
+    ENTRADA_NOITE = auto()
 
 
 class Categoria(Enum):

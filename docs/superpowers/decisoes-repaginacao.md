@@ -629,3 +629,12 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   frente do visor (por isso ele não vê a borda); abaixa para olhar em volta.
 - **`perícia` anda devagar aos trancos** (2 ou 3 paradas olhando o chão) em vez de andar
   devagar sem parar: lê mais como "examinando".
+- **O cobertor é um adereço "na mão" desenhado no corpo**: a pega dele é a própria mão de fora
+  (`MAO_COBERTOR`), então o desenho fica em u do Blip; as abas sobem pelos lados da cabeça e a
+  frente fecha abaixo do visor (cabeça e antenas de fora; o chapéu, na cabeça, fica acima da
+  borda dele). A caneca vai no mesmo desenho, embaixo da mão. Roxo da paleta com listras
+  claras. — Custo se errado: se a mão sair do lugar (gesto no meio), o cobertor anda com ela.
+- **"Sai pela borda do outro lado" virou "segue e desce pela borda de baixo"**: atravessar a
+  tela até a outra lateral levaria 20–40 s. Ele segue andando e some por baixo (como quem desce
+  uma escada), e volta com a entrada `espiar` de uma lateral sorteada. A fala sai 2 em 3, como
+  nas outras especiais; sem ela, ele só para, olha o cursor com sono e vai embora.

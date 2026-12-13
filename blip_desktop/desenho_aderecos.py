@@ -20,8 +20,8 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygon
 from . import rabisco as _grade
 from .aderecos import BALAO_R, BOLA_R
 from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
-from .desenho_estilo import (caneta, detalhe, elipse, fio as _fio, lua, lw, peca, poligono, ret, sombrear,
-                             unir)
+from .desenho_estilo import (caneta, curva, detalhe, elipse, fio as _fio, lua, lw, peca, poligono, ret,
+                             sombrear, unir)
 from .estilo import BRILHO, PALETA, sombra
 from .estilo import COR_CONTORNO as CONTORNO
 
@@ -60,6 +60,8 @@ COR_ENVELOPE_DENTRO = sombra(PALETA["papelao"])
 COR_SELO = PALETA["coral"]
 PALETA_TINTA = tuple(PALETA[n] for n in ("rosa", "azul", "amarelo", "verde", "roxo"))
 COR_QUADRICULA = PALETA["cinza_azulado"]
+COR_COBERTOR, COR_LISTRA = PALETA["roxo"], PALETA["papel"]
+MAO_COBERTOR = (21.6, 21.0)        # a mão de fora (a direita), com a caneca
 QUADRICULA_U = 2.0           # o quadriculado do bloquinho (a 1 u, com linha de 1 px, virava cinza)
 # papel de presente: (fundo, detalhe, fita e laço) — listras, bolinhas, estrelas, xadrez
 ESTAMPAS = ((PALETA["coral"], PALETA["papel"], PALETA["amarelo"]),
@@ -117,6 +119,7 @@ PEGA: dict[str, tuple[tuple[float, float], ...]] = {
     "aviao": ((0.0, 0.0),), "celular": ((0.0, 0.0),), "tinta": ((0.0, 0.0),),
     "livro": ((-5.8, -2.36), (5.8, -2.36)),
     "bola": ((0.0, 0.75 * BOLA_R),),
+    "cobertor": (MAO_COBERTOR,),   # desenhado no corpo (em u do Blip): a pega é a mão de fora
 }
 
 
@@ -950,7 +953,30 @@ def _chapeu(p: QPainter, e: dict) -> None:
     desenhar_chapeu(p, e.get("modelo", ""))
 
 
+def _cobertor(p: QPainter, e: dict) -> None:
+    # enrolado: as abas sobem pelos lados da cabeça e a frente fecha abaixo do visor; a cabeça e
+    # as antenas ficam de fora. A caneca vai na mão de fora (a mão fica por cima, como sempre).
+    forma = _fixa("cobertor", lambda: curva(
+        (2.8, 10.2), (0.4, 12.5), (-0.6, 20.0), (0.4, 25.8),
+        (8.0, 26.4), (18.0, 26.4), (25.6, 25.8),
+        (26.6, 20.0), (25.6, 12.5), (23.2, 10.2),
+        (22.6, 13.0), (22.4, 17.0), (22.2, 19.6),
+        (16.0, 20.6), (10.0, 20.6), (3.8, 19.6),
+        (3.6, 17.0), (3.4, 13.0), (2.8, 10.2)))
+    peca(p, forma, COR_COBERTOR, _fixa("cobertor_sombra", lambda: lua(forma, 1.0, 1.0)))
+    detalhe(p, _fixa("cobertor_dobra", lambda: curva((9.0, 20.3), (11.0, 22.0), (12.5, 24.0), (13.6, 26.2))),
+            forma)
+    listras = _fixa("cobertor_listras", lambda: unir(ret(-1.0, 23.0, 28.0, 0.7), ret(-1.0, 24.4, 28.0, 0.7)))
+    sombrear(p, forma, listras, COR_LISTRA)
+    if e.get("cafe", True):
+        p.save()
+        p.translate(*MAO_COBERTOR)
+        desenhar_adereco(p, "cafe", 1.0, {"vapor": e.get("vapor", 1.0), "t": e.get("t", 0.0)}, na_mao=True)
+        p.restore()
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
              "pista": _pista, "celular": _celular, "papel": _papel, "carta": _carta,
-             "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho, "chapeu": _chapeu}
+             "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho, "chapeu": _chapeu,
+             "cobertor": _cobertor}

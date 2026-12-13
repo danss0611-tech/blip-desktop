@@ -58,6 +58,8 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_varrendo` | ao abrir, entrada especial `varrendo` (2 em 3, pensamento): entrou do canto varrendo, parou, olhou para o cursor e voltou a varrer no lugar; vassoura na mão, cara `normal`, olhando o chão. O pensamento sai varrendo |
 | `entrada_pericia` | ao abrir, entrada especial `pericia` (2 em 3, pensamento), só à tarde: entrou devagar examinando o chão com a lupa, parando para olhar; parado, lupa na mão, olho grande atrás da lente, olhando o chão. Brinca de detetive: nunca afirma que leu ou viu algo da pessoa |
 | `entrada_lendo` | ao abrir, entrada especial `lendo` (1 em 2, pensamento curto): subiu lendo com o livro na frente do rosto, bateu na borda lateral, olhou em volta, virou e andou mais uns passos lendo; parado, livro aberto na frente do visor, cara `normal`. Precisa do livro liberado |
+| `entrada_cobertor` | ao abrir, entrada especial `cobertor`, só de manhã (o período garante): chegou enrolado no cobertor (pelo canto ou de hélice), com o café na mão, cara `sonolento`; parou e olha para o cursor. Logo depois ele segue e some pela borda de baixo, e volta espiando sem cobertor: a fala tem que bater com "só passando" |
+| `entrada_noite` | ao abrir, entrada especial `noite` (2 em 3), só à noite ou de madrugada: entrou devagar pela lateral com a caneca, bocejou e sentou (abaixado), cara `sonolento`, caneca na mão. Pode ser a primeira abertura da noite: nada de "você ainda aqui" nem "bom dia" |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -587,6 +589,74 @@ Risco calculado.~
 ```text
 ~Já sei o final.|
 Continuo mesmo assim.~
+```
+
+## entrada_cobertor
+
+```text
+Bom dia.|
+Não liga não,|
+só tô passando.
+```
+
+```text
+Não repara.|
+Ainda não comecei o dia.
+```
+
+```text
+Bom dia.|
+Volto já.|
+Apresentável.
+```
+
+```text
+Ninguém me viu assim.|
+Combinado?
+```
+
+```text
+Café primeiro.|
+Depois eu existo.
+```
+
+```text
+Só buscando o café.|
+Finge que eu não passei.
+```
+
+## entrada_noite
+
+```text
+Turno da noite, é?|
+Tá.
+```
+
+```text
+Noite.|
+Trouxe café.|
+Pra mim.
+```
+
+```text
+A essa hora|
+eu cobro adicional.
+```
+
+```text
+Hora estranha pra abrir.|
+Gosto.
+```
+
+```text
+Café de noite.|
+Depois reclamo que não durmo.
+```
+
+```text
+Plantão.|
+Eu fico de olho.|
+De um olho só.
 ```
 
 ## atualizacao_achou

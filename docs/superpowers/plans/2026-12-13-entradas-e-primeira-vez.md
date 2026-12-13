@@ -404,7 +404,7 @@ Valores sugeridos (ajustar só se o simulador da Task 1 mostrar algo estranho):
 - **`noite`:** entra devagar segurando a caneca, boceja, senta: `entrada_noite`, algo como
   "Turno da noite, é?| Tá." Nada de "você ainda aqui" (ele pode estar abrindo pela primeira
   vez naquela noite: regra 4.1, fala × ambiente). Não usa a touca, que é um chapéu da coleção.
-- [ ] Commit: `feat: entradas especiais com cobertor de manhã e turno da noite`.
+- [x] Commit: `feat: entradas especiais com cobertor de manhã e turno da noite`.
 
 ---
 

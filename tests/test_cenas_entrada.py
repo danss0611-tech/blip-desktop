@@ -329,3 +329,52 @@ def test_lendo_bate_na_borda_e_volta(falas, semente):
             break
     assert min(abs(x - lo) for x in xs) < 2 or min(abs(x - hi) for x in xs) < 2   # bateu
     assert abs(xs[-1] - lo) > 0.8 * c.lado and abs(xs[-1] - hi) > 0.8 * c.lado    # e voltou
+
+
+# ------------------------------------------------------------------ especiais, lote 1 (Task 9)
+@pytest.mark.parametrize("semente", (1, 2, 3, 4))
+def test_cobertor_passa_some_e_volta_sem_cobertor(falas, semente):
+    from blip_desktop.rosto import Humor
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("cobertor")
+    com_cobertor, sumiu_depois = False, False
+    for _ in _quadros(c, 16.0):
+        mao = c.objetos.mao.nome if c.objetos.mao else None
+        if mao == "cobertor" and not c.mundo.sumido:
+            com_cobertor = True
+            assert c.animador.humor_alvo == Humor.SONOLENTO
+        if com_cobertor and c.mundo.sumido:
+            sumiu_depois = True
+        if c.diretora.ativa is None:
+            break
+    assert com_cobertor and sumiu_depois
+    assert c.diretora.ativa is None and c.objetos.mao is None and not c.mundo.sumido
+
+
+def test_noite_so_fala_sentado_com_a_caneca(falas):
+    for semente in range(10):
+        c = criar(falas, semente)
+        estado = []
+        falar = c._falar
+        c._falar = lambda f: (estado.append((c.animador.abaixado, c.objetos.mao and c.objetos.mao.nome)),
+                              falar(f))
+        c.abrir("noite")
+        ate_livre(c, 25.0)
+        assert all(e == (True, "cafe") for e in estado), estado
+
+
+def test_cobertor_so_de_manha_e_noite_so_de_noite():
+    import random as _r
+    from blip_desktop import entradas as en
+    vistos = {}
+    for semente in range(40):
+        e = en.Entradas(_r.Random(semente), {}, en.TABELA)
+        for i in range(60):
+            hora = (semente * 7 + i * 5) % 24
+            ctx = en.Contexto(agora=2e9 + i * 86400.0, hora=hora, dia=739000 + i, agitacao="normal",
+                              quieto=False, monitores=1, liberados=en.liberados())
+            ident = e.escolher(ctx)
+            vistos.setdefault(ident, set()).add(en.periodo(hora))
+    assert vistos["cobertor"] == {"manha"}
+    assert vistos["noite"] <= {"noite", "madrugada"}
