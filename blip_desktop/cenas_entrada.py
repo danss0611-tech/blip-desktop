@@ -23,6 +23,10 @@ from .cenas import LIVRO_MAOS, _ate, _olho_grande, _olhar_cursor, ate_chegar, at
 from .diretor import Evento as E
 from .rosto import CENTRO_X, QUADRO_U, Efeito, Humor
 
+# a fala de quando ele sai da caixa de cada ocasião (a da versão nova é a `atualizou`, pela
+# `versao_nova`); a que não está aqui diz a `caixa` de sempre
+FALA_DA_CAIXA = {"caixa_correio": "entrada_correio", "caixa_aniversario": "entrada_aniversario"}
+
 EVENTOS: dict[str, E] = {
     "subir": E.ENTRADA_SUBIR,
     "acordar": E.ENTRADA_ACORDAR,

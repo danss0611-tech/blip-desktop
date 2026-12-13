@@ -337,3 +337,53 @@ def test_primeira_vez_grava_so_no_fim_e_amanha_nao_e_acordar(tmp_path):
         assert c.primeira_vez_feita and c.entradas["hist"][-1][0] == "primeira_vez"
         ident = A.abrir_do_dia(comp, cfg, caminho, dia + timedelta(days=1), 1, versao_nova=False, quieto=False)
         assert ident != "acordar"
+
+
+# ------------------------------------------------------------------ a caixa só em ocasião (Task 13)
+def test_primeira_vez_grava_o_dia_instalado(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config, carregar_config
+    caminho = str(tmp_path / "c.json")
+    A.terminar_primeira_vez(_comp(), Config(), caminho, datetime(2026, 12, 14, 9), 1)
+    assert carregar_config(caminho).dia_instalado == datetime(2026, 12, 14).toordinal()
+
+
+def test_quinze_dias_fora_abre_na_caixa_do_correio_e_cinco_nao(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config
+    hoje = datetime(2026, 12, 14, 9)
+    comp = _comp()
+    assert A.abrir_do_dia(comp, Config(primeira_vez_feita=True), str(tmp_path / "a.json"), hoje, 1,
+                          versao_nova=False, quieto=False, agora_s=2e9,
+                          ultimo_dia=hoje.toordinal() - 15) == "caixa_correio"
+    assert comp.caixa is not None
+    comp = _comp()
+    ident = A.abrir_do_dia(comp, Config(primeira_vez_feita=True), str(tmp_path / "b.json"), hoje, 1,
+                           versao_nova=False, quieto=False, agora_s=2e9, ultimo_dia=hoje.toordinal() - 5)
+    assert not ident.startswith("caixa") and comp.caixa is None
+
+
+def test_aniversario_abre_na_caixa(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config
+    cfg = Config(primeira_vez_feita=True, dia_instalado=datetime(2025, 12, 14).toordinal())
+    comp = _comp()
+    assert A.abrir_do_dia(comp, cfg, str(tmp_path / "c.json"), datetime(2026, 12, 14, 9), 1,
+                          versao_nova=False, quieto=False, agora_s=2e9,
+                          ultimo_dia=datetime(2026, 12, 13).toordinal()) == "caixa_aniversario"
+
+
+def test_dia_instalado_de_quem_ja_usava():
+    from blip_desktop.config import Config
+    cfg = Config(primeira_vez_feita=True)
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=30, ultimo_dia=999)
+    assert cfg.dia_instalado == 970                     # 30 dias antes de hoje (hoje ainda não contou)
+    cfg = Config(primeira_vez_feita=True)
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=30, ultimo_dia=1000)
+    assert cfg.dia_instalado == 971                     # hoje já contou
+    cfg = Config(primeira_vez_feita=True, dia_instalado=500)
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=30, ultimo_dia=999)
+    assert cfg.dia_instalado == 500                     # já tinha: não mexe
+    cfg = Config()                                      # ainda na primeira vez: grava no fim dela
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=0, ultimo_dia=0)
+    assert cfg.dia_instalado == 0

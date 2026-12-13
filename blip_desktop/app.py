@@ -125,19 +125,30 @@ def quieto_agora(comp: Comportamento) -> bool:
 
 
 def contexto_entrada(cfg, agora: datetime, monitores: int, versao_nova: bool, quieto: bool,
-                     agora_s: float | None = None) -> _entradas.Contexto:
-    """O momento da abertura para o sorteio da entrada (entradas.py)."""
+                     agora_s: float | None = None, ultimo_dia: int = 0) -> _entradas.Contexto:
+    """O momento da abertura para o sorteio da entrada (entradas.py). `ultimo_dia`: o da
+    `Memoria` lido ao abrir o app, antes de contar hoje (para os dias fora)."""
+    hoje = agora.toordinal()
     return _entradas.Contexto(agora=time.time() if agora_s is None else agora_s, hora=agora.hour,
-                              dia=agora.toordinal(), agitacao=cfg.agitacao, quieto=quieto,
+                              dia=hoje, agitacao=cfg.agitacao, quieto=quieto,
                               monitores=monitores, liberados=_entradas.liberados(),
-                              versao_nova=versao_nova)
+                              versao_nova=versao_nova, dias_fora=_entradas.dias_fora(ultimo_dia, hoje),
+                              aniversario=_entradas.e_aniversario(cfg.dia_instalado, hoje))
+
+
+def aproximar_dia_instalado(cfg, hoje: int, dias: int, ultimo_dia: int) -> None:
+    """Quem já usava antes de gravar o dia da primeira vez ganha uma data aproximada (os dias
+    de convivência da `Memoria`, com hoje se ainda não contou); sem nenhum, fica sem data."""
+    if cfg.primeira_vez_feita and cfg.dia_instalado <= 0:
+        cfg.dia_instalado = _entradas.dia_instalado_aproximado(hoje, dias + (0 if ultimo_dia == hoje else 1)
+                                                               if dias > 0 else 0)
 
 
 def abrir_do_dia(comp: Comportamento, cfg, caminho: str, agora: datetime, monitores: int,
-                 versao_nova: bool, quieto: bool, agora_s: float | None = None) -> str:
+                 versao_nova: bool, quieto: bool, agora_s: float | None = None, ultimo_dia: int = 0) -> str:
     """Escolhe a entrada desta abertura, põe para rodar e guarda o histórico."""
     ent = _entradas.Entradas(comp.rng, cfg.entradas)
-    ident = ent.escolher(contexto_entrada(cfg, agora, monitores, versao_nova, quieto, agora_s))
+    ident = ent.escolher(contexto_entrada(cfg, agora, monitores, versao_nova, quieto, agora_s, ultimo_dia))
     comp.abrir(ident)
     cfg.entradas = ent.dados()
     try:
@@ -152,6 +163,7 @@ def terminar_primeira_vez(comp: Comportamento, cfg, caminho: str, agora: datetim
     não grava: a próxima abertura começa de novo. Entra no histórico como uma entrada, para o
     `acordar` não vir logo depois (seria repetir o que ele acabou de fazer)."""
     cfg.primeira_vez_feita = True
+    cfg.dia_instalado = agora.toordinal()               # o aniversário (caixa_aniversario) conta daqui
     ent = _entradas.Entradas(comp.rng, cfg.entradas)
     ent.registrar("primeira_vez", contexto_entrada(cfg, agora, monitores, False, False))
     cfg.entradas = ent.dados()
@@ -736,6 +748,8 @@ def main() -> int:
     comp.definir_frequencia(cfg.frequencia)
     comp.definir_agitacao(cfg.agitacao)
     comp.memoria = Memoria(cfg.memoria)
+    ultimo_dia = comp.memoria.valor("ultimo_dia")       # antes de contar hoje: os dias fora
+    aproximar_dia_instalado(cfg, datetime.now().toordinal(), comp.memoria.valor("dias"), ultimo_dia)
     comp.colecao = Colecao(cfg.chapeus, cfg.chapeu_dono, cfg.chapeu_cabeca, cfg.chapeu_cabeca_dia,
                            cfg.pendentes)
     agora = datetime.now()
@@ -812,7 +826,7 @@ def main() -> int:
     else:
         motor.abrir_quando_ler(lambda: abrir_do_dia(
             comp, cfg, caminho, datetime.now(), len(app.screens()), versao_nova=bool(nova or falhou),
-            quieto=quieto_agora(comp)))                 # cada dia ele chega de um jeito
+            quieto=quieto_agora(comp), ultimo_dia=ultimo_dia))   # cada dia ele chega de um jeito
     motor.quadro()
     app.motor = motor
     return app.exec()

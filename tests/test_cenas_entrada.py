@@ -553,3 +553,17 @@ def test_aviao_passa_por_todos_os_monitores(falas, semente):
     assert min(xs) < 0 and max(xs) > b[0] + b[2]             # da ponta de um à ponta do outro
     assert len(areas) == 2
     assert c.mundo.altura_extra == 0.0 and abs(c.mundo.y - (c.mundo.area[1] + c.mundo.area[3])) < 1
+
+
+# ------------------------------------------------------------------ a caixa só em ocasião (Task 13)
+@pytest.mark.parametrize("ident,gatilho", (("caixa_correio", "entrada_correio"),
+                                           ("caixa_aniversario", "entrada_aniversario")))
+def test_a_caixa_da_ocasiao_diz_a_fala_dela_ao_sair(falas, ident, gatilho):
+    c = criar(falas, 3)
+    ditos = gatilhos(c)
+    c.abrir(ident)
+    assert c.caixa is not None
+    for _ in _quadros(c, 12.0):
+        if ditos:
+            break
+    assert ditos[:1] == [gatilho]

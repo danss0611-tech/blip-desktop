@@ -199,3 +199,11 @@ def test_procurar_versao_desligado_para_quem_instala_e_ligado_para_quem_ja_usa(t
     escolhido = tmp_path / "esc.json"
     escolhido.write_text(json.dumps({"primeira_vez_feita": True, "procurar_versao": False}), encoding="utf-8")
     assert carregar_config(str(escolhido)).procurar_versao is False
+
+
+def test_dia_instalado(tmp_path):
+    from blip_desktop.config import carregar_config
+    for valor, esperado in ((739000, 739000), (-3, 0), ("x", 0), (True, 0), (None, 0)):
+        p = tmp_path / f"c{esperado}{type(valor).__name__}.json"
+        p.write_text(json.dumps({"dia_instalado": valor}), encoding="utf-8")
+        assert carregar_config(str(p)).dia_instalado == esperado

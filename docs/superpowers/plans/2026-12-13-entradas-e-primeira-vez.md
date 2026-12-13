@@ -469,9 +469,9 @@ uma entrada `ocasiao`), `blip_desktop/memoria.py` ou `config.py` (dia da instala
   mais antigo que houver como aproximação (ou nada: sem aniversário até ter a data).
 - Ocasião vence especial e normal, mas também não repete: se a última foi caixa, a ocasião de
   correio espera a próxima abertura.
-- [ ] Testes primeiro: versão nova → caixa; 15 dias fora → caixa; 5 dias fora → não; a caixa
+- [x] Testes primeiro: versão nova → caixa; 15 dias fora → caixa; 5 dias fora → não; a caixa
   nunca sai num dia comum.
-- [ ] Commit: `feat: a caixa só em versão nova, muito tempo fora e aniversário`.
+- [x] Commit: `feat: a caixa só em versão nova, muito tempo fora e aniversário`.
 
 ### Task 14: conferência
 

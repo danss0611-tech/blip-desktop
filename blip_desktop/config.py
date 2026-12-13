@@ -47,6 +47,7 @@ class Config:
     procurar_versao: bool = False                   # o instalado procura versão nova sozinho (só se ligar)
     tema_balao: str = "auto"                        # balão e inventário: auto, escuro ou claro
     entradas: dict = field(default_factory=dict)    # histórico das entradas (ver entradas.py)
+    dia_instalado: int = 0                          # dia (ordinal) da primeira vez; 0 = sem a data
 
 
 MAX_BLOQUEADOS = 200
@@ -172,6 +173,8 @@ def carregar_config(caminho: str) -> Config:
                          else d.get("primeira_vez_feita") is True),
         tema_balao=escolha("tema_balao", TEMAS_BALAO),
         entradas=_entradas(d.get("entradas")),
+        dia_instalado=(d["dia_instalado"] if isinstance(d.get("dia_instalado"), int)
+                       and not isinstance(d.get("dia_instalado"), bool) and d["dia_instalado"] > 0 else 0),
     )
 
 

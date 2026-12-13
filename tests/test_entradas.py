@@ -316,3 +316,72 @@ def test_liberados_por_enquanto_sao_todos_os_itens():
     """Gancho com a progressão (continuidade, Task 4): até ela existir, tudo do inventário."""
     from blip_desktop.aderecos import FABRICAS
     assert en.liberados() == frozenset(FABRICAS)
+
+
+# ------------------------------------------------------------------ a caixa só em ocasião (Task 13)
+def _nova(semente=1, dados=None):
+    return Entradas(random.Random(semente), dados or {}, en.TABELA)
+
+
+def test_versao_nova_chega_na_caixa():
+    e = _nova()
+    e.escolher(ctx(agora=T0 - 86400, dia=DIA0 - 1))
+    assert e.escolher(ctx(versao_nova=True)) == "caixa_versao"
+
+
+def test_quinze_dias_fora_chega_pelo_correio():
+    e = _nova()
+    e.escolher(ctx(agora=T0 - 15 * 86400, dia=DIA0 - 15))
+    assert e.escolher(ctx(dias_fora=15)) == "caixa_correio"
+
+
+def test_cinco_dias_fora_nao_e_caixa():
+    for s in range(20):
+        e = _nova(s)
+        e.escolher(ctx(agora=T0 - 5 * 86400, dia=DIA0 - 5))
+        assert not e.escolher(ctx(dias_fora=5)).startswith("caixa")
+
+
+def test_aniversario_chega_na_caixa_uma_vez_no_dia():
+    e = _nova()
+    e.escolher(ctx(agora=T0 - 86400, dia=DIA0 - 1))
+    assert e.escolher(ctx(aniversario=True)) == "caixa_aniversario"
+    segunda = e.escolher(ctx(agora=T0 + 3 * 3600, hora=12, aniversario=True))
+    terceira = e.escolher(ctx(agora=T0 + 6 * 3600, hora=15, aniversario=True))
+    assert "caixa_aniversario" not in (segunda, terceira)
+
+
+def test_ocasiao_depois_de_caixa_espera():
+    e = _nova()
+    e.escolher(ctx(agora=T0 - 86400, dia=DIA0 - 1, versao_nova=True))      # caixa_versao
+    assert not e.escolher(ctx(dias_fora=20)).startswith("caixa")
+
+
+@pytest.mark.parametrize("semente", (1, 2, 3))
+def test_a_caixa_nunca_sai_num_dia_comum(semente):
+    rng = random.Random(semente)
+    e = _nova(semente)
+    for _dia, _h, ident in aberturas(e, rng, 300):
+        assert not ident.startswith("caixa")
+
+
+def test_aniversario_do_dia_instalado():
+    from datetime import date
+    d0 = date(2025, 3, 10).toordinal()
+    assert not en.e_aniversario(0, date(2026, 3, 10).toordinal())             # sem a data
+    assert not en.e_aniversario(d0, d0)                                         # o próprio dia
+    assert en.e_aniversario(d0, date(2026, 3, 10).toordinal())
+    assert en.e_aniversario(d0, date(2028, 3, 10).toordinal())
+    assert not en.e_aniversario(d0, date(2026, 3, 11).toordinal())
+    bissexto = date(2024, 2, 29).toordinal()
+    assert en.e_aniversario(bissexto, date(2025, 2, 28).toordinal())          # ano sem 29
+    assert en.e_aniversario(bissexto, date(2028, 2, 29).toordinal())
+    assert not en.e_aniversario(bissexto, date(2028, 2, 28).toordinal())
+
+
+def test_dias_fora_e_instalado_aproximado():
+    assert en.dias_fora(0, DIA0) == 0                     # nunca abriu
+    assert en.dias_fora(DIA0 - 15, DIA0) == 15
+    assert en.dias_fora(DIA0, DIA0) == 0
+    assert en.dia_instalado_aproximado(DIA0, 0) == 0      # sem histórico: sem data
+    assert en.dia_instalado_aproximado(DIA0, 30) == DIA0 - 29

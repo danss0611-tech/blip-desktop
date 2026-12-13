@@ -672,3 +672,17 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   do vizinho (`definir_area`), ~3 s por monitor com a largura de cada um. No último o avião
   desce, ele pula fora perto do chão e o avião segue e sai. — Custo se errado: monitores com
   alturas muito diferentes fazem o avião mudar de altura na junta (limitado à área nova).
+- **Dias fora pelo `ultimo_dia` lido ao abrir o app**, antes do primeiro quadro (a `Memoria`
+  conta o dia de hoje logo no primeiro `tick`, antes da entrada ser escolhida). Se a última
+  abertura foi caixa (versão nova), o correio daquela vez se perde: na abertura seguinte os dias
+  fora já são poucos. — Custo se errado: raro (atualização e 14 dias fora na mesma volta).
+- **Aniversário: o dia da primeira vez vai para `config.dia_instalado`** no fim dela. Quem já
+  usava ganha uma data aproximada: hoje menos os dias de convivência da `Memoria` (um por dia
+  aberto), que é a data mais recente possível da primeira vez; sem nenhum dia contado, fica sem
+  data (sem aniversário). Uma vez no dia (o histórico das entradas diz se já saiu hoje).
+  Instalado num 29/2, o aniversário dos anos sem 29 é no 28/2. Não há chapéu de aniversário na
+  coleção: sai só a caixa e a fala (`entrada_aniversario`). — Custo se errado: o aniversário
+  aproximado cai alguns dias depois do de verdade para quem pulou dias sem abrir.
+- **A fala da caixa de ocasião é ligação no `Comportamento`** (um campo e duas linhas no
+  `abrir` e na saída da caixa), com a tabela `FALA_DA_CAIXA` em `cenas_entrada.py`: a caixa e a
+  saída dela já moram lá, e extrair a caixa inteira é refatoração à parte.

@@ -83,7 +83,10 @@ ESPECIAIS = (
 )
 OCASIOES = (
     Entrada("caixa_versao", "ocasiao"),         # voltou de uma atualização (a fala `atualizou`)
+    Entrada("caixa_correio", "ocasiao"),        # 14+ dias sem abrir: chega pelo correio
+    Entrada("caixa_aniversario", "ocasiao"),    # 1 ano (e cada ano) da primeira vez
 )
+CORREIO_DIAS = 14
 TABELA: tuple[Entrada, ...] = NORMAIS + ESPECIAIS + OCASIOES
 # fora da tabela (não são sorteadas): o tipo de cada uma para o histórico
 TIPOS_FORA = {"aparecer": "quieto", "rapida": "normal", "primeira_vez": "primeira"}
@@ -117,6 +120,34 @@ def liberados() -> frozenset:
     (plano de continuidade, Task 4): até ela existir, todos os itens do inventário."""
     from .aderecos import FABRICAS
     return frozenset(FABRICAS)
+
+
+def dias_fora(ultimo_dia: int, hoje: int) -> int:
+    """Dias desde a última abertura (`ultimo_dia` da `Memoria`, lido antes de contar hoje);
+    0 se nunca abriu."""
+    return max(0, hoje - ultimo_dia) if ultimo_dia > 0 else 0
+
+
+def e_aniversario(dia_instalado: int, hoje: int) -> bool:
+    """Hoje faz 1 ano (ou mais, ano cheio) da primeira vez. Instalado num 29 de fevereiro,
+    o aniversário dos anos sem 29 é no 28. Sem a data (0), nunca."""
+    if dia_instalado <= 0 or hoje <= dia_instalado:
+        return False
+    from datetime import date
+    d0, d = date.fromordinal(dia_instalado), date.fromordinal(hoje)
+    if d.year <= d0.year:
+        return False
+    if (d0.month, d0.day) == (2, 29):
+        bissexto = d.year % 4 == 0 and (d.year % 100 != 0 or d.year % 400 == 0)
+        return (d.month, d.day) == ((2, 29) if bissexto else (2, 28))
+    return (d.month, d.day) == (d0.month, d0.day)
+
+
+def dia_instalado_aproximado(hoje: int, dias: int) -> int:
+    """Para quem já usava antes de gravar o dia da primeira vez: com `dias` de convivência (a
+    `Memoria` conta um por dia aberto), a primeira vez foi no máximo `dias - 1` dias atrás.
+    Sem nenhum dia contado, sem data (0)."""
+    return hoje - (dias - 1) if dias > 0 else 0
 
 
 def _inteiro(v) -> bool:
@@ -222,9 +253,9 @@ class Entradas:
         if ident == "caixa_versao":
             return ctx.versao_nova
         if ident == "caixa_correio":
-            return ctx.dias_fora >= 14
-        if ident == "caixa_aniversario":
-            return ctx.aniversario
+            return ctx.dias_fora >= CORREIO_DIAS
+        if ident == "caixa_aniversario":                  # uma vez no dia
+            return ctx.aniversario and [ident, ctx.dia] not in self._d["hist"]
         return False
 
     def _especiais_hoje(self, dia: int) -> int:

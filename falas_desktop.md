@@ -65,6 +65,8 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_pipa` | ao abrir, entrada especial `pipa` (2 em 3), de manhã ou à tarde: desceu pendurado na pipa, caiu de cara no chão (cara de erro rápida), levantou e a pipa sumiu; parado no chão, mãos vazias, cara `normal` |
 | `entrada_balao` | ao abrir, entrada especial `balao` (1 em 2, pensamento): desceu devagar segurando o balão, pousou e soltou; parado no chão olhando o balão subir (ele some pelo alto logo depois), mãos vazias, cara `normal` |
 | `entrada_aviao` | ao abrir, entrada especial `aviao` (1 em 2, pensamento curto, sem grito): sentado dentro do avião de papel gigante, ainda no ar, atravessando a tela, cara `encantado`, olhando para a frente. Logo depois ele pula fora perto do chão e o avião segue |
+| `entrada_correio` | ao abrir depois de 14+ dias sem abrir (ocasião `caixa_correio`): acabou de pular da caixa que caiu do alto, no ar ou pousando, cara `surpreso` passando. Estranhar pode, cobrar não: nada de contar os dias nem acusar a ausência |
+| `entrada_aniversario` | ao abrir no dia em que faz 1 ano (ou mais) da primeira vez (ocasião `caixa_aniversario`): acabou de pular da caixa, cara `surpreso` passando. Sem contar os anos (pode ser o segundo); sem chapéu prometido |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -806,6 +808,70 @@ pra esse mundo.~
 ```text
 ~Ninguém pediu.|
 Vim assim mesmo.~
+```
+
+## entrada_correio
+
+```text
+Chegou encomenda.|
+Era eu.
+```
+
+```text
+Me mandaram pelo correio.|
+Frágil, ainda bem.
+```
+
+```text
+Entrega especial.|
+Assina aí.
+```
+
+```text
+Fiquei um tempão na caixa.|
+Tudo certo.
+```
+
+```text
+Correio demorou, hein.|
+Não é com você.
+```
+
+```text
+Voltei despachado.|
+Sem amassar.
+```
+
+## entrada_aniversario
+
+```text
+Faz um ano que eu cheguei.|
+Nesta caixa mesmo.
+```
+
+```text
+Aniversário de chegada.|
+Trouxe a caixa de lembrança.
+```
+
+```text
+Hoje é o dia que eu cheguei.|
+Anota.
+```
+
+```text
+Mais um ano aqui.|
+Ninguém me devolveu.
+```
+
+```text
+Data importante.|
+Pra mim.
+```
+
+```text
+Cheguei de novo.|
+Pra comemorar.
 ```
 
 ## atualizacao_achou

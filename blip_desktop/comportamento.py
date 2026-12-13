@@ -277,6 +277,7 @@ class Comportamento:
         self.guardado = False                   # o dono escondeu pelo atalho (fica como na tela cheia)
         self._espiada = 0.0
         self.caixa: Caixa | None = None
+        self._fala_caixa: str | None = None       # a fala ao sair da caixa de ocasião (cenas_entrada)
         self.primeira: PrimeiraVez | None = None    # a primeira vez (primeira_vez.py); None depois
         self._primeira_feita = False
         self.versao = VersaoNova()                  # atualização: o app informa a fase; a cena encena
@@ -2049,6 +2050,7 @@ class Comportamento:
         caixa continua a da ocasião (versão nova)."""
         if entrada.startswith("caixa"):
             self.abrir_caixa()
+            self._fala_caixa = _cenas_entrada.FALA_DA_CAIXA.get(entrada)
             return
         self.caixa = None
         self.diretora.cancelar("entrada")
@@ -2094,9 +2096,10 @@ class Comportamento:
             self.animador.pular()
             self._reagir(Humor.SURPRESO, 0.6)
             anuncio = self.versao.pegar_anuncio()
+            fala, self._fala_caixa = self._fala_caixa, None
             if anuncio is not None:
                 self.dizer(anuncio)
-            elif not self.dizer("caixa"):
+            elif not ((fala and self.dizer(fala)) or self.dizer("caixa")):
                 self.dizer("abrir")
         if cx.acabou:
             self.caixa = None
