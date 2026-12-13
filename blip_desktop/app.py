@@ -21,7 +21,7 @@ from .colecao import Colecao
 from .comportamento import Comportamento
 from . import opcoes, registro, textos
 from .janela_opcoes import JanelaOpcoes
-from .janela_primeira_vez import JanelaPrimeiraVez
+from .janela_projecao import JanelaProjecao
 from .textos import t
 from .atalho_win import AtalhoWin
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
@@ -147,6 +147,20 @@ def abrir_do_dia(comp: Comportamento, cfg, caminho: str, agora: datetime, monito
     return ident
 
 
+def terminar_primeira_vez(comp: Comportamento, cfg, caminho: str, agora: datetime, monitores: int) -> None:
+    """A primeira vez acabou (ele acordou): só aqui grava `primeira_vez_feita`. Fechar no meio
+    não grava: a próxima abertura começa de novo. Entra no histórico como uma entrada, para o
+    `acordar` não vir logo depois (seria repetir o que ele acabou de fazer)."""
+    cfg.primeira_vez_feita = True
+    ent = _entradas.Entradas(comp.rng, cfg.entradas)
+    ent.registrar("primeira_vez", contexto_entrada(cfg, agora, monitores, False, False))
+    cfg.entradas = ent.dados()
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass
+
+
 class Motor(QObject):
     """Relógio do app: a cada quadro lê o cursor, roda o comportamento e
     entrega a saída às janelas. dt real (QElapsedTimer), 30 q/s em repouso,
@@ -197,6 +211,8 @@ class Motor(QObject):
         self.tema_balao = "auto"                         # opção: auto, escuro ou claro
         self._windows_claro: bool | None = None
         self._t_tema: float | None = None                # última leitura do tema do Windows
+        self.projecao: JanelaProjecao | None = None      # a primeira vez (só enquanto ela dura)
+        self.ao_primeira_feita = None                    # () -> None: grava que a primeira vez acabou
         self._abertura = None                            # () -> None: a entrada, depois de ler
         self._abertura_t0 = 0.0
         self._lidos: set[str] = set()
@@ -295,6 +311,8 @@ class Motor(QObject):
         self._aplicar_manchas(s)
         self._aplicar_linhas(s)
         self._aplicar_caixa(s, area)
+        if self.projecao is not None:                   # em tela cheia, a projeção também some
+            self.projecao.aplicar(None if s.escondido else comp.primeira, comp.cabeca(), _tupla(area), dt)
         cab = QRect(*(round(v) for v in comp.cabeca()))
         pedido = None
         for aviso in comp.avisos():
@@ -302,6 +320,14 @@ class Motor(QObject):
                 self._mandar(*aviso[1:])
             elif aviso[0] == "menu":
                 pedido = aviso[1:]
+            elif aviso[0] == "primeira_feita":
+                if self.ao_primeira_feita is not None:
+                    self.ao_primeira_feita()
+                if self.projecao is not None:
+                    self.projecao.aplicar(None, comp.cabeca(), _tupla(area), dt)
+                    self.projecao.feixe.deleteLater()
+                    self.projecao.deleteLater()
+                    self.projecao = None
         self._passo_form(cab, area, pedido)
         inv = self._inventario
         if inv.aberto:
@@ -778,19 +804,15 @@ def main() -> int:
     app.atalho, app.opcoes = atalho, janela_opcoes
     app.aboutToQuit.connect(lambda: ligar_rede(False))
     app.aboutToQuit.connect(lambda: _guardar_chapeus(caminho, cfg, comp))
-    if not cfg.primeira_vez_feita:
-
-        def terminou() -> None:
-            cfg.primeira_vez_feita = True
-            try:
-                salvar_config(caminho, cfg)
-            except OSError:
-                pass
-        app.primeira = JanelaPrimeiraVez(cfg, aplicador.mudar, terminou)
-        app.primeira.abrir()
-    motor.abrir_quando_ler(lambda: abrir_do_dia(
-        comp, cfg, caminho, datetime.now(), len(app.screens()), versao_nova=bool(nova or falhou),
-        quieto=quieto_agora(comp)))                     # cada dia ele chega de um jeito
+    if not cfg.primeira_vez_feita:                      # chega desligado numa caixa; liga no clique
+        motor.projecao = JanelaProjecao(cfg, aplicador.mudar)
+        motor.ao_primeira_feita = lambda: terminar_primeira_vez(comp, cfg, caminho, datetime.now(),
+                                                                len(app.screens()))
+        motor.abrir_quando_ler(comp.iniciar_primeira_vez)
+    else:
+        motor.abrir_quando_ler(lambda: abrir_do_dia(
+            comp, cfg, caminho, datetime.now(), len(app.screens()), versao_nova=bool(nova or falhou),
+            quieto=quieto_agora(comp)))                 # cada dia ele chega de um jeito
     motor.quadro()
     app.motor = motor
     return app.exec()

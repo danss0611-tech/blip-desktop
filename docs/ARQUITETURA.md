@@ -74,8 +74,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `atualizacao.py` (GitHub).
 - **Textos**: falas em `falas_desktop.md`; textos da interface em `blip_desktop/textos/pt-BR.json`
   (`textos.t("chave")`). Idioma novo é um JSON com as mesmas chaves.
-- **Janelas de opções**: `janela_opcoes.py` (montada da tabela `opcoes.OPCOES`) e
-  `janela_primeira_vez.py`.
+- **Janelas de opções**: `janela_opcoes.py` (montada da tabela `opcoes.OPCOES`) e, na primeira
+  vez, `janela_projecao.py` (o painel de luz que ele projeta: logo de `desenho_logo.py`,
+  apresentação e configurações; quem manda é `primeira_vez.py`).
 - **Erros**: `registro.py` (log em `%APPDATA%\BlipDesktop\logs`).
 
 ## Ferramentas e receitas

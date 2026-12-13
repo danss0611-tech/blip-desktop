@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (QComboBox, QDateEdit, QGridLayout, QHBoxLayout, Q
 from blip_desktop import app as app_mod  # noqa: E402
 from blip_desktop import chapeus as _chapeus  # noqa: E402
 from blip_desktop import config as config_mod  # noqa: E402
+from blip_desktop import entradas as _entradas  # noqa: E402
 from blip_desktop.datas import DATAS  # noqa: E402
 from blip_desktop.diretor import Evento  # noqa: E402
 from blip_desktop.rosto import Humor  # noqa: E402
@@ -319,7 +320,15 @@ class Painel(QWidget):
             _botao("Chegou aviãozinho", lambda: self._chegou("aviao")),
             _botao("Fingir atualização", self.fingir_atualizacao),
             _botao("Já atualizei (fala)", lambda: c.anunciar_versao("9.9.9", False)),
+            _botao("Rever a primeira vez", self.rever_primeira),
         ], 3))
+        h = QHBoxLayout()
+        self.entrada = QComboBox()
+        self.entrada.addItems([e.id for e in _entradas.TABELA] + list(_entradas.TIPOS_FORA)[:2])
+        h.addWidget(QLabel("<b>Entrada</b>"))
+        h.addWidget(self.entrada, 1)
+        h.addWidget(_botao("Forçar entrada", self.forcar_entrada))
+        lay.addLayout(h)
         lay.addWidget(QLabel("<b>Data fingida</b> (datas especiais, troca do dia, rotina)"))
         h = QHBoxLayout()
         self.data = QDateEdit(date.today())
@@ -342,6 +351,21 @@ class Painel(QWidget):
         lay.addWidget(_grade(atalhos, 3))
         lay.addStretch(1)
         return w
+
+    def rever_primeira(self) -> None:
+        """A primeira vez de novo, do começo (a caixa cai, ele desligado). As escolhas da projeção
+        não gravam nada e o fim não marca a config (é só para ver)."""
+        from blip_desktop.janela_projecao import JanelaProjecao
+        m = self.motor
+        if m.projecao is None:
+            m.projecao = JanelaProjecao(config_mod.Config(), lambda campo, valor: None)
+        m.ao_primeira_feita = None
+        self.comp.iniciar_primeira_vez()
+
+    def forcar_entrada(self) -> None:
+        """Esconde e chega com a entrada escolhida (sem passar pelo sorteio nem gravar)."""
+        self.comp.esperar_abertura()
+        self.comp.abrir(self.entrada.currentText())
 
     def _chegou(self, tipo: str, presente: int | None = None) -> None:
         itens = [{"tipo": "papel", "texto": "Oi! Carta de teste do menu admin."}]

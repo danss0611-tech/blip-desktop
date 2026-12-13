@@ -593,7 +593,12 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   `esperando`); antes de acordar ele não fala nada (o `dizer` recusa) — quem fala é a projeção.
 - **O app só troca a janela antiga pela primeira vez nova na Task 6**: até lá a
   `JanelaPrimeiraVez` continua sendo o que o app abre, para nunca haver um commit em que a
-  primeira vez para no meio (sem a projeção, ele ligaria e não teria onde configurar).
+  primeira vez para no meio (sem a projeção, ele ligaria e não teria onde configurar). Na Task 6 a janela antiga saiu (os testes dela viraram os da projeção).
+- **A primeira vez também espera a primeira leitura de tela e sinais** (o mesmo
+  `abrir_quando_ler` das entradas), senão a caixa cairia em cima de um jogo em tela cheia antes
+  de o app saber. Em tela cheia no meio, a projeção some junto com ele.
+- **"Rever a primeira vez" no admin não grava nada**: projeção com config de mentira e sem
+  marcar `primeira_vez_feita` (é só para ver). "Forçar entrada" também não passa pelo sorteio.
 - **A projeção são duas janelas**: o painel (pega clique e foco: é o objeto, a pessoa acabou de
   ligá-lo) e o feixe, numa janelinha `WindowTransparentForInput` — o feixe nunca pega clique no
   que está atrás. Cada página tem a sua altura (o painel da logo é baixo; o das opções cabe

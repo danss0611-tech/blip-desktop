@@ -258,3 +258,66 @@ def test_clique_na_cabeca_liga_e_o_fim_tira_ele_da_caixa(falas):
     for _ in range(round(6 / DT)):
         c.tick(DT, None)
     assert c.caixa is None
+
+
+def ate_as_opcoes(c):
+    chegar_desligado(c)
+    c.ligar_blip()
+    for _ in range(round(2 / DT)):
+        c.tick(DT, None)
+    c.primeira.pular()
+    c.primeira.pular()
+    assert c.primeira.estado == "opcoes"
+
+
+def test_projetando_nada_de_cena_fala_ou_sono_e_nada_gravado(falas):
+    c = criar(falas)
+    ditos, iniciadas, avisos = [], [], []
+    falar, iniciar = c._falar, c.diretora.iniciar
+    c._falar = lambda f: (ditos.append(f.gatilho), falar(f))
+    c.diretora.iniciar = lambda ev, a: (iniciadas.append(ev), iniciar(ev, a))[1]
+    ate_as_opcoes(c)
+    for _ in range(round(300 / DT)):                     # 5 min lendo as opções
+        c.tick(DT, None, hora=14)
+        avisos += c.avisos()
+    assert ditos == [] and iniciadas == [] and c._sono == "acordado"
+    assert ("primeira_feita",) not in avisos             # fechar aqui: nada gravado
+    assert c.caixa is not None and c.primeira.estado == "opcoes"
+
+
+def test_depois_do_feito_o_diretor_volta(falas):
+    c = criar(falas)
+    c.silenciado = True
+    ate_as_opcoes(c)
+    c.primeira.pronto()
+    for _ in range(round(15 / DT)):
+        c.tick(DT, None, hora=14)
+    assert c.primeira is None and c._chegada is None
+    iniciadas = []
+    iniciar = c.diretora.iniciar
+    c.diretora.iniciar = lambda ev, a: (iniciadas.append(ev), iniciar(ev, a))[1]
+    for _ in range(round(900 / DT)):
+        c.tick(DT, (900.0, 500.0), hora=14)
+    assert iniciadas
+
+
+def test_acordou_e_disse_a_fala_dele(falas):
+    c = criar(falas, semente=2)
+    ditos = []
+    falar = c._falar
+    c._falar = lambda f: (ditos.append(f.gatilho), falar(f))
+    ate_as_opcoes(c)
+    c.primeira.pronto()
+    for _ in range(round(15 / DT)):
+        c.tick(DT, None)
+    assert ditos == ["primeira_acordou"]
+
+
+def test_sem_a_cena_de_acordar_ele_nao_fica_preso(falas):
+    c = criar(falas)
+    ate_as_opcoes(c)
+    c.diretora.iniciar = lambda ev, a: False
+    c.primeira.pronto()
+    for _ in range(round(3 / DT)):
+        c.tick(DT, None)
+    assert c.primeira is None and c._chegada is None

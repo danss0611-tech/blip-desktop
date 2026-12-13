@@ -2000,7 +2000,7 @@ class Comportamento:
                 self.animador.olhar_para(0.0, -1.0, 60.0)  # olha o painel que projetou
             elif aviso == "acordar":
                 self._sair_da_caixa()
-        if p.estado == "acordando" and self.diretora.ativa is None and self._chegada == "primeira_cena":
+        if p.estado == "acordando" and self.diretora.ativa is None and self._chegada in ("primeira_cena", None):
             p.terminar()
             self._chegada = None
             self._primeira_feita = True

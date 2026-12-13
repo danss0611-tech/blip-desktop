@@ -321,3 +321,19 @@ def test_sem_procurar_versao_o_atualizador_nao_procura_sozinho():
     motor.procurar_versao = True
     motor._passo_atualizacao()
     assert procuras == ["1.0.0", "1.0.0"]
+
+
+def test_primeira_vez_grava_so_no_fim_e_amanha_nao_e_acordar(tmp_path):
+    from datetime import datetime, timedelta
+    from blip_desktop.config import Config, carregar_config
+    caminho = str(tmp_path / "c.json")
+    for semente in range(1, 9):
+        cfg = Config()
+        comp = _comp()
+        comp.rng.seed(semente)
+        dia = datetime(2026, 12, 14, 9, 0)
+        A.terminar_primeira_vez(comp, cfg, caminho, dia, 1)
+        c = carregar_config(caminho)
+        assert c.primeira_vez_feita and c.entradas["hist"][-1][0] == "primeira_vez"
+        ident = A.abrir_do_dia(comp, cfg, caminho, dia + timedelta(days=1), 1, versao_nova=False, quieto=False)
+        assert ident != "acordar"
