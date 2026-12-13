@@ -14,6 +14,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from . import rabisco
+from .balao import paleta
 from .desenho_aderecos import PALETA_TINTA
 
 FUNDO = QColor(250, 250, 244)
@@ -153,7 +154,9 @@ class PainelRabisco(QWidget):
     def _marcar(self) -> None:
         for i, b in enumerate(self._cores):
             rgb = b.property("rgb")
-            borda = "2px solid rgba(255, 255, 255, 220)" if i == self.cor else "1px solid rgba(255, 255, 255, 40)"
+            ti = paleta().tinta                      # branco no balão escuro, preto no claro
+            borda = (f"2px solid rgba({ti[0]}, {ti[1]}, {ti[2]}, 220)" if i == self.cor
+                     else f"1px solid rgba({ti[0]}, {ti[1]}, {ti[2]}, 40)")
             if rgb:
                 b.setStyleSheet(f"QPushButton {{ background: rgb({rgb[0]}, {rgb[1]}, {rgb[2]}); "
                                 f"border: {borda}; border-radius: 11px; padding: 0; }}")

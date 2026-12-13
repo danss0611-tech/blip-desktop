@@ -35,8 +35,9 @@ Antes de fazer uma cena, fala, item ou reação, responder **sim** às quatro:
   dele, preferir extrair essa parte antes.
 - Extrair/refatorar **sem mudar comportamento**, um pedaço por vez, suíte verde a cada passo.
 - Item novo do inventário: classe em `aderecos.py` + linha em `FABRICAS`, nome em
-  `textos/pt-BR.json` (`item.<nome>`), desenho em `desenho_aderecos.py`, falas em
-  `falas_desktop.md`, e no `correio.OBJETOS` se puder ir na carta.
+  `textos/pt-BR.json` (`item.<nome>`), desenho em `desenho_aderecos.py` (o desenho segue
+  `docs/estilo-visual.md` e tem `PEGA` se vai na mão), falas em `falas_desktop.md`, e no
+  `correio.OBJETOS` se puder ir na carta.
 - Código específico da Steam (Steamworks, nuvem) fica atrás de uma interface, como a `ponte`:
   a build sem Steam tem que continuar rodando.
 
@@ -58,8 +59,8 @@ cena) tem que garantir que as quatro coisas batem:
    mostra ele bebendo, nada de "eu não bebo"; se ele está no ar, nada de "pousei".
 2. **Fala × cara.** A marca `[nome]` combina com o sentido da frase e com a cara que o código já
    pôs no gatilho (ver o `_reagir`/`expressao` antes do `dizer`). Ex.: em `tonto` o código põe
-   `confuso`, então nenhuma fala ali termina `[feliz]`. Fala sem marca herda a cara da cena:
-   conferir se essa cara serve para o texto.
+   a cara de espiral (`Humor.ERRO`), então nenhuma fala ali termina `[feliz]`. Fala sem marca
+   herda a cara da cena: conferir se essa cara serve para o texto.
 3. **Fala × ambiente.** Não afirma nada sobre o mundo que possa estar falso na tela: objeto que
    não está lá, chapéu que ele pode não estar usando, hora, vapor, chão/janela. Se a fala só
    vale num estado, ela vai para um gatilho só desse estado (ou o estado entra no código),

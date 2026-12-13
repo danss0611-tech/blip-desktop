@@ -5,24 +5,32 @@ cabeça: a aba do chapéu em y = 0 e o resto para cima (y negativo). A cabeça t
 de largura; os chapéus têm de 12 a 18 u de largura e de 5 a 10 u de altura.
 `CAIXA[id]` é o retângulo (x, y, w, h) do chapéu na mesma origem.
 
-Todos seguem a mesma luz (de cima, um pouco da esquerda): degradê do claro para o escuro,
-um brilho curvo no alto e uma sombra suave embaixo, onde o chapéu encosta na cabeça.
+Todos seguem o guia (`docs/estilo-visual.md`, `estilo.py`), o mesmo do corpo: contorno
+`LINHA` por fora de cada peça, na cor do contorno do Blip; cada área com a cor base e um
+tom de `sombra` embaixo e à direita (luz de cima, um pouco da esquerda); detalhe de dentro
+com `LINHA_DETALHE`. A coroa tem o único ponto de brilho.
 """
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import (QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen,
-                           QPolygonF, QRadialGradient)
+from PySide6.QtGui import QPainter, QPainterPath
 
-COR_CONTORNO = (52, 58, 74)
-COR_VERMELHO, COR_BRANCO = (226, 84, 70), (250, 246, 240)
-COR_CONE, COR_CONE_FAIXA = (190, 120, 230), (250, 208, 76)
-COR_BONE, COR_BONE_ABA = (70, 110, 190), (50, 82, 150)
-COR_TOUCA, COR_TOUCA_FAIXA = (110, 100, 200), (190, 184, 240)
-COR_OURO, COR_OURO_ESC, COR_JOIA = (250, 208, 76), (214, 160, 40), (226, 84, 70)
-COR_JOIA_B = (84, 160, 236)
+from .desenho_estilo import (caneta as _caneta, cor as _cor, curva as _curva, detalhe as _detalhe,
+                             lua as _lua, lw as _lw, peca as _peca, poligono as _poligono)
+from .estilo import BRILHO, COR_CONTORNO, LINHA_DETALHE, PALETA, sombra
+
+COR_VERMELHO, COR_BRANCO = PALETA["coral"], PALETA["papel"]
+COR_CONE, COR_CONE_FAIXA = PALETA["roxo"], PALETA["amarelo"]
+# boné e touca são escuros de propósito (contraste com o aro claro da cabeça): a base é a
+# sombra de uma cor da paleta, e a aba do boné, embaixo da cúpula, mais um tom
+COR_BONE = sombra(PALETA["azul"])
+COR_BONE_ABA = sombra(COR_BONE)
+COR_TOUCA, COR_TOUCA_FAIXA = sombra(PALETA["roxo"]), PALETA["roxo"]
+COR_OURO, COR_JOIA, COR_JOIA_B = PALETA["amarelo"], PALETA["coral"], PALETA["azul"]
+COR_OURO_ESC = sombra(COR_OURO)
 
 CAIXA: dict[str, tuple[float, float, float, float]] = {
     "gorro_natal": (-7.8, -9.0, 16.9, 9.6),
@@ -32,84 +40,13 @@ CAIXA: dict[str, tuple[float, float, float, float]] = {
     "coroa": (-7.2, -9.2, 14.4, 9.6),
 }
 
-CONTORNO_L = 0.5
+FRANJA_L = 0.42          # as tirinhas de papel na ponta do cone: o traço é a própria forma
+
+# As formas não mudam de um quadro para o outro (só a escala do pintor): as funções `_formas_*`
+# montam cada uma uma vez (unir e subtrair caminhos é o que pesa) e o desenho só pinta.
 
 
-# ------------------------------------------------------------------ cores e pincéis
-def _cor(rgb, alfa: float = 1.0) -> QColor:
-    c = QColor(*rgb)
-    c.setAlphaF(max(0.0, min(1.0, alfa)))
-    return c
-
-
-def _tom(rgb, f: float) -> tuple[int, int, int]:
-    """f > 0 clareia (para o branco), f < 0 escurece (para um azul bem escuro, não o preto)."""
-    alvo = (255, 255, 255) if f > 0 else (24, 22, 48)
-    f = min(1.0, abs(f))
-    return tuple(round(c + (a - c) * f) for c, a in zip(rgb, alvo))
-
-
-def _caneta(rgb=COR_CONTORNO, largura: float = CONTORNO_L, alfa: float = 1.0) -> QPen:
-    return QPen(_cor(rgb, alfa), largura, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
-                Qt.PenJoinStyle.RoundJoin)
-
-
-def _vertical(rgb, y0: float, y1: float, claro: float = 0.28, escuro: float = 0.22) -> QBrush:
-    """Degradê de cima (claro) para baixo (escuro)."""
-    g = QLinearGradient(QPointF(0, y0), QPointF(0, y1))
-    g.setColorAt(0.0, _cor(_tom(rgb, claro)))
-    g.setColorAt(0.45, _cor(rgb))
-    g.setColorAt(1.0, _cor(_tom(rgb, -escuro)))
-    return QBrush(g)
-
-
-def _redondo(rgb, cx: float, cy: float, r: float) -> QBrush:
-    """Volume de bolinha: luz no alto à esquerda."""
-    g = QRadialGradient(QPointF(cx - 0.35 * r, cy - 0.4 * r), 1.35 * r)
-    g.setColorAt(0.0, _cor(_tom(rgb, 0.55)))
-    g.setColorAt(0.5, _cor(rgb))
-    g.setColorAt(1.0, _cor(_tom(rgb, -0.25)))
-    return QBrush(g)
-
-
-def _pintar(p: QPainter, forma: QPainterPath, pincel: QBrush, contorno: bool = True) -> None:
-    p.setBrush(pincel)
-    p.setPen(_caneta() if contorno else Qt.PenStyle.NoPen)
-    p.drawPath(forma)
-
-
-def _sombra_embaixo(p: QPainter, forma: QPainterPath, y0: float, y1: float, alfa: float = 0.35) -> None:
-    """Escurece a parte de baixo da forma (onde ela encosta)."""
-    g = QLinearGradient(QPointF(0, y0), QPointF(0, y1))
-    g.setColorAt(0.0, _cor((20, 18, 40), 0.0))
-    g.setColorAt(1.0, _cor((20, 18, 40), alfa))
-    p.save()
-    p.setClipPath(forma, Qt.ClipOperation.IntersectClip)
-    p.fillRect(forma.boundingRect().adjusted(-1, -1, 1, 1), QBrush(g))
-    p.restore()
-
-
-def _brilho(p: QPainter, caminho: QPainterPath, largura: float = 0.9, alfa: float = 0.55,
-            dentro: QPainterPath | None = None) -> None:
-    """Risco de luz; com `dentro`, não sai da forma."""
-    p.save()
-    if dentro is not None:
-        p.setClipPath(dentro, Qt.ClipOperation.IntersectClip)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta((255, 255, 255), largura, alfa))
-    p.drawPath(caminho)
-    p.restore()
-
-
-def _curva(*pts) -> QPainterPath:
-    """Caminho por pontos: o primeiro, depois trincas (c1, c2, fim) de Bézier."""
-    c = QPainterPath(QPointF(*pts[0]))
-    resto = pts[1:]
-    for i in range(0, len(resto) - 2, 3):
-        c.cubicTo(QPointF(*resto[i]), QPointF(*resto[i + 1]), QPointF(*resto[i + 2]))
-    return c
-
-
+@lru_cache(maxsize=None)
 def _pelucia(cx: float, cy: float, w: float, h: float, bolhas: int) -> QPainterPath:
     """Faixa fofa (barra de pelúcia): um retângulo arredondado com a borda em ondinhas."""
     r = h / 2
@@ -125,7 +62,8 @@ def _pelucia(cx: float, cy: float, w: float, h: float, bolhas: int) -> QPainterP
     return caminho
 
 
-def _pompom(p: QPainter, x: float, y: float, r: float, rgb=COR_BRANCO, fofo: bool = True) -> None:
+@lru_cache(maxsize=None)
+def _forma_pompom(x: float, y: float, r: float, fofo: bool) -> tuple[QPainterPath, QPainterPath]:
     if fofo:                                   # borda em tufinhos
         forma = QPainterPath()
         forma.addEllipse(QPointF(x, y), r * 0.82, r * 0.82)
@@ -138,126 +76,105 @@ def _pompom(p: QPainter, x: float, y: float, r: float, rgb=COR_BRANCO, fofo: boo
     else:
         forma = QPainterPath()
         forma.addEllipse(QPointF(x, y), r, r)
-    _pintar(p, forma, _redondo(rgb, x, y, r))
-    _brilho(p, _curva((x - 0.55 * r, y - 0.05 * r), (x - 0.55 * r, y - 0.45 * r),
-                      (x - 0.25 * r, y - 0.62 * r), (x + 0.05 * r, y - 0.6 * r)),
-            largura=0.32 * r + 0.2, alfa=0.7)
+    return forma, _lua(forma, 0.35 * r, 0.35 * r)
 
 
-def _poligono(*pts) -> QPainterPath:
-    c = QPainterPath()
-    c.addPolygon(QPolygonF([QPointF(x, y) for x, y in pts]))
-    c.closeSubpath()
-    return c
-
-
-def _sombra_contato(p: QPainter, w: float) -> None:
-    """Sombrinha do chapéu na cabeça, logo abaixo da aba."""
-    g = QRadialGradient(QPointF(0, 0.15), w / 2)
-    g.setColorAt(0.0, _cor((0, 0, 0), 0.22))
-    g.setColorAt(1.0, _cor((0, 0, 0), 0.0))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QBrush(g))
-    p.save()
-    p.scale(1.0, 0.16)
-    p.drawEllipse(QPointF(0, 0.6), w / 2, w / 2)
-    p.restore()
+def _pompom(p: QPainter, x: float, y: float, r: float, rgb=COR_BRANCO, fofo: bool = True) -> None:
+    forma, sombra_forma = _forma_pompom(x, y, r, fofo)
+    _peca(p, forma, rgb, sombra_forma)
 
 
 # ------------------------------------------------------------------ os chapéus
-def _gorro_natal(p: QPainter) -> None:
-    _sombra_contato(p, 14.0)
+@lru_cache(maxsize=None)
+def _formas_gorro():
     corpo = _curva((-6.2, -1.2),
                    (-6.6, -6.2), (-2.6, -8.9), (1.2, -8.0),
                    (4.2, -7.5), (6.1, -5.8), (6.9, -3.6),        # a ponta cai de lado
                    (6.4, -2.6), (6.3, -1.8), (6.2, -1.2))
     corpo.closeSubpath()
-    _pintar(p, corpo, _vertical(COR_VERMELHO, -8.9, -1.0, 0.22, 0.28))
-    _sombra_embaixo(p, corpo, -5.0, -1.2, 0.25)
-    # dobra do tecido
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta(_tom(COR_VERMELHO, -0.35), 0.45, 0.8))
-    p.drawPath(_curva((1.6, -6.6), (3.4, -6.2), (4.8, -5.0), (5.6, -3.6)))
-    _brilho(p, _curva((-4.8, -3.6), (-4.8, -5.8), (-3.0, -7.5), (-0.6, -7.8)), 0.85, 0.5, corpo)
+    dobra = _curva((1.6, -6.6), (3.4, -6.2), (4.8, -5.0), (5.6, -3.6))
     barra = _pelucia(0.0, -1.15, 14.6, 2.9, 8)
-    _pintar(p, barra, _vertical(COR_BRANCO, -2.7, 0.3, 0.1, 0.16))
-    _sombra_embaixo(p, barra, -1.3, 0.3, 0.18)
+    return corpo, _lua(corpo, 1.6, 1.2), dobra, barra, _lua(barra, 0.0, 0.8)
+
+
+def _gorro_natal(p: QPainter) -> None:
+    corpo, sombra_corpo, dobra, barra, sombra_barra = _formas_gorro()
+    _peca(p, corpo, COR_VERMELHO, sombra_corpo)
+    _detalhe(p, dobra, corpo)
+    _peca(p, barra, COR_BRANCO, sombra_barra)
     _pompom(p, 7.0, -3.4, 1.85)
 
 
-def _cone_ano_novo(p: QPainter) -> None:
-    _sombra_contato(p, 11.0)
+@lru_cache(maxsize=None)
+def _formas_cone():
     cone = _curva((-5.0, 0.0), (-3.4, -2.6), (-1.4, -6.0), (-0.3, -8.0),
                   (0.0, -8.4), (0.0, -8.4), (0.3, -8.0),
                   (1.4, -6.0), (3.4, -2.6), (5.0, 0.0))
     cone.cubicTo(QPointF(2.0, 0.8), QPointF(-2.0, 0.8), QPointF(-5.0, 0.0))   # base curva (é redondo)
-    _pintar(p, cone, _vertical(COR_CONE, -8.4, 0.6, 0.25, 0.25), contorno=False)
-    p.save()
-    p.setClipPath(cone, Qt.ClipOperation.IntersectClip)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(_vertical(COR_CONE_FAIXA, -8.4, 0.6, 0.25, 0.2))
+    lado = _poligono((0.9, -9.0), (7.0, -9.0), (7.0, 1.5), (2.2, 1.5))        # o lado direito na sombra
+    faixas = QPainterPath()
     for y in (-1.6, -4.6):                                   # faixas em espiral
         faixa = _curva((-6.5, y + 0.9), (-2.0, y + 0.2), (2.5, y - 1.6), (6.5, y - 2.4))
         faixa.lineTo(6.5, y - 0.9)
         faixa.cubicTo(QPointF(2.5, y - 0.1), QPointF(-2.0, y + 1.7), QPointF(-6.5, y + 2.4))
         faixa.closeSubpath()
-        p.drawPath(faixa)
-    for x, y in ((-2.0, -3.0), (2.3, -5.6), (1.2, -1.2)):    # confetes
-        p.setBrush(_cor(COR_BRANCO, 0.85))
-        p.drawEllipse(QPointF(x, y), 0.42, 0.42)
-    lado = QLinearGradient(QPointF(-5, 0), QPointF(5, 0))    # volume: o lado direito na sombra
-    lado.setColorAt(0.0, _cor((255, 255, 255), 0.12))
-    lado.setColorAt(0.55, _cor((0, 0, 0), 0.0))
-    lado.setColorAt(1.0, _cor((20, 10, 40), 0.3))
-    p.fillRect(QRectF(-6, -9, 12, 10), QBrush(lado))
+        faixas = faixas.united(faixa)
+    return cone, lado, faixas.intersected(cone)
+
+
+def _cone_ano_novo(p: QPainter) -> None:
+    cone, lado, faixas = _formas_cone()
+    _peca(p, cone, COR_CONE, lado)
+    _peca(p, faixas, COR_CONE_FAIXA, lado, contorno=False)
+    p.save()
+    p.setClipPath(cone, Qt.ClipOperation.IntersectClip)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(_cor(COR_BRANCO))
+    for x, y in ((-2.0, -3.0), (2.3, -5.6), (1.2, -1.2)):    # confetes (DETALHE_MIN de diâmetro)
+        p.drawEllipse(QPointF(x, y), 0.6, 0.6)
     p.restore()
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta())
-    p.drawPath(cone)
-    _brilho(p, _curva((-3.0, -1.2), (-2.4, -3.0), (-1.4, -5.2), (-0.7, -6.6)), 0.7, 0.55, cone)
     # franjinha de papel na ponta
-    p.setPen(_caneta(_tom(COR_CONE_FAIXA, -0.15), 0.42))
+    p.setPen(_caneta(COR_OURO_ESC, FRANJA_L))
     for a in (-60, -30, 0, 30, 60):
         r = math.radians(a - 90)
         p.drawLine(QPointF(0.0, -8.5), QPointF(math.cos(r) * 1.5, -8.5 + math.sin(r) * 1.3))
     _pompom(p, 0.0, -8.5, 0.85, COR_CONE_FAIXA, fofo=False)
 
 
+@lru_cache(maxsize=None)
+def _formas_bone():
+    cupula = _curva((-6.6, 0.3), (-6.8, -7.9), (6.8, -7.9), (6.6, 0.3))
+    cupula.cubicTo(QPointF(2.5, 0.8), QPointF(-2.5, 0.8), QPointF(-6.6, 0.3))
+    return cupula, _lua(cupula, 1.6, 1.4)
+
+
 def _bone_cutuque(p: QPainter) -> None:
-    _sombra_contato(p, 13.0)
     # aba para a frente (direita), por baixo da cúpula
     aba = _curva((2.0, -0.6), (4.5, -2.2), (8.6, -1.9), (9.3, -0.6),
                  (9.6, 0.1), (8.0, 0.6), (5.0, 0.4))
     aba.lineTo(2.0, 0.3)
     aba.closeSubpath()
-    _pintar(p, aba, _vertical(COR_BONE_ABA, -2.2, 0.6, 0.18, 0.3))
-    p.setPen(_caneta(_tom(COR_BONE_ABA, 0.35), 0.35, 0.7))                 # pesponto da aba
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.drawPath(_curva((4.6, -1.1), (6.2, -1.6), (8.0, -1.4), (8.7, -0.5)))
-    cupula = _curva((-6.6, 0.3), (-6.8, -7.9), (6.8, -7.9), (6.6, 0.3))
-    cupula.cubicTo(QPointF(2.5, 0.8), QPointF(-2.5, 0.8), QPointF(-6.6, 0.3))
-    _pintar(p, cupula, _vertical(COR_BONE, -7.6, 0.6, 0.3, 0.25))
-    _sombra_embaixo(p, cupula, -2.0, 0.6, 0.25)
-    p.save()                                                                # gomos (costuras)
-    p.setClipPath(cupula, Qt.ClipOperation.IntersectClip)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta(_tom(COR_BONE, -0.3), 0.35, 0.8))
-    for x0 in (-3.4, 3.4):
-        p.drawPath(_curva((0.0, -5.9), (x0 * 0.5, -4.6), (x0, -2.0), (x0 * 1.1, 0.6)))
-    p.restore()
-    _brilho(p, _curva((-5.0, -2.2), (-5.0, -4.6), (-3.4, -6.0), (-1.4, -6.4)), 0.85, 0.45, cupula)
+    _peca(p, aba, COR_BONE_ABA)
+    _detalhe(p, _curva((4.6, -1.1), (6.2, -1.6), (8.0, -1.4), (8.7, -0.5)), aba, PALETA["azul"])   # pesponto
+    cupula, sombra_cupula = _formas_bone()
+    _peca(p, cupula, COR_BONE, sombra_cupula)
+    for x0 in (-3.4, 3.4):                                   # gomos (costuras)
+        _detalhe(p, _curva((0.0, -5.9), (x0 * 0.5, -4.6), (x0, -2.0), (x0 * 1.1, 0.6)), cupula)
     _pompom(p, 0.0, -5.95, 0.85, COR_BONE_ABA, fofo=False)                  # botãozinho
-    # "X" de "não cutuque", num remendo
-    remendo = QPainterPath()
-    remendo.addEllipse(QPointF(0.0, -2.95), 2.25, 2.0)
-    _pintar(p, remendo, _vertical(COR_BRANCO, -5.0, -1.0, 0.0, 0.1), contorno=False)
-    p.setPen(_caneta(COR_VERMELHO, 0.85))
-    p.drawLine(QPointF(-1.0, -3.95), QPointF(1.0, -1.95))
-    p.drawLine(QPointF(-1.0, -1.95), QPointF(1.0, -3.95))
+    # estrelinha clara (o X vermelho lembrava fechar/alerta)
+    pontas = []
+    for k in range(10):
+        r = 2.0 if k % 2 == 0 else 0.85
+        a = math.radians(-90 + 36 * k)
+        pontas.append((math.cos(a) * r, -3.0 + math.sin(a) * r))
+    estrela = _poligono(*pontas)
+    p.setPen(_caneta(COR_CONTORNO, _lw(p, LINHA_DETALHE)))
+    p.setBrush(_cor(COR_BRANCO))
+    p.drawPath(estrela)
 
 
-def _touca(p: QPainter) -> None:
-    _sombra_contato(p, 13.0)
+@lru_cache(maxsize=None)
+def _formas_touca():
     corpo = _curva((-6.4, -1.0),
                    (-6.4, -6.4), (-1.5, -8.6), (1.5, -7.0),
                    (-1.0, -8.2), (-6.0, -8.0), (-8.4, -4.6),         # longa, cai para a esquerda
@@ -265,47 +182,37 @@ def _touca(p: QPainter) -> None:
                    (-7.0, -3.4), (-1.0, -6.0), (3.0, -6.2),
                    (5.5, -5.6), (6.4, -3.0), (6.4, -1.0))
     corpo.closeSubpath()
-    _pintar(p, corpo, _vertical(COR_TOUCA, -8.6, -1.0, 0.3, 0.28))
-    p.save()                                                     # tricô: carreiras curvas
-    p.setClipPath(corpo, Qt.ClipOperation.IntersectClip)
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta(_tom(COR_TOUCA, -0.28), 0.32, 0.55))
-    for i in range(4):
-        y = -3.0 - 1.3 * i
-        p.drawPath(_curva((-10.5, y + 2.4 - 0.2 * i), (-5.0, y - 0.6), (1.0, y - 1.0), (7.0, y + 0.5)))
-    p.restore()
-    _brilho(p, _curva((3.5, -5.4), (1.0, -6.2), (-2.0, -6.4), (-4.6, -5.6)), 0.75, 0.4, corpo)
-    # barra canelada
     barra = QPainterPath()
     barra.addRoundedRect(QRectF(-7.0, -2.65, 14.0, 3.1), 1.35, 1.35)
-    _pintar(p, barra, _vertical(COR_TOUCA_FAIXA, -2.65, 0.45, 0.25, 0.22))
-    p.save()
-    p.setClipPath(barra, Qt.ClipOperation.IntersectClip)
-    p.setPen(_caneta(_tom(COR_TOUCA_FAIXA, -0.25), 0.38, 0.7))
-    x = -6.1
-    while x < 6.5:
-        p.drawLine(QPointF(x, -2.2), QPointF(x, 0.1))
-        x += 1.1
-    p.restore()
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(_caneta())
-    p.drawPath(barra)
+    return corpo, _lua(corpo, 1.4, 1.2), barra, _lua(barra, 0.0, 0.9)
+
+
+def _touca(p: QPainter) -> None:
+    corpo, sombra_corpo, barra, sombra_barra = _formas_touca()
+    _peca(p, corpo, COR_TOUCA, sombra_corpo)
+    for i in range(3):                                           # tricô: carreiras curvas
+        y = -3.0 - 1.6 * i
+        _detalhe(p, _curva((-10.5, y + 2.4 - 0.2 * i), (-5.0, y - 0.6), (1.0, y - 1.0), (7.0, y + 0.5)),
+                 corpo, sombra(COR_TOUCA))
+    _peca(p, barra, COR_TOUCA_FAIXA, sombra_barra)                # barra canelada
+    x = -5.6
+    while x < 6.0:                                               # caneluras a cada DETALHE_MIN+
+        _detalhe(p, _curva((x, -2.0), (x, -1.3), (x, -0.6), (x, 0.0)), barra, sombra(COR_TOUCA_FAIXA))
+        x += 1.6
     _pompom(p, -10.3, -1.6, 1.75)
 
 
-def _gema(p: QPainter, x: float, y: float, r: float, rgb) -> None:
+def _gema(p: QPainter, x: float, y: float, r: float, rgb, brilho: bool = False) -> None:
     gema = _poligono((x, y - r), (x + r, y), (x, y + r), (x - r, y))
-    _pintar(p, gema, _redondo(rgb, x, y, r))
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(_cor((255, 255, 255), 0.75))
-    p.drawPath(_poligono((x - 0.15 * r, y - 0.75 * r), (x + 0.2 * r, y - 0.3 * r), (x - 0.45 * r, y - 0.1 * r)))
+    _peca(p, gema, rgb, _poligono((x + r, y), (x, y + r), (x - r, y)))    # a metade de baixo
+    if brilho:                                   # o ponto de brilho da coroa
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(_cor(BRILHO))
+        p.drawEllipse(QPointF(x - 0.3 * r, y - 0.35 * r), 0.3 * r, 0.3 * r)
 
 
-def _coroa(p: QPainter) -> None:
-    _sombra_contato(p, 13.0)
-    # o lado de dentro (atrás), mais escuro: dá profundidade
-    dentro = _poligono((-5.6, -3.0), (-5.0, -6.2), (5.0, -6.2), (5.6, -3.0))
-    _pintar(p, dentro, QBrush(_cor(_tom(COR_OURO_ESC, -0.35))), contorno=False)
+@lru_cache(maxsize=None)
+def _formas_coroa():
     frente = _curva((-6.0, 0.0), (-6.1, -2.4), (-6.3, -4.6), (-6.4, -7.1))
     frente.lineTo(-3.0, -4.4)
     frente.lineTo(0.0, -8.0)
@@ -313,27 +220,24 @@ def _coroa(p: QPainter) -> None:
     frente.lineTo(6.4, -7.1)
     frente.cubicTo(QPointF(6.3, -4.6), QPointF(6.1, -2.4), QPointF(6.0, 0.0))
     frente.cubicTo(QPointF(2.5, 0.6), QPointF(-2.5, 0.6), QPointF(-6.0, 0.0))
-    ouro = QLinearGradient(QPointF(-6.4, -8.0), QPointF(6.4, 0.5))     # metal: faixas de luz
-    ouro.setColorAt(0.0, _cor(_tom(COR_OURO, 0.45)))
-    ouro.setColorAt(0.35, _cor(COR_OURO))
-    ouro.setColorAt(0.55, _cor(_tom(COR_OURO, 0.3)))
-    ouro.setColorAt(0.8, _cor(COR_OURO_ESC))
-    ouro.setColorAt(1.0, _cor(_tom(COR_OURO_ESC, -0.2)))
-    _pintar(p, frente, QBrush(ouro))
+    return frente, _lua(frente, 1.4, 0.0)
+
+
+def _coroa(p: QPainter) -> None:
+    # o lado de dentro (atrás), no tom de sombra: dá profundidade
+    dentro = _poligono((-5.6, -3.0), (-5.0, -6.2), (5.0, -6.2), (5.6, -3.0))
+    _peca(p, dentro, COR_OURO_ESC, contorno=False)
+    frente, sombra_frente = _formas_coroa()
+    _peca(p, frente, COR_OURO, sombra_frente)
     faixa = _curva((-6.25, -2.75), (-2.5, -2.25), (2.5, -2.25), (6.25, -2.75))
     faixa.lineTo(6.1, 0.0)
     faixa.cubicTo(QPointF(2.5, 0.6), QPointF(-2.5, 0.6), QPointF(-6.1, 0.0))
     faixa.closeSubpath()
-    _pintar(p, faixa, _vertical(COR_OURO_ESC, -2.8, 0.6, 0.2, 0.25))
-    p.setPen(_caneta(_tom(COR_OURO, 0.5), 0.3, 0.7))                   # filete de luz na faixa
-    p.setBrush(Qt.BrushStyle.NoBrush)
-    p.drawPath(_curva((-5.6, -2.2), (-2.5, -1.75), (2.5, -1.75), (5.6, -2.2)))
+    _peca(p, faixa, COR_OURO_ESC)
     for x, cor in ((-3.6, COR_JOIA), (0.0, COR_JOIA_B), (3.6, COR_JOIA)):
-        _gema(p, x, -1.15, 1.05 if x == 0 else 0.9, cor)
+        _gema(p, x, -1.15, 1.05 if x == 0 else 0.9, cor, brilho=(x == 0))
     for x, y in ((-6.4, -7.1), (0.0, -8.0), (6.4, -7.1)):               # pérolas nas pontas
         _pompom(p, x, y - 0.25, 0.82, COR_BRANCO, fofo=False)
-    _brilho(p, _curva((-4.9, -3.4), (-4.9, -4.4), (-4.8, -5.2), (-4.7, -5.6)), 0.6, 0.7, frente)
-    _brilho(p, _curva((0.9, -4.0), (1.1, -4.6), (1.3, -5.2), (1.5, -5.7)), 0.5, 0.6, frente)
 
 
 _DESENHOS = {

@@ -9,25 +9,35 @@ from __future__ import annotations
 import math
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygonF
+from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath, QPen, QPolygonF
 
 from .animacao import Quadro
 from .desenho_chapeus import desenhar_chapeu
+from .estilo import COR_CONTORNO, CONTORNO_U
 from .rosto import (
-    ANT_DX, ANT_LEN, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
-    OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, olho_virado, palp_cobre,
+    BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
+    OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, base_antena_u, olho_virado, palp_cobre,
+    ponta_antena_u,
 )
 
 COR_CABECA = (200, 206, 220)
-COR_MEMBROS = (120, 128, 148)
+COR_CABECA_BAIXO = (168, 176, 194)      # o aro escurece para baixo: volume, não brilho
+COR_MEMBROS = (150, 158, 178)
+COR_MAO = (186, 194, 212)                # entre o aro e as hastes: a mão lê no escuro e no claro
 COR_VISOR = (10, 14, 24)
 COR_ROSA = (255, 86, 150)
 COR_OLHOS = (120, 220, 255)
-COR_ERRO = (255, 70, 70)
-COR_LED_APAGADO = (48, 54, 70)
+COR_LED_APAGADO = (100, 110, 134)
 COR_BRILHO = (235, 240, 250)
 COR_PENSA = (150, 158, 175)
 COR_NOTA = (190, 196, 210)
+
+LED_R = 1.2
+
+RUBOR_DX, RUBOR_Y = 7.0, 19.9                   # centro das bochechas (u)
+SOMBRA_ALFA, SOMBRA_L, SOMBRA_A = 0.16, 0.70, 1.2   # sombra de contato: alfa, largura (× cabeça), altura (u)
+SOMBRA_Y = BASE_U - 0.45                           # quase toda acima do chão (embaixo é a barra de tarefas)
+SOMBRA_FOLGA_U, SOMBRA_PULO_U = 0.6, 4.0            # abaixo disso (respirar) a sombra não muda; pulo cheio
 
 ZZZ_CICLO_S = 3.6
 CORACAO_CICLO_S = 2.4
@@ -72,17 +82,11 @@ def _geo_cabeca(R: Rosto):
 
 
 def base_antena(R: Rosto, s: int) -> QPointF:
-    _, y, *_ = _geo_cabeca(R)
-    return QPointF(CENTRO_X + s * ANT_DX * R.sx + R.virar * 1.0, y + 0.4)
+    return QPointF(*base_antena_u(R, s))
 
 
 def ponta_antena(q: Quadro, s: int) -> QPointF:
-    b = base_antena(q.rosto, s)
-    queda = q.rosto.queda_e if s < 0 else q.rosto.queda_d
-    bal = q.balanco[0] if s < 0 else q.balanco[1]
-    ang = math.radians(s * (18 + queda * 55) + bal)
-    comp = ANT_LEN - max(0.0, queda) * 0.7
-    return QPointF(b.x() + comp * math.sin(ang), b.y() - comp * math.cos(ang))
+    return QPointF(*ponta_antena_u(q.rosto, q.balanco[0] if s < 0 else q.balanco[1], s))
 
 
 # ---------------------------------------------------------------- desenho
@@ -93,31 +97,41 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     p.save()
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.scale(u, u)                       # daqui pra frente, tudo em u
-    p.translate(0, q.bob)
     R = q.rosto
+    if q.no_chao and q.helice <= 0:
+        _sombra_contato(p, q.bob, R.sx)
+    p.translate(0, q.bob)
     cx_, cy_, cl, ca, vx, vy, vl, va = _geo_cabeca(R)
+    c = max(CONTORNO_U, 1.0 / u)        # nunca menos de 1 px (tamanho Pequeno)
 
     # antenas (atrás da cabeça)
     if q.helice > 0:
-        _helice(p, q, cy_)
+        _helice(p, q, cy_, c)
     elif q.antenas > 0:
         for s in (-1, 1):
             b, t = base_antena(R, s), ponta_antena(q, s)
             t = QPointF(b.x() + (t.x() - b.x()) * q.antenas, b.y() + (t.y() - b.y()) * q.antenas)
+            _traco(p, COR_CONTORNO, 0.8 + 2 * c)
+            p.drawLine(b, t)
             _traco(p, COR_MEMBROS, 0.8)
             p.drawLine(b, t)
+            _cheio(p, COR_CONTORNO)
+            p.drawEllipse(t, LED_R + c, LED_R + c)
             _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
-            p.drawEllipse(t, 1.2, 1.2)
+            p.drawEllipse(t, LED_R, LED_R)
 
     # mãos em repouso (atrás da cabeça, só a ponta espia)
-    _cheio(p, COR_MEMBROS)
-    for mx, my in q.maos:
-        if my >= CAB_BASE - 1:
-            p.drawEllipse(QPointF(mx, my), MAO_R, MAO_R)
+    _maos(p, [m for m in q.maos if m[1] >= CAB_BASE - 1], c)
 
-    # cabeça = visor quase total
+    # cabeça = visor quase total, com contorno por fora e o aro em dois tons
     raio = CAB_R * min(R.sx, R.sy)
-    _cheio(p, COR_CABECA)
+    _cheio(p, COR_CONTORNO)
+    _ret(p, cx_ - c, cy_ - c, cl + 2 * c, ca + 2 * c, raio + c)
+    aro = QLinearGradient(0, cy_, 0, cy_ + ca)
+    aro.setColorAt(0, _cor(COR_CABECA))
+    aro.setColorAt(1, _cor(COR_CABECA_BAIXO))
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QBrush(aro))
     _ret(p, cx_, cy_, cl, ca, raio)
     _cheio(p, COR_VISOR)
     _ret(p, vx, vy, vl, va, raio - BORDA)
@@ -127,15 +141,15 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     pop = 1 + 0.35 * max(0.0, min(1.0, R.pop))
     p.save()
     p.setClipRect(QRectF(vx, vy, vl, va))
+    if q.corar:                         # bochechas: elipses embaixo e por fora dos olhos (não é boca)
+        _cheio(p, _misturar(COR_ROSA, COR_VISOR, 150 / 255))
+        by = CAB_BASE - (CAB_BASE - RUBOR_Y) * R.sy
+        for s in (-1, 1):
+            p.drawEllipse(QPointF(CENTRO_X + s * RUBOR_DX * R.sx + R.virar * 1.5, by), 1.7, 1.05)
     for i, lado_olho in enumerate((-1, 1)):
         gcx, gesc = olho_virado(lado_olho, R.virar)
         ox = CENTRO_X + gcx * R.sx + q.olhar[0] * OLHAR_AX
         _olho(p, ox, oy, lado_olho, R.olhos[i], gesc * pop, R.sx, R.sy, q.abertura, q.cor_olhos)
-    if q.corar:
-        _cheio(p, _misturar(COR_ROSA, COR_VISOR, 150 / 255))
-        by = vy + va - 2.3
-        _ret(p, vx + 1.1, by, 3.2, 1.1, 0.5)
-        _ret(p, vx + vl - 4.3, by, 3.2, 1.1, 0.5)
     p.restore()
 
     if q.chapeu and q.chapeu_lugar == "cabeca":
@@ -160,10 +174,7 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
         p.restore()
 
     # mãos agindo (na frente da cabeça)
-    _cheio(p, COR_MEMBROS)
-    for mx, my in q.maos:
-        if my < CAB_BASE - 1:
-            p.drawEllipse(QPointF(mx, my), MAO_R, MAO_R)
+    _maos(p, [m for m in q.maos if m[1] < CAB_BASE - 1], c)
 
     # efeitos
     if q.humor == Humor.DORMINDO:
@@ -179,13 +190,34 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     p.restore()
 
 
-def _helice(p: QPainter, q: Quadro, topo: float) -> None:
+def _maos(p: QPainter, maos, c: float) -> None:
+    """Mãos com contorno escuro por fora."""
+    for rgb, r in ((COR_CONTORNO, MAO_R + c), (COR_MAO, MAO_R)):
+        _cheio(p, rgb)
+        for mx, my in maos:
+            p.drawEllipse(QPointF(mx, my), r, r)
+
+
+def _sombra_contato(p: QPainter, bob: float, sx: float) -> None:
+    """Elipse escura sutil no chão (não segue o corpo): encolhe e clareia no pulo. A
+    respiração (|bob| ≤ RESPIRA_U) não mexe nela, para nada pulsar no canto do olho."""
+    alt = min(1.0, max(0.0, -bob - SOMBRA_FOLGA_U) / SOMBRA_PULO_U)
+    k = 1.0 - 0.45 * alt
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(0, 0, 0, round(255 * SOMBRA_ALFA * (1.0 - 0.6 * alt))))
+    p.drawEllipse(QPointF(CENTRO_X, SOMBRA_Y), SOMBRA_L * CAB_L * sx * k / 2, SOMBRA_A / 2 * k)
+
+
+def _helice(p: QPainter, q: Quadro, topo: float, c: float) -> None:
     cx = CENTRO_X + q.rosto.virar
-    _traco(p, COR_MEMBROS, 0.8)
-    p.drawLine(QPointF(cx, topo + 0.4), QPointF(cx, topo - 2.4))
     meia = 6.5 * abs(math.cos(q.helice))
-    _traco(p, COR_MEMBROS, 1.1)
-    p.drawLine(QPointF(cx - meia, topo - 2.6), QPointF(cx + meia, topo - 2.6))
+    for rgb, extra in ((COR_CONTORNO, 2 * c), (COR_MEMBROS, 0.0)):
+        _traco(p, rgb, 0.8 + extra)
+        p.drawLine(QPointF(cx, topo + 0.4), QPointF(cx, topo - 2.4))
+        _traco(p, rgb, 1.1 + extra)
+        p.drawLine(QPointF(cx - meia, topo - 2.6), QPointF(cx + meia, topo - 2.6))
+    _cheio(p, COR_CONTORNO)
+    p.drawEllipse(QPointF(cx, topo - 2.6), 1.0 + c, 1.0 + c)
     _cheio(p, _misturar(q.cor_olhos, COR_LED_APAGADO, q.led))
     p.drawEllipse(QPointF(cx, topo - 2.6), 1.0, 1.0)
 
@@ -214,19 +246,23 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         _cheio(p, COR_VISOR)
         _ret(p, x0 - 0.4, y0 + 0.325 * h, w + 0.8, 0.75 * h, r)
         return
-    if o.forma == Forma.CURVA:          # ‿
+    if o.forma in (Forma.CURVA, Forma.CONTENTE):    # ‿ (dormindo: apagado; contente: aceso)
         x0, y0 = cx - w / 2, cy - 0.4 * h
         r = min(ue, w / 3)
-        _cheio(p, _misturar(cor, COR_VISOR, 140 / 255))
+        _cheio(p, cor if o.forma == Forma.CONTENTE else _misturar(cor, COR_VISOR, 140 / 255))
         _ret(p, x0, y0, w, 0.75 * h, r)
         _cheio(p, COR_VISOR)
         _ret(p, x0 - 0.4, y0 - 0.325 * h, w + 0.8, 0.75 * h, r)
         return
-    if o.forma == Forma.XIS:
-        r = 1.3 * ue * tam
-        _traco(p, COR_ERRO, max(0.5, ue * 2 / 3))
-        p.drawLine(QPointF(cx - r, cy - r), QPointF(cx + r, cy + r))
-        p.drawLine(QPointF(cx - r, cy + r), QPointF(cx + r, cy - r))
+    if o.forma == Forma.ESPIRAL:        # @ (tonto): os dois olhos giram para lados opostos
+        rmax, voltas, n = 0.55 * w, 2.0, 48
+        cam = QPainterPath(QPointF(cx, cy))
+        for k in range(1, n + 1):
+            f = k / n
+            a = lado * f * voltas * 2 * math.pi
+            cam.lineTo(QPointF(cx + math.cos(a) * rmax * f, cy + math.sin(a) * rmax * f * ab))
+        _traco(p, cor, max(0.5, 0.6 * ue))
+        p.drawPath(cam)
         return
     if o.forma == Forma.CORACAO:
         _cheio(p, cor)
@@ -241,16 +277,19 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         p.drawArc(QRectF(cx - raio, cy - raio, 2 * raio, 2 * raio), int(inicio * 16), int(270 * 16))
         return
 
-    # pílula; piscar: a altura cai e a largura sobe ~14%
+    # pílula (ou redondo); piscar: a altura cai e a largura sobe ~14%
     hh = max(0.25, h * ab)
     ww = w * (1 + 0.14 * (1 - ab))
     x0, y0 = cx - ww / 2, cy - hh / 2
     _cheio(p, cor)
-    _ret(p, x0, y0, ww, hh, min(ue, ww / 2, hh / 2))
+    canto = min(ww, hh) / 2 if o.forma == Forma.REDONDO else min(ue, ww / 2, hh / 2)
+    _ret(p, x0, y0, ww, hh, canto)
     if o.brilho and ab > 0.6:
         b = 0.8 * ue
         _cheio(p, COR_BRILHO)
         p.drawRect(QRectF(x0 + 0.5 * ue, y0 + 0.5 * ue, b, b))
+        if o.brilho >= 2:               # o segundo, menor, no canto oposto
+            p.drawEllipse(QPointF(x0 + ww - 0.85 * ue, y0 + hh - 1.0 * ue), 0.32 * ue, 0.32 * ue)
 
     # pálpebras na cor do visor; lado de dentro do esquerdo é o direito
     ce = palp_cobre(o.palp_cima, o.inclina, lado > 0)

@@ -278,3 +278,62 @@ def test_reuniao_na_frente_nao_rende_ocasiao():
     o = motor()
     ver_app(o, 0.0, "reuniao", 400)
     assert o.tick(400.0, 10, QUA) is None
+
+
+# ------------------------------------------------------------------ foco: programa e rotina esperam a pausa
+def test_programa_novo_em_foco_espera_a_pausa(monkeypatch):
+    from blip_desktop import ocasioes
+    monkeypatch.setattr(ocasioes, "CHANCE_APP", 2.0)
+    o = motor()
+    t = ver_app(o, 0, "editor", 8.0)
+    while t < 300.0:                                        # 5 min digitando
+        o.app(t, "editor", 1)
+        assert o.tick(t, 15, 0, em_foco=True) is None, t
+        t += 0.5
+    oc = o.tick(t, 15, 0, em_foco=False)                    # a primeira pausa
+    assert oc is not None and oc.gatilho == "app_editor"
+
+
+def test_programa_espera_a_pausa_ate_a_validade():
+    from blip_desktop.ocasioes import VALIDADE_APP_S
+    assert VALIDADE_APP_S == 600.0
+
+
+def test_rotina_em_foco_espera_e_sai_na_pausa_uma_vez():
+    o = motor()
+    t = 0.0
+    while t < 600.0:                                        # passou da hora sorteada, digitando
+        assert o.tick(t, 13, QUA, em_foco=True) is None, t
+        t += 1.0
+    oc = o.tick(t, 13, QUA, em_foco=False)
+    assert oc is not None and oc.gatilho == "rotina_almoco"
+    assert primeira(o, 13, QUA, t=t + 1, ate=t + 3000)[0] is None    # uma vez por dia
+
+
+def test_sinais_saem_mesmo_em_foco():
+    """Volume no máximo, Caps Lock, troca rápida e cópias reagem ao que acabou de acontecer."""
+    for chave in SINAIS:
+        o = motor()
+        o.sinal(0, chave)
+        oc = o.tick(1, 15, QUA, em_foco=True)
+        assert oc is not None and oc is SINAIS[chave].ocasiao, chave
+
+
+def test_programas_novos_pdf_email_e_edicao():
+    for exe, cat in (("AcroRd32.exe", "pdf"), ("SumatraPDF.exe", "pdf"), ("Acrobat.exe", "pdf"),
+                     ("OUTLOOK.EXE", "email"), ("olk.exe", "email"), ("thunderbird.exe", "email"),
+                     ("Photoshop.exe", "edicao"), ("gimp-2.10.exe", "edicao"), ("krita.exe", "edicao"),
+                     ("Resolve.exe", "edicao"), ("Adobe Premiere Pro.exe", "edicao")):
+        assert categoria_app(exe) == cat, exe
+        assert cat in APPS
+    assert APPS["pdf"].roteiro == "ler_junto"
+    assert categoria_app("setup.exe") is None            # instalador: fica de fora (ver o plano)
+
+
+def test_programas_novos_tem_falas():
+    import os
+    from blip_desktop.falas import carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
+    for cat in ("pdf", "email", "edicao"):
+        assert len([f for f in falas if f.gatilho == APPS[cat].gatilho]) >= 6, cat

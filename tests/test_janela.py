@@ -371,3 +371,74 @@ def test_motor_cria_e_fecha_janelas_de_mancha():
     motor.quadro()
     assert motor._manchas == {}
 
+
+
+def test_tema_do_balao_le_o_windows_na_abertura_e_no_maximo_por_minuto(monkeypatch):
+    from blip_desktop import app as A
+    from blip_desktop import balao as B
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    lidas = []
+
+    class Sinais:
+        claro = True
+
+        def tema_claro(self):
+            lidas.append(1)
+            return self.claro
+    relogio = [1000.0]
+    monkeypatch.setattr(A.time, "monotonic", lambda: relogio[0])
+    motor.sinais = Sinais()
+    try:
+        motor.definir_tema_balao("auto")                  # abertura: lê na hora
+        assert B.tema() == "claro" and len(lidas) == 1
+        motor._ler_tema()                                 # 1 s depois: não lê de novo
+        relogio[0] += 30
+        motor._ler_tema()
+        assert len(lidas) == 1
+        motor.sinais.claro = False
+        relogio[0] += 31
+        motor._ler_tema()
+        assert len(lidas) == 2 and B.tema() == "escuro"
+        motor.definir_tema_balao("claro")                 # forçado: o Windows não manda
+        assert B.tema() == "claro"
+    finally:
+        B.definir_tema("escuro")
+
+
+def test_sombra_de_contato_so_quando_pisa_em_algo():
+    """O mundo sabe se ele pisa (chão ou janela); no ar ou arrastado, a sombra não vai junto."""
+    from blip_desktop import app as A
+    comp = Comportamento((0, 0, 1920, 1040), 64, Banco([]), random.Random(1))
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.quadro()
+    assert motor._janela._quadro.no_chao
+    for estado in ("ar", "arrastado", "helice"):
+        comp.mundo.estado = estado
+        motor.quadro()
+        assert not motor._janela._quadro.no_chao, estado
+    comp.mundo.estado = "chao"
+    motor.quadro()
+    assert motor._janela._quadro.no_chao
+
+
+def _roda(j, local, delta=120):
+    from PySide6.QtCore import QPointF
+    from PySide6.QtGui import QWheelEvent
+    glob = j.mapToGlobal(local)
+    ev = QWheelEvent(QPointF(local), QPointF(glob), QPoint(0, 0), QPoint(0, delta),
+                     Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
+                     Qt.ScrollPhase.NoScrollPhase, False)
+    j.wheelEvent(ev)
+    return ev
+
+
+def test_rodinha_so_dentro_dele():
+    comp, j, s = preparar()
+    giros = []
+    comp.rodinha = lambda delta: giros.append(delta)
+    fora = _roda(j, QPoint(2, 2))
+    assert giros == [] and not fora.isAccepted()
+    x, y, w, h = comp.cabeca()
+    dentro = _roda(j, QPoint(round(x + w / 2) - j.x(), round(y + h / 2) - j.y()), -240)
+    assert giros == [-240] and dentro.isAccepted()

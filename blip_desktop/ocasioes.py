@@ -9,7 +9,9 @@ Três fontes, uma fila só (Python puro, sem Qt nem Win32):
 - **sinais do sistema**: volume no máximo, troca de janela em rajada, Caps Lock esquecido,
   muito copiar e colar, Spotify tocando.
 
-`tick` só é chamado com o Blip livre; devolve a `Ocasiao` a encenar (a cena está em
+`tick` só é chamado com o Blip livre; devolve a `Ocasiao` a encenar. Com a pessoa em foco
+(tecla ou mouse há pouco, `movimento.em_foco`) programa e rotina esperam a pausa; os sinais
+não, porque reagem a algo que acabou de acontecer (a cena está em
 `cenas.py`, roteiro por nome). Só lê sinais; nunca guarda o que você digita, copia ou abre:
 do programa só entra a categoria; do que é copiado, só quantas vezes.
 """
@@ -45,9 +47,16 @@ for _cat, _nomes in {
                "googlemeet.exe gotomeeting.exe",
     "gerenciador": "taskmgr.exe",
     "paint": "mspaint.exe paintstudio.view.exe",
+    "pdf": "acrord32.exe acrobat.exe sumatrapdf.exe foxitpdfreader.exe foxitpdfeditor.exe "
+           "pdfxedit.exe",
+    "email": "outlook.exe olk.exe thunderbird.exe hxoutlook.exe",
+    "edicao": "photoshop.exe illustrator.exe gimp-2.10.exe gimp-3.0.exe krita.exe inkscape.exe "
+              "affinityphoto.exe affinityphoto2.exe affinitydesigner2.exe paintdotnet.exe "
+              "afterfx.exe resolve.exe kdenlive.exe shotcut.exe",
 }.items():
     for _n in _nomes.split():
         EXES[_n] = _cat
+EXES["adobe premiere pro.exe"] = "edicao"          # o único nome com espaço
 
 APPS: dict[str, Ocasiao] = {
     "editor": Ocasiao("app_editor", "app_editor", "lupa"),
@@ -61,13 +70,16 @@ APPS: dict[str, Ocasiao] = {
     "chat": Ocasiao("app_chat", "app_chat", cara="segredo"),
     "gerenciador": Ocasiao("app_gerenciador", "app_gerenciador", cara="pego"),
     "paint": Ocasiao("app_paint", "app_paint", cara="animado"),
+    "pdf": Ocasiao("app_pdf", "app_pdf", "ler_junto"),
+    "email": Ocasiao("app_email", "app_email", cara="entediado"),
+    "edicao": Ocasiao("app_edicao", "app_edicao", cara="encantado"),
 }
 
 DWELL_APP_S = 6.0          # tempo no programa antes de comentar (Alt+Tab passando não vale)
 ESPERA_APP_S = 240.0       # entre duas reações a programas
 POR_CATEGORIA_S = 1500.0   # a mesma categoria só de novo depois disso
 CHANCE_APP = 0.7
-VALIDADE_APP_S = 60.0
+VALIDADE_APP_S = 600.0     # o comentário de programa espera a pausa da pessoa até isso
 REAVALIA_S = 60.0          # ficou no mesmo programa: tenta de novo a cada minuto (as folgas mandam)
 FATOR_AGITACAO = {"calmo": 1.8, "normal": 1.0, "agitado": 0.6}
 
@@ -257,8 +269,10 @@ class Ocasioes:
             self.sinal(agora, "spotify")
 
     # ------------------------------------------------------------ saída
-    def tick(self, agora: float, hora: int, dia: int, agitacao: str = "normal") -> Ocasiao | None:
-        """Com o Blip livre: a ocasião a encenar agora, ou None."""
+    def tick(self, agora: float, hora: int, dia: int, agitacao: str = "normal",
+             em_foco: bool = False) -> Ocasiao | None:
+        """Com o Blip livre: a ocasião a encenar agora, ou None. Em foco só os sinais saem
+        (programa e rotina ficam na fila e na hora sorteada até a pausa)."""
         self._fila = [p for p in self._fila if p.ate > agora]
         if agora - self._ult < ENTRE_OCASIOES_S:
             return None
@@ -267,9 +281,11 @@ class Ocasioes:
                 self._fila.remove(p)
                 self._ult_sinal[p.ocasiao.chave] = agora
                 return self._disparou(agora, p.ocasiao)
-        faixa = self._rotina(agora, hora, dia)
+        faixa = self._rotina(agora, hora, dia, em_foco)
         if faixa is not None:
             return self._disparou(agora, faixa.ocasiao)
+        if em_foco:
+            return None
         for p in self._fila:
             if p.tipo == "app" and p.categoria == self._cat:
                 self._fila.remove(p)
@@ -281,7 +297,7 @@ class Ocasioes:
         self._ult = self._ult_app = agora         # uma ocasião segura as de programa por um tempo
         return o
 
-    def _rotina(self, agora: float, hora: int, dia: int) -> Faixa | None:
+    def _rotina(self, agora: float, hora: int, dia: int, em_foco: bool = False) -> Faixa | None:
         if dia <= 0:                              # sem calendário (testes, relógio quebrado)
             return None
         semana = dia_da_semana(dia)
@@ -295,7 +311,7 @@ class Ocasioes:
             elif self.feitos.get(f.chave) == dia:
                 continue
             due = self._due.setdefault(f.chave, agora + self._rng.uniform(DUE_MIN_S, DUE_MAX_S))
-            if agora < due:
+            if agora < due or em_foco:              # em foco: espera a pausa (a hora já sorteada fica)
                 continue
             del self._due[f.chave]
             if f.repete_s:

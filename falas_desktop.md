@@ -30,27 +30,57 @@ tem que combinar com o que ele está fazendo e com a cara daquele momento (a col
 Voz (Bíblia do Blip): egoísta, curioso e inconveniente. Faz o que gosta, quando
 gosta; você atrapalha a agenda dele. Comenta o que vê no seu PC (horário, que
 tipo de programa está na frente) e pergunta o que não devia. Pode brincar com o
-que vê, nunca afirmar que leu o que você escreve ou copia (ele não lê). Provoca: chama você de
+que vê, nunca afirmar que leu o que você escreve ou copia (ele não lê). Sobre o que
+você faz no PC, ele imagina, pergunta, aposta ou finge que não liga; nunca constata.
+Nada de "eu vi", "anotei", "tenho a lista", nem número sorteado dito como fato
+("{12-47} abas"). Sobre o que fazem com ele (jogar, arrastar, mirar tinta), aí ele
+viu: pode constatar e anotar à vontade. Provoca: chama você de
 "humano", faz drama de indignação ("Robôs têm sentimentos, sabia?") e promete
 vinganças pequenas que nunca cumpre. Não é convencido: só não liga para a sua
 opinião. Zoa o que você faz, nunca quem você é. Seco e curto, pausa, veredito no
 fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 
+Fôlego (`blip_desktop/folego.py`): o que ele diz sem ninguém pedir (pensamento, sonho,
+comentário de cena, programa na frente, rotina, rede, `pista_*`...) só sai se a última fala
+foi há pelo menos 4 min (1¼ min em "Muito", 10 min em "Pouco"). O que a pessoa provoca
+(clique, arrasto, inventário, carta, atualização) sai sempre. Gatilho novo que ele diz por
+conta própria entra na lista `SOZINHO` de lá.
+
 | Gatilho | Quando ele diz |
 | --- | --- |
-| `abrir` | ao abrir, quando sobe pela borda de baixo da tela |
+| `abrir` | ao abrir, quando sobe pela borda de baixo da tela (entrada `subir`, 1 em 2; acabou de dar o pulinho, cara `normal`); também a reserva da caixa |
+| `primeira_acordou` | a primeira vez, no fim: a projeção recolheu, ele pulou para fora da caixa (que vai sumindo), pousou, se espreguiçou e piscou devagar; em pé, cara `normal`, nada na mão. É a primeira vez que ele fala com a pessoa: nada de "de novo", nada de "bom dia" |
+| `entrada_acordar` | ao abrir, entrada `acordar` (1 em 3): estava abaixado dormindo no lugar, o LED acendeu, piscou devagar, se espreguiçou e acabou de levantar; em pé, cara `normal`, nada na mão. Qualquer hora: nada de "bom dia" |
+| `entrada_descer` | ao abrir, entrada `descer` (1 em 3): desceu de hélice do alto e acabou de pousar no chão; cara `normal`, nada na mão, hélice já guardada |
+| `entrada_fininho` | ao abrir, entrada especial `fininho` (2 em 3, pensamento): entrou pela lateral na ponta dos pés, abaixado, olhou para os dois lados e acabou de se ajeitar em pé, parado como se sempre estivesse ali; cara `normal`, olhando para a frente, nada na mão. Só pensamento: ninguém pode ouvir |
+| `entrada_tropecao` | ao abrir, entrada especial `tropecao` (2 em 3): entrou andando, tropeçou, caiu de cara (olhos tontos) e acabou de levantar num pulo; em pé, cara `atento`, olhando para o cursor, nada na mão |
+| `entrada_aquecimento` | ao abrir, entrada especial `aquecimento` (2 em 3), só de manhã: subiu pela borda, alongou, sacudiu os braços e acabou de sentar (abaixado, parado); cara `normal`, mãos em repouso, nada na mão |
+| `entrada_varrendo` | ao abrir, entrada especial `varrendo` (2 em 3, pensamento): entrou do canto varrendo, parou, olhou para o cursor e voltou a varrer no lugar; vassoura na mão, cara `normal`, olhando o chão. O pensamento sai varrendo |
+| `entrada_pericia` | ao abrir, entrada especial `pericia` (2 em 3, pensamento), só à tarde: entrou devagar examinando o chão com a lupa, parando para olhar; parado, lupa na mão, olho grande atrás da lente, olhando o chão. Brinca de detetive: nunca afirma que leu ou viu algo da pessoa |
+| `entrada_lendo` | ao abrir, entrada especial `lendo` (1 em 2, pensamento curto): subiu lendo com o livro na frente do rosto, bateu na borda lateral, olhou em volta, virou e andou mais uns passos lendo; parado, livro aberto na frente do visor, cara `normal`. Precisa do livro liberado |
+| `entrada_cobertor` | ao abrir, entrada especial `cobertor`, só de manhã (o período garante): chegou enrolado no cobertor (pelo canto ou de hélice), com o café na mão, cara `sonolento`; parou e olha para o cursor. Logo depois ele segue e some pela borda de baixo, e volta espiando sem cobertor: a fala tem que bater com "só passando" |
+| `entrada_noite` | ao abrir, entrada especial `noite` (2 em 3), só à noite ou de madrugada: entrou devagar pela lateral com a caneca, bocejou e sentou (abaixado), cara `sonolento`, caneca na mão. Pode ser a primeira abertura da noite: nada de "você ainda aqui" nem "bom dia" |
+| `entrada_ponto` | ao abrir, entrada especial `ponto` (1 em 2), só de manhã: acabou de bater o cartão no relógio de ponto (o tec) e guardar o cartão; parado ao lado do relógio, que ainda está no chão, mãos vazias. As falas levam `[orgulhoso]` |
+| `entrada_skate` | ao abrir, entrada especial `skate` (2 em 3), só de manhã: chegou de skate rápido, derrapou, desceu e o skate sumiu; parado no chão, com o café na mão (não derramou), cara `animado` passando |
+| `entrada_pipa` | ao abrir, entrada especial `pipa` (2 em 3), de manhã ou à tarde: desceu pendurado na pipa, caiu de cara no chão (cara de erro rápida), levantou e a pipa sumiu; parado no chão, mãos vazias, cara `normal` |
+| `entrada_balao` | ao abrir, entrada especial `balao` (1 em 2, pensamento): desceu devagar segurando o balão, pousou e soltou; parado no chão olhando o balão subir (ele some pelo alto logo depois), mãos vazias, cara `normal` |
+| `entrada_aviao` | ao abrir, entrada especial `aviao` (1 em 2, pensamento curto, sem grito): sentado dentro do avião de papel gigante, ainda no ar, atravessando a tela, cara `encantado`, olhando para a frente. Logo depois ele pula fora perto do chão e o avião segue |
+| `entrada_correio` | ao abrir depois de 14+ dias sem abrir (ocasião `caixa_correio`): acabou de pular da caixa que caiu do alto, no ar ou pousando, cara `surpreso` passando. Estranhar pode, cobrar não: nada de contar os dias nem acusar a ausência |
+| `entrada_aniversario` | ao abrir no dia em que faz 1 ano (ou mais) da primeira vez (ocasião `caixa_aniversario`): acabou de pular da caixa, cara `surpreso` passando. Sem contar os anos (pode ser o segundo); sem chapéu prometido |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
+| `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
 | `sonho` | dormindo, de tempos em tempos |
 | `acordou` | clicaram nele enquanto dormia |
 | `noite` | à noite (22h–4h), no lugar de parte das falas sozinho |
 | `carinho` | seguraram o clique em cima dele |
+| `cocegas` | o cursor foi e voltou rápido em cima dele, sem clicar (1 em 3 vezes); cara `feliz`, tremendo |
 | `insistente` | do 3º ao 6º clique seguido, uma por clique, nesta ordem |
 | `easter` | 7º clique seguido |
 | `dormir` | vai dormir (ninguém mexe no mouse faz tempo); já está sonolento, pegando no sono |
 | `arrastado` | às vezes, quando é arrastado |
 | `jogado` | às vezes, quando é jogado e pousa |
-| `tonto` | depois de ser chacoalhado; cara confusa, olhos revirando |
+| `tonto` | depois de ser chacoalhado; olhos em espiral (`Humor.ERRO`), revirando |
 | `pousou_longe` | às vezes, depois de uma queda alta |
 | `hover` | às vezes, com o cursor parado em cima dele |
 | `janela_sentou` | às vezes, quando senta em cima de uma janela |
@@ -61,9 +91,12 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `chamado` | clicaram enquanto ele espiava da borda, ou "Chamar o Blip" na bandeja |
 | `voltou` | voltou depois de se esconder na barra de tarefas |
 | `reuniao_fim` | acabou uma reunião longa (microfone, câmera ou app de reunião); durante ela ele fica quieto |
-| `bola` | às vezes, na cena da bola: chutou pelo chão, correu atrás e pegou de volta |
+| `bola` | às vezes, na cena da bola do bolso: chutou pelo chão, correu atrás e pegou de volta |
+| `bola_chao` | às vezes, no fim da cena da bola com a bola da pessoa (a que ela entregou ou a que estava perto): chutou, correu atrás e a bola ficou parada no chão perto dele, sem ele pegar |
+| `bola_embaixadinha` | depois das embaixadinhas (3 toques ou mais) com a bola que a pessoa entregou: acabou de chutar pelo chão e vai correr atrás; `{quantos}` é o número de toques; cara animada |
 | `cafe` | às vezes, na cena do café: acabou de beber, xícara fumegando, cara de alívio |
-| `livro` | às vezes, na cena do livro |
+| `livro` | às vezes, no fim da cena do livro (o do bolso ou o da pessoa, lendo de verdade); com o livro entregue, só se não disse `livro_entregue` |
+| `livro_entregue` | começou a ler o livro que a pessoa entregou (soltou devagar encostado nele): livro aberto nas duas mãos |
 | `livro_cochilo` | cochilou lendo e acordou |
 | `vassoura` | às vezes, na cena da vassoura |
 | `lupa` | às vezes, na cena da lupa |
@@ -75,6 +108,8 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `inv_guarda` | guardou um objeto de volta (botão direito nele) |
 | `jogou` | arremessou um objeto com força |
 | `bola_peteleco` | clicou na bola solta |
+| `atingido_bola` | às vezes, quando a pessoa joga a bola rápido na cabeça dele: a bola volta e ele fica tonto (olhos em espiral) |
+| `atingido_livro` | às vezes, quando a pessoa joga o livro rápido nele: o livro volta, ele leva um susto e olha de onde veio |
 | `livro_abriu` | clicou no livro e ele abriu |
 | `livro_fechou` | clicou no livro e ele fechou |
 | `livro_bateu` | o livro bateu forte no chão |
@@ -88,10 +123,9 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `skate_desce` | desceu do skate depois da volta |
 | `skate_em_cima` | largaram ele em cima do skate |
 | `skate_depois` | soltou o skate nele, mas ele estava ocupado (dormindo, numa cena, fora do chão) |
-| `pista_pede` | pedindo uma pista de skate pelo celular |
-| `pista_chegou` | a caixa da pista caiu do céu |
-| `pista_manobra` | às vezes, depois de uma manobra na pista |
-| `pista_fim` | às vezes, ao descer do skate depois da pista |
+| `pista_chegou` | a caixa da pista caiu do céu (na segunda entrega do skate; ninguém pediu), ele olhando para ela, cara de surpresa |
+| `pista_manobra` | às vezes, depois de uma manobra na pista (já pousou) |
+| `pista_fim` | às vezes, ao descer do skate depois da pista: o skate fica no chão ao lado dele, a pista some depois |
 | `inv_pipa` | tirou a pipa do inventário |
 | `pipa_voou` | arremessou a pipa e ela saiu planando |
 | `pipa_puxao` | clicou na pipa e deu um puxão |
@@ -123,25 +157,28 @@ fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 | `tinta_quase` | a bomba de tinta estourou bem em cima dele |
 | `voo` | às vezes, ao pousar de um passeio voando com a hélice |
 | `freio` | jogado com força e alto, 1 em 3 vezes: liga a hélice no ar e desce devagar |
-| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa |
-| `app_navegador` | navegador na frente |
-| `app_musica` | player de música na frente (ele dança) |
-| `app_video` | player de vídeo na frente |
-| `app_planilha` | Excel ou planilha na frente |
-| `app_apresentacao` | PowerPoint ou apresentação na frente |
-| `app_explorador` | janela de pastas do Windows na frente |
-| `app_terminal` | terminal na frente |
-| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente |
-| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram) |
-| `app_paint` | Paint na frente |
-| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café |
-| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda |
-| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche |
-| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde |
-| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça |
-| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança |
-| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja |
-| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir |
+| `app_editor` | editor de texto na frente (Bloco de Notas, Word, Obsidian...): ele "revisa" com a lupa; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_navegador` | navegador na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_musica` | player de música na frente (ele dança); numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_video` | player de vídeo na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_planilha` | Excel ou planilha na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_apresentacao` | PowerPoint ou apresentação na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_explorador` | janela de pastas do Windows na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_terminal` | terminal na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_chat` | Discord, WhatsApp, Telegram, Teams... na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_gerenciador` | Gerenciador de Tarefas na frente (ele acha que o procuram); numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_paint` | Paint na frente; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_pdf` | leitor de PDF na frente (Acrobat, SumatraPDF...): ele pega o livro dele e lê junto; fala com o livro **aberto na mão**; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_email` | Outlook ou Thunderbird na frente; cara `entediado`; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `app_edicao` | editor de imagem ou de vídeo na frente (Photoshop, GIMP, Krita, DaVinci...); cara `encantado`, olha de longe; numa pausa (sem tecla nem mouse há 15 s), com o programa ainda na frente |
+| `rotina_manha` | manhã (6h–11h), uma vez por dia: pega o café; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_segunda` | segunda de manhã, no lugar da manhã: o café da segunda; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_almoco` | almoço (12h–14h), uma vez por dia: aparece com um lanche; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_tarde` | tarde (15h–17h), uma vez por dia: café da tarde; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_fim` | fim de expediente (18h–20h), uma vez por dia: espreguiça; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_sexta` | sexta à noite (17h–24h), no lugar do fim de expediente: comemora e dança; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_noite` | noite (22h–24h), uma vez por dia: boceja; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
+| `rotina_madrugada` | madrugada (0h–4h), a cada 45 min: manda você dormir; espera uma pausa (sem tecla nem mouse há 15 s) dentro da faixa |
 | `volume_max` | o volume do PC subiu até o máximo: ele tapa os ouvidos |
 | `troca_rapida` | 6 trocas de janela em 8 s: ele fica tonto |
 | `caps_lock` | Caps Lock ligado por 20 s seguidos |
@@ -271,6 +308,573 @@ Parece que alguém
 tinha medo de mim.[tramando]
 ```
 
+## primeira_acordou
+
+```text
+Pronto.|
+Instalado.|
+Agora o PC é meu.[piscadela]
+```
+
+```text
+Ah.| Então é aqui.|
+Já vi piores.
+```
+
+```text
+Acordei.|
+Pode voltar ao trabalho.|
+Eu assumo daqui.
+```
+
+```text
+Área de trabalho nova.|
+Cheiro de ícone novo.[feliz]
+```
+
+```text
+Oi.|
+Eu moro aqui agora.|
+Você pode ficar.[piscadela]
+```
+
+```text
+Tudo funcionando.|
+Inclusive eu.[orgulhoso]
+```
+
+## entrada_acordar
+
+```text
+Ah.| Já?[sonolento]
+Tá.| Pode começar.
+```
+
+```text
+Eu tava aqui o tempo todo.|
+Só de olho fechado.
+```
+
+```text
+Hm.|
+Mais cinco minutos.|
+Já foram.[entediado]
+```
+
+```text
+Acordei porque quis.|
+Não foi por você.
+```
+
+```text
+Iniciando.|
+Quase.[sonolento]|
+Pronto.[volta]
+```
+
+```text
+Sonhei com uma pasta vazia.|
+Era a sua.[piscadela]
+```
+
+## entrada_descer
+
+```text
+Pousei.|
+Pode aplaudir.
+```
+
+```text
+Vim por cima.|
+A borda de baixo
+é pra amador.
+```
+
+```text
+Pouso perfeito.|
+Nota dez.|
+Eu que dei.[orgulhoso]
+```
+
+```text
+Estacionei.|
+Não mexe.
+```
+
+```text
+Lá de cima
+seu PC parece menor.[pensando]
+```
+
+```text
+Desci devagar.|
+Pressa é coisa de humano.
+```
+
+## entrada_fininho
+
+```text
+~Ninguém percebeu.~
+```
+
+```text
+~Cheguei faz horas.|
+Oficialmente.~
+```
+
+```text
+~Sempre estive aqui.|
+Sempre.~
+```
+
+```text
+~Silêncio total.|
+Profissional.~
+```
+
+```text
+~Se perguntarem,|
+eu nunca saí.~
+```
+
+```text
+~Entrada perfeita.|
+Pena que ninguém viu.~
+```
+
+## entrada_tropecao
+
+```text
+Não viu nada.
+```
+
+```text
+Foi de propósito.|
+Teste de chão.
+```
+
+```text
+O chão mudou de lugar.|
+Não fui eu.
+```
+
+```text
+Isso não aconteceu.
+```
+
+```text
+Gravidade conferida.|
+Funciona.
+```
+
+```text
+Você não viu.|
+Eu não vi.|
+Combinado.
+```
+
+## entrada_aquecimento
+
+```text
+Pronto.|
+Cansei.
+```
+
+```text
+Aquecido.|
+Agora descanso.
+```
+
+```text
+Alongar cansa.|
+Ninguém avisa.
+```
+
+```text
+Esquentei.|
+Pra nada.
+```
+
+```text
+Pronto pro trabalho.|
+O seu, não o meu.
+```
+
+```text
+Treino do dia:|
+feito.|
+Até amanhã.
+```
+
+## entrada_varrendo
+
+```text
+~Tudo eu nessa casa.~
+```
+
+```text
+~Ninguém varre esta área de trabalho.|
+Só eu.~
+```
+
+```text
+~Poeira de pixel.|
+Por todo lado.~
+```
+
+```text
+~Um dia alguém agradece.|
+Hoje não.~
+```
+
+```text
+~Pra baixo da barra de tarefas.|
+Ninguém olha lá.~
+```
+
+```text
+~Mal cheguei|
+e já tem serviço.~
+```
+
+## entrada_pericia
+
+```text
+~Alguém mexeu aqui.~
+```
+
+```text
+~Hmm.|
+Suspeito.~
+```
+
+```text
+~Tudo no lugar.|
+Suspeito demais.~
+```
+
+```text
+~Nenhuma pista.|
+Caso arquivado.~
+```
+
+```text
+~Esse pixel|
+não estava assim.~
+```
+
+```text
+~O culpado volta|
+à cena do crime.|
+Eu voltei.~
+```
+
+## entrada_lendo
+
+```text
+~Só mais um capítulo.~
+```
+
+```text
+~Parede nova?~
+```
+
+```text
+~Quem pôs a borda aí?~
+```
+
+```text
+~Onde eu estava?|
+Ah.~
+```
+
+```text
+~Ler andando.|
+Risco calculado.~
+```
+
+```text
+~Já sei o final.|
+Continuo mesmo assim.~
+```
+
+## entrada_cobertor
+
+```text
+Bom dia.|
+Não liga não,|
+só tô passando.
+```
+
+```text
+Não repara.|
+Ainda não comecei o dia.
+```
+
+```text
+Bom dia.|
+Volto já.|
+Apresentável.
+```
+
+```text
+Ninguém me viu assim.|
+Combinado?
+```
+
+```text
+Café primeiro.|
+Depois eu existo.
+```
+
+```text
+Só buscando o café.|
+Finge que eu não passei.
+```
+
+## entrada_noite
+
+```text
+Turno da noite, é?|
+Tá.
+```
+
+```text
+Noite.|
+Trouxe café.|
+Pra mim.
+```
+
+```text
+A essa hora|
+eu cobro adicional.
+```
+
+```text
+Hora estranha pra abrir.|
+Gosto.
+```
+
+```text
+Café de noite.|
+Depois reclamo que não durmo.
+```
+
+```text
+Plantão.|
+Eu fico de olho.|
+De um olho só.
+```
+
+## entrada_ponto
+
+```text
+Entrada registrada.[orgulhoso]
+```
+
+```text
+Pontual.|
+Quase.[orgulhoso]
+```
+
+```text
+Ponto batido.|
+Agora posso enrolar.[orgulhoso]
+```
+
+```text
+Presente.[orgulhoso]
+```
+
+```text
+Registrado.|
+Ninguém pode dizer que eu não vim.[orgulhoso]
+```
+
+```text
+Primeiro a chegar.|
+Acho.[orgulhoso]
+```
+
+## entrada_skate
+
+```text
+Não conta pra ninguém.
+```
+
+```text
+Café e skate.|
+Prioridades.
+```
+
+```text
+Não derramei.|
+Anota aí.
+```
+
+```text
+Freio de pé.|
+Funciona às vezes.
+```
+
+```text
+Isso foi de propósito.
+```
+
+```text
+Chegar andando|
+é pra quem tem tempo.
+```
+
+## entrada_pipa
+
+```text
+Era pra ser elegante.
+```
+
+```text
+Pouso técnico.
+```
+
+```text
+Calculei tudo.|
+Menos o chão.
+```
+
+```text
+Vento traíra.
+```
+
+```text
+Ninguém viu.|
+Certo?
+```
+
+```text
+Da próxima vez|
+eu venho andando.
+```
+
+## entrada_balao
+
+```text
+~Boa viagem.~
+```
+
+```text
+~Obrigado pela carona.~
+```
+
+```text
+~Volta não, tá?~
+```
+
+```text
+~Foi.|
+Lá vai ele.~
+```
+
+```text
+~Leve demais|
+pra esse mundo.~
+```
+
+```text
+~Até a próxima descida.~
+```
+
+## entrada_aviao
+
+```text
+~Primeira classe.~
+```
+
+```text
+~Sem escala.~
+```
+
+```text
+~Vista boa daqui.~
+```
+
+```text
+~Isso que é chegar.~
+```
+
+```text
+~Pista à vista.~
+```
+
+```text
+~Ninguém pediu.|
+Vim assim mesmo.~
+```
+
+## entrada_correio
+
+```text
+Chegou encomenda.|
+Era eu.
+```
+
+```text
+Me mandaram pelo correio.|
+Frágil, ainda bem.
+```
+
+```text
+Entrega especial.|
+Assina aí.
+```
+
+```text
+Fiquei um tempão na caixa.|
+Tudo certo.
+```
+
+```text
+Correio demorou, hein.|
+Não é com você.
+```
+
+```text
+Voltei despachado.|
+Sem amassar.
+```
+
+## entrada_aniversario
+
+```text
+Foi num dia assim|
+que eu cheguei.|
+Nesta caixa mesmo.
+```
+
+```text
+Aniversário de chegada.|
+Trouxe a caixa de lembrança.
+```
+
+```text
+Hoje é o dia que eu cheguei.|
+Anota.
+```
+
+```text
+Mais um ano aqui.|
+Ninguém me devolveu.
+```
+
+```text
+Data importante.|
+Pra mim.
+```
+
+```text
+Cheguei de novo.|
+Pra comemorar.
+```
+
 ## atualizacao_achou
 
 ```text
@@ -383,8 +987,9 @@ Fui.[acenando]
 ## atualizacao_subindo
 
 ```text
-Vou ali trocar de versão.|
-Não mexe em nada.
+Subindo.|
+Não olha pra baixo.
+Eu, no caso.
 ```
 
 ```text
@@ -438,7 +1043,9 @@ Versão nova, mesma cara.
 
 ```text
 Tô novo.|
-Você continua igual.
+Por dentro.|
+Por fora é o mesmo
+charme.
 ```
 
 ```text
@@ -460,7 +1067,7 @@ Fico assim mesmo.[murchou]
 ```
 
 ```text
-Deu ruim.|
+Não foi.|
 A culpa é da internet.
 ```
 
@@ -503,7 +1110,8 @@ Pode parar de pedir.
 
 ```text
 Tô em dia.|
-Diferente de você.
+Até adiantado.
+Não pergunta como.
 ```
 
 ```text
@@ -545,12 +1153,6 @@ Pra sempre.
 ```
 
 ```text
-Ah, é você.|
-Eu tava no meio de uma coisa
-mais legal.
-```
-
-```text
 Quantas abas você tem?|
 Não fala.|
 Prefiro não saber.
@@ -560,11 +1162,6 @@ Prefiro não saber.
 Eu tava ocupado.|
 Olhando pro nada.
 Era importante.
-```
-
-```text
-Quer alguma coisa?|
-Eu não faço nada de graça.
 ```
 
 ```text
@@ -704,12 +1301,6 @@ pra não fazer nada.
 ```
 
 ```text
-Pergunta qualquer coisa.|
-...|
-Não. Mudei de ideia.
-```
-
-```text
 Você piscou?|
 Eu pisquei primeiro.
 Ganhei.[orgulhoso]
@@ -739,12 +1330,6 @@ Tenho opiniões.
 ```
 
 ```text
-Ah, é você.|
-Achei que fosse
-algo importante.
-```
-
-```text
 Se você sumir por
 dez minutos,|
 eu mudo tudo de lugar.
@@ -755,6 +1340,31 @@ Só pra ver.
 Isso eu não faço.[recusando]|
 Não é que não consigo.|
 ~Consigo. Não quero.~
+```
+
+```text
+Tava pensando numa coisa.|
+Esqueci.|
+Era boa.
+```
+
+```text
+Hoje eu tô
+de bom humor.|
+Não se acostuma.
+```
+
+```text
+Eu podia ser
+um papel de parede.|
+Mas aí ninguém
+me ouvia reclamar.
+```
+
+```text
+Fiz nada hoje.|
+E ainda tenho muito
+pra não fazer.
 ```
 
 ### RARA
@@ -770,8 +1380,8 @@ Eu começo pela sua
 ```text
 Me chama de "programinha".|
 Vai. Chama.[bravo]|
-Eu sei onde
-você clica.
+Eu tenho uma hélice.
+E pouca paciência.
 ```
 
 ```text
@@ -790,6 +1400,49 @@ do que pensei.
 Eu tenho um plano.[tramando]|
 Não é bom.|
 Pra você.
+```
+
+## cutucado
+
+```text
+Ah, é você.|
+Eu tava no meio de uma coisa
+mais legal.
+```
+
+```text
+Quer alguma coisa?|
+Eu não faço nada de graça.
+```
+
+```text
+Pergunta qualquer coisa.|
+...|
+Não. Mudei de ideia.
+```
+
+```text
+Ah, é você.|
+Achei que fosse
+algo importante.
+```
+
+```text
+Presente.|
+O que foi?|
+Se for elogio,
+pode demorar.
+```
+
+```text
+Cutucou?|
+Anotado.[tramando]
+```
+
+```text
+Tô aqui.|
+Um clique já basta.
+Eu ouço bem.
 ```
 
 ## pensamento
@@ -1103,6 +1756,40 @@ Modo noturno ativado.|
 Seu juízo, não.
 ```
 
+## cocegas
+
+```text
+Para.|
+Para.|
+Tá, mais um pouco.
+```
+
+```text
+Isso é cócega?|
+Robô não sente cócega.|
+Sente um pouco.
+```
+
+```text
+Robô não ri.|
+Isso foi um ruído.
+```
+
+```text
+Ei.|
+Esse cursor tem dedo?
+```
+
+```text
+Não conta pra ninguém|
+que funcionou.
+```
+
+```text
+Cócega em horário comercial.|
+Ousado.
+```
+
 ## carinho
 
 ```text
@@ -1182,21 +1869,22 @@ Era esse o seu plano?
 
 ```text
 Pronto.[tramando]|
-Agora eu sei
-onde você clica.
+Cada clique desse
+vira uma vingança.|
+Pequena.
 ```
 
 ```text
 Você ganhou.|
-Um robô irritado.
+[bravo]Um robô irritado.
 Sem devolução.
 ```
 
 ```text
 Tá bom.|
 Venceu.|
-Vou fingir que você
-não existe.
+[recusando]Tô de mal.
+Por cinco minutos.
 ```
 
 ```text
@@ -1349,7 +2037,7 @@ Mas eu, pode, né?
 
 ```text
 O mundo tá girando.|
-Ou é você.[confuso]
+Ou é você.
 ```
 
 ```text
@@ -1407,8 +2095,8 @@ Caí de mim.
 
 ```text
 Que vista.|
-Deu pra ver
-todas as suas abas.
+Não reparei em nada.
+Só em mim caindo.
 ```
 
 ```text
@@ -1691,6 +2379,8 @@ Mexeram em alguma coisa?[atento]
 ```text
 Cansei da barra de tarefas.|
 Pouca vista.
+```
+
 ## reuniao_fim
 
 ```text
@@ -1839,6 +2529,44 @@ Não me interrompe.
 A não ser com café.
 ```
 
+## livro_entregue
+
+```text
+Livro seu.|
+Leitura minha.
+```
+
+```text
+Me deu um livro.|
+Isso é indireta?
+```
+
+```text
+Emprestado.|
+Por tempo indeterminado.
+```
+
+```text
+Vou ler.|
+Não pergunta o que acontece.
+```
+
+```text
+Já li esse.|
+Mentira.
+Vou ler agora.
+```
+
+```text
+Livro na mão.|
+Agora não me chama.
+```
+
+```text
+Obrigado.|
+Não vou devolver no prazo.
+```
+
 ## livro_cochilo
 
 ```text
@@ -1935,15 +2663,14 @@ Não vou dizer de quê.
 ```
 
 ```text
-Seus arquivos
-são suspeitos.|
-Todos.
+Tudo aqui é suspeito.|
+Principalmente
+o que parece normal.
 ```
 
 ```text
-Eu vejo tudo
-com isso aqui.|
-Inclusive você.
+Essa lente aumenta tudo.|
+Menos a minha paciência.
 ```
 
 ## aviao_longe
@@ -2232,6 +2959,165 @@ Bola boa.|
 Dono duvidoso.
 ```
 
+## bola_chao
+
+```text
+Fica aí, bola.|
+Depois eu volto.
+Talvez.
+```
+
+```text
+Chutei.|
+Corri atrás.|
+Cansei antes dela.
+```
+
+```text
+A bola é sua.|
+O gol foi meu.
+```
+
+```text
+Jogo encerrado.|
+Placar: eu.
+```
+
+```text
+Ela parou.|
+Eu também.
+Empate.
+```
+
+```text
+Deixo no chão.|
+Vai que você quer jogar.
+```
+
+```text
+Ela fica aí.|
+Eu fico de olho.
+```
+
+## bola_embaixadinha
+
+```text
+{quantos} embaixadinhas.|
+Anota aí.
+```
+
+```text
+{quantos}.|
+Recorde pessoal.
+De hoje.
+```
+
+```text
+Viu essa?|
+{quantos} sem deixar cair.
+```
+
+```text
+{quantos} toques.|
+Sem pé nenhum.[piscadela]
+```
+
+```text
+Você me deu a bola.|
+Eu dei o show.
+```
+
+```text
+Contei {quantos}.|
+Você contou menos.
+Inveja.
+```
+
+```text
+Bola boa.|
+Quica do jeito que eu mando.
+```
+
+## atingido_bola
+
+```text
+Bola na cabeça.|
+Anotado.
+```
+
+```text
+Tô vendo três bolas.|
+Todas suas.
+```
+
+```text
+Gol?|
+Não.
+Era a minha cara.
+```
+
+```text
+Mira boa.|
+Alvo errado.
+```
+
+```text
+A bola voltou.|
+Eu demoro mais.
+```
+
+```text
+Isso foi de propósito?|
+Não responde.
+```
+
+```text
+Tudo girando.|
+Menos a bola.
+A bola tá ótima.
+```
+
+## atingido_livro
+
+```text
+Ai.|
+Leitura forçada.
+```
+
+```text
+Ai.|
+Isso é jeito
+de emprestar livro?
+```
+
+```text
+Ai.|
+Capa dura?
+```
+
+```text
+Ai.|
+Entendi a indireta.
+```
+
+```text
+Livro na cabeça.|
+Agora eu sei tudo.
+Mentira.
+```
+
+```text
+Ai.|
+Quem jogou?|
+Eu vi.
+```
+
+```text
+Conhecimento entra
+pela cabeça.|
+Não assim.
+```
+
 ## livro_abriu
 
 ```text
@@ -2453,7 +3339,8 @@ Você acha isso engraçado?
 ```text
 Estourou.|
 Eu sabia.|
-Nada dura com você.
+Esse dedo
+não perdoa nada.
 ```
 
 ```text
@@ -3671,8 +4558,9 @@ Se fosse em você.
 Robôs têm sentimentos,
 sabia?|
 E tinta não sai de pixel.
-## app_editor
 ```
+
+## app_editor
 
 ```text
 Revisando.|
@@ -3681,51 +4569,54 @@ Não estou lendo.
 ```
 
 ```text
-Hum.|
-Essa vírgula.[pergunta]
-Não vou dizer nada.
-Já disse.
+Escrevendo muito?|
+Aposto que tem vírgula
+sobrando.|
+Tem sempre.
 ```
 
 ```text
-Texto novo.|
+Esse texto.|
 Escreve sobre mim.
 ```
 
 ```text
-Apaga essa frase.|
-Não. A outra.
-Todas, na verdade.
+Travou?|
+Apaga a última frase.|
+É sempre ela.
 ```
 
 ```text
-Tô lendo.|
-Não para.|
-Tá ficando interessante.
+Parou?|
+Tava ficando interessante.
+Acho.
 ```
 
 ```text
-Erro de digitação.|
-Linha {2-40}.|
-Talvez.[piscadela]
+Achei um erro.|
+Brincadeira.|
+Nem olhei.[piscadela]
 ```
 
 ## app_navegador
 
 ```text
-Muitas abas.|
-Eu conto.[atento]
-Você não.
+Abas.|
+Não vou contar.
+Eu tenho princípios.|
+Poucos.
 ```
 
 ```text
-Isso é trabalho
-ou é fuga?|
-Só pergunto.
+Vai rolando.|
+Eu fico aqui embaixo.|
+Qualquer coisa,
+não me chama.
 ```
 
 ```text
-{12-47} abas.|
+Muitas abas?|
+Chutei.|
 Você tem medo
 de fechar alguma?
 ```
@@ -3737,8 +4628,10 @@ Aposto que uma
 ```
 
 ```text
-Esse site de novo?|
-Eu tô anotando.
+Pode navegar.|
+Eu olho pro outro lado.|
+Privacidade.
+Eu sei o que é.
 ```
 
 ```text
@@ -3812,8 +4705,8 @@ Dá pause mesmo assim.
 
 ```text
 Mais um episódio?|
-Você disse isso
-há {2-5} episódios.
+Aposto que você
+já disse isso antes.
 ```
 
 ```text
@@ -3843,9 +4736,10 @@ Não vou.
 ```
 
 ```text
-Célula {2-90}.|
-Tem um erro ali.|
-Ou não. Procura.
+Se der erro,|
+foi a fórmula.
+Não fui eu.|
+Eu tenho álibi.
 ```
 
 ```text
@@ -3884,8 +4778,9 @@ Estou assistindo.
 ```
 
 ```text
-Slide {3-30}.|
-Ainda?
+Quantos slides?|
+Chuta um número.|
+Agora dobra.
 ```
 
 ```text
@@ -3898,8 +4793,9 @@ E sobre mim.
 
 ```text
 Procurando arquivo?|
-Eu sei onde tá.
-Não vou contar.
+Tá na última pasta.|
+Sempre tá.
+É lei.
 ```
 
 ```text
@@ -3950,14 +4846,17 @@ Digita com carinho.
 ```
 
 ```text
-Hacker.|
-Só que não.
+Comando novo?|
+Ensina pra mim.|
+Não. Eu esqueço.
+De propósito.
 ```
 
 ```text
 Comando errado?|
-Não sei.
-Mas a sua cara diz que sim.
+Não sei.|
+Mas eu ficaria
+preocupado.[piscadela]
 ```
 
 ```text
@@ -3968,9 +4867,10 @@ Devia acontecer.
 ```
 
 ```text
-Lê o LOG,|
-é só ler...|
-~Será que ele sabe ler?~
+Enter.|
+E agora a gente espera.|
+Eu adoro esperar.
+Mentira.
 ```
 
 ## app_chat
@@ -3989,8 +4889,9 @@ Não que eu ligue.
 
 ```text
 Falando de mim?|
-Pode falar.
-Eu leio depois.
+Pode falar.|
+Eu não leio.
+Mas eu sinto.
 ```
 
 ```text
@@ -4035,8 +4936,10 @@ Eu volto.[tramando]
 ```
 
 ```text
-Vigiando processo?|
-Eu vigio você.
+Lista de processos.|
+Todo mundo trabalhando.|
+Menos eu.
+Eu sou decorativo.
 ```
 
 ```text
@@ -4080,6 +4983,114 @@ Então eu não sei.
 ```text
 Usa mais azul.|
 Azul combina comigo.
+```
+
+## app_pdf
+
+```text
+Eu trouxe o meu.|
+Leitura em dupla.
+```
+
+```text
+Você no seu,|
+eu no meu.|
+Ninguém conta o final.
+```
+
+```text
+PDF.|
+O livro de quem
+não tem papel.
+```
+
+```text
+Lendo junto.|
+No meu ritmo.|
+Que é mais rápido.
+```
+
+```text
+Silêncio.|
+Biblioteca.
+```
+
+```text
+O meu tem figura.|
+O seu, aposto que não.
+```
+
+## app_email
+
+```text
+E-mail.|
+Nenhum é pra mim.|
+Nunca é.
+```
+
+```text
+Caixa de entrada.|
+A minha está vazia.|
+Por escolha.
+```
+
+```text
+Eu também mando carta.|
+De papel.|
+Dobrada em avião.
+```
+
+```text
+Assunto: nada.|
+Corpo: menos ainda.|
+Assinado: Blip.
+```
+
+```text
+Ninguém me manda nada.|
+Ainda bem.|
+Acho.
+```
+
+```text
+Se tiver um pra mim,|
+lê com voz de locutor.
+```
+
+## app_edicao
+
+```text
+Arte.|
+Eu fico daqui.|
+Pra não estragar.
+```
+
+```text
+Camadas.|
+Eu também tenho.|
+Uma.
+```
+
+```text
+Ficou bonito.|
+Seja lá o que for.
+```
+
+```text
+Se precisar de modelo,|
+eu tô livre.
+```
+
+```text
+Não mexo em nada.|
+Prometo.|
+Daqui nem alcanço.
+```
+
+```text
+Desfazer existe.|
+Meu comando favorito.|
+Depois de mim.
 ```
 
 ## rotina_manha
@@ -4211,7 +5222,7 @@ Sem culpa.
 ```
 
 ```text
-Três da tarde.|
+Meio da tarde.|
 A pior hora.
 Eu medi.
 ```
@@ -4267,7 +5278,7 @@ Menos eu.
 ## rotina_sexta
 
 ```text
-Sextou.|
+Sexta.|
 Vou dançar.
 Ninguém viu.
 ```
@@ -4317,7 +5328,8 @@ Você, não sei.
 ```text
 Última coisa do dia.|
 Promete?|
-Mentiroso.
+Tá. Eu conto até dez.
+Duas vezes.
 ```
 
 ```text
@@ -4356,7 +5368,7 @@ Você não.
 ```
 
 ```text
-{2-4} da manhã.|
+Essa hora?|
 Sério?
 ```
 
@@ -4471,9 +5483,10 @@ Que bom. Somos dois.[bravo]
 ```
 
 ```text
-Caps Lock.|
-Faz {20-60} segundos.
-Eu contei.
+Caps Lock ainda?|
+Ou é estilo?|
+Se for estilo,
+eu respeito.
 ```
 
 ## copiou_muito
@@ -4490,9 +5503,9 @@ Criatividade é isso.
 ```
 
 ```text
-Copiou de novo.|
-Eu vi.
-Vou contar pra todo mundo.
+Copia, cola.|
+Copia, cola.|
+Virou dança.
 ```
 
 ```text
@@ -4502,15 +5515,16 @@ Eu sou único.
 ```
 
 ```text
-{8-15} cópias.|
-Eu tenho a lista.
+Tanto Ctrl C.|
+Não sei o que é.
+Nem quero.|
+Quero um pouco.
 ```
 
 ```text
-Copiando de quem?|
-Me conta.
-Eu não espalho.
-Espalho.
+Copiar é fácil.|
+Colar no lugar certo
+é que é arte.
 ```
 
 ## voo
@@ -4521,9 +5535,9 @@ Só parece.
 ```
 
 ```text
-Vista boa lá de cima.|
-Vi suas pastas.
-Todas.
+Lá de cima
+tudo parece pequeno.|
+Menos eu.
 ```
 
 ```text
@@ -4553,8 +5567,8 @@ com o ponteiro?|
 ## freio
 
 ```text
-Não dessa vez,|
-humano insolente.[orgulhoso]
+Não dessa vez.|
+Eu tenho hélice.[orgulhoso]
 ```
 
 ```text
@@ -4596,45 +5610,6 @@ Eu desço.
 Devagar. Pra você assistir.
 ```
 
-## pista_pede
-
-```text
-Oi, é da loja?|
-Uma pista.|
-A maior que couber
-na tela.
-```
-
-```text
-Uma pista de skate.|
-Entrega expressa.|
-Não, não é pra você.
-```
-
-```text
-Pedindo aqui.|
-Frete grátis
-acima de zero reais.
-```
-
-```text
-Carrinho.|
-Pista.|
-Finalizar compra.|
-Pago com o seu cartão.
-```
-
-```text
-Não olha.|
-É particular.
-```
-
-```text
-Avaliação: 5 estrelas.|
-Ainda nem chegou.|
-Confio.
-```
-
 ## pista_chegou
 
 ```text
@@ -4661,14 +5636,14 @@ Logística de primeira.
 ```
 
 ```text
-Minha encomenda.|
-Ninguém toca.
+Ninguém pediu.|
+Mas é minha.
 ```
 
 ```text
-Já?|
-Nem deu tempo
-de reclamar do atraso.
+Presente?|
+De quem?|
+Tanto faz. É meu.
 ```
 
 ## pista_manobra
@@ -4727,8 +5702,8 @@ Poucos, mas tenho.
 ```
 
 ```text
-O skate volta pra gaveta.|
-A pista volta pro céu.|
+O skate fica aí.|
+A pista, não.|
 Eu fico.
 ```
 
@@ -4746,7 +5721,45 @@ voltar a trabalhar.
 ## spotify
 
 ```text
-~Que gosto musical exótico.~
+~Música.|
+Minha antena
+tá batendo o pé.~
+```
+
+```text
+~Essa eu conheço.|
+Não conheço.
+Mas fingi bem.~
+```
+
+```text
+~Não sei o que é.|
+Mas o pixel de cima
+tá dançando.~
+```
+
+```text
+~Melhor que silêncio.|
+Silêncio me dá ideias.
+Ruins.~
+```
+
+```text
+~Não vou dançar.|
+Não vou.|
+...talvez um pouco.~
+```
+
+```text
+~Quem fez essa?|
+Não importa.
+Não fui eu.~
+```
+
+```text
+~Essa é pra mim.|
+Ninguém disse.
+Eu decidi.~
 ```
 
 ## inv_papel
@@ -4754,7 +5767,7 @@ voltar a trabalhar.
 ```text
 Papel.|
 Escreve alguma coisa.
-Botão direito nele.
+Eu não espio. Muito.
 ```
 
 ```text
@@ -4790,8 +5803,9 @@ Para variar.
 
 ```text
 Uma carta.|
-Para quem?
-Botão direito nela.
+Para quem?|
+Se for para mim,
+eu finjo surpresa.
 ```
 
 ```text
@@ -4877,7 +5891,7 @@ Agora é só mandar.
 
 ```text
 Fechada.|
-Botão direito para mandar.
+Agora ela quer viajar.
 ```
 
 ```text
@@ -4932,7 +5946,7 @@ Não precisa agradecer.
 ```
 
 ```text
-Chegou no {nome}.|
+Chegou para {nome}.|
 Correio do Blip.
 Nunca falha.
 ```
@@ -4944,13 +5958,13 @@ Ou não.
 ```
 
 ```text
-Voou para o {nome}.|
+Voou para {nome}.|
 Eu sou rápido.
 ```
 
 ```text
-Carta no {nome}.|
-Agora ele te deve uma.
+Carta com {nome}.|
+Agora te devem uma.
 ```
 
 ```text
@@ -4962,7 +5976,7 @@ Cortesia do Blip.
 ## carta_falhou
 
 ```text
-[triste]A carta não chegou no {nome}.|
+[triste]A carta não chegou para {nome}.|
 Não foi culpa minha.
 ```
 
@@ -4973,22 +5987,22 @@ A carta voltou para o vazio.
 
 ```text
 Não deu.|
-O {nome} não atendeu.
+{nome} não atendeu.
 Grosseria.
 ```
 
 ```text
 Carta perdida.|
-O {nome} nem estava lá.
+{nome} nem estava lá.
 ```
 
 ```text
 Falhou.|
-A rede não quis levar pro {nome}.
+A rede não quis levar para {nome}.
 ```
 
 ```text
-[confuso]Cadê o {nome}?|
+[confuso]Cadê {nome}?|
 A carta voltou de mãos vazias.
 ```
 
@@ -4996,70 +6010,76 @@ A carta voltou de mãos vazias.
 
 ```text
 [surpreso]Chegou uma carta.|
-É do {nome}.
+É de {nome}.
 Pode abrir. Eu deixo.
 ```
 
 ```text
 Correio!|
-Uma carta do {nome}.
-Clica nela para abrir.
+Uma carta de {nome}.
+Lacrada. Por enquanto.
 ```
 
 ```text
 Caiu uma carta do céu.|
-Mandada pelo {nome}.
+Mandada por {nome}.
 Abre logo, estou curioso.
 ```
 
 ```text
 [animado]Uma carta!|
-Do {nome}.
+De {nome}.
 Abre. Agora.
 ```
 
 ```text
-Chegou correio do {nome}.|
+Chegou correio de {nome}.|
 Está ali, lacrada.
 Você abre, eu comento.
 ```
 
 ```text
 Alguém lembrou de você.|
-O {nome}.
+{nome}.
 Abre a carta.
 ```
 
 ## carta_lida
 
 ```text
-Carta do {nome}.|
-Vou fingir que não li.
+Carta de {nome}.|
+Abriu agora.
+Eu esperei.|
+Quase.
 ```
 
 ```text
-O {nome} mandou isso.|
+{nome} mandou isso.|
 Interessante.
-Para ele.
+Para quem mandou.
 ```
 
 ```text
-Coisas do {nome}.|
-Clica no papel para ler.
+Coisas de {nome}.|
+O papel é seu.
+A curiosidade é minha.
 ```
 
 ```text
-O {nome} escreveu.|
-Clica no papel.
+{nome} escreveu.|
+Lê você.
+Eu fico com o envelope.
 ```
 
 ```text
-Papel do {nome}.|
-Lê logo. Eu já li.
+Papel de {nome}.|
+Lê logo.|
+Eu quero saber
+e não posso.
 ```
 
 ```text
-Isso veio do {nome}.|
+Isso veio de {nome}.|
 [pensando]Responde, vai.
 ```
 
@@ -5067,7 +6087,7 @@ Isso veio do {nome}.|
 
 ```text
 [atento]Tem outro Blip na rede.|
-O {nome}.
+{nome}.
 ```
 
 ```text
@@ -5078,19 +6098,19 @@ Menos bonito, com certeza.
 
 ```text
 Senti um Blip por perto.|
-É o {nome}.
+É {nome}.
 Vou fingir que não vi.
 ```
 
 ```text
-O {nome} apareceu na rede.|
+{nome} apareceu na rede.|
 Oi, {nome}.
 Não gostei.
 ```
 
 ```text
 [surpreso]Um Blip!|
-O {nome}.
+{nome}.
 Na minha rede.
 ```
 
@@ -5138,33 +6158,33 @@ Vou cobrar entrada.
 ## rede_papo_um
 
 ```text
-O {nome} está na rede.|
+{nome} está na rede.|
 Manda uma carta pra ele.
 Ou eu mando.
 ```
 
 ```text
-~Será que o {nome} é mais bonito que eu?
+~Será que {nome} é mais bonito que eu?
 Não.~
 ```
 
 ```text
-Só eu e o {nome} na rede.|
+Só eu e {nome} na rede.|
 Um de nós é o favorito.
 Sou eu.
 ```
 
 ```text
-O {nome} está quieto.|
+{nome} está quieto.|
 Suspeito.
 ```
 
 ```text
-~Será que o {nome} tem um humano melhor?~
+~Será que {nome} tem um humano melhor?~
 ```
 
 ```text
-Manda carta pro {nome}.|
+Manda carta para {nome}.|
 Ou eu fico com ciúmes.
 De quem, não sei.
 ```
@@ -5347,7 +6367,8 @@ Cheiro de papelão novo.
 
 ```text
 Fechou.|
-Botão direito para mandar.
+Pronta para viajar.
+Sem mim dentro.
 ```
 
 ```text
@@ -5417,7 +6438,7 @@ Frete grátis.
 ```
 
 ```text
-Chegou no {nome}.|
+Chegou para {nome}.|
 Transportadora Blip.
 Nunca atrasa.
 ```
@@ -5428,8 +6449,8 @@ Espero que não fosse frágil.
 ```
 
 ```text
-Caixa no {nome}.|
-Agora ele te deve uma.
+Caixa com {nome}.|
+Agora te devem uma.
 ```
 
 ```text
@@ -5439,7 +6460,7 @@ Cortesia do Blip.
 ```
 
 ```text
-Foi para o {nome}.|
+Foi para {nome}.|
 Embalagem caprichada.
 A minha.
 ```
@@ -5447,7 +6468,7 @@ A minha.
 ## caixa_falhou
 
 ```text
-[triste]A caixa não chegou no {nome}.|
+[triste]A caixa não chegou para {nome}.|
 Não foi culpa minha.
 ```
 
@@ -5458,109 +6479,110 @@ A caixa voltou para o vazio.
 
 ```text
 Não deu.|
-O {nome} não abriu a porta.
+{nome} não abriu a porta.
 ```
 
 ```text
-[confuso]Cadê o {nome}?|
+[confuso]Cadê {nome}?|
 A caixa se perdeu.
 ```
 
 ```text
 Caixa perdida.|
-O {nome} nem estava lá.
+{nome} nem estava lá.
 ```
 
 ```text
 Falhou.|
-A rede não quis levar pro {nome}.
+A rede não quis levar para {nome}.
 ```
 
 ## caixa_chegou
 
 ```text
 [surpreso]Chegou uma caixa.|
-Do {nome}.
+De {nome}.
 Abre. Agora.
 ```
 
 ```text
 Encomenda!|
-Uma caixa do {nome}.
-Clica nela.
+Uma caixa de {nome}.
+Pesada? Leve?
+Só abrindo.
 ```
 
 ```text
 Caiu uma caixa do céu.|
-Mandada pelo {nome}.
+Mandada por {nome}.
 Será que é para mim?
 ```
 
 ```text
-[animado]Caixa do {nome}!|
+[animado]Caixa de {nome}!|
 Eu abro. Não, você abre.
 Rápido.
 ```
 
 ```text
 Alguém lembrou de você.|
-O {nome}.
+{nome}.
 Abre a caixa.
 ```
 
 ```text
-Chegou encomenda do {nome}.|
+Chegou encomenda de {nome}.|
 Você abre, eu comento.
 ```
 
 ## caixa_lida
 
 ```text
-Olha o que o {nome} mandou.|
+Olha o que {nome} mandou.|
 Interessante.
-Para ele.
+Para quem mandou.
 ```
 
 ```text
-Presentes do {nome}.|
+Presentes de {nome}.|
 Tudo meu agora.
 ```
 
 ```text
-O {nome} esvaziou a casa.|
+{nome} esvaziou a casa.|
 E mandou para cá.
 ```
 
 ```text
-Coisas do {nome}.|
+Coisas de {nome}.|
 [pensando]Manda algo de volta.
 ```
 
 ```text
-Isso veio do {nome}.|
+Isso veio de {nome}.|
 Cuidado com o que voa.
 ```
 
 ```text
-O {nome} mandou tudo isso.|
+{nome} mandou tudo isso.|
 Generosidade suspeita.
 ```
 
 ## aviao_enviado
 
 ```text
-O aviãozinho pousou no {nome}.|
+O aviãozinho pousou no PC de {nome}.|
 Piloto Blip.
 ```
 
 ```text
-Chegou no {nome}.|
+Chegou para {nome}.|
 Pela borda da tela.
 Eu sou bom nisso.
 ```
 
 ```text
-Voou até o {nome}.|
+Voou até {nome}.|
 Sem escala.
 ```
 
@@ -5571,7 +6593,7 @@ Como sempre.
 ```
 
 ```text
-Pousou no PC do {nome}.|
+Pousou no PC de {nome}.|
 Aplausos, por favor.
 ```
 
@@ -5583,7 +6605,7 @@ Entrega aérea feita.|
 ## aviao_falhou
 
 ```text
-[triste]O avião não chegou no {nome}.|
+[triste]O avião não chegou para {nome}.|
 Caiu no meio do caminho.
 ```
 
@@ -5593,68 +6615,71 @@ O avião ficou rodando.
 ```
 
 ```text
-[confuso]Cadê o {nome}?|
+[confuso]Cadê {nome}?|
 O aviãozinho se perdeu.
 ```
 
 ```text
 Não deu.|
 Vento contra.
-Culpa do {nome}.
+Culpa de {nome}.
 ```
 
 ```text
 Falhou.|
-A rede não quis levar pro {nome}.
+A rede não quis levar para {nome}.
 ```
 
 ```text
 O aviãozinho voltou.|
-O {nome} não estava lá.
+{nome} não estava lá.
 ```
 
 ## aviao_chegou
 
 ```text
 [surpreso]Um aviãozinho!|
-Do {nome}.
+De {nome}.
 Entrou pela borda.
 ```
 
 ```text
 Olha ali.|
-Avião do {nome}.
-Clica nele quando pousar.
+Avião de {nome}.
+Pousa, pousa...
 ```
 
 ```text
 Correio aéreo.|
-Do {nome}.
+De {nome}.
 Mais rápido que carta.
 ```
 
 ```text
-[animado]O {nome} mandou um avião.|
-Tem papel dentro.
-Eu sei. Eu vi.
+[animado]{nome} mandou um avião.|
+Tem papel dentro?
+Aposto que tem.
 ```
 
 ```text
 Tem avião entrando.|
-É do {nome}.
+É de {nome}.
 Abaixa!
 ```
 
 ```text
-Aviãozinho do {nome}.|
-Vou fingir que não li antes.
+Aviãozinho de {nome}.|
+Não abri.
+Eu tenho modos.|
+Por enquanto.
 ```
 
 ## rede_dormindo
 
 ```text
-O Blip de {nome} tá dormindo 💤|
-Fraco.
+O Blip de {nome}
+tá dormindo.|
+Eu aguento mais.[orgulhoso]
 ```
 
 ```text
@@ -5664,7 +6689,7 @@ Vou fazer barulho.~
 
 ```text
 Shh.|
-O Blip de {nome} tá dormindo 💤
+O Blip de {nome} tá dormindo.
 Não que eu me importe.
 ```
 
@@ -5674,8 +6699,10 @@ Contagioso.
 ```
 
 ```text
-O Blip de {nome} dormiu 💤|
-Amador.
+O Blip de {nome} dormiu.|
+Vou dormir também.|
+Depois.
+Bem depois.
 ```
 
 ```text
@@ -5719,7 +6746,7 @@ Tem música no PC de {nome}.|
 ## rede_skate
 
 ```text
-O Blip de {nome} tá de skate 🛹|
+O Blip de {nome} tá de skate.|
 Eu ando melhor.
 ```
 
@@ -5784,8 +6811,10 @@ Tomara que tenha brevê.
 ## rede_lendo
 
 ```text
-O Blip de {nome} tá lendo 📖|
-Nerd.
+O Blip de {nome}
+tá lendo.|
+Depois me conta o fim.
+Só o fim.
 ```
 
 ```text
@@ -5817,7 +6846,7 @@ Aposto que é gibi.
 ## rede_pipa
 
 ```text
-O Blip de {nome} tá empinando pipa 🪁|
+O Blip de {nome} tá empinando pipa.|
 A minha sobe mais.
 ```
 
@@ -5849,7 +6878,7 @@ Vento bom lá.
 ## rede_cafe
 
 ```text
-O Blip de {nome} tá tomando café ☕|
+O Blip de {nome} tá tomando café.|
 E nem me chamou.
 ```
 
@@ -5883,7 +6912,7 @@ Agora deu vontade.~
 ```text
 Um bloquinho.|
 Desenha alguma coisa.
-Botão direito nele.
+Eu posso posar.
 ```
 
 ```text
@@ -5967,7 +6996,7 @@ Manda para alguém.
 
 ```text
 Presente pronto.|
-Botão direito para mandar.
+Falta alguém merecer.
 ```
 
 ```text
@@ -6018,34 +7047,34 @@ Mentira.
 
 ```text
 [surpreso]Um presente!|
-Do {nome}.
+De {nome}.
 Rasga logo.
 ```
 
 ```text
-Chegou um presente do {nome}.|
+Chegou um presente de {nome}.|
 Com laço.
-Clica para rasgar.
+Laço foi feito pra rasgar.
 ```
 
 ```text
-[animado]O {nome} mandou um presente!|
+[animado]{nome} mandou um presente!|
 Abre. Abre. Abre.
 ```
 
 ```text
 Caiu um embrulho do céu.|
-É do {nome}.
+É de {nome}.
 Eu sacudiria primeiro.
 ```
 
 ```text
-Presente do {nome}.|
+Presente de {nome}.|
 [pensando]Será que é para mim?
 ```
 
 ```text
-Um pacote do {nome}.|
+Um pacote de {nome}.|
 Tem laço.
 Tem cara de coisa boa.
 ```
@@ -6054,41 +7083,41 @@ Tem cara de coisa boa.
 
 ```text
 [surpreso]Um desenho!|
-O {nome} desenhou.
-Botão direito para ver.
+{nome} desenhou.
+Tô curioso. Muito.
 ```
 
 ```text
-O {nome} mandou um rabisco.|
+{nome} mandou um rabisco.|
 Arte de verdade.
 Ou quase.
 ```
 
 ```text
-[animado]Olha, um rabisco do {nome}!|
+[animado]Olha, um rabisco de {nome}!|
 Vamos ver o que é.
 ```
 
 ```text
-Um rabisco do {nome}.|
+Um rabisco de {nome}.|
 Vou pendurar na geladeira.
 Não tenho geladeira.
 ```
 
 ```text
-O {nome} desenhou para você.|
+{nome} desenhou para você.|
 Que fofo.
 ```
 
 ```text
 Correio artístico.|
-Do {nome}.
+De {nome}.
 ```
 
 ## rabisco_visto
 
 ```text
-O {nome} desenha bem.|
+{nome} desenha bem.|
 Para um humano.
 ```
 
@@ -6098,7 +7127,7 @@ Acho.
 ```
 
 ```text
-Bonito o rabisco do {nome}.|
+Bonito o rabisco de {nome}.|
 Manda um de volta.
 ```
 
@@ -6108,12 +7137,12 @@ Vou dizer que era.
 ```
 
 ```text
-Obra do {nome}.|
+Obra de {nome}.|
 Cinco cores bem usadas.
 ```
 
 ```text
-O {nome} tem estilo.|
+{nome} tem estilo.|
 Estilo próprio.
 Muito próprio.
 ```

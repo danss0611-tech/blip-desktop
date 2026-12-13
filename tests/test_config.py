@@ -1,4 +1,5 @@
 import os
+import json
 
 from blip_desktop.config import Config, carregar_config, salvar_config
 
@@ -159,3 +160,50 @@ def test_bloqueados_guarda_ids_validos(tmp_path):
     with open(caminho, "w", encoding="utf-8") as f:
         f.write('{"bloqueados": ["abcdef1234", "abcdef1234", "x", 5, "../../etc"]}')
     assert carregar_config(caminho).bloqueados == ["abcdef1234"]
+
+
+def test_tema_do_balao_vem_automatico_e_confere(tmp_path):
+    assert Config().tema_balao == "auto"
+    p = tmp_path / "c.json"
+    salvar_config(str(p), Config(tema_balao="claro"))
+    assert carregar_config(str(p)).tema_balao == "claro"
+    p.write_text('{"tema_balao": "roxo"}', encoding="utf-8")
+    assert carregar_config(str(p)).tema_balao == "auto"
+
+
+def test_entradas_guarda_e_ignora_lixo(tmp_path):
+    """O histórico das entradas (entradas.py) vai e volta; lixo vira o padrão."""
+    from blip_desktop.entradas import normalizar
+    caminho = str(tmp_path / "c.json")
+    d = normalizar({"hist": [["subir", 739000], ["fininho", 739001]], "ultima": 12.5,
+                    "vistas": {"fininho": 739001}, "hoje": [739001, 1], "especiais": ["fininho"]})
+    salvar_config(caminho, Config(entradas=d))
+    assert carregar_config(caminho).entradas == d
+    (tmp_path / "c.json").write_text('{"entradas": [1, 2]}', encoding="utf-8")
+    assert carregar_config(caminho).entradas == {}
+    (tmp_path / "c.json").write_text('{"entradas": {"hist": [["x", "y"]], "ultima": -3}}',
+                                     encoding="utf-8")
+    assert carregar_config(caminho).entradas == {}
+    assert Config().entradas == {}                   # config nova: o Entradas começa do zero
+
+
+def test_procurar_versao_desligado_para_quem_instala_e_ligado_para_quem_ja_usa(tmp_path):
+    novo = carregar_config(str(tmp_path / "nada.json"))
+    assert novo.procurar_versao is False
+    antigo = tmp_path / "antigo.json"
+    antigo.write_text(json.dumps({"primeira_vez_feita": True}), encoding="utf-8")
+    assert carregar_config(str(antigo)).procurar_versao is True
+    meio = tmp_path / "meio.json"
+    meio.write_text(json.dumps({"primeira_vez_feita": False}), encoding="utf-8")
+    assert carregar_config(str(meio)).procurar_versao is False
+    escolhido = tmp_path / "esc.json"
+    escolhido.write_text(json.dumps({"primeira_vez_feita": True, "procurar_versao": False}), encoding="utf-8")
+    assert carregar_config(str(escolhido)).procurar_versao is False
+
+
+def test_dia_instalado(tmp_path):
+    from blip_desktop.config import carregar_config
+    for valor, esperado in ((739000, 739000), (-3, 0), ("x", 0), (True, 0), (None, 0)):
+        p = tmp_path / f"c{esperado}{type(valor).__name__}.json"
+        p.write_text(json.dumps({"dia_instalado": valor}), encoding="utf-8")
+        assert carregar_config(str(p)).dia_instalado == esperado

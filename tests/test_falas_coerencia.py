@@ -22,7 +22,7 @@ ACORDADO = ALEGRES | {"bravo", "atento", "entediado", "orgulhoso", "tramando", "
 
 # gatilho -> (caras que não podem aparecer, o que o código mostra quando ele é dito)
 CARAS_PROIBIDAS = {
-    "tonto": (ALEGRES, "o código põe confuso + revirar os olhos"),
+    "tonto": (ALEGRES, "o código põe a espiral (Humor.ERRO) + revirar os olhos"),
     "troca_rapida": (ALEGRES, "roteiro tonto: confuso, olhando em volta"),
     "volume_max": (ALEGRES, "mãos nos ouvidos, indisposto"),
     "dormir": (ACORDADO, "ele está pegando no sono (já estava sonolento)"),
@@ -42,8 +42,13 @@ AFIRMACOES_FALSAS = {
     "papo": [("clicou", "papo também sai sozinho, sem ninguém clicar"),
              ("clicando", "papo também sai sozinho, sem ninguém clicar"),
              ("eu não pisco", "o rosto dele pisca"),
-             ("queria um chapéu", "ele quase sempre está de chapéu")],
+             ("queria um chapéu", "ele quase sempre está de chapéu"),
+             ("ah, é você", "papo também sai sozinho: vai no cutucado"),
+             ("quer alguma coisa", "papo também sai sozinho: vai no cutucado"),
+             ("pergunta qualquer", "papo também sai sozinho: vai no cutucado")],
     "noite": [("meia-noite", "a noite dele começa às 22h")],
+    "rotina_tarde": [("três da tarde", "sai das 15h às 17h")],
+    "rotina_madrugada": [("da manhã", "o número sorteado não bate com o relógio")],
     "pensamento": [("mereço um chapéu", "ele quase sempre está de chapéu"),
                    ("nunca foi pra mim", "nas cenas o café é sempre dele")],
 }
@@ -56,6 +61,38 @@ LEITURA_AFIRMADA = [
     "tem arquivo sem salvar", "mexi numa pasta", "mexer nas suas pastas", "tanta aba aberta",
     "ele tá digitando",
 ]
+
+# gatilhos em que ele comenta o PC da pessoa (o que ela faz, não o que fazem com ele)
+OLHA_O_PC = ("app_*", "copiou_muito", "caps_lock", "voo", "pousou_longe", "lupa",
+             "carta_lida", "aviao_chegou", "spotify", "easter", "papo")
+
+# nesses: constatar o que a pessoa faz é proibido (pode imaginar, perguntar, apostar)
+# ("eu li por cima" é a regra dele, não o PC da pessoa)
+CONSTATA = re.compile(r"\beu (vi|li(?! por cima)|leio|vigio|anoto|anotei|conto|contei|sei onde)\b"
+                      r"|\bt[ôo] (lendo|anotando)\b|\btenho a lista\b|\bj[áa] li\b"
+                      r"|\bvi su[as]\b|\beu vejo tudo\b|\bsua cara\b|\bsuas abas\b"
+                      r"|\bfingir que não li\b")
+
+# gatilhos em que um número sorteado seria dito como fato sobre o PC da pessoa
+SEM_NUMERO = ("app_*", "copiou_muito", "caps_lock")
+
+# em nenhum gatilho: zoar quem a pessoa é ou cobrar produtividade
+CONTRA_A_PESSOA = ["você continua igual", "diferente de você", "nada dura com você",
+                   "mentiroso", "sabe ler", "só que não", "ou é fuga"]
+
+# xingar o outro Blip (ou o dono dele) é zoar quem alguém é: vale para toda fala com {nome}
+# e para as da rede ("Fraco.", "Amador.", "Nerd." já saíram à mão)
+CONTRA_OUTRO_BLIP = re.compile(r"\b(fraco|fraca|amador|amadora|nerd|ot[áa]ri[oa]|idiota|burr[oa]"
+                               r"|perdedor|perdedora|lerd[oa]|bob[ãa]o|bobona|trouxa|rid[íi]cul[oa]"
+                               r"|pat[ée]tic[oa]|in[úu]til|fracassad[oa]|pregui[çc]os[oa])\b")
+
+# voz de tutorial (F5): instrução de mouse é da interface, não do Blip
+TUTORIAL = re.compile(r"\bbot[ãa]o direito\b|\bclica (n[oa]|nel[ea]|para|no papel)\b")
+
+# gênero (F6): "o {nome}" vira "no Ana"; {nome} vai sem artigo
+ARTIGO_NOME = re.compile(r"\b(o|do|no|pro|pelo|ao)\s+\{nome\}", re.IGNORECASE)
+
+EMOJI = re.compile("[\U0001F000-\U0001FFFF\u2600-\u27BF]")
 
 # personagem ou frase famosa de terceiros (CLAUDE.md, regra 4)
 DE_TERCEIROS = ["receio que não posso", "42. sempre 42", "três leis", "29 de agosto",
@@ -97,12 +134,99 @@ def test_nenhuma_fala_afirma_que_leu(falas):
     assert not ruins
 
 
+def _texto_corrido(f):
+    return " ".join(f.texto.lower().replace("|", "").replace("\n", " / ").split())
+
+
+def test_nao_constata_o_que_a_pessoa_faz(falas):
+    """Sobre o PC da pessoa ele imagina, pergunta ou aposta; nunca diz que viu, leu ou anotou."""
+    ruins = [(f.id, m.group(0)) for chave in OLHA_O_PC for f in _do_gatilho(falas, chave)
+             for m in [CONSTATA.search(_texto_corrido(f))] if m]
+    assert not ruins
+
+
+def test_sem_numero_inventado_sobre_o_pc(falas):
+    """'{12-47} abas' é número sorteado dito como fato sobre o que ele não vê."""
+    ruins = [f.id for chave in SEM_NUMERO for f in _do_gatilho(falas, chave)
+             if "{" in f.texto.lower().replace("nota {", "")]   # "Nota {2-6}" é opinião, vale
+    assert not ruins
+
+
+def test_nao_zoa_quem_a_pessoa_e(falas):
+    ruins = [(f.id, t) for f in falas for t in CONTRA_A_PESSOA if t in _texto_corrido(f)]
+    assert not ruins
+
+
 def test_nada_de_terceiros(falas):
     ruins = [(f.id, t) for f in falas for t in DE_TERCEIROS if t in " ".join(f.texto.lower().split())]
     assert not ruins
+
+
+def test_easter_zangado_tem_cara(falas):
+    """O código põe comemorando antes do easter: fala zangada sem marca sai com cara de festa."""
+    ruins = [f.id for f in _do_gatilho(falas, "easter")
+             if any(t in _texto_corrido(f) for t in ("irritado", "fing", "de mal"))
+             and not _MARCA.search(f.texto)]
+    assert not ruins
+
+
+def _linhas(f):
+    return {" ".join(_MARCA.sub("", p).lower().split()) for p in re.split(r"[|\n]", f.texto)} - {""}
+
+
+def test_atualizacao_saindo_e_subindo_nao_repetem(falas):
+    """Saem uma logo depois da outra: a mesma linha nas duas soa como disco riscado."""
+    saindo = set().union(*map(_linhas, _do_gatilho(falas, "atualizacao_saindo")))
+    subindo = set().union(*map(_linhas, _do_gatilho(falas, "atualizacao_subindo")))
+    assert not saindo & subindo
+
+
+def test_cercas_do_arquivo_fecham():
+    """Título dentro de bloco aberto quer dizer ``` esquecida: o próximo que editar perde fala."""
+    aberto, ruins = False, []
+    with open(FALAS, encoding="utf-8") as arq:
+        for n, ln in enumerate(arq, 1):
+            if ln.strip().startswith("```"):
+                aberto = ln.strip() != "```"
+            elif ln.startswith("#") and aberto:
+                ruins.append(n)
+    assert not ruins and not aberto
+
+
+def test_spotify_nao_julga_o_gosto(falas):
+    """Pensamento ao ouvir o Spotify: varia, não julga o gosto (quem a pessoa é) e não tem voz."""
+    fs = _do_gatilho(falas, "spotify")
+    assert len(fs) >= 6
+    assert not [f.id for f in fs if "gosto" in f.texto.lower()]
+    assert all(f.texto.startswith("~") and f.texto.endswith("~") for f in fs)
+    assert not [f.id for f in fs if _MARCA.search(f.texto)]
 
 
 def test_fala_de_pensamento_nao_muda_a_cara(falas):
     """Pensamento é sem voz: uma cara no meio dele parece fala."""
     ruins = [f.id for f in falas if f.gatilho in ("pensamento", "sonho") and _MARCA.search(f.texto)]
     assert not ruins
+
+
+def _da_rede(f):
+    return "{nome}" in f.texto or f.gatilho.startswith("rede_")
+
+
+def test_nao_xinga_outro_blip(falas):
+    ruins = [(f.id, m.group(0)) for f in falas if _da_rede(f)
+             for m in [CONTRA_OUTRO_BLIP.search(_texto_corrido(f))] if m]
+    assert not ruins
+
+
+def test_sem_voz_de_tutorial(falas):
+    ruins = [(f.id, m.group(0)) for f in falas for m in [TUTORIAL.search(_texto_corrido(f))] if m]
+    assert not ruins
+
+
+def test_nome_sem_artigo(falas):
+    ruins = [(f.id, m.group(0)) for f in falas for m in [ARTIGO_NOME.search(f.texto)] if m]
+    assert not ruins
+
+
+def test_sem_emoji(falas):
+    assert not [f.id for f in falas if EMOJI.search(f.texto)]

@@ -20,9 +20,9 @@ OLHO_Y = CAB_Y + CAB_A / 2               # centro do visor
 OLHAR_AX, OLHAR_AY = 2.4, 1.6
 OLHO_ESC = 1.85                          # olho 1,85x a "unidade de olho"
 ANT_DX, ANT_LEN = 5.5, 5.0
-MAO_R = 1.5
-MAO_REPOUSO_DX, MAO_REPOUSO_Y = 4.5, CAB_BASE + 0.4
 BASE_U = 25.0                            # linha dos "pés" (ponta das mãos em repouso)
+MAO_R = 2.1                              # patinha: a 1,5 lia como rodinha
+MAO_REPOUSO_DX, MAO_REPOUSO_Y = 4.5, BASE_U - MAO_R   # metade atrás da base da cabeça
 
 
 class Humor(Enum):
@@ -52,6 +52,7 @@ class Humor(Enum):
     PERGUNTA = auto()
     ENCANTADO = auto()
     SEGREDO = auto()
+    DESLIGADO = auto()    # a primeira vez, na caixa: visor apagado, sem olhos, antenas caídas
 
 
 class Forma(Enum):
@@ -59,9 +60,11 @@ class Forma(Enum):
     ARCO = auto()        # ^  (feliz)
     CURVA = auto()       # ‿  (dormindo)
     CORACAO = auto()
-    XIS = auto()
+    ESPIRAL = auto()     # @ (tonto): espiral na cor dos olhos, no lugar do X vermelho
     NENHUM = auto()      # olho que não aparece
     CARREGANDO = auto()  # rodinha de carregamento (arco de 270° girando)
+    REDONDO = auto()     # o o  (surpreso): pílula de cantos inteiros, pisca como ela
+    CONTENTE = auto()    # ‿ aceso (orgulhoso): a curva do sono, na cor cheia dos olhos
 
 
 class Efeito(Enum):
@@ -77,6 +80,7 @@ class Efeito(Enum):
     BALANCO = auto()     # cantarolar
     ASSOBIO = auto()
     CORACOES = auto()    # carinho
+    EMBALO = auto()      # balança devagar, olhos meio fechados, quieto (sem nota)
 
 
 @dataclass
@@ -89,7 +93,7 @@ class Olho:                 # medidas em "unidade de olho" (olho normal = 3 x 4)
     dx: float = 0.0
     dy: float = 0.0
     forma: Forma = Forma.PILULA
-    brilho: bool = False
+    brilho: int = 0         # pontos de brilho no olho (0, 1 ou 2; True conta 1)
     giro: float = 0.0       # rad: ângulo da rodinha (não interpola)
 
 
@@ -105,6 +109,21 @@ class Rosto:
     pop: float = 0.0
     queda_e: float = 0.0
     queda_d: float = 0.0
+
+
+def base_antena_u(R: Rosto, s: int) -> tuple[float, float]:
+    """Onde a antena do lado `s` (-1 esquerda, 1 direita) sai da cabeça, em u do quadro."""
+    return CENTRO_X + s * ANT_DX * R.sx + R.virar * 1.0, CAB_BASE - CAB_A * R.sy + 0.4
+
+
+def ponta_antena_u(R: Rosto, balanco: float, s: int, antenas: float = 1.0) -> tuple[float, float]:
+    """A ponta da antena (o LED), em u do quadro: o desenho e o clique usam a mesma conta.
+    `balanco` em graus (Quadro.balanco do lado); `antenas` < 1 encolhe (chapéu), > 1 estica."""
+    bx, by = base_antena_u(R, s)
+    queda = R.queda_e if s < 0 else R.queda_d
+    ang = math.radians(s * (18 + queda * 55) + balanco)
+    comp = (ANT_LEN - max(0.0, queda) * 0.7) * antenas
+    return bx + comp * math.sin(ang), by - comp * math.cos(ang)
 
 
 def _ambos(r: Rosto, **kw) -> None:
@@ -129,58 +148,64 @@ def rosto_do_humor(h: Humor) -> Rosto:
         _ambos(r, forma=Forma.ARCO); r.sx, r.sy = 1.03, 0.97; _queda(r, -0.5)
     elif h == H.DORMINDO:
         _ambos(r, forma=Forma.CURVA, h=2.4, dy=0.6); r.virar, r.sy = 0.15, 0.95; _queda(r, 1)
-    elif h == H.TRISTE:
-        _ambos(r, h=3.6, dy=0.4, palp_cima=0.3, inclina=-1); r.sy = 0.96; _queda(r, 1)
-    elif h == H.ATENTO:
-        _ambos(r, palp_cima=0.2); _queda(r, -1)
+    elif h == H.TRISTE:                 # pequenos e baixos, canto de dentro levantado
+        _ambos(r, w=2.7, h=3.3, dy=0.8, palp_cima=0.2, inclina=-0.9); r.sy = 0.94; _queda(r, 1.1)
+    elif h == H.ATENTO:                 # um pouco maiores e mais altos, antenas eretas
+        _ambos(r, w=3.2, h=4.9, dy=-0.5); r.sx, r.sy = 0.98, 1.04; _queda(r, -0.33)
     elif h == H.ERRO:
-        _ambos(r, forma=Forma.XIS); _queda(r, 0.8)
-    elif h == H.SURPRESO:
-        _ambos(r, w=3.6, h=4.6); r.sx, r.sy = 0.96, 1.06; _queda(r, -1)
+        # "tonto", não "falha": espirais de tamanhos diferentes, cabeça torta, antenas tortas
+        _ambos(r, forma=Forma.ESPIRAL, w=3.6, h=3.6); r.olhos[1].w = r.olhos[1].h = 2.9
+        r.virar = -0.15; r.queda_e, r.queda_d = 0.9, -0.4
+    elif h == H.SURPRESO:               # "o o": redondos e menores, cabeça esticada
+        _ambos(r, forma=Forma.REDONDO, w=3.2, h=3.2); r.sx, r.sy = 0.96, 1.08; _queda(r, -0.33)
     elif h == H.BRAVO:
         _ambos(r, h=3.6, palp_cima=0.3, inclina=1); r.sx, r.sy = 1.06, 0.94
     elif h == H.CORACAO:
         _ambos(r, forma=Forma.CORACAO); _queda(r, -0.5)
-    elif h == H.BRILHO:
-        _ambos(r, w=3.6, h=4.4, brilho=True); _queda(r, -1)
+    elif h in (H.BRILHO, H.ENCANTADO):  # fundidos: grandes, dois brilhos e corar
+        _ambos(r, w=3.8, h=4.8, brilho=2); r.sy = 1.05; _queda(r, -1)
     elif h == H.CONFUSO:
         o = r.olhos[0]; o.w, o.h, o.dy = 2.0, 2.4, 0.6
         r.virar, r.queda_e, r.queda_d = -0.2, -0.3, 0.6
     elif h == H.PISCADELA:
         r.olhos[1].forma = Forma.ARCO
-    elif h == H.ENTEDIADO:
-        _ambos(r, palp_cima=0.55, dy=0.2); r.virar, r.sy = 0.25, 0.97
-    elif h == H.SONOLENTO:
-        _ambos(r, palp_cima=0.65, dy=0.3); r.sy = 0.97; _queda(r, 0.5)
-    elif h == H.ANIMADO:
-        _ambos(r, w=3.2, h=4.3); r.sy = 1.03; _queda(r, -0.7)
-    elif h == H.INDISPOSTO:
-        _ambos(r, h=3.6, palp_cima=0.45, dy=0.3); r.sy = 0.96; _queda(r, 0.7)
+    elif h == H.ENTEDIADO:              # pálpebra reta e baixa, olhando de lado
+        _ambos(r, palp_cima=0.6, dx=0.7, dy=0.2); r.virar, r.sy = 0.55, 0.97
+        r.queda_e, r.queda_d = -0.6, 0.8                                 # caídas para o mesmo lado
+    elif h == H.SONOLENTO:              # pálpebras pesadas, cabeça afundada, antenas caídas
+        _ambos(r, palp_cima=0.72, palp_baixo=0.12, dy=0.4); r.sy = 0.93; _queda(r, 1)
+    elif h == H.ANIMADO:                # ^ ^ maiores que os do feliz (e o quique)
+        _ambos(r, forma=Forma.ARCO, w=3.8, h=4.3, dy=-0.2); r.sx, r.sy = 1.02, 1.03; _queda(r, -0.7)
+    elif h == H.INDISPOSTO:             # menores, cor apagada (animacao), antenas murchas tortas
+        _ambos(r, w=2.5, h=3.1, dy=0.4); r.sy, r.virar = 0.96, -0.15
+        r.olhos[0].h, r.olhos[0].dy = 2.7, 0.6                          # um olho mais caído
+        r.queda_e, r.queda_d = 1.2, 0.35
     elif h == H.PENSANDO:
         o = r.olhos[0]; o.w, o.h, o.dy = 2.6, 3.4, -0.2
         r.virar, r.queda_e, r.queda_d = 0.3, -0.2, 0.2
-    elif h == H.ORGULHOSO:
-        _ambos(r, palp_cima=0.4, inclina=0, palp_baixo=0.3, dy=-0.25)
-        r.virar, r.sy = 0.2, 1.04; _queda(r, -0.8)
+    elif h == H.ORGULHOSO:              # olhos fechados em arco (contente consigo), queixo erguido
+        _ambos(r, forma=Forma.CONTENTE, w=3.6, h=3.6, dy=-0.9)
+        r.virar, r.sy = 0.2, 1.05; _queda(r, 0.35)
     elif h == H.TRAMANDO:
         _ambos(r, palp_cima=0.4, inclina=0.7, palp_baixo=0.3)
         r.virar, r.sx, r.sy = 0.3, 1.06, 0.94; _queda(r, 0.3)
-    elif h == H.RECUSANDO:
-        _ambos(r, palp_cima=0.55, inclina=-0.1, palp_baixo=0.15, dx=0.5, dy=-0.2)
-        r.virar, r.sy = 0.4, 1.03; _queda(r, 0)
-    elif h == H.PEGO:
-        _ambos(r, w=3.6, h=4.8); r.sy = 1.02; _queda(r, -1)
+    elif h == H.RECUSANDO:              # olhos fechados retos, cara virada, antenas para o outro lado
+        _ambos(r, w=3.0, h=0.8, dx=0.7, dy=-0.2)
+        r.virar, r.sy = 0.8, 1.03
+        r.queda_e, r.queda_d = 0.9, -0.7
+    elif h == H.PEGO:                   # olhos grandes e altos, cabeça encolhida
+        _ambos(r, w=3.6, h=4.6, dy=-0.35); r.sx, r.sy = 1.04, 0.94; _queda(r, 0.35)
     elif h == H.PERGUNTA:
         a, b = r.olhos
         a.w, a.h, a.dy = 2.8, 3.6, 0.1
         b.w, b.h, b.dy = 3.3, 4.5, -0.2
         r.virar, r.queda_e, r.queda_d = 0.15, 0.2, -0.4
-    elif h == H.ENCANTADO:
-        _ambos(r, w=3.8, h=4.8, brilho=True); r.sy = 1.05; _queda(r, -1)
     elif h == H.SEGREDO:
         _ambos(r, palp_cima=0.25, inclina=0.3); r.virar = 0.45; _queda(r, 0.2)
     elif h == H.CARREGANDO:
         _ambos(r, forma=Forma.CARREGANDO, w=3.6, h=3.6)
+    elif h == H.DESLIGADO:
+        _ambos(r, forma=Forma.NENHUM); r.sy = 0.97; _queda(r, 1.1)
     return r
 
 
@@ -209,7 +234,8 @@ def olho_virado(lado: int, virar: float) -> tuple[float, float]:
 EFEITO_DURACAO: dict[Efeito, float] = {
     Efeito.MENEIO: 1.4, Efeito.SUSTO: 0.75, Efeito.SUSPIRO: 1.0, Efeito.BOCEJO: 1.6,
     Efeito.TREMOR: 0.6, Efeito.REVIRAR: 1.5, Efeito.MURCHAR: 2.5, Efeito.ESTICAR: 0.5,
-    Efeito.BALANCO: 3.0, Efeito.ASSOBIO: 2.5, Efeito.CORACOES: 2.6, Efeito.NENHUM: 0.0,
+    Efeito.BALANCO: 3.0, Efeito.ASSOBIO: 2.5, Efeito.CORACOES: 2.6, Efeito.EMBALO: 3.2,
+    Efeito.NENHUM: 0.0,
 }
 
 DOIS_PI = 2 * math.pi
@@ -263,6 +289,10 @@ def efeito_aplicar(ef: Efeito, ts: float, dur: float, r: Rosto) -> tuple[float, 
         r.sy *= 1 + 0.12 * s; r.sx *= 1 - 0.05 * s
     elif ef == Efeito.BALANCO:
         r.virar += 0.3 * math.sin(ts * DOIS_PI * 1.0)
+    elif ef == Efeito.EMBALO:
+        r.virar += 0.2 * s * math.sin(ts * DOIS_PI * 0.6)
+        for o in r.olhos:
+            o.palp_cima = max(o.palp_cima, 0.35 * s)
     elif ef == Efeito.ASSOBIO:
         r.queda_e = -0.5 + 0.5 * math.sin(ts * DOIS_PI * 1.5)
         r.queda_d = -0.5 + 0.5 * math.sin(ts * DOIS_PI * 1.5 + math.pi)

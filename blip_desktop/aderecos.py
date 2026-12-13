@@ -73,6 +73,12 @@ class _Pegavel:
     arrastavel = True                 # o dono pode pegar e arrastar (a caixinha do correio não)
     menu = ""                         # botão direito: "" guarda; "destinos" / "escrever" / "abrir"
 
+    @property
+    def guarda_algo(self) -> bool:
+        """Tem algo que a pessoa fez (texto, desenho, coisas dentro, embrulho): ele nunca recolhe
+        sozinho, porque guardar no inventário recria o item vazio."""
+        return False
+
     def clicar(self, gx: float, gy: float) -> None:
         pass
 
@@ -209,6 +215,10 @@ class Aviao(_Pegavel):
     @property
     def parada(self) -> bool:
         return self.pousou
+
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.texto)
 
     def pegar(self, gx: float, gy: float) -> None:
         super().pegar(gx, gy)
@@ -353,6 +363,16 @@ class Livro(_Pegavel):
     def clicar(self, gx: float, gy: float) -> None:
         self.alternar()
         self.avisar("fala", "livro_abriu" if self.aberto else "livro_fechou", 0.6)
+
+    def abrir_quieto(self, sim: bool) -> None:
+        """Abre ou fecha sem pulinho e sem aviso (ele lendo numa cena): só a caixa muda.
+        Numa cena nunca usar `clicar` nem `alternar`: ele comentaria um clique que ninguém deu."""
+        if self.aberto == bool(sim):
+            return
+        self.aberto = bool(sim)
+        self._medir()
+        self._pag = 1.0
+        self._dorme = 0.0
 
     def estado_desenho(self) -> dict:
         return {"aberto": self.aberto, "pagina": self.pagina, "inclina": self.angulo, "solto": True}
@@ -1325,6 +1345,10 @@ class Papel(_Folha):
         super().__init__(x, y, u, k)
         self.texto = ""
 
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.texto.strip())
+
     def estado_desenho(self) -> dict:
         return {**super().estado_desenho(), "escrito": bool(self.texto.strip())}
 
@@ -1340,6 +1364,10 @@ class Rabisco(_Folha):
     def __init__(self, x: float, y: float, u: float, k: float = 1.0):
         super().__init__(x, y, u, k)
         self.pontos = _grade.VAZIO
+
+    @property
+    def guarda_algo(self) -> bool:
+        return self.pontos != _grade.VAZIO
 
     def estado_desenho(self) -> dict:
         return {**super().estado_desenho(), "pontos": self.pontos}
@@ -1384,6 +1412,10 @@ class Carta(_Assenta):
     @property
     def parada(self) -> bool:
         return not self.enviando and super().parada
+
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.conteudo)
 
     def alternar(self) -> None:
         self.aberta = not self.aberta
@@ -1495,6 +1527,10 @@ class CaixaPapelao(_Assenta):
         sumindo = bool(self.de) and self.aberta and not self.conteudo and not self._foi
         return (not self.enviando and not animando and not sumindo and self.rasgo >= 1.0
                 and super().parada)
+
+    @property
+    def guarda_algo(self) -> bool:
+        return bool(self.conteudo) or self.embrulho is not None
 
     def embrulhar(self, estampa: int) -> bool:
         """Vira presente (só fechada, parada nas abas e sem estar indo embora)."""
@@ -1645,6 +1681,68 @@ class Chapeu(_Assenta):
             h = min(dt, SUBPASSO)
             self._chao(h, area, GRAVIDADE, None, 0.3, 300.0)
             dt -= h
+
+
+class RelogioPonto(_Assenta):
+    """O relógio de ponto da entrada `ponto`: adereço de cena, fora do inventário (como o
+    `Chapeu`, não está em `FABRICAS`). Aparece no chão com um pop (`cresce`), dá um tranco
+    quando bate (`bater`) e some quando a cena manda. Não se arrasta nem reage ao clique."""
+    nome = "ponto"
+    surpreende = False
+    arrastavel = False
+    menu = ""
+    MEIA_W, MEIA_H = 5.5, 7.9               # em u (o desenho, 4,6 × 6,6, vai a 1,2×)
+    FENDA_X, FENDA_Y = -2.4, 2.5            # a fenda, do centro, em u, com lado=1 (fica do lado dele)
+    CRESCE_S, TRANCO_S = 0.25, 0.12
+
+    def __init__(self, x: float, chao: float, u: float, k: float = 1.0, lado: float = 1.0):
+        self.u, self.k, self.lado = float(u), float(k), 1.0 if lado >= 0 else -1.0
+        self.meia_w, self.meia_h = self.MEIA_W * u, self.MEIA_H * u
+        self.x, self.y = float(x), float(chao) - self.meia_h
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = True
+        self.cresce = 0.0                    # 0..1: o pop de aparecer
+        self.tranco = 0.0                    # 1 no instante do tec, cai rápido
+
+    def bater(self) -> None:
+        self.tranco = 1.0
+
+    def estado_desenho(self) -> dict:
+        return {"escala": self.cresce, "tranco": self.tranco, "lado": self.lado}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        self.cresce = min(1.0, self.cresce + dt / self.CRESCE_S)
+        self.tranco *= math.exp(-dt / self.TRANCO_S)
+
+
+class AviaoGigante(_Pegavel):
+    """O avião de papel gigante da entrada `aviao` (uns 3 lados), com ele sentado dentro. Fora do
+    inventário. Quem move é a cena: (x, y) é o assento, onde ficam os pés dele; `lado` é para
+    onde o bico aponta. Tem janela própria (como todo solto, só o desenho pega clique) e não se
+    arrasta nem reage ao clique."""
+    nome = "aviao_gigante"
+    surpreende = False
+    arrastavel = False
+    menu = ""
+    em_repouso = True
+    parada = True
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0, lado: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.lado = 1.0 if lado >= 0 else -1.0
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.inclina = 0.0
+        self.t = 0.0
+
+    def estado_desenho(self) -> dict:
+        return {"lado": self.lado, "inclina": self.inclina * self.lado, "t": self.t}
+
+    def passo(self, dt: float, area) -> None:
+        self.t += max(0.0, min(float(dt), MAX_DT))
 
 
 # o que o inventário oferece, na ordem do carrossel: nome -> (chave do nome na tabela de textos,

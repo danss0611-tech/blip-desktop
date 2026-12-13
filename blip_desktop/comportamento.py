@@ -19,13 +19,20 @@ from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
 from .atividade import Atividade
 from .recolhimento import Recolhimento
+from .fase import AFETO_NEUTRO, Fase
+from .piscada import PiscadaLenta
+from .primeira_vez import LIGANDO_S, PrimeiraVez
+
+NA_CAIXA = 0.95        # a primeira vez: quanto (em lados) ele fica acima do chão, sentado na caixa
+from .sossego import Sossego
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
-from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, CaixaPapelao,
-                       Carta, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
+from .aderecos import (FABRICAS, rotulo as rotulo_item, Chapeu, PIPA_LINHA, PISTA_MEIO, SKATE_ALTO, SKATE_MEIO, Aviao, BombaTinta, Bola, CaixaPapelao,
+                       Carta, Livro, N_ESTAMPAS, Papel, PapelPresente, Pipa, Pista, Rabisco, Skate, Solto)
 from . import rabisco as grade_rabisco
 from . import arara as _arara
 from . import chapeus as _chapeus
+from .brincadeiras import Brincadeiras, ponto_secreto
 from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
 from .textos import t as texto
@@ -33,12 +40,16 @@ from .guarda_roupa import GuardaRoupa
 from . import postagem as _postagem
 from .postagem import MAX_CAIXINHAS, Postagem
 from . import skate as _skate
+from . import usos as _usos
 from .skate import SkateDoBlip
 from .linhas import Linha, LinhasPipa
+from .objetos import Arrasto as _Arrasto, NaMao as _NaMao, Objetos, Solto as _Solto
 from .animacao import Animador, Gesto, Quadro
 from .cenas import CENAS, SO_NO_CHAO, TRAVESSURAS, Diretora
-from .diretor import Contexto, Diretor, Evento, noite
+from . import cenas_entrada as _cenas_entrada        # registra as cenas de entrada no CENAS
+from .diretor import MEXENDO_S, Contexto, Diretor, Evento, e_micro, noite
 from .fala import Locutor, Marca, preparar
+from .folego import Folego, sozinho
 from .manchas import MANCHA_RAIO, N_CORES, Manchas
 from .falas import Banco, Fala
 from .mundo import GRAVIDADE, Mundo
@@ -62,11 +73,9 @@ JOGADA_FORTE = 1400.0                          # × k: arremesso que ele comenta
 ENTREGA_MAX = 300.0                            # × k: mais rápido que isso é arremesso, não entrega
 RECOLHE_S = 40.0                               # parado no chão esse tempo: ele recolhe
 RECOLHE_PAUSA = (3.0, 12.0)                    # entre um recolhimento e o próximo (sorteado)
-VOO_PRIMEIRO = (45.0, 120.0)                   # s: o primeiro passeio voando por conta própria
-VOO_INTERVALO = (100.0, 240.0)                 # s: depois, de tanto em tanto (mesmo com o mouse mexendo)
-VOO_DEPOIS_DE_PARADO = 30.0                    # s: voltou a mexer no mouse, espera isso para voar
-VOO_ATE_PARADO = 60.0                          # s: com o mouse parado mais que isso, fica com o diretor (e o sono)
 SKATE_ANTES = 0.4                              # chance de dar uma volta no skate antes de guardar
+PERTO_L = 3.0                                  # lados: o que está perto dele espera a pessoa sair
+ARRUMA_S = 70.0                                # sem tocar em nada: saiu (antes do sonolento dos 90 s)
 GATILHOS_SOLTOS = ("inv_bola", "inv_livro", "inv_aviao", "inv_guarda", "jogou", "bola_peteleco",
                    "inv_balao", "balao_estourou", "inv_skate", "skate_kickflip", "skate_sobe",
                    "skate_desce", "skate_depois", "inv_pipa", "pipa_voou", "pipa_puxao", "pipa_caiu",
@@ -79,6 +88,8 @@ CUTUCADA_SEGUIDA_S = 8.0
 BRAVO_S = 2.5
 # arrasto e quedas
 TONTO_S = 2.5
+TONTO_BOLA_S = 1.4          # a bolada: tonto curto
+ABAIXA_S = 0.9              # o avião vindo na cabeça: fica abaixado esse tempo
 QUEDA_LONGA, QUEDA_SENTIDA = 400.0, 20.0
 JOGADO_VEL = 600.0
 FREIO_CHANCE, FREIO_ALTURA = 3, 200.0   # jogado com força e alto: 1 em 3 freia com a hélice
@@ -95,15 +106,14 @@ SEGREDOS_S = 60.0           # depois, uma por minuto
 MARCO_GAP_S = 600.0         # entre dois comentários de marco ("décima vez que você me joga")
 # sono
 SONOLENTO_S, DORMINDO_S = 90.0, 180.0
-SONHO_S, ACORDAR_S = 40.0, 2.0
+SONHO_S, ACORDAR_S = 120.0, 2.0
 # fala sozinho
-INTERVALO_FALA = {"pouco": 900.0, "normal": 240.0, "muito": 90.0}
+INTERVALO_FALA = {"pouco": 1800.0, "normal": 600.0, "muito": 240.0}   # papo sozinho (fora o fôlego)
 RECUO_MAX = 4
 NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banco `noite`
-QUIETO_PRA_FALAR_S = 5.0
+QUIETO_PRA_FALAR_S = 15.0    # sem tecla nem mouse esse tempo: pode falar sozinho
 PENSAMENTOS = ("sonho", "pensamento", "spotify")
 # adereços
-ADERECO_S = 0.2             # o da mão aparece (e some encolhendo) nesse tempo
 SUMIR_SOLTO_S = 0.25        # o solto some com fade
 SKATE_DECK = 0.55           # u: do meio da tábua até a lixa (onde os pés ficam)
 # tela
@@ -159,47 +169,8 @@ class _Botao:
     ignorar: bool = False                    # clique que acordou: não é cutucada
 
 
-@dataclass
-class _NaMao:
-    nome: str
-    qual: str                                # "esq" | "dir" | "ambas"
-    desloc: tuple[float, float]
-    estado: dict
-    f: float = 0.0                           # 0..1: aparecendo / sumindo
-    sumindo: bool = False
-
-
-@dataclass
-class _Solto:
-    obj: object                              # um _Pegavel (aderecos)
-    alfa: float = 1.0
-    sumindo: bool = False
-    do_menu: bool = False                    # veio do inventário: o dono pega, arrasta e guarda
-    passou: bool = False                     # skate cruzando o Blip: já levou o susto desta passagem
-    parado_s: float = 0.0                    # há quanto tempo está esquecido no chão
-    ja_andou: bool = False                   # skate: já deu a volta antes de ser guardado
-    fica: bool = False                       # não é do inventário, mas o dono arrasta (a pista)
-    sem_carta_ate: float = 0.0               # acabou de sair de uma carta: não volta para dentro já
-    do_chapeu: bool = False                  # o chapéu que estava na cabeça dele: vai buscar logo
-
-
-@dataclass
-class _Arrasto:
-    ident: int
-    x0: float
-    y0: float
-    arrastando: bool
-
-
 def _lim(v: float) -> float:
     return max(-1.0, min(1.0, v))
-
-
-def _volta(x: float) -> float:
-    """Sai de 0, passa um pouco de 1 e volta (pop de mola)."""
-    c = 1.70158
-    x -= 1.0
-    return 1 + (c + 1) * x ** 3 + c * x ** 2
 
 
 def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
@@ -213,7 +184,6 @@ def _trechos(letras: str, pensa: list[bool]) -> list[tuple[str, bool]]:
 
 
 class Comportamento:
-    voo_espontaneo = True                          # sai voando sozinho de tempos em tempos (testes desligam)
     inventario_aberto = False                      # o app avisa: com o inventário aberto ele não começa nada
     economia = False                               # o app avisa: na bateria (opção ligada), menos cenas
 
@@ -229,7 +199,11 @@ class Comportamento:
         self.locutor = Locutor()
         self.silenciado = False
         self.recolhimento = Recolhimento()          # reunião/apresentação: quieto (sistema próprio)
+        self.sossego = Sossego()                    # "Sossegar por 1 hora" (bandeja): quieto também
         self.atividade = Atividade()                # teclado: não dorme com você digitando
+        self.piscada = PiscadaLenta(self._rng)      # cursor parado perto: às vezes pisca devagar
+        self.fase = Fase(self._rng)                 # blocos de 10–20 min com um jeito (puxa o sorteio)
+        self.brincadeiras = Brincadeiras()          # cócegas, rodinha e pontos secretos
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
         self._puxando: int | None = None              # o chapéu que o dono puxou da cabeça (o botão é dele)
@@ -272,6 +246,7 @@ class Comportamento:
         self._prox_sonho = 0.0
         self._acordar_em = 0.0
         self._freq = "normal"
+        self.folego = Folego()                    # quanto ele fala sozinho (folego.py)
         self._mult = 1
         self._falta = INTERVALO_FALA["normal"]
         self._chegada: str | None = None
@@ -281,23 +256,19 @@ class Comportamento:
         self.diretora = Diretora()
         self.ocasioes = Ocasioes(self._rng)         # reações ao app em uso, à hora e ao sistema
         self.ocasiao = None                         # a que a cena OCASIAO está encenando
-        self._mao: _NaMao | None = None
-        self._soltos: dict[int, _Solto] = {}
-        self._id_solto = 0
-        self._arrasto: _Arrasto | None = None
+        self.objetos = Objetos()                   # os soltos na tela e o da mão dele
         self.zona_guardar = None                   # (gx, gy) -> bool: soltar ali guarda o objeto
         self._fala_solto_em = -1e9
         self.skate = SkateDoBlip()                 # o pedido da cena do skate (entregue, em cima, antes de guardar)
+        self.usos = _usos.Usos()                   # o pedido da cena do item entregue (bola)
         self._pouso_skate = False                  # solto pelo dono: confere o skate ao assentar
         self.linhas_pipa = LinhasPipa()             # a linha de cada pipa e os pedaços sumindo
         self.pipa_do_blip: int | None = None       # a pipa cuja linha está na mão dele
         self._pipa_entregue: int | None = None
         self._recolher_em = 0.0                    # antes disso não recolhe (a pausa entre itens)
-        self._voar_em: float | None = None         # o próximo passeio voando por conta própria
         self._guardar_alvo: int | None = None
         self._recolhendo = False                   # a cena em curso veio do recolhimento
         self.manchas = Manchas()
-        self._reservados: set[str] = set()         # itens do menu fora da tela, mas em uso (skate nos pés)
         self._quadro: Quadro | None = None
         self.superficie = None                    # topo da janela ativa, se dá para sentar
         self._ativa: InfoJanela | None = None
@@ -306,12 +277,15 @@ class Comportamento:
         self.guardado = False                   # o dono escondeu pelo atalho (fica como na tela cheia)
         self._espiada = 0.0
         self.caixa: Caixa | None = None
+        self._fala_caixa: str | None = None       # a fala ao sair da caixa de ocasião (cenas_entrada)
+        self.primeira: PrimeiraVez | None = None    # a primeira vez (primeira_vez.py); None depois
+        self._primeira_feita = False
         self.versao = VersaoNova()                  # atualização: o app informa a fase; a cena encena
         # rede e correio (o app informa; o cérebro só decide o que dizer e o que aparece)
         self.rede_ativa = False
         self.pares_rede: list[tuple[str, str]] = []  # (id, rótulo) dos outros Blips na rede
         self.vizinhos = _vizinhos.Vizinhos(self._rng)   # repara nos outros Blips (sistema próprio)
-        self._falas_pendentes: list[tuple[str, dict, float]] = []
+        self._falas_pendentes: list[tuple[str, dict, float, bool]] = []   # (gatilho, valores, até, provocada)
         self.nome_rede = ""                         # o nome que a pessoa escolheu ("" = não disse)
         self._nome_fase = "nada"                    # nada / esperando / falando / feito
         self._nome_em = 0.0
@@ -319,6 +293,31 @@ class Comportamento:
         self._cena_pendente: tuple[Evento, float] | None = None   # dançar junto, quando ficar livre
         self.postagem = Postagem()                  # o aviãozinho à espera da cena e o que já pode ir
         self._chegar("abrir")
+
+    # os nomes antigos leem o registro do `objetos`
+    @property
+    def _soltos(self) -> dict[int, _Solto]:
+        return self.objetos.soltos
+
+    @property
+    def _mao(self) -> _NaMao | None:
+        return self.objetos.mao
+
+    @_mao.setter
+    def _mao(self, m: _NaMao | None) -> None:
+        self.objetos.mao = m
+
+    @property
+    def _reservados(self) -> set[str]:
+        return self.objetos.reservados
+
+    @property
+    def _arrasto(self) -> _Arrasto | None:
+        return self.objetos.arrasto
+
+    @_arrasto.setter
+    def _arrasto(self, a: _Arrasto | None) -> None:
+        self.objetos.arrasto = a
 
     # ------------------------------------------------------------ geometria
     @property
@@ -345,10 +344,11 @@ class Comportamento:
         return qx + CENTRO_X * u, qy + OLHO_Y * u
 
     def acerta(self, gx: float, gy: float) -> bool:
-        """O clique cai na cabeça ou no chapéu na cabeça."""
+        """O clique cai na cabeça, no chapéu na cabeça ou na ponta de uma antena à vista."""
         if self.mundo.sumido:
             return False
-        return self._na_cabeca(gx, gy) or self._no_chapeu(gx, gy)
+        return (self._na_cabeca(gx, gy) or self._no_chapeu(gx, gy)
+                or ponto_secreto(*self.ponto_u(gx, gy), self._quadro) == "antena")
 
     def _na_cabeca(self, gx: float, gy: float) -> bool:
         x, y, w, h = self.cabeca()
@@ -380,6 +380,13 @@ class Comportamento:
             return False
         x, y, w, h = cx
         return x <= gx <= x + w and y <= gy <= y + h
+
+    @property
+    def pausa(self) -> bool:
+        """A pessoa parou (≥ MEXENDO_S sem tecla nem mouse, o mesmo dos atos): o que ele começa
+        sozinho (recolher, chapéu novo, troca do dia, marco, rede, atualização automática) só
+        sai assim. Digitando, nada disso começa."""
+        return min(self._parado, self.atividade.ocioso) >= MEXENDO_S
 
     @property
     def livre(self) -> bool:
@@ -444,9 +451,10 @@ class Comportamento:
     pedido_instalar = property(lambda self: self.versao.pedido_instalar)
     _preso_para_sair = property(lambda self: self.versao.preso)
 
-    def definir_atualizacao(self, fase: str, versao: str | None = None) -> None:
-        """O app avisa a fase do download (baixando / pronto / falhou / ociosa)."""
-        self.versao.definir(fase, versao)
+    def definir_atualizacao(self, fase: str, versao: str | None = None, pedida: bool = True) -> None:
+        """O app avisa a fase do download (baixando / pronto / falhou / ociosa). `pedida`: a
+        pessoa pediu na bandeja (a cena vem na hora); a procura automática espera a pausa."""
+        self.versao.definir(fase, versao, pedida)
 
     def travar_para_sair(self) -> None:
         self.versao.preso = True
@@ -467,6 +475,8 @@ class Comportamento:
         """Começa a cena quando dá: fora da tela cheia, sem caixa nem chegada, pés no chão,
         ninguém segurando. Dormindo, acorda (sem a fala); outra cena, acaba."""
         if not self.versao.pendente or self.versao.rodando:
+            return
+        if not self.versao.pedida and not self.pausa:
             return
         m = self.mundo
         if (self._tela_cheia or self.recolhimento.quieto or self.caixa is not None
@@ -504,15 +514,19 @@ class Comportamento:
             permitidos -= SO_NO_CHAO | SO_NO_CHAO_TELA
         if self.skate_largado(so_parado=True) is None:
             permitidos -= {Evento.SKATE}
-        if not self.pode_pista():
-            permitidos -= {Evento.PISTA}
         if not GuardaRoupa.pode_trocar(self.chapeu.lugar, self.colecao):
             permitidos -= {Evento.TROCAR_CHAPEU}
+        if self.item_perto() is None:
+            permitidos -= {Evento.OLHAR_ITEM}
+        if self.chapeu.lugar != "cabeca":
+            permitidos -= {Evento.AJEITAR_CHAPEU}
         return Contexto(agitacao=self.agitacao, pode_falar=not self.silenciado,
                         mouse_parado_s=self._parado, permitidos=permitidos,
                         tem_janela=no_chao and self.superficie is not None,
                         cursor_cacavel=no_chao and self._cursor_cacavel(),
-                        dia=self.dia, hora=self.hora, economia=self.economia)
+                        dia=self.dia, hora=self.hora, economia=self.economia,
+                        outra_tela=no_chao and bool(self.mundo.saidas()),
+                        ocioso_s=self.atividade.ocioso, vies=self.fase.vies())
 
     def _cursor_cacavel(self) -> bool:
         """Cursor parado há 3 s, perto (< 300·k), embaixo do meio da tela e ao
@@ -604,20 +618,37 @@ class Comportamento:
     def segurar(self, nome: str, qual: str = "dir", desloc=(0.0, 0.0), ja: bool = False,
                 **estado) -> dict:
         """Põe um adereço na mão (aparece com um pop). Devolve o estado dele,
-        que a cena pode mexer (página, vapor...)."""
-        est = {"t": 0.0, **estado}
-        self._mao = _NaMao(nome, qual, (float(desloc[0]), float(desloc[1])), est, 1.0 if ja else 0.0)
-        est["escala"] = 1.0 if ja else 0.0
-        return est
+        que a cena pode mexer (página, vapor...). O item da pessoa que estava na mão vai
+        para o chão antes."""
+        self.largar_no_chao()
+        return self.objetos.segurar(nome, qual, desloc, ja, **estado)
 
     def guardar(self) -> None:
-        """O adereço da mão some encolhendo."""
-        if self._mao is not None:
-            self._mao.sumindo = True
+        """O adereço da mão some encolhendo (o item da pessoa volta ao inventário)."""
+        self.objetos.guardar()
 
     def largar(self) -> None:
-        """Tira da mão na hora (jogou, chutou)."""
-        self._mao = None
+        """Tira da mão na hora (jogou, chutou). O item da pessoa vai para o chão."""
+        if self.largar_no_chao() is None:
+            self.objetos.largar()
+
+    def pegar_do_chao(self, ident: int, qual: str = "dir") -> dict | None:
+        """O item da pessoa vai do chão para a mão dele, a mesma instância (ver `Objetos`)."""
+        if self.objetos.solto(ident) is None:
+            return None
+        self.largar_no_chao()                        # o que já estava na mão vai para o chão
+        return self.objetos.pegar_do_chao(ident, qual)
+
+    def largar_no_chao(self, x: float | None = None) -> int | None:
+        """O item da pessoa na mão dele volta à tela, solto da altura da mão (em `x`, ou embaixo
+        da mão), e cai. Devolve o id novo, ou None se a mão não tem item da pessoa."""
+        m = self.objetos.mao
+        if m is None or m.obj is None:
+            return None
+        px, py = self.ponto_da_mao(m.qual)
+        a = self.area
+        x = min(max(px if x is None else x, a[0] + 0.5 * self.lado), a[0] + a[2] - 0.5 * self.lado)
+        return self.objetos.largar_no_chao(x, py)
 
     def ponto_da_mao(self, qual: str = "dir") -> tuple[float, float]:
         u = self._u()
@@ -630,21 +661,16 @@ class Comportamento:
         return qx + mx * u, qy + (my + q.bob) * u
 
     def soltar(self, obj) -> int:
-        self._id_solto += 1
-        self._soltos[self._id_solto] = _Solto(obj)
-        return self._id_solto
+        return self.objetos.soltar(obj)
 
     def solto(self, ident: int):
-        s = self._soltos.get(ident)
-        return None if s is None else s.obj
+        return self.objetos.solto(ident)
 
     def recolher(self, ident: int) -> None:
-        self._soltos.pop(ident, None)
+        self.objetos.recolher(ident)
 
     def sumir_solto(self, ident: int) -> None:
-        s = self._soltos.get(ident)
-        if s is not None:
-            s.sumindo = True
+        self.objetos.sumir(ident)
 
     def clicar_solto(self, ident: int, gx: float, gy: float) -> None:
         """Clicaram num adereço solto: cada um responde do seu jeito (peteleco, cai, abre...)."""
@@ -682,19 +708,10 @@ class Comportamento:
 
     def nomes_fora(self) -> set[str]:
         """Objetos do inventário que estão na tela (o ícone fica apagado até guardar)."""
-        fora = {self._nome_menu(s.obj) for s in self._soltos.values() if s.do_menu and not s.sumindo}
-        fora |= self._reservados
+        fora = self.objetos.nomes_fora()
         if self.chapeu.lugar != "fora" and self.chapeu.modelo:      # na cabeça ou na mão
             fora.add(_chapeus.menu_de(self.chapeu.modelo))
-        for s in self._soltos.values():             # o que está dentro de uma carta ou caixa na tela
-            if isinstance(s.obj, (Carta, CaixaPapelao)) and not s.sumindo:
-                fora |= correio.menus_dentro(s.obj.conteudo)
         return fora
-
-    @staticmethod
-    def _nome_menu(obj) -> str:
-        """Nome do objeto no inventário (o chapéu é "chapeu:<id>")."""
-        return _chapeus.menu_de(obj.modelo) if isinstance(obj, Chapeu) else obj.nome
 
     def _revelados(self) -> set[str]:
         """Chapéus ganhos que já tiveram a cena de chapéu novo (o pendente ainda é surpresa)."""
@@ -783,6 +800,7 @@ class Comportamento:
             self.guardar_solto(ident)                # soltou em cima do inventário aberto
             return
         o.soltar()
+        s.lancado = s.do_menu
         if (isinstance(o, Skate) and s.do_menu and self._perto_do_blip(gx, gy)
                 and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k):
             self._entregar_skate(ident)
@@ -793,6 +811,9 @@ class Comportamento:
         if (isinstance(o, Chapeu) and s.do_menu and self._perto_do_blip(gx, gy)
                 and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k and self._dar_chapeu(ident)):
             return
+        if (s.do_menu and o.nome in _usos.ENTREGA and self._perto_do_blip(gx, gy)
+                and math.hypot(o.vx, o.vy) < ENTREGA_MAX * self.k and self._entregar_uso(ident)):
+            return
         falou = self._tratar_avisos(s)
         if not falou and math.hypot(o.vx, o.vy) > JOGADA_FORTE * self.k:
             self._falar_solto("jogou", 0.6)
@@ -802,8 +823,7 @@ class Comportamento:
         if s is None or s.sumindo or not s.do_menu:
             return
         s.sumindo = True
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.soltar_arrasto(ident)
         o = s.obj
         if isinstance(o, Chapeu) and o.modelo == self.colecao.cabeca and self.chapeu.lugar == "fora":
             self.colecao.tirar()                      # guardou o chapéu dele: fica sem nenhum
@@ -863,9 +883,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or not isinstance(s.obj, Chapeu) or s.obj.pego:
             return False
-        del self._soltos[ident]
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.tirar(ident)
         modelo = s.obj.modelo
         if self.colecao.cabeca != modelo:
             self.colecao.vestir(modelo, self.dia)
@@ -907,8 +925,7 @@ class Comportamento:
         """Fim da cena do chapéu novo (inteira ou cancelada): o que caiu some e ele está com o
         chapéu na cabeça; a coleção tira da fila."""
         if ident is not None and self._soltos.pop(ident, None) is not None:
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.soltar_arrasto(ident)
         self.vestir_chapeu(id)
         self.colecao.cena_feita(id, self.dia)
 
@@ -975,9 +992,11 @@ class Comportamento:
         if p is None:
             return False
         nome, marco = p
-        self._marco_em = self._t
+        self._marco_em = self._t                     # (se não saiu, tenta de novo depois da folga)
+        if not self.dizer(f"memoria_{nome}", quantos=marco):
+            return False
         self.memoria.marco_comentado(nome, marco)
-        return self.dizer(f"memoria_{nome}", quantos=marco)
+        return True
 
     # ------------------------------------------------------------ memória e segredos
     def definir_agora(self, agora: datetime) -> None:
@@ -1032,10 +1051,16 @@ class Comportamento:
         return abs(gx - self.mundo.x) < self.lado and chao - 2 * self.lado <= gy <= chao + 4
 
     def _pode_receber(self) -> bool:
-        """Dá para entregar algo a ele agora? (acordado, no chão, sem cena nem botão)"""
-        return (self._sono == "acordado" and self.diretora.ativa is None and self._botao is None
+        """Dá para entregar algo a ele agora? (acordado, no chão, sem cena nem botão). Um micro
+        em curso (piscar, coçar...) não segura a entrega: ele é interrompido."""
+        ativa = self.diretora.ativa
+        if not (self._sono == "acordado" and (ativa is None or e_micro(ativa)) and self._botao is None
                 and self._chegada is None and not self._tela_cheia and self.mundo.estado == "chao"
-                and not self.mundo.no_ar)
+                and not self.mundo.no_ar):
+            return False
+        if ativa is not None:
+            self.diretora.cancelar("entrega")
+        return True
 
     def _entregar_pipa(self, ident: int) -> bool:
         """O dono soltou a linha encostado nele: ele assume a linha e empina."""
@@ -1048,6 +1073,23 @@ class Comportamento:
             self._pipa_entregue = None
             return False
         return True
+
+    def _entregar_uso(self, ident: int) -> bool:
+        """O dono soltou o item devagar encostado nele: ele brinca com esse (fora do sorteio e
+        do orçamento: a pessoa provocou)."""
+        if not self._pode_receber():
+            return False
+        self.locutor.calar()
+        self._reacao_humor, self._reacao_ate = None, 0.0
+        self.usos.entregar(ident)
+        if self.diretora.iniciar(_usos.ENTREGA[self._soltos[ident].obj.nome], self):
+            return True
+        self.usos.esquecer()
+        return False
+
+    def consumir_entregue(self) -> int | None:
+        """O item que a pessoa entregou para a cena em curso (uma vez só)."""
+        return self.usos.consumir()
 
     def consumir_pipa_entregue(self) -> int | None:
         ident, self._pipa_entregue = self._pipa_entregue, None
@@ -1092,12 +1134,22 @@ class Comportamento:
         s.obj.segurar_linha(*self.ponto_da_mao("dir"))
 
     def _entregar_skate(self, ident: int) -> None:
-        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe."""
+        """O dono entregou o skate: se ele pode (acordado, no chão, sem cena), sobe. A segunda
+        entrega até 3 min depois de ele descer da primeira, com espaço e `cruza` no orçamento,
+        vira a pista (gasta o `cruza`): a pessoa insistiu."""
         if not self._pode_receber():
             self._falar_solto("skate_depois", 0.5)
             return
         self.locutor.calar()
         self._reacao_humor, self._reacao_ate = None, 0.0
+        orc = self.diretor.orcamento
+        if (self.skate.vira_pista(self._t) and self.pode_pista()
+                and orc.pode("cruza", self._t, self.agitacao, self.economia)):
+            self.skate.entregar(ident, primeira=False)
+            if self.diretora.iniciar(Evento.PISTA, self):
+                orc.gastar("cruza", self._t)
+                self.skate.pista_comecou()
+                return
         self.skate.entregar(ident)
         self.diretora.iniciar(Evento.SKATE, self)
 
@@ -1143,9 +1195,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or s.obj.pego:
             return None
-        del self._soltos[ident]
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.tirar(ident)
         self.skate.montou()
         self._reservados.add("skate")
         self.mundo.altura_extra = (SKATE_ALTO + SKATE_DECK) * self._u()
@@ -1165,15 +1215,15 @@ class Comportamento:
         sk.no_chao = True
         ident = self.soltar(sk)
         self._soltos[ident].do_menu = True
-        if self.skate.desceu(terminou):              # a volta antes de guardar: guarda em seguida
+        if self.skate.desceu(terminou, self._t):              # a volta antes de guardar: guarda em seguida
             self._soltos[ident].parado_s, self._soltos[ident].ja_andou = RECOLHE_S, True
         return ident
 
     # ------------------------------------------------------------ pista de skate
     def pode_pista(self) -> bool:
-        """O skate está no inventário e cabe uma pista com espaço para embalar dos dois lados."""
+        """Cabe uma pista com espaço para embalar dos dois lados (o skate é o entregue)."""
         precisa = 2 * (PISTA_MEIO * self._u() + 2.5 * self.lado)
-        return "skate" not in self.nomes_fora() and self.area[2] >= precisa
+        return self.area[2] >= precisa
 
     def pista_na_tela(self) -> int | None:
         for ident, s in self._soltos.items():
@@ -1190,23 +1240,6 @@ class Comportamento:
         self._soltos[ident].fica = True
         return ident
 
-    def montar_skate_do_inventario(self) -> dict | None:
-        """Tira o skate do inventário direto para os pés (o chão sobe junto)."""
-        if "skate" in self.nomes_fora():
-            return None
-        self._reservados.add("skate")
-        self.mundo.altura_extra = self.altura_skate
-        return self.segurar("skate", "pes", rodas=0.0)
-
-    def guardar_skate_dos_pes(self) -> None:
-        """Desce do skate e ele volta ao inventário (some encolhendo)."""
-        if "skate" not in self._reservados:
-            return
-        self._reservados.discard("skate")
-        self.mundo.altura_extra = 0.0
-        if self._mao is not None and self._mao.nome == "skate":
-            self.guardar()
-
     @property
     def altura_skate(self) -> float:
         return (SKATE_ALTO + SKATE_DECK) * self._u()
@@ -1221,6 +1254,42 @@ class Comportamento:
         if self._sono == "acordado" and self._reacao_humor is None:
             self._reagir(Humor.SURPRESO, 0.6)
             self.olhar_ponto(o.x, o.y, 0.8)
+
+    def _atingido_passo(self, s: _Solto) -> None:
+        """O item que a pessoa jogou pega nele: uma reação por arremesso (até ela pegar o item
+        de novo). Bola e livro voltam (sem atravessar o corpo); o avião passa por cima dele
+        abaixado. Reage só acordado, sem tela cheia, sem outra reação nem cena (um micro é
+        interrompido)."""
+        o = s.obj
+        if o.pego or o.em_repouso:
+            s.lancado = False
+            return
+        voando = isinstance(o, Aviao) and not o.pousou and not o.caindo
+        if not _usos.atingiu(o.nome, o.x, o.y, o.vx, o.vy, voando, self.cabeca(), self.lado, self.k):
+            return
+        s.lancado = False
+        de_onde = (o.x - 0.3 * o.vx, o.y - 0.3 * o.vy)
+        if isinstance(o, Bola):
+            o.chutar(-o.vx * _usos.REBOTE, -max(abs(o.vy) * _usos.REBOTE, 150.0 * self.k))
+        elif isinstance(o, Livro):
+            o.vx = -o.vx * _usos.REBOTE
+            s.sem_bateu_ate = self._t + 2.0
+        ativa = self.diretora.ativa
+        if not (self._sono == "acordado" and not self._tela_cheia and self._reacao_humor is None
+                and self._botao is None and (ativa is None or e_micro(ativa))):
+            return
+        if ativa is not None:
+            self.diretora.cancelar("atingido")
+        if isinstance(o, Bola):
+            self._reagir(Humor.ERRO, TONTO_BOLA_S)
+            self.animador.efeito(Efeito.REVIRAR)
+            self._falar_solto("atingido_bola", 0.5)
+        elif isinstance(o, Livro):
+            self._reagir(Humor.SURPRESO, 0.8)
+            self.olhar_ponto(*de_onde, 1.2)
+            self._falar_solto("atingido_livro", 0.5)
+        else:
+            self.animador.abaixar(ABAIXA_S)
 
     def _nova_mancha(self, x: float, y: float, cor: int) -> bool:
         """Põe uma mancha onde a bomba estourou (dentro da área). Estourou no Blip: a mancha
@@ -1254,6 +1323,8 @@ class Comportamento:
                     self._reagir(Humor.SURPRESO, 0.8)
                     if self.dizer("tinta_quase"):
                         self._fala_solto_em = self._t
+            elif tipo == "fala" and aviso[1] == "livro_bateu" and self._t < s.sem_bateu_ate:
+                pass                                 # o mesmo impacto que bateu nele: já reagiu
             elif tipo == "fala":
                 falou = True
                 if aviso[1] == "skate_kickflip":
@@ -1270,7 +1341,7 @@ class Comportamento:
                 self._fala_rede(g, nome=s.obj.de)
             elif tipo == "rasgou":
                 if getattr(s.obj, "de", ""):
-                    self._fala_rede("presente_rasgou", nome=s.obj.de)
+                    self._fala_rede("presente_rasgou", provocada=True, nome=s.obj.de)
                 else:
                     self._falar_solto("presente_rasgou", 0.8)
             elif tipo == "saiu" and isinstance(s.obj, Aviao):
@@ -1288,84 +1359,72 @@ class Comportamento:
             self._fala_solto_em = self._t
 
     def _limpar_aderecos(self) -> None:
-        self.guardar()
+        if self.largar_no_chao() is None:            # o da pessoa fica no chão; o do bolso some
+            self.guardar()
         for s in self._soltos.values():
             if not s.do_menu and not s.fica:   # os do inventário só somem quando o dono guarda
                 s.sumindo = True
 
     # ------------------------------------------------------------ recolher o que ficou no chão
-    def _esquecido(self, ident: int, s: _Solto) -> bool:
-        """Conta para o recolhimento: do inventário, parado no chão, sem ninguém usando."""
-        o = s.obj
-        return (s.do_menu and not s.sumindo and not o.pego and o.em_repouso
-                and not isinstance(o, BombaTinta) and not self.linhas_pipa.tem(ident)
-                and ident != self.pipa_do_blip
-                and o.y >= self.area[1] + self.area[3] - 0.5 * self.lado)
-
     def _contar_esquecidos(self, dt: float) -> None:
-        for ident, s in self._soltos.items():
-            s.parado_s = s.parado_s + dt if self._esquecido(ident, s) else 0.0
+        chao = self.area[1] + self.area[3] - 0.5 * self.lado
+        self.objetos.contar_esquecidos(
+            dt, chao, lambda i: self.linhas_pipa.tem(i) or i == self.pipa_do_blip)
 
     def item_esquecido(self) -> int | None:
-        """O item há mais tempo esquecido, se já passou de RECOLHE_S."""
-        cands = [(s.parado_s, i) for i, s in self._soltos.items() if s.parado_s >= RECOLHE_S]
-        return max(cands)[1] if cands else None
+        """O item há mais tempo esquecido, se já passou de RECOLHE_S. O que está a até PERTO_L
+        dele só conta com a pessoa ausente há ARRUMA_S: ele arruma antes de cochilar."""
+        ausente = min(self._parado, self.atividade.ocioso) >= ARRUMA_S
+        return self.objetos.item_esquecido(RECOLHE_S, self.mundo.x, PERTO_L * self.lado, ausente)
+
+    def item_perto(self, nome: str | None = None, lados: float = PERTO_L) -> int | None:
+        """O item do inventário (`nome`, ou qualquer um) parado no chão a até `lados` dele."""
+        return self.objetos.perto(nome, self.mundo.x, lados * self.lado)
 
     def ainda_esquecido(self, ident: int) -> bool:
-        s = self._soltos.get(ident)
-        return s is not None and s.parado_s > 0.0
+        return self.objetos.ainda_esquecido(ident)
 
     def zerar_esquecido(self, ident: int) -> None:
-        s = self._soltos.get(ident)
-        if s is not None:
-            s.parado_s = 0.0
+        self.objetos.zerar_esquecido(ident)
 
     def consumir_guardar_alvo(self) -> int | None:
         ident, self._guardar_alvo = self._guardar_alvo, None
         return ident
 
-    def _voo_passo(self) -> bool:
-        """De tanto em tanto ele sai voando pela tela por conta própria, sem esperar o mouse
-        parar nem a vez dos atos (o sorteio do diretor sozinho deixava o voo raro demais)."""
-        if not self.voo_espontaneo:
-            return False
-        if self._voar_em is None:
-            self._voar_em = self._t + self._rng.uniform(*VOO_PRIMEIRO)
-        if self._parado >= VOO_ATE_PARADO:           # largado (ou pegando no sono): só depois de mexer
-            self._voar_em = max(self._voar_em, self._t + VOO_DEPOIS_DE_PARADO)
-            return False
-        if not self.livre or self._arrasto is not None or self._t < self._voar_em:
-            return False
-        self._voar_em = self._t + self._rng.uniform(*VOO_INTERVALO)
-        return self.diretora.iniciar(Evento.PASSEIO_VOANDO, self)
-
     def _recolher_passo(self) -> bool:
-        """Livre e com algo esquecido há 40 s: vai recolher (às vezes anda no skate antes)."""
+        """Livre e com algo esquecido há 40 s: vai recolher (às vezes anda no skate antes).
+        É deslocamento que ele começa sozinho: cada começo gasta um `anda` do orçamento do
+        diretor; sem orçamento, o item espera."""
         if (not self.livre or self.mundo.estado != "chao" or self._arrasto is not None
                 or self._t < self._recolher_em):
             return False
         ident = self.item_esquecido()
         if ident is None:
             return False
+        orc = self.diretor.orcamento
+        if not orc.pode("anda", self._t, self.agitacao, self.economia):
+            return False
         s = self._soltos[ident]
         if isinstance(s.obj, Chapeu) and self.chapeu.lugar == "fora":    # sem chapéu: veste
             if self._buscar(ident):
-                self._recolhendo = True
-                return True
+                return self._recolher_comecou()
             return False
         if isinstance(s.obj, Skate) and not s.ja_andou and self._rng.random() < SKATE_ANTES:
             self.skate.volta_antes_de_guardar(ident)
             if self.diretora.iniciar(Evento.SKATE, self):
-                self._recolhendo = True
-                return True
+                return self._recolher_comecou()
             self.skate.nao_comecou()
             return False
         self._guardar_alvo = ident
         if self.diretora.iniciar(Evento.GUARDAR, self):
-            self._recolhendo = True
-            return True
+            return self._recolher_comecou()
         self._guardar_alvo = None
         return False
+
+    def _recolher_comecou(self) -> bool:
+        self._recolhendo = True
+        self.diretor.orcamento.gastar("anda", self._t)
+        return True
 
     def recolher_item(self, ident: int) -> bool:
         """Pega o item do chão: some da tela, aparece um instante na mão e volta ao inventário
@@ -1374,9 +1433,7 @@ class Comportamento:
         if s is None or s.sumindo or s.obj.pego:
             return False
         o = s.obj
-        del self._soltos[ident]
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.tirar(ident)
         if isinstance(o, Chapeu):
             self.segurar(o.nome, "dir", modelo=o.modelo)
         else:
@@ -1386,18 +1443,7 @@ class Comportamento:
         return True
 
     def _aderecos_passo(self, dt: float) -> None:
-        m = self._mao
-        if m is not None:
-            m.estado["t"] = m.estado.get("t", 0.0) + dt
-            if m.sumindo:
-                m.f -= dt / ADERECO_S
-                if m.f <= 0:
-                    self._mao = None
-                else:
-                    m.estado["escala"] = m.f * m.f
-            else:
-                m.f = min(1.0, m.f + dt / ADERECO_S)
-                m.estado["escala"] = _volta(m.f)
+        self.objetos.passo_mao(dt)
         self._contar_esquecidos(dt)
         for ident in list(self._soltos):
             s = self._soltos.get(ident)
@@ -1415,6 +1461,8 @@ class Comportamento:
                 continue                             # embrulhou uma caixa fechada
             if s.do_menu and isinstance(s.obj, Skate):
                 self._skate_passando(s)
+            elif s.lancado:
+                self._atingido_passo(s)
             if s.sumindo:
                 s.alfa -= dt / SUMIR_SOLTO_S
                 if s.alfa <= 0:
@@ -1491,8 +1539,7 @@ class Comportamento:
             self.clicar_solto(ident, o.x, o.y)
         elif o.menu in ("destinos", "escrever", "rabiscar") and not getattr(o, "enviando", False):
             self._interagiu()
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.soltar_arrasto(ident)
             self._pedido_menu = (ident, o.menu)
         elif s.do_menu:
             self.guardar_solto(ident)
@@ -1525,7 +1572,7 @@ class Comportamento:
         """Fechou o balão do rabisco que veio de outro Blip."""
         s = self._soltos.get(ident)
         if s is not None and isinstance(s.obj, Rabisco) and s.obj.de:
-            self._fala_rede("rabisco_visto", nome=s.obj.de)
+            self._fala_rede("rabisco_visto", provocada=True, nome=s.obj.de)
 
     def embrulho_de(self, ident: int) -> int | None:
         """A estampa do papel de presente da caixa (None: não está embrulhada)."""
@@ -1560,8 +1607,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or not isinstance(s.obj, (Carta, CaixaPapelao)) or s.obj.enviando:
             return None
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.soltar_arrasto(ident)
         itens = [dict(i) for i in s.obj.conteudo]
         s.obj.enviar()
         self._interagiu()
@@ -1570,7 +1616,7 @@ class Comportamento:
 
     def carta_resultado(self, ok: bool, rotulo: str, tipo: str = "carta") -> None:
         """O app avisa se a carta (caixa, avião) chegou no outro PC."""
-        self._fala_rede(_postagem.gatilho_resultado(ok, tipo), nome=rotulo)
+        self._fala_rede(_postagem.gatilho_resultado(ok, tipo), provocada=True, nome=rotulo)
 
     def _esperando(self) -> int:
         """Quantas coisas de fora estão na tela esperando abrir."""
@@ -1626,9 +1672,7 @@ class Comportamento:
                 item["_de"] = s.obj.de
             if not dentro.por(item):
                 return False
-            del self._soltos[ident]
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.tirar(ident)
             self._interagiu()
             self.olhar_ponto(dentro.x, dentro.y, 1.0)
             if s.do_menu:
@@ -1645,9 +1689,7 @@ class Comportamento:
             if (cid == ident or c.sumindo or not isinstance(caixa, CaixaPapelao)
                     or not caixa.acerta(o.x, o.y) or not caixa.embrulhar(o.estampa)):
                 continue
-            del self._soltos[ident]
-            if self._arrasto is not None and self._arrasto.ident == ident:
-                self._arrasto = None
+            self.objetos.tirar(ident)
             self._interagiu()
             self.olhar_ponto(caixa.x, caixa.y, 1.0)
             self._falar_solto("presente_embrulhou", 1.0)
@@ -1678,7 +1720,8 @@ class Comportamento:
             if isinstance(obj, BombaTinta) and d.get("_de") and not ns.do_menu:
                 obj.lancar_ate(*_postagem.alvo_bomba(a, k, self._rng))
         if itens and dentro.de:
-            self._fala_rede(_postagem.gatilho_leitura(itens, isinstance(dentro, CaixaPapelao)), nome=dentro.de)
+            self._fala_rede(_postagem.gatilho_leitura(itens, isinstance(dentro, CaixaPapelao)),
+                            provocada=True, nome=dentro.de)
 
     # ------------------------------------------------------------ aviãozinho pela rede
     def mandar_aviao(self, ident: int, par: str, rotulo: str) -> bool:
@@ -1687,8 +1730,7 @@ class Comportamento:
         s = self._soltos.get(ident)
         if s is None or s.sumindo or not isinstance(s.obj, Papel) or s.obj.de:
             return False
-        if self._arrasto is not None and self._arrasto.ident == ident:
-            self._arrasto = None
+        self.objetos.soltar_arrasto(ident)
         o = s.obj
         del self._soltos[ident]
         self._interagiu()
@@ -1739,6 +1781,8 @@ class Comportamento:
         p = self.consumir_pedido_menu()
         if p is not None:
             fila.append(("menu", *p))
+        if self.consumir_primeira_feita():
+            fila.append(("primeira_feita",))
         return fila
 
     def _desdobrar(self, ident: int) -> None:
@@ -1790,10 +1834,12 @@ class Comportamento:
         return {Evento.DANCAR: "dancando", Evento.LIVRO: "lendo", Evento.PIPA: "pipa",
                 Evento.CAFE: "cafe", Evento.BOLA: "bola"}.get(ev, "")
 
-    def _fala_rede(self, gatilho: str, **valores) -> None:
-        """Fala sobre a rede ou o correio: espera ele estar livre (sem atropelar cena nem fala)."""
+    def _fala_rede(self, gatilho: str, provocada: bool = False, **valores) -> None:
+        """Fala sobre a rede ou o correio: espera ele estar livre (sem atropelar cena nem fala).
+        A que chegou sozinha (carta, vizinho, resultado do envio) espera também a pausa; a que
+        responde ao que a pessoa acabou de fazer (`provocada`: abriu, rasgou, deu o nome) não."""
         self._falas_pendentes = [p for p in self._falas_pendentes if p[0] != gatilho]
-        self._falas_pendentes.append((gatilho, valores, self._t + FALA_PENDENTE_S))
+        self._falas_pendentes.append((gatilho, valores, self._t + FALA_PENDENTE_S, provocada))
 
     def definir_nome(self, nome: str, perguntar: bool = False) -> None:
         """O nome que a pessoa escolheu (da config). Sem nome e `perguntar`: ele pergunta."""
@@ -1811,12 +1857,13 @@ class Comportamento:
             return
         self.nome_rede = nome
         self._nome_fase = "feito"
-        self._fala_rede("nome_ok", nome=nome)
+        self._fala_rede("nome_ok", provocada=True, nome=nome)
 
     def _rede_passo(self) -> None:
         t = self._t
         self._falas_pendentes = [p for p in self._falas_pendentes if p[2] > t]
-        if self._nome_fase == "esperando" and t >= self._nome_em and self.livre and not self.silenciado:
+        if (self._nome_fase == "esperando" and t >= self._nome_em and self.livre and self.pausa
+                and not self.silenciado):
             if self.dizer("pergunta_nome"):
                 self._nome_fase = "falando"
         elif self._nome_fase == "falando" and not self.locutor.falando:
@@ -1824,12 +1871,14 @@ class Comportamento:
             self.locutor.calar()                 # o balão de escrever toma o lugar da pergunta
             self._pedido_menu = (None, "nome")
         if self._falas_pendentes and self.livre:
-            gatilho, valores, _ = self._falas_pendentes.pop(0)
-            self.dizer(gatilho, **valores)
+            i = next((i for i, p in enumerate(self._falas_pendentes) if p[3] or self.pausa), None)
+            if i is not None:
+                gatilho, valores, _, _ = self._falas_pendentes.pop(i)
+                self.dizer(gatilho, **valores)
         cp = self._cena_pendente
         if cp is not None and (t > cp[1] or self._sono != "acordado"):
             self._cena_pendente = None
-        elif cp is not None and self.livre and not self._falas_pendentes:
+        elif cp is not None and self.livre and self.pausa and not self._falas_pendentes:
             self._cena_pendente = None
             self.diretora.iniciar(cp[0], self)
 
@@ -1839,8 +1888,23 @@ class Comportamento:
         if self.silenciado:
             self.locutor.calar()
 
+    def sossegar(self, sim: bool) -> None:
+        """Bandeja: por 1 hora nada começa nem é dito sozinho (o que a pessoa provoca vale)."""
+        if not sim:
+            self.sossego.desligar()
+            return
+        self.sossego.ligar(self._t)
+        self.locutor.calar()
+        if self.diretora.ativa is not None:
+            self.diretora.cancelar("sossego")
+
+    @property
+    def sossego_restante(self) -> float:
+        return self.sossego.restante(self._t)
+
     def definir_frequencia(self, nome: str) -> None:
         self._freq = nome if nome in INTERVALO_FALA else "normal"
+        self.folego.frequencia = self._freq
         self._falta = self._intervalo() * self._mult
 
     def definir_sinais(self, volume: float | None = None, caps: bool | None = None,
@@ -1864,7 +1928,7 @@ class Comportamento:
     def definir_area(self, area, monitor=None) -> None:
         self.area = tuple(float(v) for v in area)
         self.monitor = tuple(float(v) for v in monitor) if monitor else self.area
-        self.mundo.definir_area(self.area)
+        self.mundo.definir_area(self.area, self.monitor)
 
     def definir_lado(self, lado: float) -> None:
         self.lado = float(lado)
@@ -1896,15 +1960,131 @@ class Comportamento:
         self._chegada = "caixa"
         self._chegada_espera = 0.0
 
+    # ------------------------------------------------------------ primeira vez (primeira_vez.py)
+    def iniciar_primeira_vez(self) -> None:
+        """A primeira abertura: escondido até a caixa cair (fora da tela cheia e da reunião);
+        ele chega desligado dentro dela e só liga com o clique ou a bandeja."""
+        self.esperar_abertura()
+        self.primeira = PrimeiraVez()
+        self._chegada = "primeira"
+
+    @property
+    def pode_ligar(self) -> bool:
+        """A bandeja mostra "Ligar o Blip" (ele está desligado na caixa)."""
+        p = self.primeira
+        return p is not None and p.estado in ("caixa_caindo", "desligado")
+
+    def ligar_blip(self) -> None:
+        """O clique nele na caixa ou "Ligar o Blip" na bandeja."""
+        if self.pode_ligar:
+            if self.caixa is not None:
+                self.caixa.abrir()
+            self.primeira.ligar()
+
+    def _primeira_passo(self, dt: float) -> None:
+        p = self.primeira
+        if p is None:
+            return
+        for aviso in p.passo(dt, quieto=self._tela_cheia or self.recolhimento.quieto):
+            if aviso == "cair":
+                x = self.area[0] + self.area[2] / 2
+                self.mundo.colocar(x)
+                self.mundo.sumir(1.0, "baixo", ja=True)
+                self.caixa = Caixa(self.mundo.x, self.mundo.y, self.area[1] - 0.2 * self.lado, self.lado,
+                                   self._rng, segura=True)
+            elif aviso == "led":
+                self.animador.acender_led(0.9)              # devagar: nada de alarme
+            elif aviso == "ligou":
+                self._reagir(Humor.CARREGANDO, LIGANDO_S)
+                self.animador.acender_led(LIGANDO_S)
+            elif aviso == "projetar":
+                self.animador.olhar_para(0.0, -1.0, 60.0)  # olha o painel que projetou
+            elif aviso == "acordar":
+                self._sair_da_caixa()
+        if p.estado == "acordando" and self.diretora.ativa is None and self._chegada in ("primeira_cena", None):
+            p.terminar()
+            self._chegada = None
+            self._primeira_feita = True
+            self.primeira = None
+
+    def _por_na_caixa(self, cx: Caixa) -> None:
+        """Sentado no isopor, desligado: o "chão" sobe dentro da caixa (como no skate) e a frente
+        da caixa (a janela dela, por cima) cobre o corpo; só a cabeça aparece."""
+        m = self.mundo
+        m.altura_extra = NA_CAIXA * self.lado
+        m.colocar(cx.x)
+        m.sumir(0.0, ja=True)
+
+    def _sair_da_caixa(self) -> None:
+        cx = self.caixa
+        m = self.mundo
+        if cx is not None:
+            cx.soltar()
+        if m.altura_extra == 0.0 or m.sumido:            # (não estava sentado nela)
+            m.colocar(cx.x if cx is not None else m.x)
+            m.y -= NA_CAIXA * self.lado
+        m.altura_extra = 0.0
+        m.sumir(0.0, ja=True)
+        self.animador.olhar_para(0.0, 0.0, 0.1)
+        lado = -1 if self._rng.randrange(2) else 1
+        m.saltar(lado * 200 * self.k, -800 * self.k)
+        self.animador.pular()
+        self._chegada = "primeira_cena"
+        if not self.diretora.iniciar(_cenas_entrada.EVENTOS["primeira_vez"], self):
+            self._chegada = None
+
+    def consumir_primeira_feita(self) -> bool:
+        """O app grava `primeira_vez_feita` uma vez só."""
+        feita, self._primeira_feita = self._primeira_feita, False
+        return feita
+
+    def esperar_abertura(self) -> None:
+        """O app ainda não leu a tela e os sinais: escondido até escolher a entrada."""
+        self.diretora.cancelar("entrada")
+        self.mundo.sumir(1.0, "baixo", ja=True)
+        self._chegada = "esperando"
+
+    def abrir(self, entrada: str) -> None:
+        """Abertura do app com a entrada que o `Entradas` escolheu (entradas.py): a cena dela
+        (cenas_entrada.py) roda e o diretor espera ela acabar; `aparecer` é só aparecer, e a
+        caixa continua a da ocasião (versão nova)."""
+        if entrada.startswith("caixa"):
+            self.abrir_caixa()
+            self._fala_caixa = _cenas_entrada.FALA_DA_CAIXA.get(entrada)
+            return
+        self.caixa = None
+        self.diretora.cancelar("entrada")
+        self._espiada = 0.0
+        if self._tela_cheia:                         # some na tela cheia: volta espiando no fim dela
+            self._chegada = None
+            self.mundo.sumir(1.0, "baixo", ja=True)
+            return
+        ev = _cenas_entrada.EVENTOS.get(entrada)
+        self._chegada = None if ev is None else "entrada"
+        if ev is None or not self.diretora.iniciar(ev, self):
+            self._chegada = None
+            self.mundo.colocar(self.area[0] + self.area[2] / 2)
+            self.mundo.sumir(0.0, ja=True)
+
     def clicar_caixa(self, gx: float, gy: float) -> bool:
         if self.caixa is None or not self.caixa.acerta(gx, gy):
             return False
+        if self.primeira is not None:                # a primeira vez: o clique liga
+            self.ligar_blip()
+            return True
         self.caixa.abrir()
         return True
 
     def _caixa_passo(self, dt: float) -> None:
         cx = self.caixa
         if cx is None:
+            return
+        if cx.segura:                            # a primeira vez: ele fica dentro, desligado
+            if cx.passo(dt) and self.primeira is not None:
+                self._por_na_caixa(cx)
+                self.primeira.caixa_abriu()
+            if cx.acabou:
+                self.caixa = None
             return
         if cx.passo(dt):                         # abriu: ele pula para fora
             self.mundo.colocar(cx.x)
@@ -1916,9 +2096,10 @@ class Comportamento:
             self.animador.pular()
             self._reagir(Humor.SURPRESO, 0.6)
             anuncio = self.versao.pegar_anuncio()
+            fala, self._fala_caixa = self._fala_caixa, None
             if anuncio is not None:
                 self.dizer(anuncio)
-            elif not self.dizer("caixa"):
+            elif not ((fala and self.dizer(fala)) or self.dizer("caixa")):
                 self.dizer("abrir")
         if cx.acabou:
             self.caixa = None
@@ -1926,7 +2107,12 @@ class Comportamento:
     def dizer(self, gatilho: str, **valores) -> bool:
         """Diz uma fala do gatilho. `{nome}`, `{nomes}`, `{quantos}` e `{eu}` no texto viram os
         valores dados (ou, sem eles, os da rede: o primeiro Blip, todos, quantos, o seu nome)."""
-        if self.silenciado or self._tela_cheia or self.recolhimento.quieto:
+        if (self.silenciado or self._tela_cheia or self.recolhimento.quieto
+                or (self.primeira is not None and self.primeira.calado)):
+            return False
+        if not self.folego.pode(gatilho, self._t):     # falou há pouco: o que é dele espera
+            return False
+        if sozinho(gatilho) and self.sossego.ativo(self._t):
             return False
         f = self.banco.sortear(gatilho)
         if f is None:
@@ -1947,6 +2133,7 @@ class Comportamento:
     def _falar(self, f: Fala) -> None:
         prep = preparar(f.texto)
         self.locutor.dizer(prep)
+        self.folego.falou(self._t)
         self._fala_id += 1
         self._fala_pensa = f.gatilho in PENSAMENTOS
         self._completo = _trechos(prep.letras, prep.pensa)
@@ -1986,6 +2173,9 @@ class Comportamento:
         self._parado = 0.0
 
     def apertar(self, gx: float, gy: float) -> None:
+        if self.pode_ligar:                      # a primeira vez, desligado: o clique liga
+            self.ligar_blip()
+            return
         self._interagiu()
         self.diretor.clique(self._t)
         self._hover, self._dist_ant = 0.0, None
@@ -2020,6 +2210,7 @@ class Comportamento:
             flagra = True
         elif ativa is not None:
             self.diretora.cancelar("clique")
+            flagra = ativa in _cenas_entrada.CENAS_ENTRADA   # pulou a entrada: sem cutucada
         acordou = self._sono in ("dormindo", "acordando")
         if acordou:
             self._sono = "acordado"
@@ -2066,7 +2257,7 @@ class Comportamento:
             return
         if b.ignorar or b.carinho or self._t - b.t0 >= TOQUE_S:
             return
-        self._toque()
+        self._toque(b.x0, b.y0)
 
     def _sortear_freio(self) -> bool:
         return self._rng.randrange(FREIO_CHANCE) == 0
@@ -2086,10 +2277,15 @@ class Comportamento:
             self._voo = None                      # pousa de hélice: nada de "jogado"
             self.dizer("freio")
 
-    def _toque(self) -> None:
+    def _toque(self, gx: float, gy: float) -> None:
         self._contar("cutucadas")
         if self.locutor.falando:
             self.locutor.completar()
+            return
+        ux, uy = self.ponto_u(gx, gy)
+        ponto = ponto_secreto(ux, uy, self._quadro)
+        if ponto is not None:                        # antena ou patinha: fora da conta do "insistente"
+            self.brincadeiras.tocar(self, ponto, ux)
             return
         t = self._t
         seguida = t - self._ultima_cutucada < CUTUCADA_SEGUIDA_S
@@ -2098,7 +2294,10 @@ class Comportamento:
         n = self._cutucadas
         if n <= 2:
             self.animador.pular()
-            self.dizer("papo")
+            if self.banco.tem("cutucado") and self._rng.random() < 0.5:
+                self.dizer("cutucado")                # "ah, é você": só cabe quando clicaram
+            else:
+                self.dizer("papo")
         elif n <= 6:
             self._reagir(Humor.BRAVO, BRAVO_S)
             f = self.banco.em_ordem("insistente", n - 3)
@@ -2110,6 +2309,15 @@ class Comportamento:
             self._segredos_passo("cutucada_7")
         else:
             self.expressao("recusando")
+
+    def _pode_brincar(self) -> bool:
+        ativa = self.diretora.ativa
+        return (self._sono == "acordado" and self._botao is None and self.mundo.estado != "arrastado"
+                and not self._tela_cheia and (ativa is None or e_micro(ativa)))
+
+    def rodinha(self, delta: float) -> str | None:
+        """Rodinha do mouse girada em cima dele (o Qt manda 120 por passo)."""
+        return self.brincadeiras.rodinha(self, self._t, delta / 120.0, self._pode_brincar())
 
     def _carinho(self) -> None:
         self._contar("carinhos")
@@ -2245,9 +2453,11 @@ class Comportamento:
         self._falta -= dt
         if self._falta > 0:
             return
-        if (self.silenciado or self._parado < QUIETO_PRA_FALAR_S or self._botao is not None
+        if (self.silenciado or min(self._parado, self.atividade.ocioso) < QUIETO_PRA_FALAR_S
+                or self.sossego.ativo(self._t) or self._botao is not None
                 or self.diretora.ativa is not None or self.atualizando
-                or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo):
+                or self.mundo.estado not in ("chao", "janela") or self.locutor.ativo
+                or not self.folego.pode("papo_sozinho", self._t)):
             return
         if self.dizer(self.gatilho_espontaneo()):
             self._mult = min(RECUO_MAX, self._mult * 2)
@@ -2270,6 +2480,10 @@ class Comportamento:
             self.versao.saiu_topo = True
             return
         if nome == "pousou":
+            # achata pela velocidade da queda: uma queda de QUEDA_LONGA é a força toda (teto)
+            v_longa = math.sqrt(2 * GRAVIDADE * k * QUEDA_LONGA * k)
+            if v > 0:
+                self.animador.pousou(v / v_longa)
             if self._voo is not None:            # o dono acabou de soltar
                 self._pouso_skate = True
             if self._pouso_skate and self.mundo.estado == "chao":
@@ -2282,7 +2496,7 @@ class Comportamento:
             self.animador.efeito(Efeito.SUSTO)
             self.dizer("janela_sumiu")
         elif nome == "tonto":
-            self._reagir(Humor.CONFUSO, TONTO_S)
+            self._reagir(Humor.ERRO, TONTO_S)          # zonzo de verdade: espiral (a bolada também)
             self.animador.efeito(Efeito.REVIRAR)
             self.dizer("tonto")
         elif nome == "pousou" and self._voo is not None:
@@ -2299,7 +2513,14 @@ class Comportamento:
                     self.dizer("jogado")
 
     def _chegada_passo(self, dt: float) -> None:
-        if self._chegada is None or self._chegada == "caixa":
+        if self._chegada == "entrada":               # a cena de entrada acabou: livre
+            if self.diretora.ativa is None:
+                self._chegada = None
+                anuncio = self.versao.pegar_anuncio()  # versão nova sem a caixa (a última foi caixa)
+                if anuncio is not None:
+                    self.dizer(anuncio)
+            return
+        if self._chegada in (None, "caixa", "esperando", "primeira", "primeira_cena"):
             return
         if self._chegada_espera > 0:
             self._chegada_espera -= dt
@@ -2339,7 +2560,9 @@ class Comportamento:
             a.efeito(self._efeito_fila.pop(0)[1])
         if a.corar and t >= self._corar_ate:
             a.corar = False
-        if self._reacao_humor is not None and t < self._reacao_ate:
+        if self.primeira is not None and self.primeira.desligado:
+            alvo = Humor.DESLIGADO
+        elif self._reacao_humor is not None and t < self._reacao_ate:
             alvo = self._reacao_humor
         else:
             self._reacao_humor = None
@@ -2354,13 +2577,24 @@ class Comportamento:
         if self._agora_definido:                 # o dia segue a data informada (o app manda os dois)
             dia = self._agora.toordinal()
         self.hora, self.dia = hora, dia
+        self.animador.no_chao = self.mundo.estado in ("chao", "janela")   # sombra: o estado do começo do quadro
         mexeu = self._ler_mouse(dt, mouse)
         self.atividade.passo(dt)
         self._botao_passo()
         self._sono_passo(mexeu or self.atividade.consumir_entrada())
         self._memoria_passo()
         self._recolhimento_passo(dt)
+        if self.sossego.passo(self._t) == "acabou":      # volta sem fala: o fim não é motivo
+            self._falta = max(self._falta, self._intervalo())
         self._atencao_passo(dt, self.cursor if mouse is not None else None)
+        if mouse is not None:
+            self.brincadeiras.cursor(self, self._t, self.cursor[0], self.acerta(*self.cursor),
+                                     self._pode_brincar())
+        if self.piscada.passo(dt, self._t, mouse is not None and self._t < self._atento_ate and self._parado > 0,
+                              self._sono == "acordado" and self.diretora.ativa is None
+                              and not self.locutor.ativo and self._botao is None):
+            self.animador.piscar_devagar()
+        self.fase.passo(self._t, hora, AFETO_NEUTRO)   # o afeto vem do vínculo (Task 2)
         if not self._tela_cheia:
             self._espontanea_passo(dt)
         self._janela_passo()
@@ -2371,17 +2605,18 @@ class Comportamento:
             pass
         elif self.recolhimento.quieto:           # reunião: só respira e olha de canto
             pass
+        elif self.sossego.ativo(self._t):         # sossegado (bandeja): idem
+            pass
         elif self._buscar_chapeu_passo():
             pass
-        elif self._recolher_passo():
+        elif self.pausa and self._recolher_passo():
             pass
-        elif self._voo_passo():
-            pass
-        elif self.livre and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
-                             or self._marco_passo()):
+        elif self.livre and self.pausa and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
+                                            or self._marco_passo()):
             pass
         elif self.livre:
-            oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao)
+            oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao,   # programa e rotina: na pausa
+                                    em_foco=not self.pausa)
             if oc is not None:
                 self.ocasiao = oc
                 if not self.diretora.iniciar(Evento.OCASIAO, self):
@@ -2396,6 +2631,8 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
+        if self.mundo.area != self.area:          # passou para outro monitor (mundo.atravessar)
+            self.area, self.monitor = self.mundo.area, self.mundo.monitor
         self._freio_passo()
         self._rede_passo()
         self._pipa_blip_passo()
@@ -2404,6 +2641,7 @@ class Comportamento:
         self.manchas.passo(dt)
         self.animador.helice = self.mundo.estado == "helice"
         self._chegada_passo(dt)
+        self._primeira_passo(dt)
         self._caixa_passo(dt)
         self._humor_passo()
         u = self._u()
@@ -2436,7 +2674,8 @@ class Comportamento:
                    and m.recorte() is None and mao is None
                    and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
                    and self.manchas.repouso and self.linhas_pipa.vazio
-                   and self.caixa is None)
+                   and (self.caixa is None or self.caixa.parada))
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
-                     manchas=self.manchas.lista(), linhas=self.linhas(), caixa=self.caixa)
+                     manchas=self.manchas.lista(), linhas=self.linhas(),
+                     caixa=None if self._tela_cheia else self.caixa)

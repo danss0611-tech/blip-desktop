@@ -108,3 +108,183 @@ def test_chapeu_na_mao():
 
 def test_antenas_zero_some_com_as_antenas():
     assert render(quadro(antenas=0.0)) != render(quadro())
+
+
+# ---------------------------------------------------------------- silhueta e contraste (V1)
+def _lum(r, g, b):
+    """Luminância relativa (WCAG) de uma cor sRGB 0-255."""
+    def lin(c):
+        c /= 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def _contraste(l1, l2):
+    a, b = max(l1, l2), min(l1, l2)
+    return (a + 0.05) / (b + 0.05)
+
+
+def _sobre(q, fundo, lado=LADO):
+    img = QImage(lado, lado, QImage.Format.Format_ARGB32)
+    img.fill(QColor(*fundo))
+    p = QPainter(img)
+    desenhar_blip(p, q, lado)
+    p.end()
+    return img
+
+
+def _lum_media(img, pontos):
+    ls = [_lum(*(lambda c: (c.red(), c.green(), c.blue()))(img.pixelColor(x, y))) for x, y in pontos]
+    assert ls, "nenhum pixel medido"
+    return sum(ls) / len(ls)
+
+
+def _anel_fora_da_cabeca(q, lado=LADO):
+    """Pixels a até 1 px por fora do retângulo da cabeça, nos trechos retos (sem os cantos)."""
+    from blip_desktop.corpo import _geo_cabeca
+    from blip_desktop.rosto import CAB_R
+    u = lado / 26
+    x, y, l, a, *_ = _geo_cabeca(q.rosto)
+    x0, y0, x1, y1, r = x * u, (y + q.bob) * u, (x + l) * u, (y + a + q.bob) * u, CAB_R * u
+    pts = []
+    for py in range(lado):
+        for px in range(lado):
+            cx, cy = px + 0.5, py + 0.5
+            if x0 + r <= cx <= x1 - r and (0 < y0 - cy <= 1 or 0 < cy - y1 <= 1):
+                pts.append((px, py))
+            elif y0 + r <= cy <= y1 - r and (0 < x0 - cx <= 1 or 0 < cx - x1 <= 1):
+                pts.append((px, py))
+    return pts
+
+
+def _disco(cx, cy, raio):
+    return [(px, py) for py in range(int(cy - raio) - 1, int(cy + raio) + 2)
+            for px in range(int(cx - raio) - 1, int(cx + raio) + 2)
+            if (px + 0.5 - cx) ** 2 + (py + 0.5 - cy) ** 2 <= raio ** 2]
+
+
+BRANCO, ESCURO = (255, 255, 255), (32, 32, 32)
+
+
+@pytest.mark.parametrize("lado", [48, 64])
+def test_cabeca_tem_borda_no_branco(lado):
+    q = quadro()
+    img = _sobre(q, BRANCO, lado)
+    l = _lum_media(img, _anel_fora_da_cabeca(q, lado))
+    assert _contraste(l, _lum(*BRANCO)) >= 3
+
+
+@pytest.mark.parametrize("led", [0.0, 0.1])
+def test_pontas_das_antenas_aparecem_no_escuro(led):
+    from blip_desktop.corpo import ponta_antena
+    q = quadro(led=led)
+    img = _sobre(q, ESCURO)
+    u = LADO / 26
+    for s in (-1, 1):
+        t = ponta_antena(q, s)
+        l = _lum_media(img, _disco(t.x() * u, t.y() * u, 1.0 * u))
+        assert _contraste(l, _lum(*ESCURO)) >= 3, (s, led)
+
+
+def test_maos_em_repouso_aparecem_no_escuro():
+    from blip_desktop.rosto import BASE_U, CAB_BASE
+    q = quadro()
+    img = _sobre(q, ESCURO)
+    u = LADO / 26
+    for mx, my in q.maos:
+        assert my >= CAB_BASE - 1                       # em repouso: só a ponta espia
+        pts = [(px, py) for px in range(int((mx - 0.8) * u), int((mx + 0.8) * u) + 1)
+               for py in range(int((CAB_BASE + 0.7) * u), int((BASE_U - 0.4) * u))]
+        l = _lum_media(img, pts)
+        assert _contraste(l, _lum(*ESCURO)) >= 3
+
+
+def test_rubor_e_bochecha_nao_boca():
+    """As bochechas ficam por fora dos olhos e são mais altas que uma barra (V11)."""
+    from blip_desktop.corpo import COR_VISOR, _misturar
+    rubor = _misturar(COR_ROSA, COR_VISOR, 150 / 255)
+    img = render(quadro(Humor.CORACAO))
+    faixa = range(int(0.72 * LADO), int(0.92 * LADO))          # abaixo dos olhos (corações e LED fora)
+    pts = [(x, y) for x in range(LADO) for y in faixa if perto(img.pixelColor(x, y), rubor, 18)]
+    assert pts
+    for lado in (lambda x: x < LADO / 2, lambda x: x >= LADO / 2):
+        ys = [y for x, y in pts if lado(x)]
+        assert ys and max(ys) - min(ys) >= 3                  # elipse, não barra fina
+    assert all(abs(x + 0.5 - LADO / 2) > 12 for x, _ in pts)   # por fora, longe do meio
+
+
+def _sombra_px(q, lado=LADO):
+    """Pixels que mudam quando ele está no chão (a sombra), contra o mesmo quadro no ar."""
+    a, b = render(dataclasses.replace(q, no_chao=True), lado), render(dataclasses.replace(q, no_chao=False), lado)
+    px = [(x, y) for x in range(lado) for y in range(lado) if a.pixelColor(x, y) != b.pixelColor(x, y)]
+    so = [(x, y) for x, y in px if b.pixelColor(x, y).alpha() == 0]      # só sombra, sem mão por cima
+    return px, [a.pixelColor(x, y).alpha() for x, y in so]
+
+
+def test_sombra_de_contato_no_chao():
+    from blip_desktop.rosto import BASE_U
+    px, alfas = _sombra_px(quadro())
+    assert len(px) >= 30
+    u = LADO / 26
+    assert all(y + 1 >= (BASE_U - 1.2) * u for _, y in px)      # nos pés, logo acima do chão
+    assert max(y for _, y in px) < LADO                        # cabe no quadro de 26 u
+    assert alfas and max(alfas) <= 50                          # sutil: ~0,16 de preto
+
+
+def test_sombra_encolhe_no_pulo_e_some_voando():
+    """Medida na sombra sozinha: as mãos em repouso cobrem parte dela no chão."""
+    from blip_desktop.animacao import PULO_U
+    from blip_desktop.corpo import _sombra_contato
+
+    def area(bob):
+        img = QImage(LADO, LADO, QImage.Format.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        p.scale(LADO / 26, LADO / 26)
+        _sombra_contato(p, bob, 1.0)
+        p.end()
+        return sum(img.pixelColor(x, y).alpha() for x in range(LADO) for y in range(LADO))
+    assert 0 < area(-PULO_U) < 0.8 * area(0.0)
+    assert _sombra_px(quadro(helice=1.0))[0] == []
+
+
+def test_respirar_nao_mexe_na_sombra():
+    from blip_desktop.animacao import RESPIRA_U
+    from blip_desktop.corpo import _sombra_contato
+
+    def so_sombra(bob):
+        img = QImage(LADO, LADO, QImage.Format.Format_ARGB32)
+        img.fill(0)
+        p = QPainter(img)
+        p.scale(LADO / 26, LADO / 26)
+        _sombra_contato(p, bob, 1.0)
+        p.end()
+        return img
+    assert so_sombra(-RESPIRA_U) == so_sombra(RESPIRA_U) == so_sombra(0.0)   # nada pulsando
+
+
+# ------------------------------------------------------------------ mãos (V6)
+def test_mao_grande_e_pe_na_linha_da_base():
+    """Mão de ~2 u (lê como patinha, não como rodinha) e a ponta dela é a linha dos pés."""
+    from blip_desktop.rosto import BASE_U, CAB_BASE, MAO_R, MAO_REPOUSO_Y
+    assert MAO_R >= 2.0
+    assert MAO_REPOUSO_Y + MAO_R == pytest.approx(BASE_U)
+    assert 0.4 <= (BASE_U - CAB_BASE) / (2 * MAO_R) <= 0.6       # metade atrás da base da cabeça
+
+
+def test_mao_clara_com_contorno():
+    """A mão é mais clara que as hastes das antenas (perto do aro) e tem o contorno do estilo."""
+    from blip_desktop.corpo import COR_CABECA, COR_MAO, COR_MEMBROS
+    from blip_desktop.estilo import COR_CONTORNO
+    from blip_desktop.rosto import BASE_U, CAB_BASE
+    assert _lum(*COR_MEMBROS) < _lum(*COR_MAO) <= _lum(*COR_CABECA)
+    lado = 128
+    q = quadro()
+    img = _sobre(q, (255, 255, 255), lado)
+    u = lado / 26
+    mx, _ = q.maos[1]
+    meio = img.pixelColor(int(mx * u), int((CAB_BASE + BASE_U) / 2 * u))
+    assert all(abs(a - b) <= 10 for a, b in zip((meio.red(), meio.green(), meio.blue()), COR_MAO))
+    borda = min(_lum(*img.pixelColor(int(mx * u), y).getRgb()[:3]) for y in range(int((BASE_U - 0.5) * u),
+                                                                                 int((BASE_U + 0.6) * u)))
+    assert borda < _lum(*COR_CONTORNO) + 0.1

@@ -147,6 +147,11 @@ class _Motor:
         self.sinais = type("S", (), {"ler_spotify": False})()
         self.tela = type("T", (), {"ler_programa": True})()
         self.economia = True
+        self.tema = None
+        self.procurar_versao = None
+
+    def definir_tema_balao(self, v):
+        self.tema = v
 
 
 class _Atalho:
@@ -177,6 +182,9 @@ def test_aplicador_grava_e_aplica(tmp_path):
     assert ap.mudar("economia", False) and ap.motor.economia is False
     assert ap.mudar("tamanho", "grande") and ("lado", 88) in ap.comp.feito
     assert not ap.mudar("tamanho", "gigante")
+    assert ap.mudar("tema_balao", "claro") and ap.motor.tema == "claro"
+    assert not ap.mudar("tema_balao", "roxo")
+    assert ap.mudar("procurar_versao", True) and ap.motor.procurar_versao is True
     c = carregar_config(str(tmp_path / "c.json"))
     assert c.rede_ligada and not c.reuniao and not c.ler_programa and c.tamanho == "grande"
 
@@ -186,3 +194,196 @@ def test_aplicador_na_abertura_poe_tudo_em_vigor(tmp_path):
     ap.aplicar_tudo()
     assert redes == [False] and ap.atalho.ligado and ap.comp.recolhimento.ligado
     assert ("silenciar", False) in ap.comp.feito
+
+
+# ------------------------------------------------------------------ entrada do dia
+def _comp():
+    import random
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.falas import Banco
+    return Comportamento((0, 0, 1920, 1040), 64, Banco([], random.Random(1)), random.Random(1))
+
+
+def test_abrir_do_dia_escolhe_abre_e_salva(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config, carregar_config
+    from blip_desktop.entradas import TABELA
+    caminho = str(tmp_path / "c.json")
+    cfg = Config(primeira_vez_feita=True)
+    comp = _comp()
+    ident = A.abrir_do_dia(comp, cfg, caminho, datetime(2026, 12, 14, 9, 5), 1, versao_nova=False,
+                           quieto=False, agora_s=2_000_000_000.0)
+    assert ident in {e.id for e in TABELA if e.tipo != "ocasiao"}   # sorteada (normal ou especial)
+    assert comp.caixa is None                              # a caixa não é mais a entrada do dia
+    assert carregar_config(caminho).entradas["hist"][-1][0] == ident
+    # reabriu 5 min depois: rápida, e o histórico segue
+    comp2 = _comp()
+    cfg2 = carregar_config(caminho)
+    assert A.abrir_do_dia(comp2, cfg2, caminho, datetime(2026, 12, 14, 9, 10), 1, versao_nova=False,
+                          quieto=False, agora_s=2_000_000_300.0) == "rapida"
+
+
+def test_abrir_do_dia_com_versao_nova_e_a_caixa(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config
+    comp = _comp()
+    assert A.abrir_do_dia(comp, Config(), str(tmp_path / "c.json"), datetime(2026, 12, 14, 9),
+                          1, versao_nova=True, quieto=False, agora_s=1e9) == "caixa_versao"
+    assert comp.caixa is not None
+
+
+def test_contexto_da_entrada():
+    from datetime import datetime
+    from blip_desktop.config import Config
+    from blip_desktop.entradas import liberados
+    c = A.contexto_entrada(Config(agitacao="calmo"), datetime(2026, 12, 14, 21, 30), 2,
+                           versao_nova=False, quieto=True, agora_s=5.0)
+    assert (c.hora, c.dia, c.agitacao, c.quieto, c.monitores, c.agora) == (
+        21, datetime(2026, 12, 14).toordinal(), "calmo", True, 2, 5.0)
+    assert c.liberados == liberados()
+
+
+def test_quieto_na_abertura():
+    from blip_desktop.tela_win import InfoJanela
+    comp = _comp()
+    assert not A.quieto_agora(comp)
+    comp.silenciar(True)
+    assert A.quieto_agora(comp)
+    comp = _comp()
+    comp.definir_sinais(microfone=True)                    # reunião: o motivo já basta
+    assert A.quieto_agora(comp)
+    comp = _comp()
+    comp.sossego.ligar(comp.agora)
+    assert A.quieto_agora(comp)
+    comp = _comp()
+    comp.definir_janela_ativa(InfoJanela(9, tuple(float(v) for v in comp.monitor), False, False, "J"))
+    assert A.quieto_agora(comp)
+
+
+def test_abertura_espera_a_primeira_leitura_de_tela_e_sinais():
+    import time
+    from blip_desktop.balao import JanelaBalao
+    from blip_desktop.janela import JanelaBlip
+    from blip_desktop.sinais_win import Leitura
+    from blip_desktop.tela_win import TelaFalsa
+
+    class Sinais:
+        def ler(self):
+            return Leitura(volume=None, caps=None, copias=None)
+
+    comp = _comp()
+    comp.esperar_abertura()
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.tela, motor.sinais = TelaFalsa(), Sinais()
+    chamadas = []
+    motor.abrir_quando_ler(lambda: chamadas.append(1))
+    motor.quadro()
+    assert chamadas == [] and comp.mundo.sumido           # escondido, esperando
+    motor.ler_tela()
+    motor.quadro()
+    assert chamadas == []
+    motor.ler_sinais()
+    motor.quadro()
+    assert chamadas == [1]
+    motor.quadro()
+    assert chamadas == [1]                                 # uma vez só
+    # sem leitura nenhuma: no máximo 1,5 s
+    motor.abrir_quando_ler(lambda: chamadas.append(2))
+    motor._abertura_t0 = time.monotonic() - A.ESPERA_ABERTURA_S - 0.01
+    motor.quadro()
+    assert chamadas == [1, 2]
+
+
+def test_esperando_a_abertura_ele_nao_sobe_sozinho():
+    comp = _comp()
+    comp.esperar_abertura()
+    for _ in range(300):
+        comp.tick(1 / 60, None)
+    assert comp.mundo.sumido and comp.ultima_fala is None
+
+
+def test_sem_procurar_versao_o_atualizador_nao_procura_sozinho():
+    from blip_desktop.atualizacao import Atualizador
+    from blip_desktop.balao import JanelaBalao
+    from blip_desktop.janela import JanelaBlip
+    procuras = []
+    at = Atualizador("1.0.0", ".", procurar=lambda v: procuras.append(v), iniciar_thread=False)
+    comp = _comp()
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.atualizador = at
+    motor.procurar_versao = False
+    at._proxima = 0.0
+    at._inicio = 0.0
+    motor._passo_atualizacao()
+    assert procuras == [] and at.fase == "ociosa"
+    at.procurar_agora()                                   # pela bandeja: sempre vale
+    assert procuras == ["1.0.0"]
+    motor.procurar_versao = True
+    motor._passo_atualizacao()
+    assert procuras == ["1.0.0", "1.0.0"]
+
+
+def test_primeira_vez_grava_so_no_fim_e_amanha_nao_e_acordar(tmp_path):
+    from datetime import datetime, timedelta
+    from blip_desktop.config import Config, carregar_config
+    caminho = str(tmp_path / "c.json")
+    for semente in range(1, 9):
+        cfg = Config()
+        comp = _comp()
+        comp.rng.seed(semente)
+        dia = datetime(2026, 12, 14, 9, 0)
+        A.terminar_primeira_vez(comp, cfg, caminho, dia, 1)
+        c = carregar_config(caminho)
+        assert c.primeira_vez_feita and c.entradas["hist"][-1][0] == "primeira_vez"
+        ident = A.abrir_do_dia(comp, cfg, caminho, dia + timedelta(days=1), 1, versao_nova=False, quieto=False)
+        assert ident != "acordar"
+
+
+# ------------------------------------------------------------------ a caixa só em ocasião (Task 13)
+def test_primeira_vez_grava_o_dia_instalado(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config, carregar_config
+    caminho = str(tmp_path / "c.json")
+    A.terminar_primeira_vez(_comp(), Config(), caminho, datetime(2026, 12, 14, 9), 1)
+    assert carregar_config(caminho).dia_instalado == datetime(2026, 12, 14).toordinal()
+
+
+def test_quinze_dias_fora_abre_na_caixa_do_correio_e_cinco_nao(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config
+    hoje = datetime(2026, 12, 14, 9)
+    comp = _comp()
+    assert A.abrir_do_dia(comp, Config(primeira_vez_feita=True), str(tmp_path / "a.json"), hoje, 1,
+                          versao_nova=False, quieto=False, agora_s=2e9,
+                          ultimo_dia=hoje.toordinal() - 15) == "caixa_correio"
+    assert comp.caixa is not None
+    comp = _comp()
+    ident = A.abrir_do_dia(comp, Config(primeira_vez_feita=True), str(tmp_path / "b.json"), hoje, 1,
+                           versao_nova=False, quieto=False, agora_s=2e9, ultimo_dia=hoje.toordinal() - 5)
+    assert not ident.startswith("caixa") and comp.caixa is None
+
+
+def test_aniversario_abre_na_caixa(tmp_path):
+    from datetime import datetime
+    from blip_desktop.config import Config
+    cfg = Config(primeira_vez_feita=True, dia_instalado=datetime(2025, 12, 14).toordinal())
+    comp = _comp()
+    assert A.abrir_do_dia(comp, cfg, str(tmp_path / "c.json"), datetime(2026, 12, 14, 9), 1,
+                          versao_nova=False, quieto=False, agora_s=2e9,
+                          ultimo_dia=datetime(2026, 12, 13).toordinal()) == "caixa_aniversario"
+
+
+def test_dia_instalado_de_quem_ja_usava():
+    from blip_desktop.config import Config
+    cfg = Config(primeira_vez_feita=True)
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=30, ultimo_dia=999)
+    assert cfg.dia_instalado == 970                     # 30 dias antes de hoje (hoje ainda não contou)
+    cfg = Config(primeira_vez_feita=True)
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=30, ultimo_dia=1000)
+    assert cfg.dia_instalado == 971                     # hoje já contou
+    cfg = Config(primeira_vez_feita=True, dia_instalado=500)
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=30, ultimo_dia=999)
+    assert cfg.dia_instalado == 500                     # já tinha: não mexe
+    cfg = Config()                                      # ainda na primeira vez: grava no fim dela
+    A.aproximar_dia_instalado(cfg, hoje=1000, dias=0, ultimo_dia=0)
+    assert cfg.dia_instalado == 0

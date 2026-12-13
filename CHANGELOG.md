@@ -5,7 +5,24 @@ e vai na próxima versão (`ferramentas/publicar.py`).
 
 ## Ainda não lançado
 
+**Chegada**
+- **A caixa que cai do alto não é mais toda abertura.** Cada dia ele chega de um jeito: quase
+  sempre algo curto e discreto, de vez em quando uma chegada especial (nunca a mesma duas vezes
+  seguidas, no máximo duas por dia, nada agitado no "calmo"). Em tela cheia ou reunião ele só
+  aparece. A caixa fica para ocasiões: versão nova, muito tempo sem abrir e aniversário.
+- **Primeira vez nova**: ele chega desligado na caixa e só liga quando você clica (ou pela
+  bandeja); projeta a logo, se apresenta e mostra as configurações num painel de luz, que
+  recolhe quando você termina.
+- **Procurar versão nova** virou opção (Privacidade): quem já usava continua procurando; quem
+  instala agora escolhe na primeira vez.
+
 **Para o escritório**
+- **Anda pelos outros monitores**: com mais de um monitor lado a lado, de vez em quando vai até
+  a borda e passa para o do lado, andando se o chão de lá está na mesma altura, de hélice se não.
+- **Fala e pensa bem menos**: o que ele diz por conta própria (pensamento, comentário, sonho,
+  programa na frente) espera uns minutos desde a última fala. O que você provoca, ele responde.
+- **Não fica mais preso em "reunião"** por registro velho do Windows (programa que já fechou ou
+  se atualizou continuava "usando o microfone"): ele parava de fazer cenas, até de voar.
 - **Fica quieto em reunião**: com o microfone ou a câmera em uso, Teams/Zoom na frente, modo
   apresentação ou "Não incomodar", sem balão e sem cenas. Depois de uma reunião longa, pergunta
   se você sobreviveu.
@@ -23,11 +40,21 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   programa ao Windows.
 
 **Novo**
+- **Mais vida no lugar** enquanto você trabalha: pensa, suspira, se embala, ajeita o chapéu e
+  lustra o visor, sem sair do lugar e sem falar. Com o cursor parado perto, às vezes pisca
+  devagar.
+- **Brinquedos**: cócegas (o cursor indo e voltando em cima dele) e a rodinha do mouse em cima
+  dele. E ele tem um ou dois lugares que respondem diferente ao clique.
+- **Mais programas**: lê junto com o leitor de PDF (com o livro dele), comenta o e-mail e
+  admira de longe os editores de imagem e de vídeo.
 - **Janela de opções** (Geral, Escritório, Privacidade); a bandeja ficou só com as ações rápidas.
 - **Primeira abertura** com duas perguntas: pode ver o tipo de programa? quer achar outros Blips?
 - **Arara de acessórios**: no inventário, o cabide abre uma arara com os chapéus.
 
 **Por baixo**
+- Falas do correio e da rede sem instrução de mouse, sem emoji e sem artigo antes do nome
+  ("de Ana", não "do Ana").
+- O rabisco em miniatura gasta metade para desenhar.
 - Log de erros em `%APPDATA%\BlipDesktop\logs\blip.log` (só no seu PC).
 - A config guarda a gravação anterior em `config.bak.json` e volta por ela se estragar.
 - Pacote 40 MB menor (sobras do Qt fora).

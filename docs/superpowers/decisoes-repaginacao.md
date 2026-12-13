@@ -90,7 +90,7 @@ Plano `docs/superpowers/plans/2026-12-03-balao-e-falas.md`, branch `balao-e-fala
 
 ## Regras de estética
 
-- **Estética do balão de fala = estética do inventário.** O balão do inventário (`inventario.py`) é pintado com o mesmo `pintar_vidro` do balão de fala (`balao.py`): vidro líquido, aro de luz, sombra em traços, mesmo bico. Mudou o visual de um, muda o do outro — nunca dois estilos de balão.
+- **Estética do balão de fala = estética do inventário.** O balão do inventário (`inventario.py`) e o balão de conversa (`balao_form.py`) são pintados com o mesmo `pintar_vidro` e `pintar_sombra` do balão de fala (`balao.py`), no mesmo tema (`balao.paleta()`), com o mesmo bico. Mudou o visual de um, muda o do outro — nunca dois estilos de balão. (Até 2026-12-11: vidro líquido com lente, reflexo e sombra em traços; ver "Visual: primeira impressão".)
 
 ## Rumo à Steam — fases 0 e 1 (2026-12-05)
 
@@ -162,3 +162,527 @@ Do `docs/diagnostico-steam.md`.
   e as falas); pôr dentro, espalhar, embrulhar e desdobrar ficaram no `Comportamento` (mexem
   nos objetos soltos). Módulo novo em vez de crescer o `correio`, que é só o formato do que
   viaja e é o que confere o que vem de fora — custo se errado: dois módulos com nome de correio.
+- **Microfone "em uso" velho não conta** (`sinais_win`): o registro de consentimento do Windows
+  guarda programas que fecharam sem marcar o fim (o Discord deixa uma chave por versão). Fica de
+  fora quem está em `NonPackaged` e o arquivo não existe mais, e quem "começou" há mais de 12 h
+  sem terminar — custo se errado: uma chamada de mais de 12 h deixa de recolher o Blip.
+- **Fôlego das falas** (`folego.py`): em vez de diminuir a chance de cada cena falar, uma folga
+  única desde a última fala (4 min no normal) para tudo que ele diz sozinho, ligada à opção
+  "Fala"; o que a pessoa provoca sai sempre. A lista do que é "sozinho" é explícita (e prefixos
+  `app_`, `rotina_`, `rede_`...) — custo se errado: gatilho novo esquecido fora da lista fala
+  sem folga. Os testes de cena rodam com o fôlego desligado (`conftest`, como o voo).
+- **Outros monitores só lado a lado** (`mundo.saidas`/`atravessar`, cena `OUTRA_TELA`): monitor
+  em cima ou embaixo não conta; chão até 0,4 lado de diferença ele passa andando, mais que isso
+  de hélice (sobe ou desce ao lado da borda antes de cruzar, para não voar pelo vão onde não
+  tem tela). O `Mundo` troca a própria área ao entrar no outro monitor e o `Comportamento` só
+  copia — custo se errado: monitores com escala diferente podem ter um degrau na borda.
+- **Voo sozinho sai; o voo entra na cota e no orçamento de movimento** (`movimento.py`,
+  plano `2026-12-11-orcamento-de-movimento.md`, confirmado pelo dono em 2026-12-11): inverte a
+  escolha de antes ("o sorteio do diretor sozinho deixava o voo raro demais"). O `_voo_passo`
+  voava a cada 100–240 s mesmo com a pessoa mexendo no mouse e somava ~20 travessias de tela
+  por hora. Agora o `PASSEIO_VOANDO` é um ato comum de peso 10 (era 45), e tudo que sai do
+  lugar tem teto por hora: `cruza` 1/3/6 e `anda` 4/8/15 (calmo/normal/agitado). Na simulação
+  de 1 h (`ferramentas/simular.py`, 3 sementes) a hélice caiu de 187–276 s para 4–16 s — custo
+  se errado: ele parece parado demais; subir `cruza` no normal (`ORCAMENTO_HORA`) e o peso do
+  `PASSEIO_VOANDO`, sem mexer na estrutura.
+- **Foco = tecla ou mouse nos últimos 10 s** (`movimento.em_foco`, com o menor entre o mouse
+  parado e o ocioso do Windows): em foco o diretor só solta micro no lugar (`fica`); ato e
+  pensamento esperam 15 s sem tocar em nada (ritmo cheio com 30 s), e a fala sozinho também.
+  Sem leitura do Windows (ocioso infinito) quem manda é o mouse — custo se errado: lendo sem
+  tocar em nada conta como pausa (o orçamento limita).
+- **Em foco, o sorteio dos micros não usa o histórico dos 6 últimos** (`diretor._escolher`
+  com `so_fica`): sobram só 7 micros no lugar, e o histórico virava rodízio, com o tique (peso 4)
+  saindo tanto quanto olhar em volta (peso 30). Ali vale só "grupo diferente do último" (e,
+  se não der, "não repetir o último"). Fora do foco o histórico continua — custo se errado:
+  olhar em volta volta mais vezes digitando (~1 em 3 micros).
+
+## Visual: primeira impressão (2026-12-11)
+
+Do plano `docs/superpowers/plans/2026-12-11-visual-primeira-impressao.md` (análise
+`docs/analise-experiencia.md`, V1–V4, V8, V9, V11).
+
+- **Contorno escuro por fora da cabeça, mãos, antenas e hélice** (0,45 u, nunca menos de 1 px)
+  e aro em dois tons; membros (150,158,178) e LED apagado (100,110,134) mais claros. O LED
+  apagado do plano (78,86,106) dava 2,2:1 no fundo escuro com o LED no mínimo — no branco o
+  Blip virava um retângulo preto com olhos, e no escuro sumiam antenas e mãos — custo se
+  errado: o contorno (16,20,30) é mais escuro que o dos chapéus (52,58,74); se a diferença
+  incomodar, unificar no guia de estilo dos chapéus (V5).
+- **Respiração deixa de ser seno e o LED para de pulsar em repouso** (inverte "LED pulsando
+  sempre e respiração em seno"): ciclo sorteado de 2,6–4,2 s com inspira, expira e segura;
+  LED fixo em 0,6; antenas sem o seno de ±5°, só inércia e um desvio de até 1° que muda devagar
+  — a visão periférica pega luz pulsando e o período exato denuncia programa — custo se
+  errado: ele parece parado demais; subir `RESPIRA_U` antes de voltar com o pulso.
+- **As emendas da respiração têm velocidade zero** (não é ease-out puro na inspira) — a
+  aceleração da cabeça vira queda das antenas, e um tranco de velocidade a cada respiro faria
+  as antenas saltarem — custo se errado: uma pausa curta também no topo da inspiração.
+- **O sorteio do repouso sai do estado do rng sem gastá-lo** (`random.Random(hash(estado))`)
+  — o rng do Animador é o mesmo das cenas e falas no `Comportamento`; gastar um número mudava
+  todas as sequências e derrubava testes no limite — custo se errado: nenhum (hash de tupla de
+  inteiros não depende do PYTHONHASHSEED).
+- **Balão de vidro líquido vira meio-termo por tema** (inverte o vidro translúcido de
+  propósito; a regra "balão = inventário" continua): tema **escuro** do Windows, vidro leve
+  (alfa 0,88, aro de luz fino em cima, contorno escuro, sem lente nem reflexo); tema **claro**,
+  opaco e liso (alfa 0,97, contorno de 1 px). Opção "Balão: Automático / Escuro / Claro"; o
+  automático lê `AppsUseLightTheme` (só esse valor, na abertura e no máximo 1×/min). Sombra
+  curta e nítida (1,5 px, alfa 0,22) no lugar dos traços em leque; as bolinhas do pensamento
+  ganham a mesma sombra (no claro, sobre página branca, sumiam). O balão de conversa e os
+  botões de cor do rabisco seguem o tema — em tela clara o vidro de 0,72 virava um cinza
+  lamacento com o texto da janela de trás aparecendo — custo se errado: no tema escuro, sobre
+  papel de parede muito claro, o vidro ainda pode sujar; subir o alfa do escuro, sem tirar o
+  vidro.
+- **Balão em cima sobe acima das antenas** (`acima_da_cabeca`: altura do LED de pé + 3 px,
+  ~4 px até a ponta do bico) — o retângulo que posiciona o balão é o da cabeça, e o LED
+  passava ~4 px para dentro da borda de baixo do balão — custo se errado: com chapéu alto o
+  balão ainda encosta no chapéu (fica para o guia dos chapéus).
+- **Caras que se distinguem por forma** (V2; nenhum valor do `Humor` sai): olhos redondos
+  no surpreso (`Forma.REDONDO`), arcos maiores no animado, dois brilhos e corar no
+  encantado, olho apagado (150,185,195) e antenas tortas no indisposto, fechados retos e cara
+  virada no recusando, maiores e mais altos no atento, pequenos e baixos no triste. O rubor
+  vira elipses embaixo e por fora dos olhos — a 48 px os 11 pares eram a mesma cara, e as
+  barras rosadas pareciam boca — custo se errado: uma fala com a marca de uma dessas caras
+  pode soar diferente; as marcas foram relidas (orgulhoso, recusando, encantado).
+- **Orgulhoso de olhos fechados em ‿ aceso (`Forma.CONTENTE`), não em ∩** — o ∩ do plano é a
+  mesma forma do feliz (^ ^) e na folha os dois ficaram iguais; o ‿ apagado do sono parecia
+  sonolento, por isso a forma nova na cor cheia — custo se errado: de longe ainda lembra o
+  dormindo (que tem Z, antenas caídas e LED fraco).
+- **Brilho desenha igual ao encantado** (fundidos de propósito: mesmo sentido) — custo se
+  errado: a reação "achei" (brilho) ganha corar; se ficar estranho, tirar o BRILHO de `CORAR`.
+- **A régua das caras (`test_caras_distintas.py`) mede com o olhar parado na altura de base
+  do humor** — com o olhar sorteado, pares iguais passavam só por olharem para lados
+  diferentes (surpreso × animado dava 1,39 da régua sendo a mesma cara); olhar de lado que
+  faz parte da cara (entediado) passa a estar no rosto (`dx`, `virar`) — custo se errado:
+  nenhum no app; a régua fica mais exigente.
+- **Sem vermelho de alarme e sem arco-íris** (V8; decisão 3 do plano): o ERRO vira "tonto"
+  (espirais de tamanhos diferentes na cor dos olhos, cabeça e antenas tortas, LED fixo em
+  0,25), a dança deixa o LED e os olhos na cor de sempre e só acende o LED no tempo da batida,
+  e o X vermelho do boné vira uma estrelinha na cor do boné, mais clara. `COR_ERRO` e
+  `arco_iris` saíram; `Forma.XIS` virou `Forma.ESPIRAL` (só o ERRO usava). Nenhuma reação,
+  cena ou marca de fala pede o ERRO hoje — ele fica no enum para quem quiser a cara "tonto"
+  — porque X vermelho piscando a 4 Hz lê "falha" num compartilhamento de tela, e o arco-íris
+  piscava no canto do olho — custo se errado: a dança perde cor; dá para pôr de volta um
+  matiz só nos olhos, sem piscar, se ela ficar sem graça.
+- **Sombra de contato centrada em `BASE_U - 0.45`, não em `BASE_U + 0.3`** (V9) — no app o
+  chão é a borda de cima da barra de tarefas: com o centro do plano, quase toda a sombra caía
+  na barra (escura) e sumia; subindo, ela fica nos pés, por cima do chão. Ela não segue o
+  `bob` (fica no chão no pulo, encolhe e clareia), não muda com a respiração (nada pulsando),
+  e só aparece pisando em algo (`Quadro.no_chao`, que o app tira de `mundo.estado` em
+  "chao"/"janela"; no ar, arrastado ou de hélice, não há) — custo se errado: os pixels
+  translúcidos da sombra recebem clique no Windows (janela em camadas), numa faixa de ~3 px
+  logo acima da barra, embaixo dele, onde antes o clique passava; o `acerta` ignora o
+  clique, mas ele não chega a quem está embaixo.
+- **Inventário a 8 pt sem encolher a fonte: "Acessórios" vira "Cabide" e os títulos da arara
+  saem da caixa alta** (V11) — medido com a fonte de verdade, "Acessórios" ocupava a célula
+  inteira (52 px) e "FANTASIAS" em negrito passava do retângulo do título; o plano manda
+  encurtar o rótulo, não a fonte, e "Cabide" é o ícone que está na célula — custo se errado:
+  quem procura "acessórios" pelo nome precisa reconhecer o cabide.
+- **Os testes usam as fontes do Windows** (`QT_QPA_FONTDIR` no `conftest.py`) — no offscreen
+  sem pasta de fontes o Qt não tem nenhuma, cada letra vira uma caixa e toda medida de texto
+  mente (um "Livro" de 55 px); com a pasta, as medidas batem com o app — custo se errado: num
+  PC sem `C:\Windows\Fonts` (CI Linux) os testes voltam às caixas; os de medida de texto
+  precisariam de outra fonte.
+- **Caixa da pista com um skate carimbado no lugar de "SKATE"** — texto desenhado fura a
+  tabela de textos (regra 4) e tinha 3 px; o primeiro desenho (arco com duas bolinhas) lia
+  como um bigode com olhos, por isso o shape reto, inclinado, com eixos — custo se errado:
+  nenhum além do desenho.
+- **Guia de estilo: `COR_CONTORNO` e `CONTORNO_U` moram em `estilo.py`, e o traço que é a
+  própria forma tem largura nomeada** — o guia pede uma constante só para o contorno, e o
+  `corpo.py` importa Qt (o `estilo` tem que ser Python puro para os módulos de lógica e os
+  testes lerem); o `corpo` importa de volta, com os mesmos valores. A regra "nenhuma largura
+  fora de `LINHA`/`LINHA_DETALHE`" vale para contorno; fio, cabo fino e vapor são a forma em
+  si, então ganham uma constante nomeada (a varredura do `test_estilo.py` proíbe número solto
+  na largura, não nome) — custo se errado: uma constante nomeada pode esconder uma largura
+  "de contorno" fora do guia; a folha `pecas` é que pega.
+- **Chapéus: contorno todo por fora, sem a sombra de contato, e boné/touca na sombra da
+  paleta** — o contorno do chapéu é desenhado como o do corpo (caneta de 2 × `LINHA` antes do
+  preenchimento, só a metade de fora aparece), então a aba cobre o contorno da cabeça e fica um
+  traço só, sem linha dupla; a sombrinha borrada embaixo da aba saiu (o guia proíbe sombra
+  borrada). O boné e a touca eram escuros de propósito, para contrastar com o aro claro: a base
+  virou `sombra(azul)` e `sombra(roxo)` (perto das cores antigas), com a barra da touca em
+  `roxo`, em vez de pôr dois azuis/roxos novos na paleta (ficariam a menos de 45 um do outro).
+  O chapéu não sabe o lado: a largura mínima de 1 px sai da escala do pintor
+  (`worldTransform`) — custo se errado: num pintor com escala esticada só num eixo, o mínimo
+  usa a média; num tema muito claro o boné escuro pode pedir um tom de volta.
+- **Adereços, grupo 1: costura clara na bola, laço da pipa sem contorno, fio com borda
+  escura sutil e o adesivo da pista sem texto** — a faixa branca reta da bola lia como placa
+  de "proibido"; costura escura perto do meio lia como bola de basquete, então ficaram duas
+  costuras claras (`papel`) perto da borda, que giram com a bola (a luz não gira). Os laços da
+  cauda com contorno viravam uma mancha escura na cauda: ficaram só na cor. O fio claro (balão,
+  cauda e a linha comprida da pipa na `janela_linha`) ganhou por baixo uma borda de 1 px na cor
+  do contorno com alfa 0,6 (`desenho_estilo.fio`): lê no branco e não vira risco preto no
+  escuro. O adesivo "BLIP" da pista virou a carinha do Blip (regra 4). O skate trouxe o
+  `turquesa` para a paleta (a mais de 45 de todas). A bola continua com o raio da física: com
+  o contorno por fora ela já cresce ~1 px de cada lado — custo se errado: a linha da pipa fica
+  ~2 px mais grossa no total; se pesar na tela, baixar o alfa da borda.
+- **Adereços, grupo 2: caneca amarela, lanche com um contorno só, lupa de aro claro, vapor
+  cinza-azulado médio e operações de forma em 16×** — o laranja da caneca ficava a 33 do
+  `amarelo` e juntou com ele; o café virou a cor do contorno (mais escuro que a paleta). O
+  lanche com contorno em cada camada virava só linha num objeto de ~18 px: agora o contorno
+  é só da silhueta (`unir` das camadas) e o recheio se separa pela cor. A lupa ganhou aro
+  `cinza_azulado` com contorno por fora e por dentro (lê no visor escuro e no branco), vidro
+  ciano a 0,2 e um risco de brilho só. O vapor ficou `sombra(cinza_azulado)`, que aparece no
+  branco sem virar fumaça preta. O Qt aplaina curvas nas operações de forma com tolerância
+  fixa nas unidades do caminho, e em u isso facetava: `unir` e `lua` operam 16× maiores e
+  voltam (os chapéus mudam só alguns pixels de borda da sombra) — custo se errado: unir e
+  subtrair caminhos 16× maiores custa um pouco mais por quadro; se pesar, guardar as formas.
+- **Adereços, grupo 3: papéis na cor `papel` da paleta, quadriculado do bloquinho a cada 2 u
+  e furos da espiral separados** — folha, envelope e avião deixaram os brancos azulados e
+  creme soltos e usam `papel` com a dobra em `sombra(papel)`; selo, lacre e carimbo em `coral`;
+  papelão e fita da caixa em `papelao` e `madeira`; as quatro estampas de presente nas cores da
+  paleta (a roxa em `sombra(roxo)`, para a estrela amarela ler). O quadriculado do rabisco a
+  cada 1 u, com a linha mínima de 1 px, virava um cinza chapado a ~2,5 px por u: passou a
+  2 u. Os furos da espiral, com diâmetro DETALHE_MIN, encostavam e viravam uma faixa preta:
+  ficaram em 0,8 u e separados — custo se errado: o bloquinho perde um pouco da cara de
+  papel milimetrado; voltar a 1 u com a linha em `papel` mais escura.
+- **Adereços, grupo 4: celular cinza-azulado médio, confete sem contorno e mancha de tinta
+  como estava** — o celular era quase preto e sumia no visor escuro na hora em que ele o
+  segura na frente do rosto: virou `sombra(sombra(cinza_azulado))`, que lê no visor e no
+  branco, com a tela em `ciano`. A bolota de tinta tem um contorno só para o corpo e a gota
+  (`unir`), tampinha em `papel` e um brilho. O confete fica sem contorno (são partículas de
+  ~2 px; contorno viraria só linha), nas cores da paleta, que já eram as dele. O anel do
+  "pá" era branco puro e não existia no fundo claro: agora é um `fio` (claro com borda
+  escura). A mancha na tela (`desenhar_mancha`) ficou igual: é tinta líquida espalhada, não
+  um objeto, e contorno a faria parecer adesivo — custo se errado: a mancha amarela some um
+  pouco em papel de parede claro; aí ela ganha uma borda em `sombra(cor)`.
+- **Mãos: 2,1 u com a ponta na linha dos pés, volta por fora do visor e pega explícita** —
+  a mão de 1,5 u lia como rodinha; com 2,1 u o centro em repouso desce para BASE_U − MAO_R
+  (a ponta continua em BASE_U e metade fica atrás da base da cabeça). A cor própria
+  (186,194,212) fica entre o aro e as hastes. Fora de cena, a mão que atravessaria o visor
+  dá a volta (`animacao.contornar`: sai pelo lado do alvo por trás da cabeça e sobe por
+  fora); alvo que já está na frente do visor é de propósito (tapar o rosto, segredo) e as
+  mãos de cena (`maos_cena`) seguem o caminho que a cena escolheu, para não mexer nos tempos.
+  O aceno mira um arco com o dobro da abertura do que se vê, porque a mola da mão come ~40% do
+  balanço. `PEGA` formaliza onde a mão encosta: quase todos os adereços já tinham a origem na
+  pega e ficaram iguais; o livro trocou o `desloc` por uma pega em cada lateral (mesmo
+  desenho); a bola passou a ir na palma, porque a mão de 2,1 u sobre o centro dela a
+  reduzia a um anel — custo se errado: a volta por fora deixa um gesto ~0,2 s mais lento
+  para chegar; se pesar, a mola da mão fica mais rápida só durante a volta.
+- **Pulo e passo: escala pelas molas, pouso como impulso, passo descendo no contato** — o
+  agachar e o esticar mudam o alvo da escala (a mola MOLA_CAB leva até lá em ~80 ms) e o pouso
+  é um impulso nas mesmas molas, que voltam sozinhas: o pulinho pousa com meia força e o
+  pouso do mundo com a velocidade da queda sobre a de uma queda de QUEDA_LONGA (teto 1). O
+  pulinho ficou com 0,08 s a mais (o agachar), o teto do plano. No ar, a altura é
+  1 − |2h − 1|^2,6: ~60 ms quase parado no topo e subida e descida mais rápidas que o sin. O
+  passo desce 0,5 u no contato e sobe 0,7 u no impulso (o mesmo pico a pico de 1,2 u de
+  antes), com frequência e tamanho proporcionais à velocidade — custo se errado: no contato o
+  corpo desce como na respiração (os pés passam um pouco da linha da base); se incomodar, o
+  contato só alarga (sx) e não desce.
+
+## Objetos e vida (2026-12-12)
+
+Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Partes 1 e 2).
+
+- **O recolher não conta o que a pessoa fez (`_Pegavel.guarda_algo`)** — papel com texto,
+  rabisco desenhado, avião com papel dentro, carta ou caixa com coisas e caixa embrulhada nunca
+  são recolhidos sozinhos; a pessoa guarda quando quiser. Guardar recria o item vazio, então
+  recolher era apagar — custo se errado: esses itens ficam no chão até a pessoa guardar.
+- **Pausa = 15 s sem tecla nem mouse (`Comportamento.pausa`, o `MEXENDO_S` dos atos)** para
+  tudo que ele começa sozinho fora do diretor: recolher, chapéu novo, troca do dia, marco,
+  pergunta do nome, falas e cena pendentes da rede, atualização automática. O `BUSCAR_CHAPEU`
+  fica fora (o chapéu caiu porque a pessoa jogou ou puxou) — custo se errado: essas coisas
+  chegam alguns segundos mais tarde.
+- **Fala de rede "provocada" não espera a pausa** — a regra vale para o que chega sozinho
+  (carta, caixa, avião, vizinho); o que responde ao que a pessoa acabou de fazer (abriu a carta,
+  rasgou o presente, fechou o rabisco, escolheu o nome, o resultado do envio que ela fez) sai
+  quando ele está livre, como antes. Esperar 15 s depois de um clique leria como fala solta —
+  custo se errado: um comentário de correio sai com a pessoa ainda mexendo.
+- **Atualização: `definir_atualizacao(..., pedida=True)` por padrão** — o app passa
+  `pedida=Atualizador.manual` (falso na procura automática, que então espera a pausa). O padrão
+  verdadeiro mantém a cena imediata para quem não diz de onde veio (os testes da cena) — custo
+  se errado: um chamador novo que esquecer o parâmetro começa a cena com a pessoa digitando.
+- **Marco só conta como comentado se a fala saiu** — com fôlego, silêncio, tela cheia ou fala
+  faltando, ele tenta de novo depois de `MARCO_GAP_S`. Com "silenciar" ligado ele tenta a cada
+  10 min, de graça — custo se errado: nenhum.
+- **O recolher paga orçamento e o que está perto espera a ausência (decisão 3 do plano)** —
+  cada começo do recolher (GUARDAR, a volta de skate antes de guardar e o chapéu esquecido que
+  ele veste) gasta um `anda` do orçamento do diretor (mesma agitação e economia); sem
+  orçamento, o item espera. O que está a até 3 lados dele (`PERTO_L`) só conta como esquecido
+  com a pessoa ausente há 70 s (`ARRUMA_S`, antes do sonolento dos 90 s): ele arruma o que está
+  perto e cochila. O longe segue com 40 s parado, na pausa. Inverte o "GUARDAR não gasta" do
+  orçamento: o recolher é deslocamento que ele começa sozinho, e sem isso a bola perto era
+  guardada antes de as cenas poderem usá-la — custo se errado: itens ficam mais tempo no chão.
+- **Pista só na segunda entrega do skate (decisão 1 do plano; C7)** — a PISTA saiu do sorteio e
+  do celular: a entrega do skate até 3 min depois de ele descer de uma volta entregue
+  (`skate.vira_pista`), com espaço na tela e `cruza` no orçamento, vira pista e gasta o `cruza`.
+  A pista usa o skate entregue (`montar_skate`/`desmontar_skate`) e termina com ele no chão ao
+  lado; a volta da pista não conta como primeira entrega (a seguinte volta a ser skate). Sem
+  loteria: a pessoa insistiu, e a maior cena do app fica dentro do teto — custo se errado:
+  quase ninguém descobre a pista; aí trocar por 1 em 3 entregas, ainda pagando `cruza`.
+- **Pista: a caixa cai do céu sem pedido** — `pista_pede` saiu do `falas_desktop.md`; em
+  `pista_chegou` saíram as que supõem encomenda e entraram duas de "ninguém pediu"; em
+  `pista_fim` o "O skate volta pra gaveta." virou "O skate fica aí." (o skate fica no chão). O
+  desenho do celular ficou em `desenho_aderecos.py`, sem cena que o use — custo se errado:
+  nenhum (é só não desenhar).
+- **Ocasiões de programa e rotina esperam a pausa de 15 s** — o `Comportamento` passa
+  `em_foco=not self.pausa` para as ocasiões, em vez do foco de 10 s: entre 10 e 15 s sem tecla
+  o comentário do programa saía com a pessoa ainda digitando (o `simular.py` pegou um
+  `app_editor`). Os sinais do sistema (volume, Caps Lock...) continuam saindo em foco: reagem a
+  algo que acabou de acontecer — custo se errado: comentário de programa um pouco mais raro.
+- **A instância da pessoa nunca se perde (Task 6)** — com o item da pessoa na mão dele
+  (`pegar_do_chao`), `segurar` outra coisa, `largar` e o fim de cena largam o item no chão; só
+  `guardar` o devolve ao inventário (encolhendo). Uma cena que esquecer de largar não some com
+  o livro aberto ou o papel escrito — custo se errado: um item pode aparecer no chão onde a
+  cena não esperava (nunca some).
+- **Embaixadinha com a mão (Task 8)** — ele não tem pé (as "patinhas" do desenho são as mãos em
+  repouso); o toque é da mão do lado, com antecipação (`Animador.toque`), e a bola é rebatida
+  pela física dela. Não mexe no `corpo.py` — custo se errado: se um dia ele ganhar pé, trocar o
+  gesto.
+- **Bola e livro da pessoa (Tasks 8 e 9)** — a BOLA do sorteio vai até a bola dela a até 6
+  lados (é `anda`); o LIVRO (`fica`) só pega o dela ao alcance da mão (1 lado), sem andar. O
+  livro volta ao estado em que estava (aberto ou fechado), também se a cena for cancelada; a
+  bola fica no chão onde parou. A escolha do jeito é pelo estado, sem sorteio, e o jeito do
+  bolso não mudou nenhuma chamada ao rng — custo se errado: com itens da pessoa na tela, as
+  cenas de bola e livro ficam quase sempre com o dela.
+- **Tonto é `Humor.ERRO` (decisão 2 do plano)** — chacoalhado e bolada usam a espiral; o
+  `CONFUSO` fica para a confusão de cabeça. Saiu o `[confuso]` das falas de `tonto` — custo se
+  errado: a espiral aparece mais (é a cara do "zonzo de verdade").
+- **Bater nele tem física sempre, reação às vezes (Task 10)** — a bola e o livro jogados nele
+  voltam (rebote) mesmo com ele dormindo ou numa cena; a reação (tonto, susto, abaixar) só
+  acordado, sem tela cheia, sem outra reação e sem cena (micro é interrompido). Uma reação por
+  arremesso da pessoa (`Solto.lancado`) — custo se errado: nada atravessa o corpo dele, mesmo
+  quando ele não reage.
+- **Olhar o item perto (Task 7)** — micro no lugar de peso 5, só nos `permitidos` com um item
+  do inventário parado a até 3 lados; sem item, o sorteio fica idêntico ao de antes (teste) —
+  custo se errado: com um item perto ele olha para ele de vez em quando mesmo em foco (é o
+  objetivo: só olhar, sem andar nem falar).
+
+## Semana 1 do caderno (2026-12-12, plano `2026-12-12-semana-1.md`)
+
+- **Micros mudos novos com peso baixo (A1, A6)** — `PENSAR` 6, `SUSPIRAR` 5, `EMBALAR` 5,
+  `AJEITAR_CHAPEU` 5 (só com chapéu na cabeça, filtro no `_contexto`), `LUSTRAR` 4; todos `M`,
+  `fica`, sem fala. Em foco eles dobram o rodízio (eram 7 micros no lugar); fora do foco tiram
+  ~18% do peso dos micros de antes. O `EMBALAR` é um efeito novo (`Efeito.EMBALO`) e não o
+  `BALANCO`, porque o `BALANCO` desenha a nota do cantarolar (seria o ato `CANTAROLAR` em
+  miniatura). Mudam as sequências do diretor com a mesma semente (o `simular.py` das 3
+  sementes: anda/h 3,0 · 1,5 · 4,5 e cruza/h 0,5 · 0 · 0,5, iguais ou abaixo da Task 11 do
+  objetos-e-vida) — custo se errado: baixar os pesos; nada fora do lugar muda.
+- **Piscada lenta com sorteio próprio (A2)** — `piscada.py` tira a semente do estado do rng
+  compartilhado sem gastá-lo (como a respiração) e a piscada fica **por cima** da comum, sem
+  mexer no ritmo dela: o diretor, as cenas e as falas seguem a mesma sequência com ou sem ela
+  (teste). Só com o cursor parado perto (o raio da atenção) há 3 s, livre, ~1 a cada 40 s com
+  25 s de recarga — custo se errado: rara demais para notar; mexer na `MEDIA_S`.
+- **Brinquedos fora do orçamento (C1, C2, C6)** — cócegas, rodinha e pontos secretos são
+  provocados no instante (como o clique) e não andam: reação de cara e corpo, no lugar. Valem
+  acordado, sem botão, sem tela cheia e sem cena (micro pode). A lógica e as reações ficam em
+  `brincadeiras.py` (usa a interface das cenas); o `Comportamento` só repassa o cursor, a rodinha
+  e o toque — custo se errado: nenhum no orçamento; se as cócegas dispararem sem querer (cursor
+  passando por cima), subir `COCEGAS_TROCAS`.
+- **A ponta da antena passa a pegar clique** — `acerta` ganhou a ponta da antena à vista (sem
+  chapéu, sem hélice). Antes o clique ali já era engolido pela janela dele (pixel opaco) e não
+  fazia nada. A conta da ponta saiu do `corpo.py` para `rosto.ponta_antena_u` (pura), e o
+  desenho e o clique usam a mesma — custo se errado: o alvo de clique dele cresce ~2,6 u em volta
+  de cada LED.
+- **Patinha, não pé** — o ponto secreto de baixo é a mão em repouso (decisão da embaixadinha:
+  ele não tem pé); o clique ali faz o `toque` do lado e cara feliz. Antena e patinha contam na
+  memória (`cutucadas`) mas ficam fora do "insistente" (não irritam).
+- **A rodinha só dentro dele** — `JanelaBlip.wheelEvent` aceita só com `acerta`; fora, ignora.
+  Como o clique, a rodinha em cima dos pixels dele já não chegava a quem estava embaixo.
+- **Sem voz de tutorial nas falas (F5)** — saíram "Botão direito para mandar", "Clica no papel"
+  e companhia (13 falas) e os emojis da rede; o caminho para mandar está no `LEIA-ME` e no botão
+  direito, que é o gesto comum. Testes novos guardam: sem "botão direito"/"clica n...", sem emoji,
+  sem xingamento a outro Blip — custo se errado: quem nunca abre o menu do item não descobre o
+  correio; aí entra uma dica (tooltip) na primeira carta, não fala.
+- **`{nome}` sem artigo (F6)** — "de {nome}", "para {nome}", "{nome} mandou"; "Agora ele te
+  deve uma" virou "Agora te devem uma". Teste novo proíbe `o/do/no/pro/pelo/ao {nome}`.
+- **PDF lê junto com o livro do bolso** — o roteiro `ler_junto` usa o livro dele (não o da pessoa
+  no chão) e não sorteia nada (sem cochilo), para a ocasião não mudar o rng. Instalador
+  (`setup.exe`/`msiexec.exe`) ficou de fora: roda elevado e às vezes o Windows não dá o nome; e o
+  "instalando? confio" fala do que a pessoa faz no PC dela.
+- **Miniatura do rabisco em cache** — um `QPainterPath` por cor, montado uma vez por conteúdo
+  (até 16 desenhos guardados); pintar caiu de ~0,49 para ~0,22 ms (bancada fora do
+  repositório, o mesmo desenho 300 vezes). Na folha, antes e depois iguais.
+- **Fases: tabela de viés com os grupos de hoje** (plano de continuidade, Task 1) — a tabela do
+  plano era de antes da semana 1 e não conhecia `rosto`, `cuidado`, `som` nem os micros novos.
+  Cada fase ganhou um grupo-assinatura nos micros, que é o que mais sai (em foco só sai micro):
+  curioso → `olhar` e PENSAR; preguiçoso → BOCEJO, SUSPIRAR, ESPREGUICAR, EMBALAR; arrumado →
+  `cuidado` (AJEITAR_CHAPEU, LUSTRAR); brincalhão → `gesto`, PISCADELA, `som`; leitor → PENSAR
+  e LIVRO. As fases quietas levam contrapeso no que desloca (`voo`, `tela`, `corpo` ×0,3–0,7)
+  para o movimento por hora não subir — custo se errado: só gosto; a tabela é um dicionário.
+- **O que a fase puxa ×2 ou mais escapa dos 6 últimos** (`diretor.VIES_LIVRE_HIST`) — na
+  pausa a regra "fora dos 6 últimos" limita qualquer evento a 1 em 7 sorteios, e o viés num
+  evento só saturava: o curioso quase não mudava a pausa (distância ao sem-fase 0,02). É a
+  mesma saída do bocejo da noite. Continuam o "grupo diferente do último" e o "nunca o mesmo
+  seguido"; sem fase, nada muda — custo se errado: dentro da fase o favorito volta mais (até
+  ~1 em 3 micros) e pode cansar; aí subir `VIES_LIVRE_HIST` para 3.
+- **Fase com sorteio próprio** — semeado do estado do rng compartilhado sem gastá-lo (como a
+  `piscada.py`, com outra constante). Criar a fase e trocar de fase não mexem na sequência do
+  diretor, das cenas e das falas; o que muda é só *qual* evento sai, então as sequências da
+  simulação divergem dali em diante, como esperado — custo se errado: nenhum.
+- **Afeto neutro até o vínculo** — `fase.AFETO_NEUTRO = 50` vai no `passo`; o ganho do
+  brincalhão (×1,5 com afeto ≥ 65, `AFETO_APEGADO`) já está pronto e testado. Horas: preguiçoso
+  ×2 das 13h às 15h e das 21h às 5h; curioso ×1,5 das 6h ao meio-dia.
+- **A fase anda pelo relógio do Comportamento, dormindo ou não** — ela só pesa o sorteio
+  acordado e não toca no sono (o preguiçoso não antecipa o sonolento: teste). `forcar(nome,
+  agora, duracao_s)` já existe para os testes; o comando do admin fica para a Task 6.
+- **Dispersão no `simular.py`** — distância média (variação total) entre os grupos de cada
+  bloco de 15 min e o total, ponderada pelo tamanho do bloco (bloco com ele dormindo tem 3
+  eventos e não pode pesar como um de 70), ao lado do "ruído" de blocos sorteados ao acaso.
+  A anti-repetição deixa os blocos mais parecidos que o acaso, então a comparação que vale é
+  antes × depois, não medida × ruído.
+
+## Entradas e primeira vez (2026-12-13, plano `2026-12-13-entradas-e-primeira-vez.md`)
+
+As 10 decisões do plano valem como escritas lá (caixa só na primeira vez e em ocasião,
+histórico no `config.json`, chance de especial 0,20/0,33/0,45 + 0,12 por normal até 0,80, peso
+×3 da não vista e ×(1 + dias/7, até 2), sorteio próprio, cenas fora do `CATALOGO` em
+`cenas_entrada.py`, item só se liberado, primeira vez espera o momento, padrão seguro nas
+configurações, projeção como janela Qt). O que foi decidido ao aplicar:
+
+- **Commit da Task 1 da continuidade feito por aqui** — o plano das entradas pedia as fases
+  commitadas antes; a pessoa autorizou. Um commit `feat:` só com as fases (código, testes,
+  simulador e docs dela) e outro `docs:` com o plano das entradas. — Custo se errado: nenhum.
+- **As 3 últimas especiais têm lista própria no histórico (`especiais`)** — o `hist` guarda só
+  as 8 últimas aberturas; depois de 8 normais seguidas, a especial mais antiga sairia dele e
+  poderia voltar antes de outras 3. — Custo se errado: nenhum (3 ids a mais no config).
+- **Reabriu em menos de 30 min: nunca especial** — a segunda reabertura seguida (a anterior foi
+  `rapida`) é uma normal sorteada, não especial: a regra 7 diz "entrada rápida, sem cena", e
+  especial a cada travada do PC viraria enxurrada. — Custo se errado: nenhum que se veja.
+- **A especial nunca vista pesa ×3 × 2** — sem "última vez", o fator de dias vale o teto (×2),
+  como se fizesse muito tempo. — Custo se errado: as primeiras semanas têm mais especiais
+  novas; é o que a regra 4 pede.
+- **`nao_depois` na tabela** — `acordar` não sai logo depois de `primeira_vez` (ele acabou de
+  acordar na primeira vez); a mesma regra serve para qualquer par parecido que surgir. A caixa
+  de ocasião espera se a anterior foi caixa (versão nova seguida de outra versão nova).
+- **"Seis normais seguidas raras" medido como sequências**: das sequências de normais entre
+  duas especiais, menos de 2% têm 6 ou mais. Com 2 aberturas por dia, sem reabrir.
+- **Histórico vazio fica `{}` no config** — `carregar_config` devolve `{}` quando nada do campo
+  presta, para a config nova continuar igual à `Config()` (os testes de ida e volta comparam).
+- **`Contexto.agora` é o relógio de parede** (`time.time()` no app), porque o "reabriu em 30
+  min" atravessa o fechar do app. Relógio que volta para trás não vira `rapida`.
+- **Simulador das entradas**: um PC de escritório (abre de manhã nos dias úteis, 45% depois do
+  almoço, 15% à noite, fim de semana 30%, 1 em 10 reabre em minutos), todos os itens liberados.
+- **`subir` também é cena (`ENTRADA_SUBIR`)**, não o `_chegar("abrir")` — assim as 5 entradas
+  com cena passam pelo mesmo caminho (o clique que pula e o quieto da Task 3 valem para todas)
+  e a fala `abrir` sai 1 em 2. O `_chegar("abrir")` do construtor fica como está (os testes e a
+  `folha.py` partem dele; o app troca logo pela entrada sorteada). — Custo se errado: nenhum.
+- **"Sentado" = abaixado** — o Blip não tem pose de sentado; o `acordar` usa o `abaixar` do
+  animador (o mesmo do avião passando) com a cara `DORMINDO`, o LED acende, piscada lenta,
+  `ESTICAR` e levanta. Lê como "encolhido dormindo". — Custo se errado: uma pose nova no
+  `corpo.py` depois, sem mexer na cena.
+- **`descer` leva ~4,5 s, não 2,5** — a hélice do passeio (`VOO_VEL`) desce a tela inteira
+  nesse tempo e freia perto do chão; mais rápido deixaria de ser "devagar". `espiar` fica em
+  ~3 s (entra 1–2,2 lados andando, a 45 px/s). — Custo se errado: só ritmo.
+- **A cena de entrada espera a fala acabar**, como as outras cenas (senão o
+  `test_cada_cena_termina` acha ele falando depois do fim). O corpo já está parado e no chão
+  quando a fala começa. O teste dos 6 s mede o corpo (com ele silenciado).
+- **A caixa da versão que não sai (porque a anterior foi caixa) não perde o anúncio**: a fala
+  `atualizou`/`atualizacao_falhou` sai no fim da entrada normal.
+- **Cada entrada sorteia o lugar no terço do meio** com o rng compartilhado, como qualquer cena
+  (só o sorteio de *qual* entrada é que tem rng próprio). `aparecer` fica no meio, sem sorteio.
+- **Toda entrada cancelada acaba no `pular`** (cenas_entrada): no chão onde está, visível,
+  calado e em pé — vale para o clique, a tela cheia e a reunião. O clique que pula marca o botão
+  como "ignorar" (não vira cutucada nem `papo`); a tela cheia esconde de novo logo depois. Se a
+  fala do fim já tinha começado, o clique corta ela também. — Custo se errado: descer de hélice
+  cancelado no ar "pousa" na hora (é o "pula para o fim").
+- **Esperando a leitura, ele fica escondido** (`esperar_abertura`, `_chegada = "esperando"`):
+  sem isso o `_chegar("abrir")` do construtor subia sozinho aos 0,5 s com a fala `abrir`. O
+  motor chama a entrada quando a tela e os sinais foram lidos uma vez (na prática ~1 s, os
+  sinais são 1×/s) ou aos 1,5 s.
+- **Abrir em tela cheia não mostra nada**: o `abrir` grava a escolha (`aparecer`, que não entra
+  no histórico) e deixa ele escondido; quando a tela cheia acaba, ele volta espiando como sempre.
+- **Quieto na abertura inclui o motivo do recolhimento já lido** (`recolhimento.motivo`), não só
+  o `quieto` dele, que só vira no próximo passo.
+- **Primeira vez: "sentado na caixa" = o chão sobe dentro dela** (`altura_extra`, como no skate,
+  0,95 lado) e a janela da caixa fica por cima da dele (`raise_` uma vez); só a cabeça aparece,
+  com o visor apagado (`Humor.DESLIGADO`: sem olhos, antenas caídas, sem respirar nem piscar,
+  LED 0). — Custo se errado: se alguma coisa trouxer a janela dele para a frente, o corpo
+  aparece na frente da caixa até ele ligar (visual, não trava nada).
+- **A caixa da primeira vez abre sozinha aos 3 s sem balançar** (`Caixa(segura=True)`): ele está
+  desligado, nada lá dentro se mexe. Fica aberta segurando ele até o fim e só então some como a
+  de sempre. Clicar com a caixa ainda caindo vale: liga quando ela abrir.
+- **A primeira vez espera fora da tela cheia e da reunião** para a caixa cair (estado
+  `esperando`); antes de acordar ele não fala nada (o `dizer` recusa) — quem fala é a projeção.
+- **O app só troca a janela antiga pela primeira vez nova na Task 6**: até lá a
+  `JanelaPrimeiraVez` continua sendo o que o app abre, para nunca haver um commit em que a
+  primeira vez para no meio (sem a projeção, ele ligaria e não teria onde configurar). Na Task 6 a janela antiga saiu (os testes dela viraram os da projeção).
+- **A primeira vez também espera a primeira leitura de tela e sinais** (o mesmo
+  `abrir_quando_ler` das entradas), senão a caixa cairia em cima de um jogo em tela cheia antes
+  de o app saber. Em tela cheia no meio, a projeção some junto com ele.
+- **"Rever a primeira vez" no admin não grava nada**: projeção com config de mentira e sem
+  marcar `primeira_vez_feita` (é só para ver). "Forçar entrada" também não passa pelo sorteio.
+- **A projeção são duas janelas**: o painel (pega clique e foco: é o objeto, a pessoa acabou de
+  ligá-lo) e o feixe, numa janelinha `WindowTransparentForInput` — o feixe nunca pega clique no
+  que está atrás. Cada página tem a sua altura (o painel da logo é baixo; o das opções cabe
+  sem rolagem). — Custo se errado: nenhum além de mais uma janela por ~1 min, uma vez na vida.
+- **Teclas na projeção**: Esc pula (logo, apresentação) ou vale o marcado (opções); Enter é o
+  botão padrão da tela. "Avançar" com o texto ainda aparecendo completa o texto primeiro.
+  Fechar (Alt+F4) de qualquer tela vai direto para recolher, valendo o marcado.
+- **`procurar_versao` desligado só para quem instala agora**: o campo ausente com
+  `primeira_vez_feita = true` carrega ligado (quem já usa não perde versão). Desligado, o
+  `Motor` não chama o `tick` do atualizador; "Procurar atualização" na bandeja continua valendo
+  (foi a pessoa que pediu). A opção também entra na janela de Opções (Privacidade).
+- **As dicas fixas das opções estão na voz dele** ("Ctrl+Alt+B: eu sumo e volto.", "Um clique
+  em mim e eu sossego."), porque o painel é ele projetando; as dicas de privacidade continuam as
+  da janela de Opções (texto neutro e exato).
+- **Tropeção sem pose nova**: o Blip não tem giro de corpo; "cair de cara" é um pulinho para a
+  frente com susto, pousa abaixado com os olhos em espiral (`ERRO`, o tonto de sempre) por
+  0,8 s e levanta num pulo, `ATENTO`, olhando o cursor. — Custo se errado: uma pose de tombo
+  no `corpo.py` depois, sem mexer no roteiro.
+- **Especiais falam 2 em 3** (o "1 em 3 vezes ele não fala nada" da regra 6); o `fininho` só
+  pensa. A fala do `aquecimento` sai com ele sentado (abaixado), nunca antes.
+- **Especiais têm até 16 s de corpo** no teste de fim limpo (as normais, 6 s): elas são
+  notícia, podem demorar um pouco mais; o clique pula todas para o fim.
+- **A primeira abertura do histórico pode ser especial**: o teste antigo do app supunha normal
+  (só havia normais). A base normal é garantida pelos testes de propriedade da Task 1, que não
+  mudaram.
+- **`lendo` sobe pela borda de baixo perto de uma lateral** (a 1,8–2,6 lados dela) e anda até
+  bater nela: entrar pela lateral e atravessar até a outra borda levaria ~40 s. O livro vai na
+  frente do visor (por isso ele não vê a borda); abaixa para olhar em volta.
+- **`perícia` anda devagar aos trancos** (2 ou 3 paradas olhando o chão) em vez de andar
+  devagar sem parar: lê mais como "examinando".
+- **O cobertor é um adereço "na mão" desenhado no corpo**: a pega dele é a própria mão de fora
+  (`MAO_COBERTOR`), então o desenho fica em u do Blip; as abas sobem pelos lados da cabeça e a
+  frente fecha abaixo do visor (cabeça e antenas de fora; o chapéu, na cabeça, fica acima da
+  borda dele). A caneca vai no mesmo desenho, embaixo da mão. Roxo da paleta com listras
+  claras. — Custo se errado: se a mão sair do lugar (gesto no meio), o cobertor anda com ela.
+- **"Sai pela borda do outro lado" virou "segue e desce pela borda de baixo"**: atravessar a
+  tela até a outra lateral levaria 20–40 s. Ele segue andando e some por baixo (como quem desce
+  uma escada), e volta com a entrada `espiar` de uma lateral sorteada. A fala sai 2 em 3, como
+  nas outras especiais; sem ela, ele só para, olha o cursor com sono e vai embora.
+- **O relógio de ponto é um solto de cena (`aderecos.RelogioPonto`), fora do `FABRICAS`**, como
+  o `Chapeu`: não se arrasta, não reage ao clique, some com o fade dos soltos (e no cancelamento,
+  pelo `_limpar_aderecos` de sempre). Fica do lado de onde ele veio, com a fenda virada para ele
+  (`lado`), a ~17 u do centro dele: a mão estendida (x 27,6 u do quadro) alcança a fenda sem
+  o corpo cobrir o relógio. O cartão é um desenho só de mão (`cartao`), não é item. — Custo se
+  errado: num monitor muito estreito o relógio pode encostar na borda; ele nasce dentro da área.
+- **Pipa e balão descem sem hélice baixando o chão dele** (`mundo.altura_extra`, o mesmo do
+  skate), de acima da borda de cima até o chão, com `colocar` a cada quadro para o balanço. O
+  `voar_para` liga a hélice (desenhada pelo estado do mundo) e a hélice ali contradiria "pendurado
+  na pipa". O `finally` zera o `altura_extra`: cancelada no ar, ele volta para o chão. — Custo se
+  errado: com um monitor em cima do outro, ele aparece descendo no de cima por um instante (como
+  já acontece na hélice da entrada `cobertor`).
+- **Desenhos só da cena: `pipa_grande`, `balao_fio` e `skate_cafe`.** A pipa do item tem 7 u
+  (não carrega ninguém): na entrada ela vai 2,2× maior, segura pela ponta. O balão vai pela
+  ponta do barbante. O skate da cena leva o café no mesmo desenho (a mão só tem um lugar). Mudar
+  a `PEGA` dos itens mudaria como eles aparecem quando a pessoa entrega ou ele recolhe.
+- **O balão solto é um `BalaoFesta` de verdade** (sobe sozinho) que some com o fade dos soltos
+  depois de ~2 s, e não vai para o inventário (não é `do_menu`).
+- **Avião gigante: adereço com janela própria, não a janela do Blip crescendo** (teste de
+  viabilidade da Task 12). O avião é um solto de cena (`aderecos.AviaoGigante`) desenhado na
+  `JanelaAdereco` de sempre: fundo transparente por pixel, então só o desenho do avião pega
+  clique (e o clique nele não faz nada: não se arrasta, sem menu). A janela do Blip não muda de
+  tamanho. A janela do avião sobe por cima da dele uma vez ao aparecer (`POR_CIMA_DO_BLIP`):
+  a asa cobre a parte de baixo do corpo e ele fica "sentado dentro". A outra opção (a janela
+  do Blip crescer ~3 lados) pulava de tamanho e os pixels do avião engoliriam o clique fora da
+  cabeça sem passar para quem está embaixo. Conferido no app de verdade com dois monitores
+  lado a lado (posições por log, sem print da tela).
+- **Ele vai no avião com o chão subido (`altura_extra`) e o `x` limitado pela área**: o que o
+  avião passa da borda vira um `sumir` lateral (cortado na borda). Na junta de dois monitores
+  ele aparece cortado nela por um instante (o avião passa inteiro). Antes de sair, escondido,
+  ele vai para o monitor da ponta (`saidas()`), e a cada borda com vizinho a área passa a ser a
+  do vizinho (`definir_area`), ~3 s por monitor com a largura de cada um. No último o avião
+  desce, ele pula fora perto do chão e o avião segue e sai. — Custo se errado: monitores com
+  alturas muito diferentes fazem o avião mudar de altura na junta (limitado à área nova).
+- **Dias fora pelo `ultimo_dia` lido ao abrir o app**, antes do primeiro quadro (a `Memoria`
+  conta o dia de hoje logo no primeiro `tick`, antes da entrada ser escolhida). Se a última
+  abertura foi caixa (versão nova), o correio daquela vez se perde: na abertura seguinte os dias
+  fora já são poucos. — Custo se errado: raro (atualização e 14 dias fora na mesma volta).
+- **Aniversário: o dia da primeira vez vai para `config.dia_instalado`** no fim dela. Quem já
+  usava ganha uma data aproximada: hoje menos os dias de convivência da `Memoria` (um por dia
+  aberto), que é a data mais recente possível da primeira vez; sem nenhum dia contado, fica sem
+  data (sem aniversário). Uma vez no dia (o histórico das entradas diz se já saiu hoje).
+  Instalado num 29/2, o aniversário dos anos sem 29 é no 28/2. Não há chapéu de aniversário na
+  coleção: sai só a caixa e a fala (`entrada_aniversario`). — Custo se errado: o aniversário
+  aproximado cai alguns dias depois do de verdade para quem pulou dias sem abrir.
+- **A fala da caixa de ocasião é ligação no `Comportamento`** (um campo e duas linhas no
+  `abrir` e na saída da caixa), com a tabela `FALA_DA_CAIXA` em `cenas_entrada.py`: a caixa e a
+  saída dela já moram lá, e extrair a caixa inteira é refatoração à parte.

@@ -10,11 +10,13 @@ import uuid
 from dataclasses import asdict, dataclass, field
 
 from .chapeus import conferir_id
+from .entradas import normalizar as normalizar_entradas
 from .memoria import Memoria
 
 FREQUENCIAS = ("pouco", "normal", "muito")
 TAMANHOS = {"pequeno": 48, "medio": 64, "grande": 88}
 AGITACOES = ("calmo", "normal", "agitado")
+TEMAS_BALAO = ("auto", "escuro", "claro")       # auto: segue o tema claro/escuro do Windows
 
 
 @dataclass
@@ -42,6 +44,10 @@ class Config:
     economia: bool = True                           # na bateria, relógio mais lento
     ler_programa: bool = True                       # olhar que tipo de programa está na frente
     primeira_vez_feita: bool = False                # já respondeu as perguntas da primeira abertura
+    procurar_versao: bool = False                   # o instalado procura versão nova sozinho (só se ligar)
+    tema_balao: str = "auto"                        # balão e inventário: auto, escuro ou claro
+    entradas: dict = field(default_factory=dict)    # histórico das entradas (ver entradas.py)
+    dia_instalado: int = 0                          # dia (ordinal) da primeira vez; 0 = sem a data
 
 
 MAX_BLOQUEADOS = 200
@@ -66,6 +72,12 @@ def _idioma(v) -> str:
     if isinstance(v, str) and 2 <= len(v) <= 10 and all(c.isalpha() or c == "-" for c in v):
         return v
     return "pt-BR"
+
+
+def _entradas(v) -> dict:
+    """Conferido pelo `entradas.normalizar`; sem nada que preste, vazio (como uma config nova)."""
+    d = normalizar_entradas(v)
+    return {} if d == normalizar_entradas({}) else d
 
 
 def novo_id_rede() -> str:
@@ -156,6 +168,13 @@ def carregar_config(caminho: str) -> Config:
         economia=sim_nao("economia"),
         ler_programa=sim_nao("ler_programa"),
         primeira_vez_feita=sim_nao("primeira_vez_feita"),
+        # quem já usava (sem o campo, primeira vez feita) continua procurando: ninguém perde versão
+        procurar_versao=(d["procurar_versao"] if isinstance(d.get("procurar_versao"), bool)
+                         else d.get("primeira_vez_feita") is True),
+        tema_balao=escolha("tema_balao", TEMAS_BALAO),
+        entradas=_entradas(d.get("entradas")),
+        dia_instalado=(d["dia_instalado"] if isinstance(d.get("dia_instalado"), int)
+                       and not isinstance(d.get("dia_instalado"), bool) and d["dia_instalado"] > 0 else 0),
     )
 
 

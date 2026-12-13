@@ -40,7 +40,7 @@ _TABELA: dict[str, Reacao] = {
     "entediado": Reacao(H.ENTEDIADO, None, 2.5),
     "sonolento": Reacao(H.SONOLENTO, None, 2.5),
     "comemorando": Reacao(H.FELIZ, G.COMEMORAR, 1.8, 1.4, pular=True),
-    "acenando": Reacao(None, G.ACENAR, 0.0, 1.4),
+    "acenando": Reacao(H.FELIZ, G.ACENAR, 1.4, 1.4),
     "orgulhoso": Reacao(H.ORGULHOSO, G.CINTURA, 1.8, 1.8, olhar=(0.5, -0.5)),
     "recusando": Reacao(H.RECUSANDO, G.CRUZAR, 1.8, 1.8, olhar=(0.8, -0.4)),
     "pensando": Reacao(H.PENSANDO, None, 3.0, olhar=(0.7, -0.8)),

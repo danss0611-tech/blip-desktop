@@ -1085,3 +1085,184 @@ def test_inventario_nao_fecha_com_o_mouse_em_cima_da_coluna(comp):
     topo = w.caixa_coluna().center()
     _passos(w, 7.0, cursor=topo)
     assert w.aberto and w.arara_aberta
+
+
+# ------------------------------------------------------------------ textos miúdos (V11)
+def test_textos_do_inventario_legiveis_e_cabem(comp):
+    from PySide6.QtGui import QFontMetricsF
+
+    from blip_desktop.arara import CATEGORIAS
+    from blip_desktop.chapeus import CHAPEUS
+    from blip_desktop.inventario import CELULA, COL_LARG, COL_TITULO
+    from blip_desktop.textos import t
+    w = JanelaInventario(comp)
+    assert w._fonte.pointSizeF() >= 8 and w._fonte_titulo.pointSizeF() >= 8
+    fm, ft = QFontMetricsF(w._fonte), QFontMetricsF(w._fonte_titulo)
+    rotulos = [r for _, r in comp.itens_menu()] + [c.rotulo for c in CHAPEUS]
+    for r in rotulos:
+        assert fm.horizontalAdvance(r) <= CELULA.width() - 4, r
+    for _, chave in CATEGORIAS:
+        titulo = t(chave)
+        assert ft.horizontalAdvance(titulo) <= CELULA.width() - 2, titulo     # o retângulo do título
+    assert ft.height() <= COL_TITULO
+
+
+def test_caixa_da_pista_sem_texto_escrito():
+    """Texto desenhado não passa pela tabela de textos (regra 4) e a 3 px ninguém lê."""
+    from PySide6.QtGui import QImage, QPainter
+
+    from blip_desktop.desenho_aderecos import desenhar_adereco
+    escritos = []
+
+    class Espiao(QPainter):
+        def drawText(self, *a):
+            escritos.append(a[-1])
+            return super().drawText(*a)
+    img = QImage(200, 200, QImage.Format.Format_ARGB32)
+    img.fill(0)
+    p = Espiao(img)
+    p.translate(100, 180)
+    desenhar_adereco(p, "pista", 3.0, {"aberta": False})
+    p.end()
+    assert escritos == []
+
+
+# ------------------------------------------------------------------ o recolher não apaga o que a pessoa fez
+def _fez_algo(comp, nome, ident):
+    """Escreve, desenha, põe dentro ou embrulha: o que a pessoa fez no item."""
+    o = comp.solto(ident)
+    if nome == "papel":
+        comp.escrever_papel(ident, "Comprar pão")
+    elif nome == "rabisco":
+        from blip_desktop import rabisco
+        comp.rabiscar(ident, rabisco.riscar(rabisco.VAZIO, (1, 1), (5, 5), 1))
+    elif nome == "carta":
+        o.conteudo = [{"tipo": "papel", "texto": "oi"}]
+    elif nome == "caixa":
+        assert o.embrulhar(1)
+    return o
+
+
+@pytest.mark.parametrize("nome", ["papel", "rabisco", "carta", "caixa"])
+def test_recolher_nao_guarda_o_que_a_pessoa_fez(comp, nome):
+    ident = _largar(comp, nome, comp.mundo.x + 300)
+    rodar(comp, 3.0)
+    o = _fez_algo(comp, nome, ident)
+    feito = lambda: (getattr(o, "texto", None), getattr(o, "pontos", None),      # noqa: E731
+                     list(getattr(o, "conteudo", [])), getattr(o, "embrulho", None))
+    antes = feito()
+    rodar(comp, 120.0)
+    assert comp.solto(ident) is o and nome in comp.nomes_fora()
+    assert feito() == antes and o.guarda_algo
+    if nome == "papel":
+        assert o.texto == "Comprar pão"
+
+
+@pytest.mark.parametrize("nome", ["papel", "rabisco", "carta", "caixa"])
+def test_recolher_guarda_o_item_vazio_como_antes(comp, nome):
+    _largar(comp, nome, comp.mundo.x + 300)
+    rodar(comp, 70.0)
+    assert nome not in comp.nomes_fora()
+
+
+def test_aviao_com_papel_dentro_nao_e_recolhido(comp):
+    ident = _largar(comp, "aviao", comp.mundo.x + 300)
+    comp.solto(ident).texto = "um recado"
+    rodar(comp, 120.0)
+    assert comp.solto(ident) is not None and comp.solto(ident).texto == "um recado"
+
+
+# ------------------------------------------------------------------ nada que ele começa sozinho sai digitando
+def rodar_ocioso(c, s, ocioso):
+    """Roda com o Windows dizendo `ocioso` s sem tecla (12 s: pausa para o foco de 10 s, não para
+    a regra dos 15 s; 20 s: pausa)."""
+    vistos = set()
+    for _ in range(round(s / DT)):
+        c.definir_ocioso(ocioso)
+        c.tick(DT, None)
+        if c.diretora.ativa is not None:
+            vistos.add(c.diretora.ativa)
+    return vistos
+
+
+def test_recolher_espera_a_pausa(comp):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "bola", comp.mundo.x + 300)
+    assert E.GUARDAR not in rodar_ocioso(comp, 60.0, 12.0)
+    assert "bola" in comp.nomes_fora()
+    assert E.GUARDAR in rodar_ocioso(comp, 20.0, 20.0)
+
+
+# ------------------------------------------------------------------ o recolher paga orçamento; o perto espera a ausência
+def _cenas(c, s):
+    vistas = []
+    for _ in range(round(s / DT)):
+        c.tick(DT, None)
+        a = c.diretora.ativa
+        if a is not None and (not vistas or vistas[-1] != a):
+            vistas.append(a)
+    return vistas
+
+
+def _esgotar_anda(c):
+    o = c.diretor.orcamento
+    for _ in range(o.restante("anda", c.agora, c.agitacao, c.economia)):
+        o.gastar("anda", c.agora)
+
+
+def test_perto_dele_espera_a_pessoa_sair(comp):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "bola", comp.mundo.x + 2 * comp.lado)
+    assert E.GUARDAR not in _cenas(comp, 55.0)                 # pausa (55 s), não ausência
+    assert "bola" in comp.nomes_fora()
+    assert E.GUARDAR in _cenas(comp, 20.0)                     # 75 s sem tocar em nada: arruma
+
+
+def test_longe_dele_recolhe_na_pausa_e_gasta_um_anda(comp):
+    from blip_desktop.diretor import Evento as E
+    o = comp.diretor.orcamento
+    antes = o.restante("anda", comp.agora, comp.agitacao)
+    _largar(comp, "bola", comp.mundo.x + 6 * comp.lado)
+    assert E.GUARDAR in _cenas(comp, 50.0)
+    assert o.restante("anda", comp.agora, comp.agitacao) == antes - 1
+
+
+def test_sem_orcamento_o_item_espera(comp):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "bola", comp.mundo.x + 6 * comp.lado)
+    _esgotar_anda(comp)
+    assert E.GUARDAR not in _cenas(comp, 60.0)
+    assert "bola" in comp.nomes_fora()
+    comp.diretor.orcamento._gastos["anda"].clear()             # (passou a hora)
+    assert E.GUARDAR in _cenas(comp, 5.0)
+
+
+def test_skate_esquecido_sem_orcamento_nem_volta_nem_guarda(comp, monkeypatch):
+    from blip_desktop.diretor import Evento as E
+    _largar(comp, "skate", comp.mundo.x + 6 * comp.lado)
+    monkeypatch.setattr(comp._rng, "random", lambda: 0.1)      # a volta sairia no sorteio
+    _esgotar_anda(comp)
+    vistas = _cenas(comp, 60.0)
+    assert E.SKATE not in vistas and E.GUARDAR not in vistas and "skate" in comp.nomes_fora()
+
+
+# ------------------------------------------------------------------ a entrega cancela o micro
+def _espiar_falar_solto(comp):
+    pedidos = []
+    orig = comp._falar_solto
+    comp._falar_solto = lambda g, chance=1.0: pedidos.append(g) or orig(g, chance)
+    return pedidos
+
+
+def test_entregar_durante_um_micro_interrompe_o_micro(comp):
+    pedidos = _espiar_falar_solto(comp)
+    assert comp.diretora.iniciar(Evento.PISCADELA, comp)
+    _entregar(comp)
+    assert comp.diretora.ativa == Evento.SKATE and "skate_depois" not in pedidos
+
+
+def test_entregar_durante_uma_cena_de_item_continua_barrado(comp):
+    pedidos = _espiar_falar_solto(comp)
+    assert comp.diretora.iniciar(Evento.BOLA, comp)
+    _entregar(comp)
+    assert comp.diretora.ativa == Evento.BOLA and "skate_depois" in pedidos

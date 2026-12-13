@@ -24,8 +24,8 @@ def comp():
     c = Comportamento(AREA, 64, Banco(falas, random.Random(3)), random.Random(3))
     c.diretor.tick = lambda agora, ctx: None
     c.ocasioes.tick = lambda *a, **k: None
-    for _ in range(300):
-        c.tick(DT, None)
+    for _ in range(round(20 / DT)):       # a pessoa sem tocar em nada há 20 s: o que chega pela
+        c.tick(DT, None)                  # rede já pode ser comentado (Comportamento.pausa)
     return c
 
 
@@ -459,7 +459,8 @@ def test_spotify_tocando_vira_sinal_uma_vez():
 
 def test_fala_do_spotify_e_pensamento(comp):
     comp.dizer("spotify")
-    assert comp.ultima_fala.texto == "~Que gosto musical exótico.~" and comp._fala_pensa
+    f = comp.ultima_fala
+    assert f.gatilho == "spotify" and f.texto.startswith("~") and comp._fala_pensa
 
 
 def test_clique_no_papel_abre_o_balao(comp):

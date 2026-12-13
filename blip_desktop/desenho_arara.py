@@ -8,13 +8,16 @@ cuida do mouse é o inventário (`JanelaInventario`); a física fica em `arara.A
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QLinearGradient, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 
 from . import chapeus as _chapeus
 from .corpo import COR_CABECA
 from .desenho_chapeus import CAIXA as _CAIXA_CHAPEU, desenhar_chapeu
+from .estilo import COR_CONTORNO, LINHA, PALETA, linha
 
-COR_ARAME = (214, 220, 234)
+COR_ARAME = PALETA["cinza_azulado"]
+ARAME_L = 0.75                       # o arame do cabide: o traço é a própria forma
+SETA_L = 0.7                         # a setinha do botão: idem
 RAIO_COLUNA = 12.0
 RAIO_JUNCAO = 9.0                    # o canto côncavo onde a coluna encontra o inventário
 
@@ -69,6 +72,7 @@ def desenhar_cabide(p: QPainter, u: float, giro: float = 0.0, aceso: float = 0.0
     p.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     p.scale(u * 0.8, u * 0.8)
     p.translate(0, -0.6)
+    c = linha(LINHA, u * 0.8)
     # gancho e ombros (arame)
     arame = QPainterPath(QPointF(-0.9, -4.6))
     arame.cubicTo(QPointF(-1.1, -6.4), QPointF(1.2, -6.6), QPointF(1.1, -4.9))
@@ -79,14 +83,10 @@ def desenhar_cabide(p: QPainter, u: float, giro: float = 0.0, aceso: float = 0.0
     arame.cubicTo(QPointF(7.0, 2.0), QPointF(7.4, 1.4), QPointF(6.8, 1.0))
     arame.lineTo(0.0, -3.0)
     p.setBrush(Qt.BrushStyle.NoBrush)
-    p.setPen(QPen(_cor((52, 58, 74)), 1.55, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
-                  Qt.PenJoinStyle.RoundJoin))
-    p.drawPath(arame)
-    luz = QLinearGradient(QPointF(0, -6.6), QPointF(0, 2.0))
-    luz.setColorAt(0.0, _cor((255, 255, 255)))
-    luz.setColorAt(1.0, _cor(COR_ARAME))
-    p.setPen(QPen(luz, 0.75, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
-    p.drawPath(arame)
+    for rgb, largura in ((COR_CONTORNO, ARAME_L + 2 * c), (COR_ARAME, ARAME_L)):   # contorno por baixo
+        p.setPen(QPen(_cor(rgb), largura, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+                      Qt.PenJoinStyle.RoundJoin))
+        p.drawPath(arame)
     # chapeuzinho pendurado na barra (dá a ideia de "roupa")
     p.save()
     p.translate(-1.2, 5.6)
@@ -98,10 +98,10 @@ def desenhar_cabide(p: QPainter, u: float, giro: float = 0.0, aceso: float = 0.0
     p.translate(5.9, -4.9)
     p.rotate(180.0 * giro)
     fundo = _cor(COR_CABECA, 0.22 + 0.5 * aceso)
-    p.setPen(QPen(_cor(COR_CABECA, 0.55 + 0.4 * aceso), 0.4))
+    p.setPen(QPen(_cor(COR_CABECA, 0.55 + 0.4 * aceso), c))
     p.setBrush(fundo)
     p.drawEllipse(QPointF(0, 0), 2.3, 2.3)
-    p.setPen(QPen(_cor((255, 255, 255), 0.95), 0.7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
+    p.setPen(QPen(_cor((255, 255, 255), 0.95), SETA_L, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap,
                   Qt.PenJoinStyle.RoundJoin))
     p.setBrush(Qt.BrushStyle.NoBrush)
     seta = QPainterPath(QPointF(-1.1, 0.55))

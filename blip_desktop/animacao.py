@@ -15,14 +15,15 @@ from typing import Callable
 
 from .mola import Mola, mola_parada, mola_passo
 from .rosto import (
-    CENTRO_X, CAB_BASE, EFEITO_DURACAO, MAO_REPOUSO_DX, MAO_REPOUSO_Y, OLHO_CAMPOS,
+    BORDA, CENTRO_X, CAB_BASE, CAB_L, CAB_Y, EFEITO_DURACAO, MAO_R, MAO_REPOUSO_DX, MAO_REPOUSO_Y, OLHO_CAMPOS,
     PODE_PISCAR, Efeito, Humor, Rosto, TrocaHumor, efeito_aplicar, humor_vivo,
     ritmo_olhar, rosto_do_humor, sortear_olhar,
 )
 
 COR_OLHOS = (120, 220, 255)
 COR_ROSA = (255, 86, 150)
-COR_ERRO = (255, 70, 70)
+COR_OLHOS_INDISPOSTO = (150, 185, 195)      # ciano apagado: passando mal
+CORAR = frozenset({Humor.CORACAO, Humor.ENCANTADO, Humor.BRILHO})
 
 # Molas: frequência (Hz) e amortecimento (<1 passa do ponto)
 MOLA_OLHO = (5.0, 0.55)
@@ -35,11 +36,67 @@ INERCIA_QUEDA = 0.8       # aceleração vertical (u/s²) -> queda das antenas
 INERCIA_BAL = 250.0       # aceleração do virar (1/s²) -> graus
 INERCIA_BAL_CORPO = 8.0   # aceleração horizontal do corpo (u/s²) -> graus
 
-RESPIRA_U = 0.8
+RESPIRA_U = 0.55                # amplitude da respiração (pico a pico = 2x)
+RESPIRA_S = (2.6, 4.2)          # duração sorteada de cada ciclo
+RESPIRA_FASES = (0.35, 0.45)    # inspira, expira; o resto do ciclo segura
+ANT_DESVIO_GRAUS = 1.0          # antenas paradas: um desvio pequeno que muda devagar
+ANT_DESVIO_S = (3.0, 6.0)
 OLHAR_FIXO_S = 4.0
-PULO_S, PULO_U = 0.42, 4.0
+PULO_S, PULO_U = 0.42, 4.0          # no ar: duração e altura
+# Pulinho com princípios de animação: agacha antes (antecipação), sobe esticado, quase para
+# no topo e pousa amassado (impulso nas molas da escala, que voltam sozinhas).
+PULO_ANTECIPA_S = 0.08
+PULO_AGACHA = (1.07, 0.88)          # sx, sy do agachar
+PULO_ESTICA = (0.97, 1.04)          # sx, sy da subida
+PULO_TOPO = 2.6                     # altura = 1 - |2h - 1|^TOPO: ~60 ms quase parado no pico
+PULO_AGACHA_U = 0.3                 # o agachar desce um pouco (bob > 0)
+# Pouso (do pulinho e do mundo): o achatamento é um impulso nas molas, proporcional à força
+# (0..1, com teto). O pulinho pousa com meia força; uma queda alta, com a força toda.
+POUSO_IMPULSO = (7.0, -8.0)         # dsx, dsy da força 1
+PULO_FORCA = 0.5
+# Passo: um ciclo por passo, com contato (desce e alarga) e impulso (sobe e estica). Mesma
+# amplitude de antes (pico a pico 1,2 u), frequência e tamanho proporcionais à velocidade.
+PASSO_HZ = 3.5                      # passos por segundo andando a toda
+PASSO_DESCE_U, PASSO_SOBE_U = 0.5, 0.7
+PASSO_CONTATO_SX, PASSO_IMPULSO_SY = 1.03, 1.02
+
+# Mãos e visor: a mão (centro) nesta faixa cobre o visor e é desenhada por cima dele (abaixo
+# de CAB_BASE - 1 ela vai atrás da cabeça). Fora de cena, só ROSTO, SEGREDO e as poses de
+# baixo (cruzar, esfregar) param ali; o resto dá a volta por fora em vez de atravessar.
+VISOR_X0 = CENTRO_X - CAB_L / 2 + BORDA - MAO_R
+VISOR_X1 = CENTRO_X + CAB_L / 2 - BORDA + MAO_R
+VISOR_Y0, VISOR_Y1 = CAB_Y + BORDA, CAB_BASE - 1
+VOLTA_FOLGA = 1.5           # quanto além da faixa a mão mira ao dar a volta (chega mais rápido)
+
+# Aceno: antecipa (desce) e depois balança num arco largo por fora da cabeça, acima dos olhos
+ACENO_ANTECIPA_S = 0.12
+ACENO_DESCE_U = 1.0
+ACENO_PIVO, ACENO_RAIO = (24.5, 13.5), 8.0
+# meia abertura do alvo: a mola da mão come ~40% do balanço, e o que se vê fica em ~1,8 u
+ACENO_ANG, ACENO_ABRE = math.radians(65.0), math.radians(23.0)
+ACENO_FREQ = 14.0                                                 # rad/s
+# Toque (embaixadinha): ele não tem pé; a mão do lado (a "patinha" em repouso) recua um
+# pouco para dentro e para baixo (antecipação) e dá um peteleco para fora e para cima
+TOQUE_ANTECIPA_S, TOQUE_S = 0.08, 0.32
+TOQUE_RECUA_U = (1.0, 0.4)          # para dentro, para baixo
+TOQUE_SOBE_U = (2.2, 3.4)           # para fora, para cima (no pico)
+# Abaixar (o avião vem na cabeça): agacha como na antecipação do pulo, mais fundo, e segura
+ABAIXA = (1.12, 0.72)               # sx, sy
+ABAIXA_U = 1.6                      # desce (bob > 0)
 BOLHA_ENCHE_S, BOLHA_ESTOURO_S = 1.6, 0.16
 ZZZ_CICLO_S = 3.6
+
+
+LENTA_S = (0.55, 0.4, 0.6)   # piscada lenta: fecha, fica fechado, abre
+
+
+def _abertura_lenta(tl: float) -> float:
+    fecha, segura, abre = LENTA_S
+    if tl < fecha:
+        return 1 - _suave(tl / fecha)
+    if tl < fecha + segura:
+        return 0.0
+    return _suave((tl - fecha - segura) / abre)
 
 
 class Gesto(Enum):
@@ -84,10 +141,41 @@ class Quadro:
     chapeu_dy: float = 0.0              # deslocamento vertical do chapéu na cabeça, em u
     chapeu_ang: float = 0.0             # giro do chapéu, em radianos
     antenas: float = 1.0                # 0 = escondidas sob o chapéu, 1 = de pé, >1 = "boing"
+    no_chao: bool = True                # pisando em algo (chão ou janela): desenha a sombra de contato
 
 
 def _maos_repouso() -> list[float]:
     return [CENTRO_X - MAO_REPOUSO_DX, MAO_REPOUSO_Y, CENTRO_X + MAO_REPOUSO_DX, MAO_REPOUSO_Y]
+
+
+def _na_faixa_do_visor(x: float, y: float) -> bool:
+    return VISOR_X0 < x < VISOR_X1 and VISOR_Y0 < y < VISOR_Y1
+
+
+def _cruza_o_visor(x0: float, y0: float, x1: float, y1: float) -> bool:
+    n = 16
+    return any(_na_faixa_do_visor(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n) for k in range(1, n))
+
+
+def contornar(x: float, y: float, tx: float, ty: float) -> Ponto:
+    """Para onde a mão mira agora para chegar a (tx, ty) sem passar na frente do visor: se o
+    caminho reto atravessa, primeiro sai para o lado do alvo (por trás da cabeça ou por cima)
+    e depois sobe ou desce por fora. Um alvo que já está na frente do visor é de propósito."""
+    if _na_faixa_do_visor(tx, ty) or not _cruza_o_visor(x, y, tx, ty):
+        return tx, ty
+    if tx >= CENTRO_X:
+        borda, fora = VISOR_X1 + VOLTA_FOLGA, x >= VISOR_X1
+    else:
+        borda, fora = VISOR_X0 - VOLTA_FOLGA, x <= VISOR_X0
+    return (borda, ty) if fora else (borda, y)
+
+
+def _ciclo_passo(f: float) -> tuple[float, float]:
+    """(contato, impulso) de 0 a 1 na fase f do passo: contato no começo (pé no chão, desce),
+    impulso depois (empurra e sobe); com ease, sem quina."""
+    contato = math.sin(math.pi * min(1.0, f / 0.35)) if f < 0.35 else 0.0
+    impulso = math.sin(math.pi * (f - 0.35) / 0.65) if f >= 0.35 else 0.0
+    return contato, impulso
 
 
 def _fator(por_quadro: float, dt: float) -> float:
@@ -99,13 +187,21 @@ def _lim(v: float, lo: float = -1.0, hi: float = 1.0) -> float:
     return lo if v < lo else (hi if v > hi else v)
 
 
-def arco_iris(h: float) -> tuple[int, int, int]:
-    h -= math.floor(h)
-    i = int(h * 6)
-    f = h * 6 - i
-    q = 1 - f
-    r, g, b = [(1, f, 0), (q, 1, 0), (0, 1, f), (0, q, 1), (f, 0, 1), (1, 0, q)][i % 6]
-    return int(r * 255), int(g * 255), int(b * 255)
+def _suave(x: float) -> float:
+    x = _lim(x, 0.0, 1.0)
+    return x * x * (3 - 2 * x)
+
+
+def nivel_respiracao(f: float) -> float:
+    """0 = vazio, 1 = cheio, na fração `f` (0-1) do ciclo: inspira rápida, expira mais
+    longa, segura. Velocidade zero nas emendas: a aceleração da cabeça vira queda das
+    antenas, e um tranco ali as faria saltar a cada respiro."""
+    ins, exp_ = RESPIRA_FASES
+    if f < ins:
+        return _suave(1 - (1 - f / ins) ** 1.6)    # sobe cedo, chega devagar
+    if f < ins + exp_:
+        return 1 - _suave((f - ins) / exp_)
+    return 0.0
 
 
 class Animador:
@@ -113,7 +209,7 @@ class Animador:
         self._rng = rng or random.Random()
         self.t = 0.0
         self._troca = TrocaHumor(humor)
-        self._gesto, self._gesto_fim = Gesto.NENHUM, 0.0
+        self._gesto, self._gesto_fim, self._gesto_inicio = Gesto.NENHUM, 0.0, 0.0
         self._maos_cena: tuple[Ponto | None, Ponto | None] | None = None
         self._olhar = [0.0, 0.0]
         self._alvo = [0.0, 0.0]
@@ -121,19 +217,31 @@ class Animador:
         self._olhadela_em, self._olhadela_espera = 0.0, 1.5
         self._seguir: Ponto | None = None
         self._piscando, self._inicio_piscar = False, 0.0
+        self._lenta_inicio: float | None = None
+        self._led_aceso_ate, self._led_aceso_dur = 0.0, 1.0
         self._espera_piscar = self._rng.uniform(1.2, 3.5)
         self._efeito, self._efeito_inicio, self._efeito_dur = Efeito.NENHUM, 0.0, 0.0
         self._prox_bocejo = self._rng.uniform(6, 12)
         self._bolha_inicio: float | None = None
         self._prox_bolha = self._rng.uniform(20, 40)
         self._pulo_inicio: float | None = None
+        self._pulo_pousou = False
+        self._toque: tuple[float, float] | None = None   # (início, lado) do toque na bola
+        self._abaixar_ate = 0.0
+        self._fase_passo = 0.0
         self._ultima_silaba: float | None = None
         self._maos = _maos_repouso()
         self._y_cab = self._vy_cab = self._v_virar = 0.0
         self._primeiro = True
         self._fase_helice = 0.0
+        # respiração e antenas: um sorteio próprio, tirado do estado do rng sem gastá-lo
+        # (o rng é o mesmo das cenas e falas; gastar um número mudaria as sequências delas)
+        self._rng_idle = random.Random(hash(self._rng.getstate()[1]))
+        self._resp_f, self._resp_dur = 0.0, self._rng_idle.uniform(*RESPIRA_S)
+        self._desvio, self._desvio_alvo, self._desvio_prox = 0.0, 0.0, 0.0
         self.corar = False
         self.helice = False
+        self.no_chao = True                 # quem sabe é o mundo; o Comportamento avisa a cada quadro
         self.ajuste: Callable[[Rosto], None] | None = None
         self.em_repouso = False
         self._molas_no_rosto(humor)
@@ -178,7 +286,7 @@ class Animador:
         self._efeito_dur = dur if dur else EFEITO_DURACAO.get(ef, 0.0)
 
     def gesto(self, g: Gesto, dur: float) -> None:
-        self._gesto, self._gesto_fim = g, self.t + dur
+        self._gesto, self._gesto_fim, self._gesto_inicio = g, self.t + dur, self.t
 
     def maos_cena(self, esq: Ponto | None, dir: Ponto | None) -> None:
         """Mãos comandadas por uma cena (segurar adereço). None = repouso."""
@@ -191,8 +299,43 @@ class Animador:
     def seguir(self, alvo: Ponto | None) -> None:
         self._seguir = alvo
 
+    def acender_led(self, segundos: float) -> None:
+        """O LED das antenas acende e apaga uma vez, devagar."""
+        self._led_aceso_ate, self._led_aceso_dur = self.t + segundos, segundos
+
+    def girar_antenas(self, graus_s: float) -> None:
+        """Empurra o balanço das antenas (a rodinha do mouse): a mola delas volta sozinha."""
+        for m in self._bal_m:
+            m.v += graus_s
+
+    def piscar_devagar(self) -> None:
+        """Fecha os olhos bem devagar e abre (a piscada lenta de quem está à vontade)."""
+        self._lenta_inicio = self.t
+
+    @property
+    def piscando_devagar(self) -> bool:
+        return self._lenta_inicio is not None
+
+    def abaixar(self, segundos: float) -> None:
+        """Agacha e segura (o avião passa por cima)."""
+        self._abaixar_ate = self.t + segundos
+
+    @property
+    def abaixado(self) -> bool:
+        return self.t < self._abaixar_ate
+
+    def toque(self, lado: float) -> None:
+        """Toque na bola com a mão do lado (+1 direita, -1 esquerda): antecipa e sobe.
+        O contato é TOQUE_ANTECIPA_S depois de chamar."""
+        self._toque = (self.t, 1.0 if lado >= 0 else -1.0)
+
     def pular(self) -> None:
-        self._pulo_inicio = self.t
+        self._pulo_inicio, self._pulo_pousou = self.t, False
+
+    def pousou(self, forca: float) -> None:
+        """Achatamento do pouso: `forca` de 0 a 1 (uma queda alta é 1; passa disso, é teto)."""
+        f = max(0.0, min(1.0, forca))
+        self.impulso(POUSO_IMPULSO[0] * f, POUSO_IMPULSO[1] * f)
 
     def silaba(self) -> None:
         self._ultima_silaba = self.t
@@ -224,7 +367,7 @@ class Animador:
             if not self._piscando and t - self._inicio_piscar >= self._espera_piscar:
                 self._piscando, self._inicio_piscar = True, t
             if self._piscando:
-                f = (t - self._inicio_piscar) / (0.6 if hm == Humor.SONOLENTO else 0.15)
+                f = (t - self._inicio_piscar) / (0.9 if hm == Humor.SONOLENTO else 0.15)
                 if f >= 1:
                     self._piscando = False
                     self._inicio_piscar = t
@@ -233,6 +376,12 @@ class Animador:
                     fator_piscar = abs(1 - 2 * f)
         else:
             self._piscando = False
+        if self._lenta_inicio is not None:          # piscada lenta: por cima da comum, sem mexer nela
+            tl = t - self._lenta_inicio
+            if tl >= sum(LENTA_S) or hm not in PODE_PISCAR:
+                self._lenta_inicio = None
+            else:
+                fator_piscar = min(fator_piscar, _abertura_lenta(tl))
 
         # alvo do rosto: humor + vida do humor + efeito
         alvo = rosto_do_humor(hm)
@@ -275,7 +424,7 @@ class Animador:
         if self._seguir is not None and not mandado:
             ax, ay = self._seguir
             vel = 0.35
-        if hm == Humor.DORMINDO:
+        if hm in (Humor.DORMINDO, Humor.DESLIGADO):     # desligado: a cabeça não segue nada
             ax, ay = 0.0, 0.5
         if gesto == Gesto.COCAR:
             ax, ay, vel = 0.6, -0.8, 0.35
@@ -298,6 +447,27 @@ class Animador:
             alvo.queda_e = alvo.queda_d = -1
         if self.ajuste is not None:
             self.ajuste(alvo)
+
+        # pulinho e passo mexem na escala (a mola leva até lá; o pouso é um impulso)
+        fase_pulo = self._fase_pulo(t)
+        abaixado = t < self._abaixar_ate
+        if abaixado:
+            alvo.sx, alvo.sy = alvo.sx * ABAIXA[0], alvo.sy * ABAIXA[1]
+        if fase_pulo == "agacha":
+            alvo.sx, alvo.sy = alvo.sx * PULO_AGACHA[0], alvo.sy * PULO_AGACHA[1]
+        elif fase_pulo == "sobe":
+            alvo.sx, alvo.sy = alvo.sx * PULO_ESTICA[0], alvo.sy * PULO_ESTICA[1]
+        elif fase_pulo == "pousa" and not self._pulo_pousou:
+            self._pulo_pousou = True
+            self.pousou(PULO_FORCA)
+        rapidez = min(1.0, abs(andando))
+        passo_bob = 0.0
+        if rapidez > 0.05:
+            self._fase_passo = (self._fase_passo + dt * PASSO_HZ * rapidez) % 1.0
+            contato, impulso = _ciclo_passo(self._fase_passo)
+            alvo.sx *= 1 + (PASSO_CONTATO_SX - 1) * contato * rapidez
+            alvo.sy *= 1 + (PASSO_IMPULSO_SY - 1) * impulso * rapidez
+            passo_bob = (PASSO_DESCE_U * contato - PASSO_SOBE_U * impulso) * rapidez
 
         # molas
         parado = True
@@ -322,15 +492,22 @@ class Animador:
         # mãos: só aparecem quando agem
         alvo_maos = self._alvo_maos(hm, gesto, t)
         km = _fator(0.3, dt)
-        for i in range(4):
-            self._maos[i] += (alvo_maos[i] - self._maos[i]) * km
+        for i in (0, 2):
+            if self._maos_cena is None:              # a cena escolhe o caminho dela
+                mx, my = contornar(self._maos[i], self._maos[i + 1], alvo_maos[i], alvo_maos[i + 1])
+            else:
+                mx, my = alvo_maos[i], alvo_maos[i + 1]
+            self._maos[i] += (mx - self._maos[i]) * km
+            self._maos[i + 1] += (my - self._maos[i + 1]) * km
         maos_quietas = all(abs(self._maos[i] - alvo_maos[i]) < 0.05 for i in (1, 3))
 
         # LED das antenas
         led = self._led(hm, t)
-        cor = COR_ROSA if hm == Humor.CORACAO else (COR_ERRO if hm == Humor.ERRO else COR_OLHOS)
-        if gesto == Gesto.DANCAR:
-            cor = arco_iris(t * 0.7)
+        cor = {Humor.CORACAO: COR_ROSA, Humor.INDISPOSTO: COR_OLHOS_INDISPOSTO}.get(hm, COR_OLHOS)
+        if gesto == Gesto.DANCAR:                   # sobe a 1,0 no tempo da batida do corpo
+            led = max(led, 0.6 + 0.4 * (0.5 + 0.5 * math.sin(t * 8)))
+        if t < self._led_aceso_ate:                 # acende e apaga devagar (sem piscar de alarme)
+            led = max(led, math.sin(math.pi * (1 - (self._led_aceso_ate - t) / self._led_aceso_dur)))
 
         # falando: cada sílaba acende o LED e aperta os olhos
         abertura = fator_piscar
@@ -342,21 +519,28 @@ class Animador:
                 abertura *= 1 - 0.18 * fs
 
         # respiração, passinhos, quicar e pulo (em u)
-        periodo = ZZZ_CICLO_S if hm == Humor.DORMINDO else 1.9
-        bob = math.sin(t * 2 * math.pi / periodo) * RESPIRA_U
-        if hm == Humor.PEGO:
+        self._resp_f += dt / (ZZZ_CICLO_S if hm == Humor.DORMINDO else self._resp_dur)
+        if self._resp_f >= 1:
+            self._resp_f %= 1.0
+            self._resp_dur = self._rng_idle.uniform(*RESPIRA_S)
+        bob = RESPIRA_U * (1 - 2 * nivel_respiracao(self._resp_f))
+        if hm in (Humor.PEGO, Humor.DESLIGADO):    # desligado: nem respira
             bob = 0.0
-        bob -= abs(math.sin(t * 11)) * min(1.0, abs(andando)) * 1.2
+        bob += passo_bob
         if hm == Humor.ANIMADO:
             bob = -abs(math.sin(t * math.pi / 0.55)) * 1.0
         if gesto in (Gesto.DANCAR, Gesto.COMEMORAR):
             bob = -abs(math.sin(t * 8)) * 1.5
-        if self._pulo_inicio is not None:
-            h = (t - self._pulo_inicio) / PULO_S
-            if h >= 1:
-                self._pulo_inicio = None
-            else:
-                bob -= math.sin(h * math.pi) * PULO_U
+        if fase_pulo == "agacha":
+            k = min(1.0, (t - self._pulo_inicio) / PULO_ANTECIPA_S)
+            bob = max(bob, 0.0) + PULO_AGACHA_U * math.sin(k * math.pi / 2)
+        elif fase_pulo in ("sobe", "desce"):
+            h = (t - self._pulo_inicio - PULO_ANTECIPA_S) / PULO_S
+            bob -= (1.0 - abs(2.0 * h - 1.0) ** PULO_TOPO) * PULO_U
+        elif fase_pulo == "pousa":
+            self._pulo_inicio = None
+        if abaixado:
+            bob = max(bob, 0.0) + ABAIXA_U
 
         # antenas com inércia: atrasam quando a cabeça (ou o corpo) acelera
         vy = 0.0 if self._primeiro else (bob - self._y_cab) / dt
@@ -369,7 +553,11 @@ class Animador:
         a_v = _lim(a_v, -60.0, 60.0)
         a_x = _lim(acel[0], -400.0, 400.0)
         quedas_alvo = (alvo.queda_e, alvo.queda_d)
-        bal_base = math.sin(t * 1.7) * 5 + (math.sin(t * 8) * 18 if gesto == Gesto.DANCAR else 0)
+        if t >= self._desvio_prox:
+            self._desvio_alvo = self._rng_idle.uniform(-1, 1) * ANT_DESVIO_GRAUS
+            self._desvio_prox = t + self._rng_idle.uniform(*ANT_DESVIO_S)
+        self._desvio += (self._desvio_alvo - self._desvio) * _fator(0.04, dt)
+        bal_base = self._desvio + (math.sin(t * 8) * 18 if gesto == Gesto.DANCAR else 0)
         for s in range(2):
             self._queda_m[s].v += -a_y * INERCIA_QUEDA * dt
             self._bal_m[s].v += (-a_v * INERCIA_BAL - a_x * INERCIA_BAL_CORPO) * dt
@@ -396,11 +584,23 @@ class Animador:
             humor=hm, abertura=abertura, olhar=(self._olhar[0], self._olhar[1]), rosto=rosto,
             balanco=(self._bal_m[0].x, self._bal_m[1].x), led=led, cor_olhos=cor,
             maos=((self._maos[0], self._maos[1]), (self._maos[2], self._maos[3])),
-            corar=self.corar or hm == Humor.CORACAO, bob=bob, helice=helice, t=t,
+            corar=self.corar or hm in CORAR, bob=bob, helice=helice, t=t, no_chao=self.no_chao,
             coracoes_t=ef_t if com_efeito and self._efeito == Efeito.CORACOES else None,
             notas_t=ef_t if com_efeito and self._efeito == Efeito.BALANCO else None,
             bolha_t=bolha_t, falando=falando,
         )
+
+    def _fase_pulo(self, t: float) -> str:
+        """'' (sem pulo), 'agacha', 'sobe', 'desce' ou 'pousa' (o quadro em que toca o chão)."""
+        if self._pulo_inicio is None:
+            return ""
+        dt_p = t - self._pulo_inicio
+        if dt_p < PULO_ANTECIPA_S:
+            return "agacha"
+        h = (dt_p - PULO_ANTECIPA_S) / PULO_S
+        if h >= 1.0:
+            return "pousa"
+        return "sobe" if h < 0.4 else "desce"
 
     def _alvo_maos(self, hm: Humor, g: Gesto, t: float) -> list[float]:
         eX, eY, dX, dY = _maos_repouso()
@@ -409,13 +609,19 @@ class Animador:
         dY -= respira
         s = math.sin
         if g == Gesto.ACENAR:
-            dX, dY = 23.6 + s(t * 14) * 0.8, 5.6 + math.cos(t * 14) * 0.3
+            dt_g = t - self._gesto_inicio
+            if dt_g < ACENO_ANTECIPA_S:                         # antecipação: desce um pouco
+                dY += ACENO_DESCE_U
+            else:
+                ang = ACENO_ANG + ACENO_ABRE * s((dt_g - ACENO_ANTECIPA_S) * ACENO_FREQ)
+                dX = ACENO_PIVO[0] + math.cos(ang) * ACENO_RAIO
+                dY = ACENO_PIVO[1] - math.sin(ang) * ACENO_RAIO
         elif g == Gesto.COMEMORAR:
             eX, eY, dX, dY = 1.8, 5.2 + s(t * 16) * 0.8, 24.2, 5.2 - s(t * 16) * 0.8
         elif g == Gesto.COCAR:
             eX, eY = 5.8 + s(t * 22) * 0.7, 7.6
         elif g == Gesto.DANCAR:
-            eX, eY, dX, dY = 1.6, 13 + s(t * 8) * 7, 24.4, 13 - s(t * 8) * 7
+            eX, eY, dX, dY = 0.4, 13 + s(t * 8) * 7, 25.6, 13 - s(t * 8) * 7     # pelos lados
         elif g == Gesto.CINTURA:
             eX, eY, dX, dY = 1.6, 20.6, 24.4, 20.6
         elif g == Gesto.CRUZAR:
@@ -432,7 +638,22 @@ class Animador:
         elif g == Gesto.PENDER:
             eX, dX, eY, dY = 9.0, 17.0, CAB_BASE + 1.3, CAB_BASE + 1.3
         elif g == Gesto.PENDURADO:
-            eX, eY, dX, dY = 3.0, 9.0 + s(t * 5) * 0.4, 23.0, 9.0 - s(t * 5) * 0.4
+            eX, eY, dX, dY = 1.0, 6.6 + s(t * 5) * 0.4, 25.0, 6.6 - s(t * 5) * 0.4  # acima dos cantos
+        if self._toque is not None:
+            dt_t, lado = t - self._toque[0], self._toque[1]
+            if dt_t >= TOQUE_S:
+                self._toque = None
+            else:
+                if dt_t < TOQUE_ANTECIPA_S:
+                    f = _suave(dt_t / TOQUE_ANTECIPA_S)
+                    ox, oy = -TOQUE_RECUA_U[0] * f, TOQUE_RECUA_U[1] * f
+                else:
+                    f = math.sin(math.pi * (dt_t - TOQUE_ANTECIPA_S) / (TOQUE_S - TOQUE_ANTECIPA_S))
+                    ox, oy = TOQUE_SOBE_U[0] * f, -TOQUE_SOBE_U[1] * f
+                if lado > 0:
+                    dX, dY = dX + ox, dY + oy
+                else:
+                    eX, eY = eX - ox, eY + oy
         if self._maos_cena is not None:
             esq, dir_ = self._maos_cena
             if esq is not None:
@@ -448,17 +669,20 @@ class Animador:
         if hm == Humor.ATENTO:
             return 0.9
         if hm == Humor.ANIMADO:
-            return 0.8 + 0.2 * s(t * 4.5)
+            return 0.85
         if hm == Humor.DORMINDO:
             return 0.12 + 0.12 * s(t * 1.5)
-        if hm == Humor.ERRO:
-            return 1.0 if int(t * 4) % 2 else 0.15
+        if hm == Humor.ERRO:                        # tonto: fixo e baixo, nada de alarme
+            return 0.25
         if hm == Humor.ENTEDIADO:
             return 0.1
+        if hm == Humor.DESLIGADO:                   # a primeira vez: só a cena acende
+            return 0.0
         if hm == Humor.SONOLENTO:
             return 0.2 + 0.1 * s(t * 1.2)
-        if hm == Humor.PENSANDO:
-            return 0.45 if math.fmod(t * 3, 1) < 0.5 else 0.15
+        if hm == Humor.PENSANDO:                    # uma piscada lenta a cada 2 s
+            f = math.fmod(t, 2.0)
+            return 0.3 + (0.3 * s(math.pi * f / 0.7) if f < 0.7 else 0.0)
         if hm == Humor.INDISPOSTO:
             return 0.2
-        return 0.6 + 0.35 * s(t * 2.2)
+        return 0.6                                  # em repouso o LED não pulsa

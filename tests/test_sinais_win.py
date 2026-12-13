@@ -59,8 +59,24 @@ class RegFalso:
 
 def test_horarios_entra_em_nonpackaged_e_pula_chave_sem_valor():
     reg = RegFalso({"mic": {"App1": (10, 20), "Sem": {}, "NonPackaged": {"C:#x.exe": (30, 0)}}})
-    assert sorted(S._horarios(reg, reg.HKEY_CURRENT_USER, "mic")) == [(10, 20), (30, 0)]
-    assert S.em_uso(S._horarios(reg, reg.HKEY_CURRENT_USER, "mic"))
+    tudo = lambda caminho: True
+    assert sorted(S._horarios(reg, reg.HKEY_CURRENT_USER, "mic", tudo)) == [(10, 20), (30, 0)]
+    assert S.em_uso(S._horarios(reg, reg.HKEY_CURRENT_USER, "mic", tudo))
+
+
+def test_programa_que_nao_existe_mais_nao_conta_como_usando():
+    """O Discord se atualiza para outra pasta e o Windows deixa a versão velha "usando" o
+    microfone para sempre: o Blip ficava em reunião o tempo todo e não fazia mais nada."""
+    reg = RegFalso({"mic": {"NonPackaged": {"C:#velho#app.exe": (30, 0), "C:#novo#app.exe": (40, 50)}}})
+    existe = lambda caminho: caminho == "C:\\novo\\app.exe"
+    assert sorted(S._horarios(reg, reg.HKEY_CURRENT_USER, "mic", existe)) == [(40, 50)]
+
+
+def test_uso_sem_fim_de_muito_tempo_atras_e_registro_velho():
+    hora = 3600 * 10**7                                  # FILETIME: 100 ns
+    agora = 1000 * hora
+    assert S.em_uso([(agora - 2 * hora, 0)], agora)      # chamada de 2 h: ainda é reunião
+    assert not S.em_uso([(agora - 30 * hora, 0)], agora)  # "começou" ontem e nunca parou: lixo
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="só no Windows")

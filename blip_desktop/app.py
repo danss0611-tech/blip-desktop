@@ -12,6 +12,7 @@ from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QApplication
 
 from . import __version__
+from . import balao as _balao
 from .atualizacao import Atualizador
 from .balao import JanelaBalao
 from .balao_form import BalaoForm, retangulo_alvo
@@ -20,12 +21,13 @@ from .colecao import Colecao
 from .comportamento import Comportamento
 from . import opcoes, registro, textos
 from .janela_opcoes import JanelaOpcoes
-from .janela_primeira_vez import JanelaPrimeiraVez
+from .janela_projecao import JanelaProjecao
 from .textos import t
 from .atalho_win import AtalhoWin
 from .config import TAMANHOS, caminho_padrao, carregar_config, novo_id_rede, salvar_config
 from .correio import MAX_NOME, limpar_nome
 from .datas import chapeu_do_dia
+from . import entradas as _entradas
 from .desenho_aderecos import caixa as meia_caixa
 from .falas import Banco, carregar_falas
 from .janela import JanelaBlip
@@ -45,10 +47,12 @@ QUADRO_MS, REPOUSO_MS = 16, 33
 BATERIA_MS, BATERIA_REPOUSO_MS = 50, 66   # na bateria: teto de 20 q/s, 15 parado
 LER_TELA_MS = 100                     # Win32 a cada 100 ms, não por quadro
 LER_SINAIS_MS = 1000                  # volume, Caps Lock e área de transferência: 1 s basta
+LER_TEMA_S = 60.0                     # tema claro/escuro do Windows: muda raramente
 SALVAR_CHAPEUS_S = 10.0               # memória e chapéus vão para o disco no máximo a cada 10 s
 LER_REDE_MS = 500                     # outros Blips e cartas chegando
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
 MAX_DT = 0.1
+ESPERA_ABERTURA_S = 1.5               # a entrada espera a primeira leitura de tela e sinais
 
 
 def _tupla(r: QRect) -> tuple[int, int, int, int]:
@@ -113,6 +117,62 @@ def versao_na_abertura(cfg, atual: str) -> tuple[str | None, bool]:
     return (atual, False) if para == atual else (None, True)
 
 
+def quieto_agora(comp: Comportamento) -> bool:
+    """Na abertura: tela cheia, reunião/apresentação/"Não incomodar", Sossegar ou silenciado.
+    Aí a entrada é só aparecer (e não gasta a especial)."""
+    return (comp.tela_cheia or comp.recolhimento.quieto or comp.recolhimento.motivo is not None
+            or comp.sossego.ativo(comp.agora) or comp.silenciado)
+
+
+def contexto_entrada(cfg, agora: datetime, monitores: int, versao_nova: bool, quieto: bool,
+                     agora_s: float | None = None, ultimo_dia: int = 0) -> _entradas.Contexto:
+    """O momento da abertura para o sorteio da entrada (entradas.py). `ultimo_dia`: o da
+    `Memoria` lido ao abrir o app, antes de contar hoje (para os dias fora)."""
+    hoje = agora.toordinal()
+    return _entradas.Contexto(agora=time.time() if agora_s is None else agora_s, hora=agora.hour,
+                              dia=hoje, agitacao=cfg.agitacao, quieto=quieto,
+                              monitores=monitores, liberados=_entradas.liberados(),
+                              versao_nova=versao_nova, dias_fora=_entradas.dias_fora(ultimo_dia, hoje),
+                              aniversario=_entradas.e_aniversario(cfg.dia_instalado, hoje))
+
+
+def aproximar_dia_instalado(cfg, hoje: int, dias: int, ultimo_dia: int) -> None:
+    """Quem já usava antes de gravar o dia da primeira vez ganha uma data aproximada (os dias
+    de convivência da `Memoria`, com hoje se ainda não contou); sem nenhum, fica sem data."""
+    if cfg.primeira_vez_feita and cfg.dia_instalado <= 0:
+        cfg.dia_instalado = _entradas.dia_instalado_aproximado(hoje, dias + (0 if ultimo_dia == hoje else 1)
+                                                               if dias > 0 else 0)
+
+
+def abrir_do_dia(comp: Comportamento, cfg, caminho: str, agora: datetime, monitores: int,
+                 versao_nova: bool, quieto: bool, agora_s: float | None = None, ultimo_dia: int = 0) -> str:
+    """Escolhe a entrada desta abertura, põe para rodar e guarda o histórico."""
+    ent = _entradas.Entradas(comp.rng, cfg.entradas)
+    ident = ent.escolher(contexto_entrada(cfg, agora, monitores, versao_nova, quieto, agora_s, ultimo_dia))
+    comp.abrir(ident)
+    cfg.entradas = ent.dados()
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass                                            # sem gravar: amanhã ele só pode repetir
+    return ident
+
+
+def terminar_primeira_vez(comp: Comportamento, cfg, caminho: str, agora: datetime, monitores: int) -> None:
+    """A primeira vez acabou (ele acordou): só aqui grava `primeira_vez_feita`. Fechar no meio
+    não grava: a próxima abertura começa de novo. Entra no histórico como uma entrada, para o
+    `acordar` não vir logo depois (seria repetir o que ele acabou de fazer)."""
+    cfg.primeira_vez_feita = True
+    cfg.dia_instalado = agora.toordinal()               # o aniversário (caixa_aniversario) conta daqui
+    ent = _entradas.Entradas(comp.rng, cfg.entradas)
+    ent.registrar("primeira_vez", contexto_entrada(cfg, agora, monitores, False, False))
+    cfg.entradas = ent.dados()
+    try:
+        salvar_config(caminho, cfg)
+    except OSError:
+        pass
+
+
 class Motor(QObject):
     """Relógio do app: a cada quadro lê o cursor, roda o comportamento e
     entrega a saída às janelas. dt real (QElapsedTimer), 30 q/s em repouso,
@@ -130,6 +190,7 @@ class Motor(QObject):
         janela.menu_pedido.connect(self.abrir_inventario)
         comp.zona_guardar = self._inventario.contem
         self._qtela = None
+        self._telas: tuple = ()
         self.tela = None                     # TelaWin (ou falsa); None = não lê a tela
         self._timer_tela = QTimer(self)
         self._timer_tela.timeout.connect(self.ler_tela)
@@ -155,9 +216,48 @@ class Motor(QObject):
         self._timer_rede.timeout.connect(self.ler_rede)
         self._timer_rede.start(LER_REDE_MS)
         self.atualizador: Atualizador | None = None      # só na versão instalada
+        self.procurar_versao = True                       # a opção (o Aplicador põe a da config)
         self.ao_instalar = None                          # (versao, caminho) -> None
         self._fase_vista = "ociosa"
         self._instalando = False
+        self.tema_balao = "auto"                         # opção: auto, escuro ou claro
+        self._windows_claro: bool | None = None
+        self._t_tema: float | None = None                # última leitura do tema do Windows
+        self.projecao: JanelaProjecao | None = None      # a primeira vez (só enquanto ela dura)
+        self.ao_primeira_feita = None                    # () -> None: grava que a primeira vez acabou
+        self._abertura = None                            # () -> None: a entrada, depois de ler
+        self._abertura_t0 = 0.0
+        self._lidos: set[str] = set()
+
+    def abrir_quando_ler(self, abrir) -> None:
+        """Chama `abrir` (a entrada do dia) depois da primeira leitura da tela e dos sinais, ou
+        depois de ESPERA_ABERTURA_S (o que vier primeiro)."""
+        self._abertura, self._abertura_t0 = abrir, time.monotonic()
+        self._lidos = set()
+
+    def _passo_abertura(self) -> None:
+        if self._abertura is None:
+            return
+        precisa = {n for n, v in (("tela", self.tela), ("sinais", self.sinais)) if v is not None}
+        if precisa <= self._lidos or time.monotonic() - self._abertura_t0 >= ESPERA_ABERTURA_S:
+            abrir, self._abertura = self._abertura, None
+            abrir()
+
+    def definir_tema_balao(self, opcao: str) -> None:
+        """A opção do tema mudou (ou o app abriu): lê o Windows agora e aplica."""
+        self.tema_balao = opcao
+        self._ler_tema(forcar=True)
+
+    def _ler_tema(self, forcar: bool = False) -> None:
+        agora = time.monotonic()
+        ler = getattr(self.sinais, "tema_claro", None)
+        if ler is not None and (forcar or self._t_tema is None or agora - self._t_tema >= LER_TEMA_S):
+            self._t_tema = agora
+            try:
+                self._windows_claro = ler()
+            except OSError:
+                self._windows_claro = None
+        _balao.definir_tema(opcoes.tema_balao(self.tema_balao, self._windows_claro))
 
     def _passo_atualizacao(self) -> None:
         """Leva o andamento do download para o comportamento e, quando ele já saiu pela borda
@@ -165,12 +265,13 @@ class Motor(QObject):
         at, comp = self.atualizador, self._comp
         if at is None:
             return
-        at.tick(time.monotonic())
+        if self.procurar_versao:                    # desligado: só quando a pessoa pede (bandeja)
+            at.tick(time.monotonic())
         fase = at.fase
         if fase != self._fase_vista:
             self._fase_vista = fase
             if fase in ("baixando", "pronto"):
-                comp.definir_atualizacao(fase, at.versao)
+                comp.definir_atualizacao(fase, at.versao, pedida=at.manual)
         fim = at.consumir_fim()
         if fim == "falhou":
             comp.definir_atualizacao("falhou")
@@ -185,7 +286,16 @@ class Motor(QObject):
     def _tela(self, cursor: QPoint):
         m = self._comp.mundo
         ref = cursor if m.estado == "arrastado" else QPoint(round(m.x), round(m.y) - 2)
-        return QGuiApplication.screenAt(ref) or QGuiApplication.primaryScreen()
+        # fora de todos (voando no vão entre monitores de alturas diferentes): fica onde estava
+        return QGuiApplication.screenAt(ref) or self._qtela or QGuiApplication.primaryScreen()
+
+    def _ler_telas(self) -> None:
+        """Os monitores ligados, para ele poder passar de um para o outro."""
+        telas = tuple((_tupla(q.availableGeometry()), _tupla(q.geometry()))
+                      for q in QGuiApplication.screens())
+        if telas != self._telas:
+            self._telas = telas
+            self._comp.mundo.definir_telas(telas)
 
     def quadro(self) -> None:
         dt = min(self._relogio.restart() / 1000.0, MAX_DT)
@@ -202,6 +312,7 @@ class Motor(QObject):
         comp.definir_agora(agora)
         comp.inventario_aberto = self._inventario.aberto       # aberto: ele espera (não sai voando)
         comp.economia = self.na_bateria and self.economia       # na bateria: menos cenas por hora
+        self._passo_abertura()
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         if self.ao_chapeus is not None and (comp.memoria.mudou or comp.colecao.mudou):
             if time.monotonic() - self._t_chapeus >= SALVAR_CHAPEUS_S:
@@ -212,6 +323,8 @@ class Motor(QObject):
         self._aplicar_manchas(s)
         self._aplicar_linhas(s)
         self._aplicar_caixa(s, area)
+        if self.projecao is not None:                   # em tela cheia, a projeção também some
+            self.projecao.aplicar(None if s.escondido else comp.primeira, comp.cabeca(), _tupla(area), dt)
         cab = QRect(*(round(v) for v in comp.cabeca()))
         pedido = None
         for aviso in comp.avisos():
@@ -219,6 +332,14 @@ class Motor(QObject):
                 self._mandar(*aviso[1:])
             elif aviso[0] == "menu":
                 pedido = aviso[1:]
+            elif aviso[0] == "primeira_feita":
+                if self.ao_primeira_feita is not None:
+                    self.ao_primeira_feita()
+                if self.projecao is not None:
+                    self.projecao.aplicar(None, comp.cabeca(), _tupla(area), dt)
+                    self.projecao.feixe.deleteLater()
+                    self.projecao.deleteLater()
+                    self.projecao = None
         self._passo_form(cab, area, pedido)
         inv = self._inventario
         if inv.aberto:
@@ -407,6 +528,7 @@ class Motor(QObject):
             self._timer.start(QUADRO_MS)
 
     def ler_tela(self) -> None:
+        self._ler_telas()
         if self.tela is None:
             return
         q = self._qtela or QGuiApplication.primaryScreen()
@@ -425,6 +547,7 @@ class Motor(QObject):
         if estava and not comp.tela_cheia:   # voltou: o tempo do relógio lento não vira salto
             self._relogio.restart()
             self._timer.start(QUADRO_MS)
+        self._lidos.add("tela")
 
     def ler_sinais(self) -> None:
         if self.sinais is None:
@@ -433,11 +556,13 @@ class Motor(QObject):
             leitura = self.sinais.ler()
         except OSError:
             return
+        self._lidos.add("sinais")
         self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias, leitura.spotify,
                                   leitura.microfone, leitura.camera, leitura.aviso)
         self._comp.definir_ocioso(leitura.ocioso)
         if leitura.bateria is not None:
             self.na_bateria = leitura.bateria
+        self._ler_tema()                                # no máximo 1×/min (LER_TEMA_S)
 
     def _aplicar_caixa(self, s, area: QRect) -> None:
         """A caixa da abertura: uma janela enquanto ela existe."""
@@ -539,11 +664,15 @@ class Aplicador:
             comp.recolhimento.ligado = v
         elif campo == "economia":
             motor.economia = v
+        elif campo == "procurar_versao":
+            motor.procurar_versao = v
         elif campo == "atalho":
             if v:
                 self.atalho.registrar(self.app)     # combinação ocupada: segue sem atalho
             else:
                 self.atalho.soltar()
+        elif campo == "tema_balao":
+            motor.definir_tema_balao(v)
         elif campo == "idioma":
             textos.definir_idioma(v)                # menus já abertos mudam ao reabrir o Blip
 
@@ -619,6 +748,8 @@ def main() -> int:
     comp.definir_frequencia(cfg.frequencia)
     comp.definir_agitacao(cfg.agitacao)
     comp.memoria = Memoria(cfg.memoria)
+    ultimo_dia = comp.memoria.valor("ultimo_dia")       # antes de contar hoje: os dias fora
+    aproximar_dia_instalado(cfg, datetime.now().toordinal(), comp.memoria.valor("dias"), ultimo_dia)
     comp.colecao = Colecao(cfg.chapeus, cfg.chapeu_dono, cfg.chapeu_cabeca, cfg.chapeu_cabeca_dia,
                            cfg.pendentes)
     agora = datetime.now()
@@ -628,8 +759,8 @@ def main() -> int:
     if de_hoje:
         comp.vestir_chapeu(de_hoje, pop=False)
         comp.colecao.vestir(de_hoje, hoje)
-    comp.abrir_caixa()                                  # chega numa caixa que cai do alto
     comp.anunciar_versao(nova, falhou)                  # voltou de uma atualização?
+    comp.esperar_abertura()                             # a entrada espera ler a tela e os sinais
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
     if not cfg.id_rede:
         cfg.id_rede = novo_id_rede()
@@ -687,16 +818,15 @@ def main() -> int:
     app.atalho, app.opcoes = atalho, janela_opcoes
     app.aboutToQuit.connect(lambda: ligar_rede(False))
     app.aboutToQuit.connect(lambda: _guardar_chapeus(caminho, cfg, comp))
-    if not cfg.primeira_vez_feita:
-
-        def terminou() -> None:
-            cfg.primeira_vez_feita = True
-            try:
-                salvar_config(caminho, cfg)
-            except OSError:
-                pass
-        app.primeira = JanelaPrimeiraVez(cfg, aplicador.mudar, terminou)
-        app.primeira.abrir()
+    if not cfg.primeira_vez_feita:                      # chega desligado numa caixa; liga no clique
+        motor.projecao = JanelaProjecao(cfg, aplicador.mudar)
+        motor.ao_primeira_feita = lambda: terminar_primeira_vez(comp, cfg, caminho, datetime.now(),
+                                                                len(app.screens()))
+        motor.abrir_quando_ler(comp.iniciar_primeira_vez)
+    else:
+        motor.abrir_quando_ler(lambda: abrir_do_dia(
+            comp, cfg, caminho, datetime.now(), len(app.screens()), versao_nova=bool(nova or falhou),
+            quieto=quieto_agora(comp), ultimo_dia=ultimo_dia))   # cada dia ele chega de um jeito
     motor.quadro()
     app.motor = motor
     return app.exec()

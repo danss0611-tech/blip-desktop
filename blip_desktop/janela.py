@@ -2,8 +2,9 @@
 
 Sem moldura, sempre por cima, sem foco e sem botão na barra de tarefas. O
 fundo é transparente (no Windows o clique em pixel transparente passa para
-quem está embaixo) e, por garantia, o clique só vale dentro da cabeça ou do
-chapéu na cabeça (`acerta`; puxar o chapéu tira ele).
+quem está embaixo) e, por garantia, o clique só vale dentro da cabeça, do
+chapéu na cabeça ou da ponta da antena (`acerta`; puxar o chapéu tira ele). A rodinha do mouse
+em cima dele é brinquedo (`Comportamento.rodinha`).
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QWidget
 
 from .corpo import desenhar_blip
-from .desenho_aderecos import desenhar_adereco
+from .desenho_aderecos import desenhar_na_mao
 
 LARGURA, ALTURA = 2.2, 2.0           # em lados
 CANTO_X, CANTO_Y = 0.6, 0.9          # canto do quadro dentro da janela, em lados
@@ -76,9 +77,8 @@ class JanelaBlip(QWidget):
         p.end()
 
     def _na_mao(self, p: QPainter) -> None:
-        nome, estado, (x, y) = self._mao
-        p.translate(QPointF(x, y))
-        desenhar_adereco(p, nome, 1.0, estado)
+        nome, estado, ponto = self._mao
+        desenhar_na_mao(p, nome, estado, ponto)
 
     # ------------------------------------------------------------ mouse
     def mousePressEvent(self, ev) -> None:
@@ -105,3 +105,12 @@ class JanelaBlip(QWidget):
             self._apertado = False
             g = ev.globalPosition()
             self._comp.soltar_botao(g.x(), g.y())
+
+    def wheelEvent(self, ev) -> None:
+        """Rodinha em cima dele: brinquedo (as antenas giram); fora dele, nada."""
+        g = ev.globalPosition()
+        if not self._comp.acerta(g.x(), g.y()):
+            ev.ignore()
+            return
+        ev.accept()
+        self._comp.rodinha(ev.angleDelta().y())
