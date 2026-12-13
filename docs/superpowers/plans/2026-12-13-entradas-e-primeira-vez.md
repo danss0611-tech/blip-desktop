@@ -138,8 +138,9 @@ Registrar cada uma em `decisoes-repaginacao.md` ao aplicar.
 
 ### Task 0: linha de base
 
-- [ ] `python -m pytest tests -q` e anotar o número.
-- [ ] Gerar o GIF de hoje da abertura com a `folha.py` (a caixa caindo), para comparar.
+- [x] `python -m pytest tests -q` e anotar o número. (1357 passando.)
+- [x] Gerar o GIF de hoje da abertura com a `folha.py` (a caixa caindo), para comparar.
+  (`folha.py entrada SAIDA.gif caixa`, modo novo; `ferramentas/saida/entradas/antes_caixa.gif`.)
 
 ### Task 1: `entradas.py` (o sorteio, sem Qt)
 
@@ -519,3 +520,7 @@ uma entrada `ocasiao`), `blip_desktop/memoria.py` ou `config.py` (dia da instala
 ## Números
 
 (Preencher na Task 0 e na Task 14.)
+
+**Task 0 (antes, 2026-12-13):** 1357 testes passando. A abertura é sempre a caixa: cai do alto
+em ~0,6 s, quica, fica parada, mexe aos 2 s e abre aos 7 s; ele pula para fora e fala `caixa`
+(ou `abrir`); a caixa some aos ~11,2 s. Da criação ao Blip livre: ~12 s, todas as aberturas.

@@ -17,6 +17,8 @@
   python ferramentas/folha.py balao SAIDA.png [TEMA] ID [ID...]   falas de verdade (ids do
                                                     falas_desktop.md, ex.: app_editor-2 spotify-3),
                                                     inteiras, no tamanho de 64 px, no escuro e no claro
+  python ferramentas/folha.py entrada SAIDA.gif ID [SEMENTE]   a abertura do app com a entrada ID
+                                                    (caixa, subir, acordar...; a tela inteira, reduzida)
   python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]
                                                     um objeto do inventário: solto parado, jogado
                                                     ou clicado (a tela inteira, reduzida)
@@ -233,8 +235,23 @@ def _linhas(p, s, x0: float, y0: float) -> None:
         fio(p, c, COR_FIO, 1.5, max(0.0, min(1.0, l.alfa)))          # como a janela_linha
 
 
+def _caixa(p, cx) -> None:
+    """A caixa da abertura (como a `janela_caixa` desenha), em coordenadas da tela."""
+    from blip_desktop.janela_caixa import JanelaCaixa
+    p.save()
+    p.setOpacity(cx.alfa)
+    JanelaCaixa._isopor(None, p, cx, atras=True)
+    p.save()
+    p.translate(cx.x, cx.y - cx.pulinho())
+    p.rotate(math.degrees(cx.angulo()))
+    JanelaCaixa._corpo(None, p, cx)
+    p.restore()
+    JanelaCaixa._isopor(None, p, cx, atras=False)
+    p.restore()
+
+
 def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
-    """A área inteira reduzida: chão, soltos, manchas, o Blip (com o da mão) e a fala."""
+    """A área inteira reduzida: chão, soltos, manchas, a caixa, o Blip (com o da mão) e a fala."""
     area = comp.area
     img = QImage(round(area[2] * esc), round(area[3] * esc) + 24, QImage.Format.Format_ARGB32)
     img.fill(FUNDO)
@@ -250,6 +267,8 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
     for so in s.soltos:
         p.save(); p.translate(so.x, so.y)
         desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
+    if getattr(s, "caixa", None) is not None:
+        _caixa(p, s.caixa)
     p.save(); p.translate(s.x, s.y)
     na_mao = None
     if s.mao is not None:
@@ -260,6 +279,7 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
     desenhar_blip(p, s.quadro, lado, na_mao)
     p.restore()
     p.resetTransform()
+    p.fillRect(QRectF(0, area[3] * esc, img.width(), 24), QColor(24, 27, 33))   # a barra cobre
     p.setPen(QColor(220, 224, 232)); p.setFont(QFont("Segoe UI", 10))
     if s.balao is not None:
         p.drawText(QRectF(10, 6, img.width() - 200, 60), Qt.AlignmentFlag.AlignLeft,
@@ -316,6 +336,37 @@ def solto(saida: str, nome: str, roteiro: str = "jogar", segundos: float = 6.0, 
             clicou = True
         quadros.append(_pil(_quadro_tela(comp, s, lado, esc, f"{nome} {roteiro}  {t:5.1f}s")))
     quadros = quadros_antes + quadros
+    quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
+
+
+def entrada(saida: str, ident: str, semente: int = 1, lado: int = 64, fps: int = 15,
+            esc: float = 0.5, limite: float = 20.0) -> None:
+    """GIF da abertura do app com a entrada `ident` ("caixa": a caixa da abertura), da criação
+    do Blip até 1 s depois de a entrada acabar (sem diretor: só a entrada)."""
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.falas import Banco, carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
+    area = (0, 0, 1920, 1040)
+    comp = Comportamento(area, lado, Banco(falas, random.Random(semente)), random.Random(semente))
+    comp.diretor.tick = lambda agora, ctx: None
+    cursor = (1300.0, 600.0)
+    if ident == "caixa" and hasattr(comp, "abrir_caixa"):
+        comp.abrir_caixa()
+    else:
+        comp.abrir(ident)
+    quadros, t, depois = [], 0.0, None
+
+    def ocupado() -> bool:
+        return (comp.caixa is not None or comp._chegada is not None
+                or comp.diretora.ativa is not None or comp.locutor.ativo)
+    while t < limite and (depois is None or depois > 0):
+        for _ in range(60 // fps):
+            s = comp.tick(1 / 60, cursor)
+            t += 1 / 60
+        if not ocupado():
+            depois = fps if depois is None else depois - 1
+        quadros.append(_pil(_quadro_tela(comp, s, lado, esc, f"{ident}  {t:5.1f}s")))
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
 
 
@@ -848,6 +899,8 @@ if __name__ == "__main__":
         solto(sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "jogar",
               float(sys.argv[5]) if len(sys.argv) > 5 else 6.0,
               esc=float(sys.argv[6]) if len(sys.argv) > 6 else 0.5)
+    elif sys.argv[1] == "entrada":
+        entrada(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "cena":
         cena(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "tira":
