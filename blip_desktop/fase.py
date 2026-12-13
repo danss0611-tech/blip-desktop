@@ -7,8 +7,7 @@ para coisas coerentes. Ele parece estar *fazendo algo* nesta meia hora, não sor
   de movimento. Ocasião (programa, rotina, sinal) vence a fase; o sono segue só a ociosidade.
 - A fase não aparece para a pessoa: sem fala, sem aviso. Só se vê no que ele faz.
 - Troca por sorteio ponderado, nunca a mesma duas vezes seguidas. O peso base sobe com a hora
-  (preguiçoso depois do almoço e à noite, curioso de manhã) e com o afeto (Task 2 do plano de
-  continuidade: até lá, `AFETO_NEUTRO`).
+  (preguiçoso depois do almoço e à noite, curioso de manhã) e com o afeto (o `vinculo.py`).
 - O sorteio é próprio, semeado do estado do rng compartilhado sem gastá-lo (como a
   `piscada.py`): diretor, cenas, falas e animador seguem a mesma sequência de números.
 
@@ -38,7 +37,7 @@ FASES: dict[str, tuple[float, Mapping]] = {
                    "voo": 0.3, "corpo": 0.5, "tela": 0.5, "som": 0.5}),
 }
 DURACAO_S = (600.0, 1200.0)
-AFETO_NEUTRO = 50           # até o vínculo (vinculo.py) existir: nem reservado nem apegado
+AFETO_NEUTRO = 50           # sem vínculo informado: nem reservado nem apegado
 AFETO_APEGADO = 65          # a partir daqui o brincalhão fica mais provável
 _MISTURA = 0x3C6EF372       # separa a semente da dela da da piscada e da respiração
 _VIES = {nome: MappingProxyType(dict(v)) for nome, (_, v) in FASES.items()}

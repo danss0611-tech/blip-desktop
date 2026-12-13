@@ -44,3 +44,12 @@ def test_mudou():
     assert not m.mudou
     m.contar("carinhos")
     assert m.mudou
+
+
+def test_chaves_do_vinculo_salvam_e_lixo_cai():
+    m = Memoria({"afeto": 40, "afeto_hoje": 2, "dia_ultimo_uso": 7, "afeto_carinho": "x"})
+    assert m.possui("afeto") and not m.possui("afeto_carinho")
+    m.definir("afeto_item", 1)
+    m.definir("arremessos", 5)                  # contador não se define por aqui
+    m.definir("afeto", -1)                      # inválido: ignorado
+    assert m.para_salvar() == {"afeto": 40, "afeto_hoje": 2, "dia_ultimo_uso": 7, "afeto_item": 1}

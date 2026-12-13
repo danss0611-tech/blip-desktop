@@ -151,8 +151,9 @@ def abrir_do_dia(comp: Comportamento, cfg, caminho: str, agora: datetime, monito
                  versao_nova: bool, quieto: bool, agora_s: float | None = None, ultimo_dia: int = 0) -> str:
     """Escolhe a entrada desta abertura, põe para rodar e guarda o histórico."""
     ent = _entradas.Entradas(comp.rng, cfg.entradas)
-    ident = ent.escolher(contexto_entrada(cfg, agora, monitores, versao_nova, quieto, agora_s, ultimo_dia))
-    comp.abrir(ident)
+    ctx = contexto_entrada(cfg, agora, monitores, versao_nova, quieto, agora_s, ultimo_dia)
+    ident = ent.escolher(ctx)
+    comp.abrir(ident, ctx.dias_fora)
     cfg.entradas = ent.dados()
     try:
         salvar_config(caminho, cfg)

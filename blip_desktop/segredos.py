@@ -11,7 +11,7 @@ from datetime import datetime
 from .datas import DATAS, DataEspecial
 from .memoria import Memoria
 
-COROA_CHANCE = 1 / 1000
+COROA_CHANCE = 1 / 60           # ~2 meses de uso (plano de continuidade)
 DIAS_TOUCA = 5
 
 Condicao = Callable[[Memoria, datetime, "str | None", Callable[[], float]], bool]

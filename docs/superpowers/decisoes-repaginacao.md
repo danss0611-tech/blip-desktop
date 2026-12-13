@@ -777,3 +777,50 @@ demorando e na voz dele, configurações cheias, tudo puxado para a direita). O 
 - **O tropeção da entrada usa a física nova**: tropeça, sai girando para a frente, cai de lado
   ou de ponta-cabeça (olhos em espiral), espera deitado e levanta. — Custo se errado: a entrada
   fica uns 2 s mais longa.
+
+## Vínculo (Task 2 do plano de continuidade)
+
+- **Quem nunca usou começa com afeto 20 (o piso), não 0.** Com só o ganho do dia (+2), 30
+  dias seguidos de 0 dariam 60, abaixo do `apegado` (65), e o plano pede que 30 dias cheguem
+  lá. Com 20: `conhecido` em 5 dias de uso, `apegado` em ~23. Quem já usava migra com
+  `dias` × 2 (até 70), nunca abaixo de 20. — Custo se errado: o `reservado` dura só uns dias
+  para quem chega agora; subir o raio "reservado" ou começar mais baixo resolve.
+- **A migração é preguiçosa**: o afeto só é gravado na memória no primeiro dia aberto ou no
+  primeiro ganho; antes disso ele é calculado dos `dias`. Assim o `Comportamento` recém-criado
+  (com a `Memoria` vazia, antes de o app pôr a da config) não grava nada, e a troca da memória
+  refaz o `Vinculo` (`Comportamento.vinculo` confere se a memória é a mesma). — Custo: nenhum.
+- **Os limites por motivo ficam na memória** (`afeto_carinho`, `afeto_item`, `afeto_pausa`,
+  zerados quando o `afeto_dia` muda): fechar e abrir o app não dá carinho extra no mesmo dia.
+- **Efeitos só em números que já existiam**: raio de atenção ao cursor × 0,7 / 1 / 1,25,
+  piscada lenta 1,6× mais no `apegado` (o resto do A2), peso da fase brincalhão (já pronto no
+  `fase.py`). Nada mostra o número. — Custo se errado: no `reservado` ele olha menos para o
+  cursor perto (105 px × k em vez de 150); se parecer "quebrado" para quem chega, subir o fator.
+
+## Ritmo, progressão e falas de continuidade (Tasks 3 a 5 do plano de continuidade)
+
+- **O almoço toma o lugar do reencontro** (12h–15h, 30+ min fora, uma vez por dia); o segundo
+  do dia volta a ser reencontro. **Sono longo (30+ min) cancela só o reencontro**, não o almoço:
+  ele dorme aos 3 min parado, então quase todo almoço tem sono longo e o aviso sumiria. — Custo
+  se errado: o almoço some de vez; tirar a exceção do sono do almoço também.
+- **Os avisos do ritmo entram como sinal das `ocasioes`** (reunião, sossego e tela cheia
+  valem como para os outros) com validade de 60 s (acordar e bocejar cabem nela). O sinal ganhou
+  `so_na_pausa`: o `muito_foco` fica na fila em foco e só sai parado. O reencontro é olhar e
+  cara, sem sair do lugar, e fala 1 em 3; o espreguiçar junto é mudo. Por isso o
+  `test_cada_ocasiao_termina_e_fala` tem a lista `CALADAS`.
+- **Dias fora (3 a 13): a fala da entrada vira `reencontro_dias`**, dita no fim da entrada com a
+  cara do vínculo (`_talvez` das entradas não fala). 14+ dias é a caixa do correio, que já tem
+  fala. "Só aparecer" (tela cheia, reunião) não fala nada. — Custo: nenhum.
+- **A caixa do item novo é uma `CaixaPapelao` com `novos`**, não uma caixa de correio com
+  `conteudo`: caixa e presente (do grupo do correio) não cabem numa caixa, e o correio leva a
+  fala de rede. Ela não tem menu de rede, não aceita nada e some depois de aberta, como a que
+  vem de outro Blip. Não fica salva: fechado o app, ela cai de novo na próxima pausa.
+- **Um grupo por vez, na ordem, por dias de uso**: quem ficou 6 dias sem abrir a caixa recebe o
+  balão, depois o skate (cada um gasta um `cruza`). As cenas que usam coisas "do bolso" dele
+  (café, livro, bola...) não esperam a progressão: são dele, não do inventário da pessoa.
+- **Quem já usava ganha tudo** se a memória já tinha `ultimo_dia` de outro dia **ou** mais de um
+  dia de uso (quem atualiza no meio do dia). Sem calendário (dia ≤ 0: testes) e antes da
+  primeira decisão, tudo liberado. — Custo se errado: alguém com config limpa e Blip antigo
+  recomeça com três itens; o admin tem "Liberar todos os itens".
+- **Coroa a 1/60 por dia** (era 1/1000, ~2,7 anos).
+- **`{item}` nas falas** (como `{nome}`): o nome do item da tabela de textos, ou "Correio" quando
+  vem o grupo do correio inteiro.

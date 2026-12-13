@@ -91,7 +91,10 @@ def x_meio(ator) -> float:
 
 
 def _talvez(ator, gatilho: str, em: int, vezes: int = 1):
-    """`vezes` em `em`, a fala do gatilho; espera ela acabar."""
+    """`vezes` em `em`, a fala do gatilho; espera ela acabar. Depois de dias fora, a fala da
+    entrada fica para o reencontro (o `Comportamento` diz no fim da entrada)."""
+    if ator.reencontro_dias:
+        return
     if ator.rng.randrange(em) < vezes and ator.dizer(gatilho):
         yield ate_parar_de_falar(10.0)
 

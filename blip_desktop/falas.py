@@ -5,7 +5,7 @@ falas_desktop.md: `## gatilho` + blocos ```text; um subtítulo `### RARA` ou
 arquivo (ou sem fala nele), ficam as embutidas.
 O texto fica bruto (com marcações); quem diz é fala.preparar + Locutor.
 `{2-6}` vira um número sorteado de 2 a 6 cada vez que a fala sai; `{nome}`, `{nomes}`,
-`{quantos}` e `{eu}` ficam no texto para quem diz preencher (Comportamento.dizer).
+`{quantos}`, `{eu}` e `{item}` ficam no texto para quem diz preencher (Comportamento.dizer).
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ FALAS_EMBUTIDAS: list[Fala] = [
 ]
 
 _NUMERO = re.compile(r"\{(\d+)-(\d+)\}")
-_VARIAVEIS = re.compile(r"\{(nome|nomes|quantos|eu)\}")
+_VARIAVEIS = re.compile(r"\{(nome|nomes|quantos|eu|item)\}")
 
 _RARIDADES = ("ÚNICA", "EASTER_EGG", "RARA", "COMUM")
 

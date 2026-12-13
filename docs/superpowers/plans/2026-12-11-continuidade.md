@@ -179,7 +179,7 @@ class Vinculo:
 - **Fase brincalhão** mais provável no `apegado` (Task 1).
 - **Migração:** quem já usa o Blip começa com o afeto equivalente a `dias` (da memória) × 2,
   limitado a 70. Quem tem 30 dias de Blip não pode começar como estranho.
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - teto diário;
   - carinho em excesso não passa do teto;
   - 30 dias seguidos de uso chegam a `apegado`;
@@ -187,7 +187,11 @@ class Vinculo:
   - migração pelos `dias`;
   - salvar e carregar preserva tudo;
   - valor corrompido no `config.json` vira o padrão (como o resto da `Memoria`).
-- [ ] Commit: `feat: vínculo (afeto salvo, cresce com os dias, nunca pune)`.
+- [x] Commit: `feat: vínculo (afeto salvo, cresce com os dias, nunca pune)`. (Aplicado em
+  2026-12-13, ainda sem commit: `vinculo.py`, `tests/test_vinculo.py`,
+  `tests/test_vinculo_comportamento.py`. Afeto inicial 20 e migração preguiçosa: ver
+  `decisoes-repaginacao.md`. A pausa feita junto (+1) espera a Task 3; a cara do reencontro e
+  as falas de apego, as Tasks 3 e 5.)
 
 ## Task 3: ritmo da pessoa (`ritmo.py`)
 
@@ -210,14 +214,14 @@ class Vinculo:
 - `voltou_pausa` e `voltou_almoco` acontecem **no momento em que a pessoa volta**. É a hora
   mais barata para interromper (pesquisa: Iqbal & Horvitz). O orçamento de movimento continua
   valendo: o reencontro é **olhar e cara, sem deslocamento**.
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - 20 min ausente e depois mexe → `voltou_pausa` uma vez;
   - 10 min ausente → nada;
   - almoço só uma vez por dia e só na faixa;
   - 95 min de foco com pausas de 1 min → `muito_foco`, e o espreguiçar só sai quando vem a
     pausa, nunca em foco;
   - dias fora: a abertura com 4 dias de intervalo diz `reencontro_dias` em vez de `abrir`.
-- [ ] Commit: `feat: ritmo da pessoa (reencontro, almoço, horas de foco, dias fora)`.
+- [x] Commit: `feat: ritmo da pessoa (reencontro, almoço, horas de foco, dias fora)`.
 
 ## Task 4: progressão por convivência (`progressao.py`)
 
@@ -249,7 +253,7 @@ liberados; cena de chegada), `blip_desktop/segredos.py` (coroa), `blip_desktop/c
 - O inventário (botão direito) mostra só os liberados. Sem "cadeado" nem "faltam X dias": a
   descoberta é a graça.
 - **Coroa:** `COROA_CHANCE = 1 / 60` em `segredos.py` (~2 meses de uso).
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - dia 1 só com os três primeiros;
   - o dia 4 libera o skate;
   - o correio chega junto no dia 10;
@@ -257,7 +261,7 @@ liberados; cena de chegada), `blip_desktop/segredos.py` (coroa), `blip_desktop/c
   - a chegada não começa em foco;
   - a caixa não aberta continua lá depois de 1 h, sem fala nova;
   - a coroa a 1/60 com semente.
-- [ ] Commit: `feat: itens chegam com os dias de uso (caixa na pausa); coroa 1/60`.
+- [x] Commit: `feat: itens chegam com os dias de uso (caixa na pausa); coroa 1/60`.
 
 ## Task 5: falas de continuidade
 
@@ -285,36 +289,43 @@ Gatilhos novos, com 6 a 8 falas cada, na voz da Bíblia:
 - **`item_chegou` não explica** o que o item faz. A descoberta é da pessoa.
 - **`apego` em 1 de cada 10**, no máximo uma `### RARA` por sessão.
 
-- [ ] Testes primeiro, em `test_falas_coerencia.py`:
+- [x] Testes primeiro, em `test_falas_coerencia.py`:
   - Tabela `COBRANCA = ["abandon", "esqueceu de mim", "por que sumiu", "fiquei sozinho",
     "sozinho aqui", "me deixou"]`, proibida em todas as falas.
   - Os gatilhos novos existem e têm ≥ 6 falas.
   - `apego`: toda fala tem pelo menos duas partes (`|`), ou seja, tem o desmentido.
-- [ ] Escrever as falas. Atualizar a tabela de gatilhos do `falas_desktop.md` ("Quando ele
+- [x] Escrever as falas. Atualizar a tabela de gatilhos do `falas_desktop.md` ("Quando ele
   diz", com a cara).
-- [ ] `SOZINHO` do `folego.py` com os gatilhos indicados.
-- [ ] Commit: `feat: falas de reencontro, almoço, item novo e apego raro`.
+- [x] `SOZINHO` do `folego.py` com os gatilhos indicados.
+- [x] Commit: `feat: falas de reencontro, almoço, item novo e apego raro`.
 
 ## Task 6: conferência
 
-- [ ] `python ferramentas/simular.py --horas 2` nas 3 sementes. Mostrar:
+- [x] `python ferramentas/simular.py --horas 2` nas 3 sementes. Mostrar:
   - os blocos de fase visíveis na distribuição;
   - que o orçamento por hora **não** subiu em relação ao "Depois" do plano de orçamento.
-- [ ] Simular a progressão sem esperar dias. Acrescentar ao `ferramentas/admin.py` (config
+- [x] Simular a progressão sem esperar dias. Acrescentar ao `ferramentas/admin.py` (config
   separada) três comandos:
   - "avançar 1 dia de uso";
   - "afeto = X";
   - "forçar fase X".
 
   Assim se confere a chegada dos itens, as faixas e as fases no app de verdade.
-- [ ] Reler todas as falas novas em voz alta (regra 4.1: fala × cara × ação × ambiente).
-- [ ] Atualizar o `LEIA-ME.md` com uma frase vaga: "ele tem dias mais preguiçosos e dias mais
+- [x] Reler todas as falas novas em voz alta (regra 4.1: fala × cara × ação × ambiente).
+- [x] Atualizar o `LEIA-ME.md` com uma frase vaga: "ele tem dias mais preguiçosos e dias mais
   curiosos, e vai se acostumando com você". Não estragar a descoberta. Atualizar também o
   `docs/ARQUITETURA.md` com os 4 módulos novos.
-- [ ] `ideias.md`: marcar a ideia 8 como feita. Anotar o que ficou de fora.
-- [ ] `python -m pytest tests -q` verde.
+- [x] `ideias.md`: marcar a ideia 8 como feita. Anotar o que ficou de fora.
+- [x] `python -m pytest tests -q` verde.
 
 ---
+
+**Aplicado em 2026-12-13 (Tasks 2 a 6), ainda sem commit:** `vinculo.py`, `ritmo.py`,
+`progressao.py`, as falas `reencontro`, `voltou_almoco`, `reencontro_dias`, `item_chegou` e
+`apego`, a aba "Convívio" do `admin.py`. As caixinhas de commit ficam marcadas como feitas no
+código; os commits são do dono. Simulação de 2 h (sementes 1–3): anda/h 2,0 · 1,0 · 2,5 e
+cruza/h 0,5 · 0 · 0 (antes 3,0 · 1,5 · 4,5 e 0,5 · 0 · 0,5); os blocos de fase aparecem na
+tabela de 15 min. Decisões em `decisoes-repaginacao.md`.
 
 ## Pontos de atenção
 

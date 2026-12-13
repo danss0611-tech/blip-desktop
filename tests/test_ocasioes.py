@@ -313,10 +313,20 @@ def test_rotina_em_foco_espera_e_sai_na_pausa_uma_vez():
 def test_sinais_saem_mesmo_em_foco():
     """Volume no máximo, Caps Lock, troca rápida e cópias reagem ao que acabou de acontecer."""
     for chave in SINAIS:
+        if SINAIS[chave].so_na_pausa:
+            continue
         o = motor()
         o.sinal(0, chave)
         oc = o.tick(1, 15, QUA, em_foco=True)
         assert oc is not None and oc is SINAIS[chave].ocasiao, chave
+
+
+def test_sinal_so_na_pausa_espera_o_foco_acabar():
+    """O espreguiçar junto (ritmo.py) fica na fila em foco e sai na pausa."""
+    o = motor()
+    o.sinal(0, "muito_foco")
+    assert o.tick(1, 15, QUA, em_foco=True) is None
+    assert o.tick(2, 15, QUA, em_foco=False) is SINAIS["muito_foco"].ocasiao
 
 
 def test_programas_novos_pdf_email_e_edicao():

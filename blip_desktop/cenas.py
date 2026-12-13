@@ -1428,6 +1428,31 @@ def _comentar(ator, oc):
     yield segundos(0.6)
 
 
+REENCONTRO_FALA = 3                   # 1 em 3 reencontros tem fala
+
+
+@roteiro("reencontro")
+def _reencontro(ator, oc):
+    """A pessoa voltou de uma pausa longa: ele olha para o cursor com a cara do vínculo, sem
+    sair do lugar. Fala só às vezes."""
+    if ator.cursor is not None:
+        ator.olhar_ponto(*ator.cursor, 1.2)
+    ator.expressao(ator.vinculo.cara_reencontro)
+    yield segundos(0.8)
+    if ator.rng.randrange(REENCONTRO_FALA) == 0:
+        yield from _dizer_ate_o_fim(ator, oc.gatilho)
+    yield segundos(0.5)
+
+
+@roteiro("espreguicar_junto")
+def _espreguicar_junto(ator, oc):
+    """Depois de muito foco, na primeira pausa: ele espreguiça junto, sem fala e sem mandar
+    ninguém levantar. Conta como pausa feita junto (vínculo)."""
+    ator.vinculo.ganhar("pausa", ator.dia)
+    yield from CENAS[Evento.ESPREGUICAR](ator)
+    yield segundos(0.4)
+
+
 @roteiro("lupa")
 def _revisar_com_lupa(ator, oc):
     """Editor de texto na frente: ele "revisa" o que você escreve com a lupa."""

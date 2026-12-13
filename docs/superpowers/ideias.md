@@ -1,7 +1,7 @@
 # Ideias do Blip Desktop
 
 Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi descartado.
-(Atualizado em 2026-12-12, depois da semana 1.)
+(Atualizado em 2026-12-13: acabamento visual, giro no próprio eixo e primeira vez nova.)
 
 ## Feito
 
@@ -25,6 +25,10 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Falas sem voz de tutorial nem emoji (F5) e `{nome}` sem artigo (F6); teste contra xingar outro Blip | `falas_desktop.md`, `tests/test_falas_coerencia.py` |
 | Entradas e primeira vez: cada abertura chega de um jeito (4 normais de base, 16 especiais com hora, agitação e item, a caixa só em versão nova, 14+ dias fora e aniversário), nunca a mesma duas vezes seguidas; a primeira vez chega desligada na caixa, liga no clique e projeta logo, apresentação e configurações | `entradas.py`, `cenas_entrada.py`, `primeira_vez.py`, `janela_projecao.py`, `desenho_logo.py`; plano `2026-12-13-entradas-e-primeira-vez.md` |
 | Primeira impressão visual: contorno escuro, respiração irregular e LED quieto, balão escuro/claro pelo tema do Windows, caras que se distinguem a 48 px, sem vermelho de alarme nem arco-íris, sombra de contato, inventário a 8 pt | `corpo.py`, `animacao.py`, `rosto.py`, `balao.py`, `sinais_win.py`, `inventario.py`; decisões em `decisoes-repaginacao.md` |
+| Acabamento visual (V5, V6, V7, V10): um estilo só (chapéus sem degradê, adereços com o contorno do corpo), mãos maiores e claras que seguram no ponto de pega, pulo com antecipação, esticar e achatar, passo com contato; bola, lupa, fio do balão e vapor legíveis | `docs/estilo-visual.md`, `desenho_chapeus.py`, `desenho_aderecos.py` (`PEGA`), `animacao.py`; plano `2026-12-11-visual-acabamento.md` |
+| Giro no próprio eixo: pego pela antena pende para o lado dela, pela patinha fica de ponta-cabeça; solto assim gira, cai de lado ou de ponta-cabeça, fica tonto e levanta (um clique ajuda); o tropeção da chegada cai girando; chapéu e mão seguem o giro | `giro.py`, `pegada.py`, `Comportamento._giro_passo`, `cenas_entrada.py` |
+| Primeira vez nova: a caixa cai e joga ele desligado (visor apagado, antenas caídas), "Clique para ligar", o feixe abre o painel de luz (logo, duas telas, ajustes), o painel volta e ele acorda devagar; carregando com uma rodinha só; livro com a capa virada para a pessoa | `primeira_vez.py`, `janela_projecao.py`, `desenho_logo.py`, `rosto.py`, `desenho_aderecos.py` |
+| Continuidade (ideia 8, "Humor que dura"): fases de 10–20 min (curioso, preguiçoso, arrumado, brincalhão, leitor); vínculo (afeto salvo, cresce com os dias e o carinho, nunca pune; mexe no raio de atenção, na piscada lenta e na fase brincalhão); ritmo da pessoa (reencontro depois de pausa longa, volta do almoço, espreguiçar junto depois de 90 min de foco, fala de reencontro depois de dias fora); itens chegando com os dias de uso numa caixa na pausa (quem já usava ganha tudo); coroa 1/60; falas de reencontro, almoço, item novo e apego raro sempre desmentido | `fase.py`, `vinculo.py`, `ritmo.py`, `progressao.py`, aba "Convívio" do `admin.py`; plano `2026-12-11-continuidade.md` |
 
 ## Para depois (aprovadas ou quase)
 
@@ -70,20 +74,9 @@ Notado de passagem:
 - ~~**O `test_falas_coerencia` não pega xingamento a outro Blip**~~: feito (`CONTRA_OUTRO_BLIP`,
   nas falas com `{nome}` e nas `rede_*`).
 
-### Visual: o que fica para o acabamento (plano `2026-12-11-visual-acabamento.md`)
-A primeira impressão (`2026-12-11-visual-primeira-impressao.md`) está aplicada. O plano
-seguinte é o acabamento, itens V5, V6, V7 e V10 da análise:
-- **V5 — um estilo só**: chapéus em adesivo com degradê e contorno grosso, adereços em linha
-  fina, ele flat com o contorno novo; um guia de uma página (um peso de contorno, uma luz,
-  uma paleta-mãe) aplicado a tudo.
-- **V6 — mãos**: maiores, claras, encostando no objeto; aceno com arco e antecipação.
-- **V7 — pulo e passo**: antecipação, esticar na subida, achatar no pouso, passo com contato.
-- **V10 — adereços**: a bola parece placa de "proibido", a lupa some no escuro, o fio do balão
-  e o vapor somem no branco (redesenhar dentro do guia do V5).
-
-Notado ao aplicar a primeira impressão: o `Humor.ERRO` (agora "tonto") não é pedido por
-nenhuma reação, cena ou marca de fala; a cara existe e pode entrar onde ele fica zonzo de
-verdade (a troca de janela em rajada usa o `CONFUSO`).
+### Visual: o que sobrou
+O acabamento (V5, V6, V7, V10) foi feito (ver Feito). O `Humor.ERRO` ("tonto") agora é usado
+de verdade: na bolada, no giro (tombou, tonto) e na rodinha rápida demais.
 
 ### Chapéus e segredos: o roteiro
 - **Datas**: Carnaval (máscara com pluma), Páscoa (orelhas de coelho), Festa Junina (palha, junho
@@ -206,8 +199,8 @@ agrupadas pelos planos novos que a revisão propôs:
 - **E3 Álbum (M):** fotos só do desenho dele em momentos marcantes, nunca da tela.
 - **F5 Manias que nascem do uso (M):** contadores liberam jeitos novos sem aviso.
 
-(Feitos na semana 1: A1, A2 sem o "mais vezes no apegado", que espera o vínculo, A6, C1, C2 e
-C6. Ver Feito.)
+(Feitos na semana 1: A1, A2, A6, C1, C2 e C6; o "mais vezes no apegado" do A2 entrou com o
+vínculo. Ver Feito.)
 
 **Top 10 da revisão por vida/esforço:** ~~A1, A2, C1+C2+C6, A6~~, B1, A5, F2, C5, F4, B8.
 **Por marco:** semana 1 = A1, A2, A6, C1/C2/C6, B1, C4 + bola e livro entregues (este plano);
@@ -254,11 +247,23 @@ O plano `2026-12-13-entradas-e-primeira-vez.md` foi feito (ver "Feito"). Ficou p
 - **A caixa da primeira vez** jogar ele para fora girando (hoje cai em pé e desligado).
 - **Jogado pela cabeça** com muita força às vezes tomba também, em vez de sempre se endireitar.
 - **Cambalhota de alegria** como reação rara (com o orçamento de movimento).
-- **O balão e o inventário** seguirem a cabeça girada (hoje usam a cabeça em pé).
+- **O balão de fala e o inventário** seguirem a cabeça girada (chapéu e mão já seguem;
+  os dois ainda usam a cabeça em pé).
 
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.
-- **Primeira abertura do dia** com "quanto tempo faz" desde a última vez.
+- **Primeira abertura do dia** com "quanto tempo faz" desde a última vez. (Em parte: depois de
+  3 a 13 dias fora, a fala da entrada vira `reencontro_dias`, sem contar os dias.)
+
+### Continuidade: o que ficou de fora (plano `2026-12-11-continuidade.md`)
+- **Calmo como padrão nos primeiros dias (C3)** pode usar o vínculo: `reservado` = calmo.
+- **Testar com um `config.json` antigo de verdade** no app (ponto de atenção 3 do plano): a
+  migração foi testada só com memórias montadas no teste.
+- **A caixa do item novo não fica salva**: fechado o app sem abrir, ela cai de novo na próxima
+  pausa (sem fala nova seria melhor? hoje fala de novo ao pousar).
+- **`{dias}` real no `reencontro_dias`** (o plano deixava, vindo do código): ficou sem número.
+- **Energia** (a outra metade da ideia 8): só o afeto foi feito.
+- **Estado na rede (C5)**: o vínculo não vai para os outros Blips.
 
 ## Ideias da primeira rodada (ainda não pedidas)
 
@@ -266,8 +271,9 @@ O plano `2026-12-13-entradas-e-primeira-vez.md` foi feito (ver "Feito"). Ficou p
    bichinho do Blip que o segue.
 6. **Brinquedos que interagem**: a bola derruba o livro, o avião bate no balão.
 7. **Mini-jogos de 30 s**: pega-pega com o cursor, jogar a bola no cesto, "quente ou frio".
-8. **Humor que dura**: afeto e energia salvos na config (quem faz carinho todo dia ganha um Blip
-   mais carinhoso; quem ignora, um mais dramático).
+8. **Humor que dura** (feita, ver Feito: fases e vínculo; a energia ficou de fora): afeto salvo
+   na config (quem faz carinho todo dia ganha um Blip mais à vontade; quem ignora, um mais
+   independente, nunca triste).
 9. **Memória** (feita, ver Feito): ele lembra de quantas vezes foi arremessado, clicado, etc., e comenta.
 10. **Conquistas escondidas** que liberam cenas e itens raros (chapéus: primeiro lote feito).
 12. **Sons opcionais** (bipe por letra do balão, "boing" no quique), começando desligados.

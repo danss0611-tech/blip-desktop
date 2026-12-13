@@ -40,6 +40,11 @@ vinganças pequenas que nunca cumpre. Não é convencido: só não liga para a s
 opinião. Zoa o que você faz, nunca quem você é. Seco e curto, pausa, veredito no
 fim. Ele mora no PC: nada de bateria, bolso ou botão de aparelho.
 
+Continuidade (reencontro, almoço, item novo, apego): **sem cobrança**. Estranhar a volta
+pode; cobrar não (nada de "me abandonou", "esqueceu de mim", "fiquei sozinho", nem contar os
+dias fora). **Apego sempre desmentido no fim** ("Quando você desliga,| fica escuro aqui.| Só
+comentando."). O item que chegou não se explica: a descoberta é da pessoa.
+
 Fôlego (`blip_desktop/folego.py`): o que ele diz sem ninguém pedir (pensamento, sonho,
 comentário de cena, programa na frente, rotina, rede, `pista_*`...) só sai se a última fala
 foi há pelo menos 4 min (1¼ min em "Muito", 10 min em "Pouco"). O que a pessoa provoca
@@ -228,6 +233,11 @@ conta própria entra na lista `SOZINHO` de lá.
 | `rede_cafe` | outro Blip da rede está tomando café |
 | `pergunta_nome` | pergunta o seu nome (abre o balão de escrever logo depois) |
 | `nome_ok` | você disse o nome (`{nome}`) |
+| `reencontro` | a pessoa voltou depois de 15+ min sem tocar em nada (1 em 3 vezes; nas outras ele só olha). Parado no lugar, olhando para o cursor, com a cara do vínculo: `atento` no começo, `piscadela` depois, `feliz` quando já é apegado. Pode ter acabado de acordar de um cochilo curto (bocejou e esticou antes): não dizer que dormiu nem quanto tempo ela ficou fora |
+| `voltou_almoco` | a pessoa voltou entre 12h e 15h depois de 30+ min fora, uma vez por dia; cara `feliz`, parado. Ele imagina o almoço, nunca afirma o que ela comeu |
+| `reencontro_dias` | ao abrir depois de 3 a 13 dias sem abrir: a entrada acabou (no lugar da fala dela), parado no chão, cara do vínculo (`atento`, `piscadela` ou `feliz`), nada na mão. Sem contar dias, sem cobrar |
+| `item_chegou` | uma caixa com um item novo (`{item}`, o nome do item, ou "Correio" quando vêm os do correio juntos) acabou de cair do alto e pousar perto dele, fechada; cara `animado`. Não diz o que o item faz |
+| `apego` | só no vínculo apegado, 1 em 10 vezes no lugar do `papo` sozinho; cara de sempre, parado. Toda fala tem o desmentido no fim |
 
 Nas falas de rede e correio, `{nome}` vira o nome de quem mandou ou chegou (o nome que a
 pessoa escolheu, ou o nome do computador), `{nomes}` os nomes dos Blips na rede, `{quantos}`
@@ -7559,4 +7569,214 @@ Ninguém merece uma.|
 ```text
 Pra isso não existe receita.|
 Só um dia de sorte.
+```
+
+## reencontro
+
+```text
+Ah.|
+Voltou.
+```
+
+```text
+Olha quem apareceu.|
+Eu tava ocupado.|
+Mais ou menos.
+```
+
+```text
+Chegou na hora certa.|
+Pra quê, não sei.
+```
+
+```text
+Voltou.|
+Nem reparei.|
+Reparei.
+```
+
+```text
+Ah, você.|
+Pode continuar.|
+Eu fico aqui.
+```
+
+```text
+Achei que tinha ido|
+buscar café.|
+Sem o meu.
+```
+
+```text
+De volta.|
+Tudo em ordem por aqui.|
+Eu cuidei.
+```
+
+## voltou_almoco
+
+```text
+Almoçou?|
+Eu não.|
+Ninguém perguntou.
+```
+
+```text
+Aposto que comeu bem.|
+Eu comi um byte.
+```
+
+```text
+Volta do almoço.|
+A hora mais lenta do dia.|
+Força.
+```
+
+```text
+Deu tempo de almoçar?|
+Aqui foi tranquilo.|
+Tranquilo demais.
+```
+
+```text
+Ah, o almoço.|
+Trouxe sobremesa?|
+Imaginei.
+```
+
+```text
+De volta ao expediente.|
+Eu nunca saí.
+```
+
+```text
+Barriga cheia,|
+tarde comprida.|
+Boa sorte.
+```
+
+## reencontro_dias
+
+```text
+Ah.|
+Você existe ainda.|
+Tava ótimo sem você.|
+Mentira.
+```
+
+```text
+Olha só.|
+Lembrou o caminho.
+```
+
+```text
+Tirei uma folga também.|
+Coincidência.
+```
+
+```text
+Tudo do jeito que você deixou.|
+Quase tudo.
+```
+
+```text
+Voltou.|
+Eu tava aqui.|
+Obviamente.
+```
+
+```text
+Achei que tinha|
+trocado de PC.|
+Não trocou, né?
+```
+
+```text
+Férias?|
+Não precisa contar.|
+Eu imagino.
+```
+
+## item_chegou
+
+```text
+Opa.|
+{item}.|
+Finalmente.
+```
+
+```text
+Encomenda.|
+{item}, pelo jeito.|
+Pra mim, claro.
+```
+
+```text
+{item}?|
+Pra mim?|
+Quer dizer, pra nós.
+```
+
+```text
+Entrega.|
+{item}.|
+Eu que pedi.
+```
+
+```text
+Chegou coisa.|
+{item}.|
+Abre quando quiser.
+```
+
+```text
+Caiu do céu.|
+{item}.|
+Eu mereço.
+```
+
+## apego
+
+```text
+Quando você desliga,|
+fica escuro aqui.|
+Só comentando.
+```
+
+```text
+Você é um humano razoável.|
+Para um humano.|
+Esquece que eu disse.
+```
+
+```text
+Gosto quando você|
+fica por aqui.|
+Pelo calor do PC.
+```
+
+```text
+Se trocar de PC,|
+me leva.|
+Pelas minhas coisas, claro.
+```
+
+```text
+Até que a gente|
+se acostumou.|
+Você comigo, digo.
+```
+
+```text
+Hoje tá bom aqui.|
+Um pouco por sua causa.|
+Pouquinho.| Nada.
+```
+
+### RARA
+
+```text
+Obrigado por me deixar|
+morar aqui.|
+Não repete isso pra ninguém.
 ```

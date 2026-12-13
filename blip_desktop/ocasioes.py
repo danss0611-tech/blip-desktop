@@ -12,7 +12,8 @@ Três fontes, uma fila só (Python puro, sem Qt nem Win32):
 `tick` só é chamado com o Blip livre; devolve a `Ocasiao` a encenar. Com a pessoa em foco
 (tecla ou mouse há pouco, `movimento.em_foco`) programa e rotina esperam a pausa; os sinais
 não, porque reagem a algo que acabou de acontecer (a cena está em
-`cenas.py`, roteiro por nome). Só lê sinais; nunca guarda o que você digita, copia ou abre:
+`cenas.py`, roteiro por nome). O ritmo da pessoa (`ritmo.py`) entra como sinal também:
+reencontro, volta do almoço e o espreguiçar depois de muito foco (este, só na pausa). Só lê sinais; nunca guarda o que você digita, copia ou abre:
 do programa só entra a categoria; do que é copiado, só quantas vezes.
 """
 from __future__ import annotations
@@ -98,6 +99,8 @@ def categoria_app(exe: str, classe: str = "") -> str | None:
 class Sinal:
     ocasiao: Ocasiao
     espera_s: float            # folga entre duas reações ao mesmo sinal
+    validade_s: float = 30.0   # espera o Blip ficar livre até isso
+    so_na_pausa: bool = False  # em foco espera a pausa (o espreguiçar junto)
 
 
 SINAIS: dict[str, Sinal] = {
@@ -106,6 +109,10 @@ SINAIS: dict[str, Sinal] = {
     "caps": Sinal(Ocasiao("caps", "caps_lock", cara="surpreso"), 1200.0),
     "copiou": Sinal(Ocasiao("copiou", "copiou_muito", cara="piscadela"), 1200.0),
     "spotify": Sinal(Ocasiao("spotify", "spotify", cara="pensando"), 2400.0),
+    # ritmo da pessoa (ritmo.py): no momento em que ela volta, ou na pausa depois de muito foco
+    "voltou_pausa": Sinal(Ocasiao("voltou_pausa", "reencontro", "reencontro"), 0.0, 60.0),
+    "voltou_almoco": Sinal(Ocasiao("voltou_almoco", "voltou_almoco", cara="feliz"), 0.0, 60.0),
+    "muito_foco": Sinal(Ocasiao("muito_foco", "", "espreguicar_junto"), 0.0, 60.0, True),
 }
 VALIDADE_SINAL_S = 30.0
 VOLUME_MAX, VOLUME_ANTES = 0.98, 0.9      # sobe a ≥ 98 % vindo de < 90 %
@@ -155,6 +162,7 @@ class _Pendente:
     ate: float
     tipo: str                  # "sinal" | "app"
     categoria: str | None = None
+    pausa: bool = False        # sinal que só sai na pausa
 
 
 class Ocasioes:
@@ -223,7 +231,7 @@ class Ocasioes:
             return
         if any(p.ocasiao is s.ocasiao for p in self._fila):
             return
-        self._fila.append(_Pendente(s.ocasiao, agora + VALIDADE_SINAL_S, "sinal"))
+        self._fila.append(_Pendente(s.ocasiao, agora + s.validade_s, "sinal", pausa=s.so_na_pausa))
 
     def volume(self, agora: float, nivel: float | None) -> None:
         """Volume mestre (0..1) lido pelo app. Só conta a subida até o máximo."""
@@ -277,7 +285,7 @@ class Ocasioes:
         if agora - self._ult < ENTRE_OCASIOES_S:
             return None
         for p in self._fila:
-            if p.tipo == "sinal":
+            if p.tipo == "sinal" and not (em_foco and p.pausa):
                 self._fila.remove(p)
                 self._ult_sinal[p.ocasiao.chave] = agora
                 return self._disparou(agora, p.ocasiao)

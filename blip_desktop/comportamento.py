@@ -17,9 +17,12 @@ from . import correio
 from . import segredos as _segredos
 from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
+from .vinculo import Vinculo
+from .ritmo import Ritmo, reencontro_dias as _reencontro_dias
+from .progressao import Progressao
 from .atividade import Atividade
 from .recolhimento import Recolhimento
-from .fase import AFETO_NEUTRO, Fase
+from .fase import Fase
 from .piscada import PiscadaLenta
 from .primeira_vez import LIGANDO_S, PrimeiraVez
 
@@ -111,6 +114,7 @@ MARCO_GAP_S = 600.0         # entre dois comentários de marco ("décima vez que
 SONOLENTO_S, DORMINDO_S = 90.0, 180.0
 SONHO_S, ACORDAR_S = 120.0, 2.0
 # fala sozinho
+APEGO_CHANCE = 0.1           # no apegado, 1 em 10 papos sozinho vira apego
 INTERVALO_FALA = {"pouco": 1800.0, "normal": 600.0, "muito": 240.0}   # papo sozinho (fora o fôlego)
 RECUO_MAX = 4
 NOITE_CHANCE = 0.4      # de noite, essa parte das falas espontâneas é do banco `noite`
@@ -132,7 +136,7 @@ PAPEL_PULO_DESDOBRA = 260.0  # × k: o aviãozinho desdobrado vira papel com um 
 REDE_PAPO_CHANCE = 0.2      # com outros Blips na rede, essa parte das falas sozinho é sobre eles
 FALA_PENDENTE_S = 60.0      # uma fala de rede espera o Blip ficar livre por até isso
 PERGUNTA_NOME_S = 45.0      # depois de chegar, pergunta o nome (se ainda não sabe)
-_VARIAVEL = re.compile(r"\{(nome|nomes|quantos|eu)\}")
+_VARIAVEL = re.compile(r"\{(nome|nomes|quantos|eu|item)\}")
 
 
 @dataclass
@@ -206,6 +210,8 @@ class Comportamento:
         self.atividade = Atividade()                # teclado: não dorme com você digitando
         self.piscada = PiscadaLenta(self._rng)      # cursor parado perto: às vezes pisca devagar
         self.fase = Fase(self._rng)                 # blocos de 10–20 min com um jeito (puxa o sorteio)
+        self.ritmo = Ritmo()                        # repara na volta da pessoa e no foco longo
+        self.reencontro_dias = False                # abriu depois de dias fora: fala no fim da entrada
         self.brincadeiras = Brincadeiras()          # cócegas, rodinha e pontos secretos
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
@@ -213,6 +219,8 @@ class Comportamento:
         self._buscar_alvo: int | None = None
         self.guarda_roupa = GuardaRoupa(self._rng)    # qual cena de chapéu vem e com que chapéu
         self.memoria = Memoria()                      # contadores (o app troca pela da config)
+        self._vinculo = Vinculo(self.memoria)         # afeto salvo na memória (segue a troca dela)
+        self._progressao = Progressao(self.memoria)   # os itens chegam com os dias de uso
         self._agora = AGORA_PADRAO                    # data e hora local (o app informa a cada quadro)
         self._agora_definido = False
         self._segredos_em = SEGREDOS_PRIMEIRO_S
@@ -744,7 +752,8 @@ class Comportamento:
     def itens_menu(self) -> list[tuple[str, str]]:
         """(nome, rótulo) do carrossel do inventário: os adereços e, se já tem algum
         acessório, o cabide no fim (ele abre a arara com os acessórios)."""
-        itens = [(nome, rotulo_item(nome)) for nome in FABRICAS]
+        liberados = self.progressao.liberados()
+        itens = [(nome, rotulo_item(nome)) for nome in FABRICAS if nome in liberados]
         if self.itens_acessorios():
             itens.append((_arara.CABIDE, texto("inventario.acessorios")))
         return itens
@@ -764,7 +773,8 @@ class Comportamento:
                     or nome in self.nomes_fora()):
                 return None
             obj = Chapeu(gx, gy, self._u(), self.k, id_chapeu)
-        elif nome not in NOMES_MENU or nome in self.nomes_fora():
+        elif (nome not in NOMES_MENU or nome in self.nomes_fora()
+              or nome not in self.progressao.liberados()):
             return None
         else:
             obj = FABRICAS[nome][1](gx, gy, self._u(), self.k, self.area)
@@ -1042,8 +1052,65 @@ class Comportamento:
             if tipo == "chapeu":
                 self.colecao.ganhar(id)
 
+    @property
+    def vinculo(self) -> Vinculo:
+        """O vínculo da memória em uso (o app troca a `Memoria` pela da config)."""
+        if self._vinculo.memoria is not self.memoria:
+            self._vinculo = Vinculo(self.memoria)
+        return self._vinculo
+
+    @property
+    def progressao(self) -> Progressao:
+        """A progressão da memória em uso (como o `vinculo`)."""
+        if self._progressao.memoria is not self.memoria:
+            self._progressao = Progressao(self.memoria)
+        return self._progressao
+
+    def _progressao_passo(self) -> bool:
+        """Na pausa: o grupo de itens que já pode chegar cai do alto numa caixa (gasta o
+        `cruza`). Uma por vez; fechada, ela espera sem pressa e sem lembrete."""
+        grupo = self.progressao.pendente()
+        if grupo is None or any(getattr(s.obj, "brinde", False) for s in self._soltos.values()):
+            return False
+        orc = self.diretor.orcamento
+        if not orc.pode("cruza", self._t, self.agitacao, self.economia):
+            return False
+        a, u, k = self.area, self._u(), self.k
+        caixa = CaixaPapelao(_postagem.chegada_x(a, self._rng), a[1] + 4 * u, u, k)
+        caixa.trazer(grupo)
+        caixa.vy = 200 * k
+        self._soltos[self.soltar(caixa)].fica = True
+        orc.gastar("cruza", self._t)
+        return True
+
+    def _brinde_pousou(self, caixa: CaixaPapelao) -> None:
+        novos = caixa.novos
+        rotulo = rotulo_item(novos[0]) if len(novos) == 1 else texto("progressao.correio")
+        self._reagir(Humor.ANIMADO, 1.2)
+        self.olhar_ponto(caixa.x, caixa.y, 1.0)
+        self.dizer("item_chegou", item=rotulo)
+
+    def _abriu_brinde(self, caixa: CaixaPapelao) -> None:
+        """A caixa de item novo abriu: os itens pulam para fora (do inventário) e passam a
+        aparecer nele."""
+        novos = caixa.tirar_novos()
+        self.progressao.entregar(novos)
+        u, k = self._u(), self.k
+        for i, nome in enumerate(novos):
+            obj = FABRICAS[nome][1](caixa.x, caixa.y - caixa.meia_h, u, k, self.area)
+            if hasattr(obj, "cor"):
+                obj.cor = self._rng.randrange(N_CORES)
+            if hasattr(obj, "estampa"):
+                obj.estampa = self._rng.randrange(N_ESTAMPAS)
+            obj.vx, obj.vy = _postagem.pulo_para_fora(i, len(novos), k)
+            ns = self._soltos[self.soltar(obj)]
+            ns.do_menu = True
+            ns.sem_carta_ate = self._t + 1.5         # o pulinho para fora não cai de volta
+
     def _memoria_passo(self) -> None:
         """A cada quadro: o dia de convivência, o sono em curso e a checagem dos segredos."""
+        self.progressao.abrir(self.dia)               # antes do abrir_dia: quem já usava?
+        self.vinculo.abrir_dia(self.dia)
         self.memoria.abrir_dia(self.dia)
         if self._sono == "dormindo":
             if self._dormiu_em is None:
@@ -1109,6 +1176,7 @@ class Comportamento:
         self._reacao_humor, self._reacao_ate = None, 0.0
         self.usos.entregar(ident)
         if self.diretora.iniciar(_usos.ENTREGA[self._soltos[ident].obj.nome], self):
+            self.vinculo.ganhar("item", self.dia)
             return True
         self.usos.esquecer()
         return False
@@ -1361,6 +1429,10 @@ class Comportamento:
                 s.sumindo = True
             elif tipo == "espalhar":
                 self._espalhar(s.obj)
+            elif tipo == "novos":
+                self._abriu_brinde(s.obj)
+            elif tipo == "pousou" and getattr(s.obj, "brinde", False):
+                self._brinde_pousou(s.obj)
             elif tipo == "pousou":
                 g = ("presente_chegou" if aviso[1:] == ("presente",)
                      else "caixa_chegou" if isinstance(s.obj, CaixaPapelao) else "carta_chegou")
@@ -2057,10 +2129,12 @@ class Comportamento:
         self.mundo.sumir(1.0, "baixo", ja=True)
         self._chegada = "esperando"
 
-    def abrir(self, entrada: str) -> None:
+    def abrir(self, entrada: str, dias_fora: int = 0) -> None:
         """Abertura do app com a entrada que o `Entradas` escolheu (entradas.py): a cena dela
         (cenas_entrada.py) roda e o diretor espera ela acabar; `aparecer` é só aparecer, e a
-        caixa continua a da ocasião (versão nova)."""
+        caixa continua a da ocasião (versão nova). Depois de alguns dias fora, a fala da
+        entrada vira a de reencontro (ritmo.py)."""
+        self.reencontro_dias = _reencontro_dias(dias_fora) and not entrada.startswith("caixa")
         if entrada.startswith("caixa"):
             self.abrir_caixa()
             self._fala_caixa = _cenas_entrada.FALA_DA_CAIXA.get(entrada)
@@ -2076,6 +2150,7 @@ class Comportamento:
         self._chegada = None if ev is None else "entrada"
         if ev is None or not self.diretora.iniciar(ev, self):
             self._chegada = None
+            self.reencontro_dias = False             # só aparecer (quieto): sem fala
             self.mundo.colocar(self.area[0] + self.area[2] / 2)
             self.mundo.sumir(0.0, ja=True)
 
@@ -2348,6 +2423,7 @@ class Comportamento:
 
     def _carinho(self) -> None:
         self._contar("carinhos")
+        self.vinculo.ganhar("carinho", self.dia)
         self._reagir(Humor.FELIZ, CARINHO_DURA)
         self._corar_ate = self._t + CARINHO_DURA
         self.animador.corar = True
@@ -2407,7 +2483,7 @@ class Comportamento:
         ox, oy = self._olhos()
         dx, dy = mouse[0] - ox, mouse[1] - oy
         d = math.hypot(dx, dy)
-        if d < RAIO_ATENTO * k:
+        if d < RAIO_ATENTO * k * self.vinculo.raio_atento:
             self._atento_ate = t + FOLGA_ATENTO
         if (self._dist_ant is not None and self._dist_ant >= RAIO_SUSTO * k > d
                 and self._vel_cursor > VEL_SUSTO * k and t >= self._susto_pode):
@@ -2474,6 +2550,9 @@ class Comportamento:
             g = "rede_papo_um" if len(self.pares_rede) == 1 else "rede_papo"
             if self.banco.tem(g):
                 return g
+        if (self.vinculo.faixa == "apegado" and self._rng.random() < APEGO_CHANCE
+                and self.banco.tem("apego")):
+            return "apego"                        # raro, só no apegado: sempre desmentido
         return "papo"
 
     def _espontanea_passo(self, dt: float) -> None:
@@ -2566,6 +2645,10 @@ class Comportamento:
                 anuncio = self.versao.pegar_anuncio()  # versão nova sem a caixa (a última foi caixa)
                 if anuncio is not None:
                     self.dizer(anuncio)
+                elif self.reencontro_dias:
+                    self.expressao(self.vinculo.cara_reencontro)
+                    self.dizer("reencontro_dias")
+                self.reencontro_dias = False
             return
         if self._chegada in (None, "caixa", "esperando", "primeira", "primeira_cena"):
             return
@@ -2630,6 +2713,9 @@ class Comportamento:
         mexeu = self._ler_mouse(dt, mouse)
         self.atividade.passo(dt)
         self._botao_passo()
+        for aviso in self.ritmo.passo(self._t, min(self._parado, self.atividade.ocioso), hora,
+                                      self.dia, self._sono == "dormindo", self.pausa):
+            self.ocasioes.sinal(self._t, aviso)                 # reencontro, almoço, foco longo
         self._sono_passo(mexeu or self.atividade.consumir_entrada())
         self._memoria_passo()
         self._recolhimento_passo(dt)
@@ -2641,9 +2727,10 @@ class Comportamento:
                                      self._pode_brincar())
         if self.piscada.passo(dt, self._t, mouse is not None and self._t < self._atento_ate and self._parado > 0,
                               self._sono == "acordado" and self.diretora.ativa is None
-                              and not self.locutor.ativo and self._botao is None):
+                              and not self.locutor.ativo and self._botao is None,
+                              self.vinculo.piscada_lenta):
             self.animador.piscar_devagar()
-        self.fase.passo(self._t, hora, AFETO_NEUTRO)   # o afeto vem do vínculo (Task 2)
+        self.fase.passo(self._t, hora, self.vinculo.afeto)
         if not self._tela_cheia:
             self._espontanea_passo(dt)
         self._janela_passo()
@@ -2661,7 +2748,7 @@ class Comportamento:
         elif self.pausa and self._recolher_passo():
             pass
         elif self.livre and self.pausa and (self._chapeu_novo_passo() or self._troca_do_dia_passo()
-                                            or self._marco_passo()):
+                                            or self._marco_passo() or self._progressao_passo()):
             pass
         elif self.livre:
             oc = self.ocasioes.tick(self._t, hora, dia, self.agitacao,   # programa e rotina: na pausa

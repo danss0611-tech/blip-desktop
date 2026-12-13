@@ -62,6 +62,10 @@ def _todas_ocasioes():
     return [*APPS.values(), *(s.ocasiao for s in SINAIS.values()), *(f.ocasiao for f in ROTINA)]
 
 
+# mudas de propósito (ritmo.py): o reencontro fala só 1 em 3; o espreguiçar junto, nunca
+CALADAS = {"voltou_pausa", "muito_foco"}
+
+
 @pytest.mark.parametrize("oc", _todas_ocasioes(), ids=lambda o: o.chave)
 def test_cada_ocasiao_termina_e_fala(falas, oc):
     c = ator(falas)
@@ -74,7 +78,7 @@ def test_cada_ocasiao_termina_e_fala(falas, oc):
             fala = c.ultima_fala
         if c.diretora.ativa is None:
             break
-    assert fala is not None, "a ocasião tem que falar"
+    assert fala is not None or oc.chave in CALADAS, "a ocasião tem que falar"
     assert c.diretora.ativa is None
     rodar(c, 2.5)
     assert c.livre and c._mao is None

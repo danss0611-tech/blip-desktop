@@ -5,7 +5,10 @@ from __future__ import annotations
 
 CONTADORES = ("arremessos", "cutucadas", "carinhos", "manobras", "dias", "cartas",
               "sono_seguido_s", "dias_sono_longo")
-DIAS_MARCADOS = ("ultimo_dia", "ultimo_dia_sono_longo", "dia_sorteio_coroa", "dia_cena_data")
+DIAS_MARCADOS = ("ultimo_dia", "ultimo_dia_sono_longo", "dia_sorteio_coroa", "dia_cena_data",
+                 "afeto_dia", "dia_ultimo_uso")
+VINCULO = ("afeto", "afeto_hoje", "afeto_carinho", "afeto_item", "afeto_pausa")   # vinculo.py
+PROGRESSAO = ("progressao_dia", "progressao_migrada")                              # progressao.py
 MARCOS: dict[str, tuple[int, ...]] = {
     "arremessos": (10, 50, 100, 500),
     "dias": (7, 30, 100, 365),
@@ -21,7 +24,7 @@ def _inteiro_valido(v) -> bool:
 
 class Memoria:
     def __init__(self, dados: dict | None = None):
-        permitidas = set(CONTADORES) | set(DIAS_MARCADOS) | {f"marco:{c}" for c in MARCOS}
+        permitidas = set(CONTADORES) | set(DIAS_MARCADOS) | set(VINCULO) | set(PROGRESSAO) | {f"marco:{c}" for c in MARCOS}
         self._d: dict[str, int] = {}
         if isinstance(dados, dict):
             for k, v in dados.items():
@@ -31,6 +34,15 @@ class Memoria:
 
     def valor(self, nome: str) -> int:
         return self._d.get(nome, 0)
+
+    def possui(self, nome: str) -> bool:
+        return nome in self._d
+
+    def definir(self, nome: str, v: int) -> None:
+        """Põe um valor numa chave conhecida (inteiro >= 0); o resto é ignorado."""
+        if nome in VINCULO or nome in PROGRESSAO or nome in DIAS_MARCADOS:
+            if _inteiro_valido(v):
+                self._por(nome, v)
 
     def _por(self, nome: str, v: int) -> None:
         if self._d.get(nome) != v:

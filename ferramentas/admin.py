@@ -26,6 +26,7 @@ from blip_desktop import chapeus as _chapeus  # noqa: E402
 from blip_desktop import config as config_mod  # noqa: E402
 from blip_desktop import entradas as _entradas  # noqa: E402
 from blip_desktop.datas import DATAS  # noqa: E402
+from blip_desktop.fase import FASES  # noqa: E402
 from blip_desktop.diretor import Evento  # noqa: E402
 from blip_desktop.rosto import Humor  # noqa: E402
 from blip_desktop.segredos import DIAS_TOUCA  # noqa: E402
@@ -89,6 +90,7 @@ class Painel(QWidget):
         abas.addTab(self._aba_humor(), "Caras")
         abas.addTab(self._aba_falas(), "Falas")
         abas.addTab(self._aba_memoria(), "Memória")
+        abas.addTab(self._aba_convivio(), "Convívio")
         abas.addTab(self._aba_extras(), "Extras")
         lay.addWidget(abas, 1)
         self.aviso = QLabel()
@@ -119,6 +121,9 @@ class Painel(QWidget):
             f"dono: {col.dono or '—'}\n"
             f"ganhos: {', '.join(col.chapeus) or '—'}\n"
             f"pendentes: {', '.join(col.pendentes) or '—'}\n"
+            f"fase: {c.fase.nome}   afeto: {c.vinculo.afeto} ({c.vinculo.faixa})   "
+            f"dias de uso: {c.memoria.valor('dias')}\n"
+            f"item pendente: {', '.join(c.progressao.pendente() or ()) or '—'}\n"
             f"data: {data}")
         if self._aba_mem_visivel():
             self._preencher_memoria()
@@ -304,6 +309,57 @@ class Painel(QWidget):
         m = self.comp.memoria
         m._por(nome, self.mem_valor.value())
         m.mudou = True
+
+    # ---------------------------------------------------------- convívio (plano de continuidade)
+    def _aba_convivio(self) -> QWidget:
+        """Fases, vínculo, ritmo e progressão sem esperar dias."""
+        w = QWidget()
+        lay = QVBoxLayout(w)
+        c = self.comp
+        h = QHBoxLayout()
+        self.afeto = QSpinBox()
+        self.afeto.setRange(0, 100)
+        self.afeto.setValue(c.vinculo.afeto)
+        h.addWidget(QLabel("<b>Afeto</b>"))
+        h.addWidget(self.afeto)
+        h.addWidget(_botao("Usar", lambda: c.memoria.definir("afeto", self.afeto.value())))
+        lay.addLayout(h)
+        h = QHBoxLayout()
+        self.fase = QComboBox()
+        self.fase.addItems(list(FASES))
+        h.addWidget(QLabel("<b>Fase</b>"))
+        h.addWidget(self.fase, 1)
+        h.addWidget(_botao("Forçar fase", lambda: c.fase.forcar(self.fase.currentText(), c._t)))
+        lay.addLayout(h)
+        lay.addWidget(_grade([
+            _botao("Avançar 1 dia de uso", self.avancar_dia),
+            _botao("Começar como novo", self.progressao_nova),
+            _botao("Liberar todos os itens", lambda: c.memoria.definir("progressao_dia", 10)),
+            _botao("Voltou da pausa", lambda: c.ocasioes.sinal(c._t, "voltou_pausa")),
+            _botao("Voltou do almoço", lambda: c.ocasioes.sinal(c._t, "voltou_almoco")),
+            _botao("Muito foco (na pausa)", lambda: c.ocasioes.sinal(c._t, "muito_foco")),
+            _botao("Abrir depois de 4 dias", self.abrir_dias_fora),
+            _botao("Fala de apego", lambda: c.dizer("apego")),
+        ], 2))
+        lay.addWidget(QLabel("O item novo chega numa caixa na próxima pausa (mouse e teclado "
+                             "parados por 15 s)."))
+        lay.addStretch(1)
+        return w
+
+    def avancar_dia(self) -> None:
+        """Um dia de uso a mais: a data fingida vai para o dia seguinte (o próximo quadro conta)."""
+        fingir_data(_Relogio.now().date() + timedelta(days=1))
+
+    def progressao_nova(self) -> None:
+        """Como quem acabou de instalar: só os três primeiros itens, no dia 1 de uso."""
+        m = self.comp.memoria
+        m.definir("progressao_migrada", 1)
+        m.definir("progressao_dia", 1)
+        m._por("dias", 1)
+
+    def abrir_dias_fora(self) -> None:
+        self.comp.esperar_abertura()
+        self.comp.abrir("subir", 4)
 
     # ---------------------------------------------------------- extras
     def _aba_extras(self) -> QWidget:

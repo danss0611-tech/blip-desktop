@@ -1496,7 +1496,8 @@ class CaixaPapelao(_Assenta):
     não abre nem aceita nada; o primeiro clique rasga o papel, o seguinte abre.
     Botão direito: balão com os Blips da rede para mandar. Mandada, fecha com fita, sobe e
     some. A que chegou de outro Blip (`de`) cai do alto e espera; aberta, o que tem pula para
-    fora e ela some."""
+    fora e ela some. A de item novo (`novos`, progressao.py) faz o mesmo, sem rede: não vai
+    para ninguém nem aceita nada; aberta, avisa `novos` e o `Comportamento` solta os itens."""
     nome = "caixa"
     surpreende = False
     menu = "destinos"
@@ -1520,17 +1521,28 @@ class CaixaPapelao(_Assenta):
         self.embrulho: int | None = None     # estampa do papel de presente (None: sem embrulho)
         self.rasgado: int | None = None      # estampa do papel que está rasgando
         self.rasgo = 1.0                     # 0..1: o papel rasgando (1 = nada acontecendo)
+        self.novos: tuple[str, ...] = ()     # itens novos da progressão (os nomes do inventário)
+        self.brinde = False                  # é a caixa de item novo
+
+    def trazer(self, novos: tuple[str, ...]) -> None:
+        """Vira a caixa de item novo: fechada, sem menu de rede, avisa no pouso e na abertura."""
+        self.novos, self.brinde = tuple(novos), True
+        self.menu = ""
+
+    @property
+    def _chegou(self) -> bool:
+        return bool(self.de) or self.brinde
 
     @property
     def parada(self) -> bool:
         animando = abs(self.abre - (1.0 if self.aberta else 0.0)) > 1e-6 or self._balanco >= 0.01
-        sumindo = bool(self.de) and self.aberta and not self.conteudo and not self._foi
+        sumindo = self._chegou and self.aberta and not self.conteudo and not self.novos and not self._foi
         return (not self.enviando and not animando and not sumindo and self.rasgo >= 1.0
                 and super().parada)
 
     @property
     def guarda_algo(self) -> bool:
-        return bool(self.conteudo) or self.embrulho is not None
+        return bool(self.conteudo) or bool(self.novos) or self.embrulho is not None
 
     def embrulhar(self, estampa: int) -> bool:
         """Vira presente (só fechada, parada nas abas e sem estar indo embora)."""
@@ -1557,7 +1569,9 @@ class CaixaPapelao(_Assenta):
         if self.no_chao:
             self.vy = -CARTA_PULINHO * self.k
             self.no_chao = False
-        if self.aberta and self.de and self.conteudo:
+        if self.aberta and self.novos:
+            self.avisar("novos")
+        elif self.aberta and self.de and self.conteudo:
             self.avisar("espalhar")
         else:
             self.avisar("fala", "caixa_abriu" if self.aberta else "caixa_fechou", 0.4)
@@ -1570,8 +1584,12 @@ class CaixaPapelao(_Assenta):
         else:
             self.alternar()
 
+    def tirar_novos(self) -> tuple[str, ...]:
+        novos, self.novos = self.novos, ()
+        return novos
+
     def por(self, item: dict) -> bool:
-        if self.embrulho is not None or not self.aberta or self.enviando or len(self.conteudo) >= MAX_NA_CARTA:
+        if self.brinde or self.embrulho is not None or not self.aberta or self.enviando or len(self.conteudo) >= MAX_NA_CARTA:
             return False
         self.conteudo.append(dict(item))
         return True
@@ -1593,7 +1611,7 @@ class CaixaPapelao(_Assenta):
 
     def _pousou(self) -> None:
         self._balanco = 0.6
-        if self.de and not self._avisou_pouso:
+        if self._chegou and not self._avisou_pouso:
             self._avisou_pouso = True
             self.avisar(*(("pousou", "presente") if self.embrulho is not None else ("pousou",)))
 
@@ -1602,7 +1620,8 @@ class CaixaPapelao(_Assenta):
         if self._vazia_s > CAIXINHA_SOME_S:
             alfa = min(alfa, max(0.0, 1.0 - (self._vazia_s - CAIXINHA_SOME_S) / 0.5))
         return {"abre": self.abre, "balanco": self._balanco, "de": self.de, "sumindo": alfa,
-                "dentro": [i.get("tipo", "") for i in self.conteudo[:3]], "cheia": bool(self.conteudo),
+                "dentro": ([i.get("tipo", "") for i in self.conteudo[:3]] or list(self.novos[:3])),
+                "cheia": bool(self.conteudo) or bool(self.novos),
                 "inclina": self.angulo, "embrulho": self.embrulho, "rasgo": self.rasgo,
                 "rasgado": self.rasgado}
 
@@ -1624,7 +1643,7 @@ class CaixaPapelao(_Assenta):
                 self._foi = True
                 self.avisar("acabou")
             return
-        if self.de and self.aberta and not self.conteudo:
+        if self._chegou and self.aberta and not self.conteudo and not self.novos:
             self._vazia_s += dt
             if self._vazia_s > CAIXINHA_SOME_S + 0.5 and not self._foi:
                 self._foi = True

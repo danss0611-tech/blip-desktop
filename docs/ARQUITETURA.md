@@ -27,7 +27,15 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   (curioso, preguiçoso, arrumado, brincalhão, leitor; blocos de 10–20 min, sorteio próprio que
   não gasta o rng das cenas): um `vies` no `Contexto` do diretor multiplica o peso do que pode
   sair, sem soltar o que está barrado nem mexer em cota, foco ou orçamento. A ocasião vence a
-  fase, e a fase não aparece (sem fala, sem aviso).
+  fase, e a fase não aparece (sem fala, sem aviso). `vinculo.py` guarda o afeto (0–100) na
+  `Memoria`: cresce com os dias de uso e o carinho (teto de +4 por dia), só cai devagar por
+  ausência (piso 20) e, pela faixa (reservado, conhecido, apegado), mexe no raio de atenção ao
+  cursor, na piscada lenta e no peso da fase brincalhão. O número nunca aparece. `ritmo.py`
+  repara na pessoa (volta de pausa longa, do almoço, 90 min de foco) e vira sinal nas
+  `ocasioes` (o espreguiçar junto só sai na pausa); depois de dias fora, a fala da entrada vira
+  a de reencontro. `progressao.py` libera os itens do inventário pelos dias de uso (quem já
+  usava ganha tudo); o grupo novo cai numa `CaixaPapelao` com `novos` na pausa, e aberta solta
+  os itens.
 - **A chegada de cada abertura**: `entradas.py` (puro) sorteia a entrada do dia (normais de
   base, especiais de vez em quando, a caixa só em ocasião: versão nova, 14+ dias fora,
   aniversário), com o histórico no `config.json` e as regras do "Como não ficar chato" (nunca a

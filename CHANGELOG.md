@@ -48,6 +48,13 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   ponta-cabeça, fica tonto um pouco e levanta (um clique ajuda). Pela cabeça continua firme.
   O tropeção da chegada também cai girando.
 - **O livro que ele lê mostra a capa** para você; as páginas ficam viradas para ele.
+- **Ele se acostuma com você** devagar, com os dias de uso e o carinho: no começo é mais na
+  dele; com o tempo repara no cursor de mais longe e fica mais à vontade. Faltar uns dias não
+  apaga nada.
+- **Ele repara em você**: quando você volta de uma pausa longa ou do almoço, ele olha (às
+  vezes comenta); depois de muito tempo concentrado, espreguiça junto na sua pausa.
+- **As coisas dele chegam aos poucos**: quem começa agora tem bola, livro e avião; o resto chega
+  numa caixa com os dias de uso. Quem já usava continua com tudo.
 - **Mais vida no lugar** enquanto você trabalha: pensa, suspira, se embala, ajeita o chapéu e
   lustra o visor, sem sair do lugar e sem falar. Com o cursor parado perto, às vezes pisca
   devagar.

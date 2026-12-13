@@ -23,16 +23,17 @@ class PiscadaLenta:
         self._perto_s = 0.0
         self._pode = 0.0
 
-    def passo(self, dt: float, agora: float, perto_parado: bool, livre: bool) -> bool:
+    def passo(self, dt: float, agora: float, perto_parado: bool, livre: bool,
+              vezes: float = 1.0) -> bool:
         """`perto_parado`: o cursor está perto e não mexeu; `livre`: acordado, sem cena, sem
-        fala e sem botão apertado."""
+        fala e sem botão apertado; `vezes`: multiplica a chance (o vínculo "apegado" pisca mais)."""
         if not (self.ligada and perto_parado):
             self._perto_s = 0.0
             return False
         self._perto_s += dt
         if self._perto_s < PARADO_S or agora < self._pode or not livre:
             return False
-        if self._rng.random() < dt / MEDIA_S:
+        if self._rng.random() < dt * vezes / MEDIA_S:
             self._pode = agora + RECARGA_S
             return True
         return False

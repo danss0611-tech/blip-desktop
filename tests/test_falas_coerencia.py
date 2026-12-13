@@ -244,3 +244,47 @@ def test_nome_sem_artigo(falas):
 
 def test_sem_emoji(falas):
     assert not [f.id for f in falas if EMOJI.search(f.texto)]
+
+
+# ------------------------------------------------------------------ continuidade (Task 5)
+COBRANCA = ["abandon", "esqueceu de mim", "por que sumiu", "fiquei sozinho", "sozinho aqui",
+            "me deixou"]
+CONTINUIDADE = ("reencontro", "voltou_almoco", "reencontro_dias", "item_chegou", "apego")
+
+
+def test_nenhuma_fala_cobra_a_pessoa(falas):
+    """Recompensa sem cobrança: estranhar pode, cobrar não (plano de continuidade)."""
+    ruins = [(f.id, c) for f in falas for c in COBRANCA
+             if c in " ".join(f.texto.lower().replace("|", "").split())]
+    assert not ruins
+
+
+@pytest.mark.parametrize("gatilho", CONTINUIDADE)
+def test_gatilhos_de_continuidade_tem_falas(falas, gatilho):
+    assert len(_do_gatilho(falas, gatilho)) >= 6
+
+
+def test_apego_sempre_desmentido(falas):
+    """O apego tem pelo menos duas partes: a confissão e o desmentido no fim."""
+    assert all("|" in f.texto for f in _do_gatilho(falas, "apego"))
+
+
+def test_reencontro_dias_nao_conta_os_dias(falas):
+    """Os dias fora só podem vir do código; ele não conta nem acusa a ausência."""
+    assert not [f.id for f in _do_gatilho(falas, "reencontro_dias")
+                if re.search(r"\d|\bdias\b|\bsemana", f.texto.lower())]
+
+
+@pytest.mark.parametrize("gatilho", ("reencontro", "reencontro_dias", "voltou_almoco"))
+def test_reencontro_sem_cara_triste_nem_brava(falas, gatilho):
+    """A cara é a do vínculo (atento, piscadela, feliz) ou a do almoço: nada de bronca."""
+    ruins = [(f.id, m) for f in _do_gatilho(falas, gatilho)
+             for m in map(normalizar, _MARCA.findall(f.texto))
+             if m in {"triste", "bravo", "murchou", "recusando", "entediado"}]
+    assert not ruins
+
+
+def test_item_chegou_nao_explica_o_item(falas):
+    """A descoberta é da pessoa: a fala não ensina o que o item faz."""
+    assert not [f.id for f in _do_gatilho(falas, "item_chegou")
+                if re.search(r"\b(serve|usa |use |joga|arrasta|clica)", f.texto.lower())]

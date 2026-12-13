@@ -19,6 +19,7 @@ SOZINHO = frozenset({
     "janela_sentou", "cursor_pegou", "cursor_escapou", "guarda_item", "chapeu_de_volta",
     "chapeu_troca", "pipa_puxao_blip", "pipa_recolhe", "volume_max", "troca_rapida",
     "caps_lock", "copiou_muito", "reuniao_fim", "atualizando",
+    "reencontro", "voltou_almoco", "item_chegou", "apego",
 })
 PREFIXOS = ("app_", "rotina_", "rede_", "memoria_", "pista_", "chapeu_data_")
 
