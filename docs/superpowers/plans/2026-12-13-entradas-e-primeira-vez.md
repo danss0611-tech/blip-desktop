@@ -424,7 +424,7 @@ Valores sugeridos (ajustar só se o simulador da Task 1 mostrar algo estranho):
   inventário, como o `Chapeu` fora do `FABRICAS`). Ele entra, tira o cartão, enfia, *tec*
   (o relógio dá um tranco), guarda o cartão, e o relógio some com "pop".
   `entrada_ponto`: "Entrada registrada." (cara `orgulhoso`, 1 em 2 com fala).
-- [ ] Commit: `feat: entrada especial batendo ponto`.
+- [x] Commit: `feat: entrada especial batendo ponto`.
 
 ### Task 11: skate, pipa, balão
 

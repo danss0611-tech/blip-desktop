@@ -72,6 +72,7 @@ ESPECIAIS = (
     Entrada("lendo", "especial", intervalo_dias=4, precisa=frozenset({"item:livro"})),
     Entrada("cobertor", "especial", periodos=frozenset({"manha"}), peso=1.4, intervalo_dias=3),
     Entrada("noite", "especial", periodos=frozenset({"noite", "madrugada"}), intervalo_dias=4),
+    Entrada("ponto", "especial", periodos=frozenset({"manha"}), peso=1.2, intervalo_dias=3),
 )
 OCASIOES = (
     Entrada("caixa_versao", "ocasiao"),         # voltou de uma atualização (a fala `atualizou`)

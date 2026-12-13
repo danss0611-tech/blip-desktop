@@ -60,6 +60,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_lendo` | ao abrir, entrada especial `lendo` (1 em 2, pensamento curto): subiu lendo com o livro na frente do rosto, bateu na borda lateral, olhou em volta, virou e andou mais uns passos lendo; parado, livro aberto na frente do visor, cara `normal`. Precisa do livro liberado |
 | `entrada_cobertor` | ao abrir, entrada especial `cobertor`, só de manhã (o período garante): chegou enrolado no cobertor (pelo canto ou de hélice), com o café na mão, cara `sonolento`; parou e olha para o cursor. Logo depois ele segue e some pela borda de baixo, e volta espiando sem cobertor: a fala tem que bater com "só passando" |
 | `entrada_noite` | ao abrir, entrada especial `noite` (2 em 3), só à noite ou de madrugada: entrou devagar pela lateral com a caneca, bocejou e sentou (abaixado), cara `sonolento`, caneca na mão. Pode ser a primeira abertura da noite: nada de "você ainda aqui" nem "bom dia" |
+| `entrada_ponto` | ao abrir, entrada especial `ponto` (1 em 2), só de manhã: acabou de bater o cartão no relógio de ponto (o tec) e guardar o cartão; parado ao lado do relógio, que ainda está no chão, mãos vazias. As falas levam `[orgulhoso]` |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -657,6 +658,36 @@ Depois reclamo que não durmo.
 Plantão.|
 Eu fico de olho.|
 De um olho só.
+```
+
+## entrada_ponto
+
+```text
+Entrada registrada.[orgulhoso]
+```
+
+```text
+Pontual.|
+Quase.[orgulhoso]
+```
+
+```text
+Ponto batido.|
+Agora posso enrolar.[orgulhoso]
+```
+
+```text
+Presente.[orgulhoso]
+```
+
+```text
+Registrado.|
+Ninguém pode dizer que eu não vim.[orgulhoso]
+```
+
+```text
+Primeiro a chegar.|
+Acho.[orgulhoso]
 ```
 
 ## atualizacao_achou

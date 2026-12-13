@@ -638,3 +638,9 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   tela até a outra lateral levaria 20–40 s. Ele segue andando e some por baixo (como quem desce
   uma escada), e volta com a entrada `espiar` de uma lateral sorteada. A fala sai 2 em 3, como
   nas outras especiais; sem ela, ele só para, olha o cursor com sono e vai embora.
+- **O relógio de ponto é um solto de cena (`aderecos.RelogioPonto`), fora do `FABRICAS`**, como
+  o `Chapeu`: não se arrasta, não reage ao clique, some com o fade dos soltos (e no cancelamento,
+  pelo `_limpar_aderecos` de sempre). Fica do lado de onde ele veio, com a fenda virada para ele
+  (`lado`), a ~17 u do centro dele: a mão estendida (x 27,6 u do quadro) alcança a fenda sem
+  o corpo cobrir o relógio. O cartão é um desenho só de mão (`cartao`), não é item. — Custo se
+  errado: num monitor muito estreito o relógio pode encostar na borda; ele nasce dentro da área.

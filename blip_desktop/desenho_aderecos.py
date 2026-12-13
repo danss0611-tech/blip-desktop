@@ -61,6 +61,7 @@ COR_SELO = PALETA["coral"]
 PALETA_TINTA = tuple(PALETA[n] for n in ("rosa", "azul", "amarelo", "verde", "roxo"))
 COR_QUADRICULA = PALETA["cinza_azulado"]
 COR_COBERTOR, COR_LISTRA = PALETA["roxo"], PALETA["papel"]
+COR_RELOGIO, COR_MOSTRADOR, COR_CARTAO_FAIXA = PALETA["azul"], PALETA["papel"], PALETA["coral"]
 MAO_COBERTOR = (21.6, 21.0)        # a mão de fora (a direita), com a caneca
 QUADRICULA_U = 2.0           # o quadriculado do bloquinho (a 1 u, com linha de 1 px, virava cinza)
 # papel de presente: (fundo, detalhe, fita e laço) — listras, bolinhas, estrelas, xadrez
@@ -106,7 +107,8 @@ def _fixa(chave, montar):
 # tamanho de cada um em relação ao desenho base (a bola tem o raio da física)
 TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.1, "aviao": 1.4,
             "lanche": 1.35, "balao": 1.0, "skate": 1.0, "pipa": 1.0, "tinta": 1.0, "pista": 1.0,
-            "celular": 1.0, "papel": 1.0, "carta": 1.0, "caixa": 1.0, "rabisco": 1.0, "embrulho": 1.0}
+            "celular": 1.0, "papel": 1.0, "carta": 1.0, "caixa": 1.0, "rabisco": 1.0, "embrulho": 1.0,
+            "ponto": 1.2, "cartao": 1.0}
 
 
 # Ponto de pega: onde a mão encosta, em coordenadas do desenho base (antes do TAMANHO). Na mão,
@@ -116,7 +118,7 @@ TAMANHO = {"bola": 1.0, "cafe": 1.45, "livro": 1.1, "vassoura": 1.15, "lupa": 1.
 # laterais, perto de baixo) e a bola vai na palma (pega por baixo: a mão não a esconde).
 PEGA: dict[str, tuple[tuple[float, float], ...]] = {
     "cafe": ((0.0, 0.0),), "lanche": ((0.0, 0.0),), "lupa": ((0.0, 0.0),), "vassoura": ((0.0, 0.0),),
-    "aviao": ((0.0, 0.0),), "celular": ((0.0, 0.0),), "tinta": ((0.0, 0.0),),
+    "aviao": ((0.0, 0.0),), "celular": ((0.0, 0.0),), "tinta": ((0.0, 0.0),), "cartao": ((0.0, 0.0),),
     "livro": ((-5.8, -2.36), (5.8, -2.36)),
     "bola": ((0.0, 0.75 * BOLA_R),),
     "cobertor": (MAO_COBERTOR,),   # desenhado no corpo (em u do Blip): a pega é a mão de fora
@@ -133,7 +135,8 @@ def caixa(nome: str) -> float:
     """Meia largura (em u) do quadrado que cabe o adereço solto, com folga."""
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
             "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0, "pista": 33.0,
-            "chapeu": 10.0, "papel": 6.5, "carta": 7.5, "caixa": 9.5, "rabisco": 6.5, "embrulho": 6.5}.get(nome, 6.0)
+            "chapeu": 10.0, "papel": 6.5, "carta": 7.5, "caixa": 9.5, "rabisco": 6.5, "embrulho": 6.5,
+            "ponto": 9.5}.get(nome, 6.0)
 
 
 def desenhar_na_mao(p: QPainter, nome: str, estado: dict | None, ponto) -> None:
@@ -975,8 +978,44 @@ def _cobertor(p: QPainter, e: dict) -> None:
         p.restore()
 
 
+def _segmentos(*linhas) -> QPainterPath:
+    """Linhas retas abertas (cada uma, uma sequência de pontos), num caminho só."""
+    c = QPainterPath()
+    for pts in linhas:
+        c.moveTo(QPointF(*pts[0]))
+        for pt in pts[1:]:
+            c.lineTo(QPointF(*pt))
+    return c
+
+
+def _ponto(p: QPainter, e: dict) -> None:
+    # relógio de ponto de chão: corpo azul, mostrador de papel com ponteiros, a fenda escura do
+    # cartão e os pés. O tec é um tranco para cima e um aperto de lado (origem no centro).
+    tr = max(0.0, min(1.0, e.get("tranco", 0.0)))
+    p.translate(0.0, 6.6)
+    p.scale(1.0 - 0.06 * tr, 1.0 + 0.08 * tr)
+    p.translate(0.0, -6.6 - 0.5 * tr)
+    pes = _fixa("ponto_pes", lambda: unir(ret(-3.6, 5.2, 2.0, 1.4), ret(1.6, 5.2, 2.0, 1.4)))
+    peca(p, pes, sombra(COR_RELOGIO))
+    corpo = _fixa("ponto_corpo", lambda: ret(-4.2, -6.2, 8.4, 11.8, 1.4))
+    peca(p, corpo, COR_RELOGIO, _fixa("ponto_sombra", lambda: lua(corpo, 1.0, 1.0)))
+    mostrador = _fixa("ponto_mostrador", lambda: elipse(0.0, -2.4, 2.6, 2.6))
+    peca(p, mostrador, COR_MOSTRADOR)
+    detalhe(p, _fixa("ponto_ponteiros", lambda: _segmentos(((0.0, -4.1), (0.0, -2.4), (1.3, -1.8)))))
+    peca(p, _fixa("ponto_fenda", lambda: ret(-3.4, 1.6, 2.8, 0.9, 0.4)), CONTORNO, contorno=False)
+
+
+def _cartao(p: QPainter, e: dict) -> None:
+    # o cartão de ponto: papel com a faixa coral em cima; a pega é o meio de baixo
+    forma = _fixa("cartao", lambda: ret(-1.5, -4.4, 3.0, 4.4))
+    peca(p, forma, COR_PAPEL, _fixa("cartao_sombra", lambda: lua(forma, 0.5, 0.5)))
+    sombrear(p, forma, _fixa("cartao_faixa", lambda: ret(-1.5, -4.4, 3.0, 1.1)), COR_CARTAO_FAIXA)
+    detalhe(p, _fixa("cartao_linhas", lambda: _segmentos(((-0.9, -2.4), (0.9, -2.4)), ((-0.9, -1.4), (0.9, -1.4)))),
+            forma, COR_LINHA)
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
              "pista": _pista, "celular": _celular, "papel": _papel, "carta": _carta,
              "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho, "chapeu": _chapeu,
-             "cobertor": _cobertor}
+             "cobertor": _cobertor, "ponto": _ponto, "cartao": _cartao}

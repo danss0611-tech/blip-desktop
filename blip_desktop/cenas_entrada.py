@@ -18,9 +18,10 @@ from __future__ import annotations
 
 import math
 
+from .aderecos import RelogioPonto
 from .cenas import LIVRO_MAOS, _ate, _olho_grande, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
 from .diretor import Evento as E
-from .rosto import Efeito, Humor
+from .rosto import CENTRO_X, QUADRO_U, Efeito, Humor
 
 EVENTOS: dict[str, E] = {
     "subir": E.ENTRADA_SUBIR,
@@ -36,6 +37,7 @@ EVENTOS: dict[str, E] = {
     "lendo": E.ENTRADA_LENDO,
     "cobertor": E.ENTRADA_COBERTOR,
     "noite": E.ENTRADA_NOITE,
+    "ponto": E.ENTRADA_PONTO,
     "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
@@ -511,6 +513,70 @@ def _noite(ator):
         yield segundos(0.4)
     finally:
         a.abaixar(0.0)
+        m.sumir(0.0)
+        m.parar()
+
+
+PONTO_MAO_U = 14.6        # do centro dele até a fenda do relógio (a mão estendida), em u
+PONTO_FENDA_Y = 25.0 - (RelogioPonto.MEIA_H - RelogioPonto.FENDA_Y)   # a altura da fenda no quadro dele
+
+
+def _mao_estendida(sentido: float, y: float) -> tuple:
+    """`maos_cena` com a mão do lado `sentido` estendida até (CENTRO + PONTO_MAO_U, y)."""
+    ponto = (CENTRO_X + sentido * PONTO_MAO_U, y)
+    return (None, ponto) if sentido > 0 else (ponto, None)
+
+
+@cena(E.ENTRADA_PONTO)
+def _ponto(ator):
+    """Só de manhã. Um relógio de ponto aparece no chão perto de um canto (pop); ele entra
+    por aquele lado, para diante dele, tira o cartão, enfia, *tec* (o relógio dá um tranco),
+    guarda o cartão e o relógio some. 1 em 2, a fala, orgulhoso."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    u = lado / QUADRO_U
+    sentido, _nome, borda = _da_borda(ator)
+    lo, hi = m.limites_x()
+    parada = borda + sentido * rng.uniform(1.6, 2.4) * lado
+    parada = min(max(parada, lo + 0.6 * lado), hi - 0.6 * lado)
+    centro = parada + sentido * (PONTO_MAO_U - RelogioPonto.FENDA_X) * u     # a fenda fica do lado dele
+    relogio = RelogioPonto(centro, ator.area[1] + ator.area[3], u, ator.k, lado=sentido)
+    ident = None
+    qual = "dir" if sentido > 0 else "esq"
+    try:
+        yield segundos(rng.uniform(0.2, 0.4))
+        ident = ator.soltar(relogio)                   # aparece com pop
+        yield segundos(0.5)
+        a.olhar_para(sentido, 0.3, 8.0)
+        yield from _entrar(ator)
+        m.andar_para(parada)
+        yield ate_chegar(8.0)
+        m.parar()
+        a.olhar_para(sentido * 0.7, 0.4, 4.0)
+        yield segundos(0.3)
+        ator.segurar("cartao", qual)                   # tira o cartão
+        a.maos_cena(*_mao_estendida(sentido * 0.7, 15.0))
+        yield segundos(0.5)
+        a.maos_cena(*_mao_estendida(sentido, PONTO_FENDA_Y - 4.0))   # leva até a fenda...
+        yield segundos(0.4)
+        a.maos_cena(*_mao_estendida(sentido, PONTO_FENDA_Y))         # ...e enfia
+        yield segundos(0.3)
+        relogio.bater()                                # tec
+        a.efeito(Efeito.SUSTO)
+        yield segundos(0.5)
+        a.maos_cena(*_mao_estendida(sentido * 0.7, 16.0))
+        yield segundos(0.3)
+        ator.guardar()                                 # pop
+        a.maos_cena(None, None)
+        a.olhar_para(0.0, 0.1, 3.0)
+        yield segundos(0.3)
+        if rng.randrange(2) and ator.dizer("entrada_ponto"):
+            yield ate_parar_de_falar(10.0)
+        ator.sumir_solto(ident)
+        ident = None
+        yield segundos(0.5)
+    finally:
+        if ident is not None:
+            ator.sumir_solto(ident)
         m.sumir(0.0)
         m.parar()
 

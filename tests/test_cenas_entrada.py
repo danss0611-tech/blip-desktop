@@ -378,3 +378,40 @@ def test_cobertor_so_de_manha_e_noite_so_de_noite():
             vistos.setdefault(ident, set()).add(en.periodo(hora))
     assert vistos["cobertor"] == {"manha"}
     assert vistos["noite"] <= {"noite", "madrugada"}
+
+
+# ------------------------------------------------------------------ especiais, lote 2 (Task 10)
+@pytest.mark.parametrize("semente", (1, 2, 3))
+def test_ponto_bate_o_cartao_e_o_relogio_some(falas, semente):
+    from blip_desktop.aderecos import RelogioPonto
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("ponto")
+    bateu, cartao = False, False
+    for _ in _quadros(c, 18.0):
+        r = [s.obj for s in c._soltos.values() if isinstance(s.obj, RelogioPonto)]
+        if r and r[0].tranco > 0.5:
+            bateu = True
+            assert abs(c.mundo.x - r[0].x) < c.lado      # ao lado do relógio
+        if c.objetos.mao is not None and c.objetos.mao.nome == "cartao":
+            cartao = True
+        if c.diretora.ativa is None:
+            break
+    assert bateu and cartao
+    for _ in _quadros(c, 2.0):
+        pass
+    assert not any(isinstance(s.obj, RelogioPonto) for s in c._soltos.values())
+    assert c.objetos.mao is None
+
+
+def test_ponto_cancelado_leva_o_relogio(falas):
+    from blip_desktop.aderecos import RelogioPonto
+    c = criar(falas, 5)
+    c.abrir("ponto")
+    for _ in _quadros(c, 2.5):
+        pass
+    assert any(isinstance(s.obj, RelogioPonto) for s in c._soltos.values())
+    c.diretora.cancelar("teste")
+    for _ in _quadros(c, 2.0):
+        pass
+    assert not any(isinstance(s.obj, RelogioPonto) for s in c._soltos.values())

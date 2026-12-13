@@ -1683,6 +1683,40 @@ class Chapeu(_Assenta):
             dt -= h
 
 
+class RelogioPonto(_Assenta):
+    """O relógio de ponto da entrada `ponto`: adereço de cena, fora do inventário (como o
+    `Chapeu`, não está em `FABRICAS`). Aparece no chão com um pop (`cresce`), dá um tranco
+    quando bate (`bater`) e some quando a cena manda. Não se arrasta nem reage ao clique."""
+    nome = "ponto"
+    surpreende = False
+    arrastavel = False
+    menu = ""
+    MEIA_W, MEIA_H = 5.5, 7.9               # em u (o desenho, 4,6 × 6,6, vai a 1,2×)
+    FENDA_X, FENDA_Y = -2.4, 2.5            # a fenda, do centro, em u, com lado=1 (fica do lado dele)
+    CRESCE_S, TRANCO_S = 0.25, 0.12
+
+    def __init__(self, x: float, chao: float, u: float, k: float = 1.0, lado: float = 1.0):
+        self.u, self.k, self.lado = float(u), float(k), 1.0 if lado >= 0 else -1.0
+        self.meia_w, self.meia_h = self.MEIA_W * u, self.MEIA_H * u
+        self.x, self.y = float(x), float(chao) - self.meia_h
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = True
+        self.cresce = 0.0                    # 0..1: o pop de aparecer
+        self.tranco = 0.0                    # 1 no instante do tec, cai rápido
+
+    def bater(self) -> None:
+        self.tranco = 1.0
+
+    def estado_desenho(self) -> dict:
+        return {"escala": self.cresce, "tranco": self.tranco, "lado": self.lado}
+
+    def passo(self, dt: float, area) -> None:
+        dt = max(0.0, min(float(dt), MAX_DT))
+        self.cresce = min(1.0, self.cresce + dt / self.CRESCE_S)
+        self.tranco *= math.exp(-dt / self.TRANCO_S)
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (chave do nome na tabela de textos,
 # fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {
