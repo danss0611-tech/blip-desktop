@@ -21,6 +21,9 @@ from .atividade import Atividade
 from .recolhimento import Recolhimento
 from .fase import AFETO_NEUTRO, Fase
 from .piscada import PiscadaLenta
+from .primeira_vez import LIGANDO_S, PrimeiraVez
+
+NA_CAIXA = 0.95        # a primeira vez: quanto (em lados) ele fica acima do chão, sentado na caixa
 from .sossego import Sossego
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
@@ -274,6 +277,8 @@ class Comportamento:
         self.guardado = False                   # o dono escondeu pelo atalho (fica como na tela cheia)
         self._espiada = 0.0
         self.caixa: Caixa | None = None
+        self.primeira: PrimeiraVez | None = None    # a primeira vez (primeira_vez.py); None depois
+        self._primeira_feita = False
         self.versao = VersaoNova()                  # atualização: o app informa a fase; a cena encena
         # rede e correio (o app informa; o cérebro só decide o que dizer e o que aparece)
         self.rede_ativa = False
@@ -1775,6 +1780,8 @@ class Comportamento:
         p = self.consumir_pedido_menu()
         if p is not None:
             fila.append(("menu", *p))
+        if self.consumir_primeira_feita():
+            fila.append(("primeira_feita",))
         return fila
 
     def _desdobrar(self, ident: int) -> None:
@@ -1952,6 +1959,84 @@ class Comportamento:
         self._chegada = "caixa"
         self._chegada_espera = 0.0
 
+    # ------------------------------------------------------------ primeira vez (primeira_vez.py)
+    def iniciar_primeira_vez(self) -> None:
+        """A primeira abertura: escondido até a caixa cair (fora da tela cheia e da reunião);
+        ele chega desligado dentro dela e só liga com o clique ou a bandeja."""
+        self.esperar_abertura()
+        self.primeira = PrimeiraVez()
+        self._chegada = "primeira"
+
+    @property
+    def pode_ligar(self) -> bool:
+        """A bandeja mostra "Ligar o Blip" (ele está desligado na caixa)."""
+        p = self.primeira
+        return p is not None and p.estado in ("caixa_caindo", "desligado")
+
+    def ligar_blip(self) -> None:
+        """O clique nele na caixa ou "Ligar o Blip" na bandeja."""
+        if self.pode_ligar:
+            if self.caixa is not None:
+                self.caixa.abrir()
+            self.primeira.ligar()
+
+    def _primeira_passo(self, dt: float) -> None:
+        p = self.primeira
+        if p is None:
+            return
+        for aviso in p.passo(dt, quieto=self._tela_cheia or self.recolhimento.quieto):
+            if aviso == "cair":
+                x = self.area[0] + self.area[2] / 2
+                self.mundo.colocar(x)
+                self.mundo.sumir(1.0, "baixo", ja=True)
+                self.caixa = Caixa(self.mundo.x, self.mundo.y, self.area[1] - 0.2 * self.lado, self.lado,
+                                   self._rng, segura=True)
+            elif aviso == "led":
+                self.animador.acender_led(0.9)              # devagar: nada de alarme
+            elif aviso == "ligou":
+                self._reagir(Humor.CARREGANDO, LIGANDO_S)
+                self.animador.acender_led(LIGANDO_S)
+            elif aviso == "projetar":
+                self.animador.olhar_para(0.0, -1.0, 60.0)  # olha o painel que projetou
+            elif aviso == "acordar":
+                self._sair_da_caixa()
+        if p.estado == "acordando" and self.diretora.ativa is None and self._chegada == "primeira_cena":
+            p.terminar()
+            self._chegada = None
+            self._primeira_feita = True
+            self.primeira = None
+
+    def _por_na_caixa(self, cx: Caixa) -> None:
+        """Sentado no isopor, desligado: o "chão" sobe dentro da caixa (como no skate) e a frente
+        da caixa (a janela dela, por cima) cobre o corpo; só a cabeça aparece."""
+        m = self.mundo
+        m.altura_extra = NA_CAIXA * self.lado
+        m.colocar(cx.x)
+        m.sumir(0.0, ja=True)
+
+    def _sair_da_caixa(self) -> None:
+        cx = self.caixa
+        m = self.mundo
+        if cx is not None:
+            cx.soltar()
+        if m.altura_extra == 0.0 or m.sumido:            # (não estava sentado nela)
+            m.colocar(cx.x if cx is not None else m.x)
+            m.y -= NA_CAIXA * self.lado
+        m.altura_extra = 0.0
+        m.sumir(0.0, ja=True)
+        self.animador.olhar_para(0.0, 0.0, 0.1)
+        lado = -1 if self._rng.randrange(2) else 1
+        m.saltar(lado * 200 * self.k, -800 * self.k)
+        self.animador.pular()
+        self._chegada = "primeira_cena"
+        if not self.diretora.iniciar(_cenas_entrada.EVENTOS["primeira_vez"], self):
+            self._chegada = None
+
+    def consumir_primeira_feita(self) -> bool:
+        """O app grava `primeira_vez_feita` uma vez só."""
+        feita, self._primeira_feita = self._primeira_feita, False
+        return feita
+
     def esperar_abertura(self) -> None:
         """O app ainda não leu a tela e os sinais: escondido até escolher a entrada."""
         self.diretora.cancelar("entrada")
@@ -1982,12 +2067,22 @@ class Comportamento:
     def clicar_caixa(self, gx: float, gy: float) -> bool:
         if self.caixa is None or not self.caixa.acerta(gx, gy):
             return False
+        if self.primeira is not None:                # a primeira vez: o clique liga
+            self.ligar_blip()
+            return True
         self.caixa.abrir()
         return True
 
     def _caixa_passo(self, dt: float) -> None:
         cx = self.caixa
         if cx is None:
+            return
+        if cx.segura:                            # a primeira vez: ele fica dentro, desligado
+            if cx.passo(dt) and self.primeira is not None:
+                self._por_na_caixa(cx)
+                self.primeira.caixa_abriu()
+            if cx.acabou:
+                self.caixa = None
             return
         if cx.passo(dt):                         # abriu: ele pula para fora
             self.mundo.colocar(cx.x)
@@ -2009,7 +2104,8 @@ class Comportamento:
     def dizer(self, gatilho: str, **valores) -> bool:
         """Diz uma fala do gatilho. `{nome}`, `{nomes}`, `{quantos}` e `{eu}` no texto viram os
         valores dados (ou, sem eles, os da rede: o primeiro Blip, todos, quantos, o seu nome)."""
-        if self.silenciado or self._tela_cheia or self.recolhimento.quieto:
+        if (self.silenciado or self._tela_cheia or self.recolhimento.quieto
+                or (self.primeira is not None and self.primeira.calado)):
             return False
         if not self.folego.pode(gatilho, self._t):     # falou há pouco: o que é dele espera
             return False
@@ -2074,6 +2170,9 @@ class Comportamento:
         self._parado = 0.0
 
     def apertar(self, gx: float, gy: float) -> None:
+        if self.pode_ligar:                      # a primeira vez, desligado: o clique liga
+            self.ligar_blip()
+            return
         self._interagiu()
         self.diretor.clique(self._t)
         self._hover, self._dist_ant = 0.0, None
@@ -2418,7 +2517,7 @@ class Comportamento:
                 if anuncio is not None:
                     self.dizer(anuncio)
             return
-        if self._chegada in (None, "caixa", "esperando"):
+        if self._chegada in (None, "caixa", "esperando", "primeira", "primeira_cena"):
             return
         if self._chegada_espera > 0:
             self._chegada_espera -= dt
@@ -2458,7 +2557,9 @@ class Comportamento:
             a.efeito(self._efeito_fila.pop(0)[1])
         if a.corar and t >= self._corar_ate:
             a.corar = False
-        if self._reacao_humor is not None and t < self._reacao_ate:
+        if self.primeira is not None and self.primeira.desligado:
+            alvo = Humor.DESLIGADO
+        elif self._reacao_humor is not None and t < self._reacao_ate:
             alvo = self._reacao_humor
         else:
             self._reacao_humor = None
@@ -2537,6 +2638,7 @@ class Comportamento:
         self.manchas.passo(dt)
         self.animador.helice = self.mundo.estado == "helice"
         self._chegada_passo(dt)
+        self._primeira_passo(dt)
         self._caixa_passo(dt)
         self._humor_passo()
         u = self._u()
@@ -2572,4 +2674,5 @@ class Comportamento:
                    and self.caixa is None)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
-                     manchas=self.manchas.lista(), linhas=self.linhas(), caixa=self.caixa)
+                     manchas=self.manchas.lista(), linhas=self.linhas(),
+                     caixa=None if self._tela_cheia else self.caixa)

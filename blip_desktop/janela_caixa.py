@@ -53,6 +53,10 @@ class JanelaCaixa(QWidget):
             self.move(x0, y0)
         if not self.isVisible():
             self.show()
+        com_blip = bool(getattr(caixa, "com_blip", False))
+        if com_blip and not getattr(self, "_por_cima", False):
+            self.raise_()                           # a primeira vez: a frente cobre o corpo dele
+        self._por_cima = com_blip
         self.update()
 
     # ------------------------------------------------------------ desenho

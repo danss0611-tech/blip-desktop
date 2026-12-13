@@ -49,6 +49,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | Gatilho | Quando ele diz |
 | --- | --- |
 | `abrir` | ao abrir, quando sobe pela borda de baixo da tela (entrada `subir`, 1 em 2; acabou de dar o pulinho, cara `normal`); também a reserva da caixa |
+| `primeira_acordou` | a primeira vez, no fim: a projeção recolheu, ele pulou para fora da caixa (que vai sumindo), pousou, se espreguiçou e piscou devagar; em pé, cara `normal`, nada na mão. É a primeira vez que ele fala com a pessoa: nada de "de novo", nada de "bom dia" |
 | `entrada_acordar` | ao abrir, entrada `acordar` (1 em 3): estava abaixado dormindo no lugar, o LED acendeu, piscou devagar, se espreguiçou e acabou de levantar; em pé, cara `normal`, nada na mão. Qualquer hora: nada de "bom dia" |
 | `entrada_descer` | ao abrir, entrada `descer` (1 em 3): desceu de hélice do alto e acabou de pousar no chão; cara `normal`, nada na mão, hélice já guardada |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
@@ -290,6 +291,41 @@ Não joga fora.
 Tinha fita demais.|
 Parece que alguém
 tinha medo de mim.[tramando]
+```
+
+## primeira_acordou
+
+```text
+Pronto.|
+Instalado.|
+Agora o PC é meu.[piscadela]
+```
+
+```text
+Ah.| Então é aqui.|
+Já vi piores.
+```
+
+```text
+Acordei.|
+Pode voltar ao trabalho.|
+Eu assumo daqui.
+```
+
+```text
+Área de trabalho nova.|
+Cheiro de ícone novo.[feliz]
+```
+
+```text
+Oi.|
+Eu moro aqui agora.|
+Você pode ficar.[piscadela]
+```
+
+```text
+Tudo funcionando.|
+Inclusive eu.[orgulhoso]
 ```
 
 ## entrada_acordar

@@ -3,6 +3,10 @@
 Cai do alto da tela até o chão, quica, fica quieta, começa a se mexer aos
 MEXER_S e abre sozinha aos ABRIR_S (ou antes, se clicarem nela), soltando o
 isopor rosa e o Blip. Depois de aberta some devagar com o isopor.
+
+`segura=True` (a primeira vez, primeira_vez.py): ele está desligado lá dentro, então a caixa
+não se mexe, abre sozinha aos ABRIR_SEGURA_S (ou no clique) e fica aberta com ele dentro
+(`com_blip`) até `soltar()`; aí some como a de sempre.
 Só lógica (sem Qt): x é o centro da caixa, y a base (no chão); medidas em px.
 """
 from __future__ import annotations
@@ -12,6 +16,7 @@ import random
 from dataclasses import dataclass
 
 MEXER_S, ABRIR_S = 2.0, 7.0          # desde que o app abriu
+ABRIR_SEGURA_S = 3.0                 # a da primeira vez: abre sem se mexer
 LARGURA, ALTURA = 1.3, 1.0           # em lados do Blip
 GRAVIDADE = 2600.0                   # px/s² (× k)
 QUIQUE = 0.28                        # quanto da velocidade volta no quique
@@ -34,7 +39,8 @@ class Floco:
 
 
 class Caixa:
-    def __init__(self, x: float, chao: float, topo: float, lado: float, rng: random.Random | None = None):
+    def __init__(self, x: float, chao: float, topo: float, lado: float, rng: random.Random | None = None,
+                 segura: bool = False):
         self.lado = float(lado)
         self.k = self.lado / 64.0
         self.w, self.h = LARGURA * self.lado, ALTURA * self.lado
@@ -50,15 +56,22 @@ class Caixa:
         self.alfa = 1.0
         self.flocos: list[Floco] = []
         self._rng = rng or random.Random()
+        self.segura = segura
+        self._solta = not segura
 
     # ------------------------------------------------------------ consultas
     @property
     def acabou(self) -> bool:
         return self.aberta and self.alfa <= 0.0
 
+    @property
+    def com_blip(self) -> bool:
+        """Aberta, segurando ele dentro (a primeira vez)."""
+        return self.aberta and not self._solta
+
     def angulo(self) -> float:
         """Balanço (rad) em volta da base enquanto ele se mexe lá dentro."""
-        if not self.assentada or self.aberta or self.t < MEXER_S:
+        if self.segura or not self.assentada or self.aberta or self.t < MEXER_S:
             return 0.0
         fase = (self.t - MEXER_S) % 1.3              # surtos de mexida
         if fase > 0.55:
@@ -80,6 +93,11 @@ class Caixa:
         if not self.aberta:
             self._abrir_pedido = True
 
+    def soltar(self) -> None:
+        """Ele saiu (a primeira vez): a caixa some como a de sempre."""
+        if not self._solta:
+            self._solta, self._desde_aberta = True, 0.0
+
     def passo(self, dt: float) -> bool:
         """Avança; True no quadro em que a caixa abre (o Blip sai)."""
         self.t += dt
@@ -93,12 +111,13 @@ class Caixa:
                     self.vy = -self.vy * QUIQUE
                 else:
                     self.vy, self.assentada = 0.0, True
-        elif not self.aberta and (self._abrir_pedido or self.t >= ABRIR_S):
+        elif not self.aberta and (self._abrir_pedido or self.t >= (ABRIR_SEGURA_S if self.segura else ABRIR_S)):
             self.aberta = abriu = True
             self._soltar_isopor()
         if self.aberta:
             self.abas = min(1.0, self.abas + dt / ABAS_S)
-            self._desde_aberta += dt
+            if self._solta:
+                self._desde_aberta += dt
             if self._desde_aberta > SUMIR_EM:
                 self.alfa = max(0.0, 1.0 - (self._desde_aberta - SUMIR_EM) / SUMIR_S)
         self._isopor_passo(dt)

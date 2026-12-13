@@ -1,4 +1,4 @@
-"""Ícone da bandeja (ações rápidas): versão · Silenciar · Sossegar por 1 hora · Chamar o Blip · Esconder ·
+"""Ícone da bandeja (ações rápidas): versão · (a primeira vez, desligado: Ligar o Blip) · Silenciar · Sossegar por 1 hora · Chamar o Blip · Esconder ·
 Opções... · Meu nome na rede · Bloquear um Blip · (instalado: Abrir com o Windows · Procurar
 atualização) · Sair. As escolhas (tamanho, fala, rede, privacidade...) ficam na janela de
 opções; a bandeja e a janela mudam a config pelo mesmo `ao_mudar(campo, valor)`."""
@@ -50,6 +50,10 @@ class Bandeja(QSystemTrayIcon):
         topo = QAction(f"Blip {versao}".strip(), menu)
         topo.setEnabled(False)
         menu.addAction(topo)
+        self._ligar = QAction(t("bandeja.ligar"), menu)      # só com ele desligado na caixa
+        self._ligar.triggered.connect(self._ligar_blip)
+        self._ligar.setVisible(bool(getattr(comportamento, "pode_ligar", False)))
+        menu.addAction(self._ligar)
         menu.addSeparator()
         self._silenciar = QAction(t("bandeja.silenciar"), menu, checkable=True, checked=cfg.silenciado)
         self._silenciar.toggled.connect(lambda sim: self._mudar("silenciado", sim))
@@ -96,9 +100,16 @@ class Bandeja(QSystemTrayIcon):
         else:
             opcoes.mudar(self._cfg, campo, valor)
 
+    def _ligar_blip(self) -> None:
+        ligar = getattr(self._comp, "ligar_blip", None)
+        if ligar is not None:
+            ligar()
+        self._ligar.setVisible(False)
+
     def _reler(self) -> None:
         """A janela de opções também muda a config, e o sossego vence sozinho: o menu confere
         ao abrir."""
+        self._ligar.setVisible(bool(getattr(self._comp, "pode_ligar", False)))
         if self._silenciar.isChecked() != self._cfg.silenciado:
             self._silenciar.blockSignals(True)
             self._silenciar.setChecked(self._cfg.silenciado)

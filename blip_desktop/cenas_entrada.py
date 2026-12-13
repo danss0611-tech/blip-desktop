@@ -26,6 +26,7 @@ EVENTOS: dict[str, E] = {
     "espiar": E.ENTRADA_ESPIAR,
     "descer": E.ENTRADA_DESCER,
     "rapida": E.ENTRADA_RAPIDA,
+    "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
 
@@ -156,6 +157,22 @@ def _descer(ator):
     finally:
         m.encerrar_voo()
     yield from _talvez(ator, "entrada_descer", 3)
+
+
+@cena(E.ENTRADA_PRIMEIRA)
+def _primeira(ator):
+    """O fim da primeira vez: ele acabou de pular para fora da caixa (o `Comportamento` lança),
+    pousa, se espreguiça, pisca devagar e diz que acordou."""
+    a, m, rng = ator.animador, ator.mundo, ator.rng
+    yield ate_pousar(4.0)
+    yield segundos(0.3)
+    a.efeito(Efeito.ESTICAR)
+    yield segundos(0.7)
+    a.olhar_para(rng.choice((-0.5, 0.5)), -0.2, 1.0)
+    a.piscar_devagar()
+    yield segundos(1.1)
+    if ator.dizer("primeira_acordou"):
+        yield ate_parar_de_falar(10.0)
 
 
 @cena(E.ENTRADA_RAPIDA)

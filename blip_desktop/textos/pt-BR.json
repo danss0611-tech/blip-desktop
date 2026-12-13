@@ -4,6 +4,7 @@
   "bandeja.sossegar": "Sossegar por 1 hora",
   "bandeja.sossegado_ate": "Sossegado até {hora}",
   "bandeja.chamar": "Chamar o Blip",
+  "bandeja.ligar": "Ligar o Blip",
   "bandeja.esconder": "Esconder / trazer de volta (Ctrl+Alt+B)",
   "bandeja.bloquear": "Bloquear um Blip da rede",
   "bandeja.desbloquear": "Desbloquear todos ({quantos})",

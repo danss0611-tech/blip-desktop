@@ -581,3 +581,16 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   no histórico) e deixa ele escondido; quando a tela cheia acaba, ele volta espiando como sempre.
 - **Quieto na abertura inclui o motivo do recolhimento já lido** (`recolhimento.motivo`), não só
   o `quieto` dele, que só vira no próximo passo.
+- **Primeira vez: "sentado na caixa" = o chão sobe dentro dela** (`altura_extra`, como no skate,
+  0,95 lado) e a janela da caixa fica por cima da dele (`raise_` uma vez); só a cabeça aparece,
+  com o visor apagado (`Humor.DESLIGADO`: sem olhos, antenas caídas, sem respirar nem piscar,
+  LED 0). — Custo se errado: se alguma coisa trouxer a janela dele para a frente, o corpo
+  aparece na frente da caixa até ele ligar (visual, não trava nada).
+- **A caixa da primeira vez abre sozinha aos 3 s sem balançar** (`Caixa(segura=True)`): ele está
+  desligado, nada lá dentro se mexe. Fica aberta segurando ele até o fim e só então some como a
+  de sempre. Clicar com a caixa ainda caindo vale: liga quando ela abrir.
+- **A primeira vez espera fora da tela cheia e da reunião** para a caixa cair (estado
+  `esperando`); antes de acordar ele não fala nada (o `dizer` recusa) — quem fala é a projeção.
+- **O app só troca a janela antiga pela primeira vez nova na Task 6**: até lá a
+  `JanelaPrimeiraVez` continua sendo o que o app abre, para nunca haver um commit em que a
+  primeira vez para no meio (sem a projeção, ele ligaria e não teria onde configurar).

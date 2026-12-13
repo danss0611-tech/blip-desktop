@@ -52,6 +52,7 @@ class Humor(Enum):
     PERGUNTA = auto()
     ENCANTADO = auto()
     SEGREDO = auto()
+    DESLIGADO = auto()    # a primeira vez, na caixa: visor apagado, sem olhos, antenas caídas
 
 
 class Forma(Enum):
@@ -203,6 +204,8 @@ def rosto_do_humor(h: Humor) -> Rosto:
         _ambos(r, palp_cima=0.25, inclina=0.3); r.virar = 0.45; _queda(r, 0.2)
     elif h == H.CARREGANDO:
         _ambos(r, forma=Forma.CARREGANDO, w=3.6, h=3.6)
+    elif h == H.DESLIGADO:
+        _ambos(r, forma=Forma.NENHUM); r.sy = 0.97; _queda(r, 1.1)
     return r
 
 

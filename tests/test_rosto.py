@@ -9,7 +9,7 @@ aprox = pytest.approx
 
 
 def test_todos_os_humores_tem_rosto():
-    assert len(Humor) == 26
+    assert len(Humor) == 27
     for h in Humor:
         r = rosto_do_humor(h)
         assert len(r.olhos) == 2

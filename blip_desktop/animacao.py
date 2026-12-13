@@ -424,7 +424,7 @@ class Animador:
         if self._seguir is not None and not mandado:
             ax, ay = self._seguir
             vel = 0.35
-        if hm == Humor.DORMINDO:
+        if hm in (Humor.DORMINDO, Humor.DESLIGADO):     # desligado: a cabeça não segue nada
             ax, ay = 0.0, 0.5
         if gesto == Gesto.COCAR:
             ax, ay, vel = 0.6, -0.8, 0.35
@@ -524,7 +524,7 @@ class Animador:
             self._resp_f %= 1.0
             self._resp_dur = self._rng_idle.uniform(*RESPIRA_S)
         bob = RESPIRA_U * (1 - 2 * nivel_respiracao(self._resp_f))
-        if hm == Humor.PEGO:
+        if hm in (Humor.PEGO, Humor.DESLIGADO):    # desligado: nem respira
             bob = 0.0
         bob += passo_bob
         if hm == Humor.ANIMADO:
@@ -676,6 +676,8 @@ class Animador:
             return 0.25
         if hm == Humor.ENTEDIADO:
             return 0.1
+        if hm == Humor.DESLIGADO:                   # a primeira vez: só a cena acende
+            return 0.0
         if hm == Humor.SONOLENTO:
             return 0.2 + 0.1 * s(t * 1.2)
         if hm == Humor.PENSANDO:                    # uma piscada lenta a cada 2 s

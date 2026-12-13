@@ -280,11 +280,11 @@ mesmos testes (`tests/test_janela_primeira_vez.py` migra).
   pulo, sem lembrete que cresce.
 - A bandeja mostra "Ligar o Blip" no topo enquanto ele está desligado (faz o mesmo que o
   clique).
-- [ ] Testes primeiro: desligado não fala, não sorteia, não dorme e não anda em 10 min
+- [x] Testes primeiro: desligado não fala, não sorteia, não dorme e não anda em 10 min
   simulados; o LED só pisca depois de 15 s; o clique (ou a bandeja) vai para `ligando`; com
   `primeira_vez_feita = True` nada disso acontece.
-- [ ] GIF: caixa caindo, abrindo, ele desligado, LED piscando.
-- [ ] Commit: `feat: primeira vez, ele chega desligado na caixa`.
+- [x] GIF: caixa caindo, abrindo, ele desligado, LED piscando.
+- [x] Commit: `feat: primeira vez, ele chega desligado na caixa`.
 
 ### Task 5: ligar e projetar
 

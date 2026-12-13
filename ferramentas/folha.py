@@ -19,6 +19,8 @@
                                                     inteiras, no tamanho de 64 px, no escuro e no claro
   python ferramentas/folha.py entrada SAIDA.gif ID [SEMENTE]   a abertura do app com a entrada ID
                                                     (caixa, subir, acordar...; a tela inteira, reduzida)
+  python ferramentas/folha.py primeira SAIDA.gif [CLIQUE_S|-] [SEMENTE]   a primeira vez (caixa, desligado;
+                                                    com CLIQUE_S, liga e passa pela projeção)
   python ferramentas/folha.py solto SAIDA.gif NOME [cair|jogar|clicar] [SEGUNDOS] [ESCALA]
                                                     um objeto do inventário: solto parado, jogado
                                                     ou clicado (a tela inteira, reduzida)
@@ -250,7 +252,7 @@ def _caixa(p, cx) -> None:
     p.restore()
 
 
-def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
+def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str, projecao=None) -> QImage:
     """A área inteira reduzida: chão, soltos, manchas, a caixa, o Blip (com o da mão) e a fala."""
     area = comp.area
     img = QImage(round(area[2] * esc), round(area[3] * esc) + 24, QImage.Format.Format_ARGB32)
@@ -267,8 +269,10 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
     for so in s.soltos:
         p.save(); p.translate(so.x, so.y)
         desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
-    if getattr(s, "caixa", None) is not None:
-        _caixa(p, s.caixa)
+    caixa = getattr(s, "caixa", None)
+    na_frente = caixa is not None and getattr(caixa, "segura", False)   # a primeira vez: ele dentro
+    if caixa is not None and not na_frente:
+        _caixa(p, caixa)
     p.save(); p.translate(s.x, s.y)
     na_mao = None
     if s.mao is not None:
@@ -278,6 +282,10 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str) -> QImage:
             desenhar_na_mao(pp, nome, est, (mx, my))
     desenhar_blip(p, s.quadro, lado, na_mao)
     p.restore()
+    if na_frente:
+        _caixa(p, caixa)
+    if projecao is not None:
+        projecao(p)
     p.resetTransform()
     p.fillRect(QRectF(0, area[3] * esc, img.width(), 24), QColor(24, 27, 33))   # a barra cobre
     p.setPen(QColor(220, 224, 232)); p.setFont(QFont("Segoe UI", 10))
@@ -368,6 +376,51 @@ def entrada(saida: str, ident: str, semente: int = 1, lado: int = 64, fps: int =
             depois = fps if depois is None else depois - 1
         quadros.append(_pil(_quadro_tela(comp, s, lado, esc, f"{ident}  {t:5.1f}s")))
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
+
+
+def primeira(saida: str, clique_s: float | None = None, semente: int = 1, lado: int = 64,
+             fps: int = 10, esc: float = 0.5, limite: float = 40.0) -> None:
+    """GIF da primeira vez: a caixa cai, abre com ele desligado dentro e, com `clique_s`, o
+    clique nele nesse segundo; depois "Avançar" a cada 1,5 s e "Pronto" nas opções. Sem
+    `clique_s`, vai até `limite` (o LED piscando devagar)."""
+    from blip_desktop.comportamento import Comportamento
+    from blip_desktop.falas import Banco, carregar_falas
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    falas = carregar_falas(os.path.join(raiz, "falas_desktop.md"))
+    area = (0, 0, 1920, 1040)
+    comp = Comportamento(area, lado, Banco(falas, random.Random(semente)), random.Random(semente))
+    comp.diretor.tick = lambda agora, ctx: None
+    comp.iniciar_primeira_vez()
+    desenhar_proj = _projecao_folha()
+    quadros, t, depois, clicou, prox = [], 0.0, None, False, None
+    while t < limite and (depois is None or depois > 0):
+        for _ in range(60 // fps):
+            s = comp.tick(1 / 60, None)
+            t += 1 / 60
+        p = comp.primeira
+        if clique_s is not None and not clicou and t >= clique_s:
+            clicou = True
+            comp.ligar_blip()
+        if p is not None and p.estado in ("apresentacao", "opcoes"):
+            prox = t + 1.5 if prox is None else prox
+            if t >= prox:
+                prox = t + 1.5
+                p.avancar() if p.estado == "apresentacao" else p.pronto()
+        if clicou and p is None and comp.diretora.ativa is None and not comp.locutor.ativo:
+            depois = fps if depois is None else depois - 1
+        rot = f"primeira {p.estado if p else 'feito'}  {t:5.1f}s"
+        proj = None if desenhar_proj is None or p is None else (lambda pp, p=p: desenhar_proj(pp, comp, p))
+        quadros.append(_pil(_quadro_tela(comp, s, lado, esc, rot, proj)))
+    quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
+
+
+def _projecao_folha():
+    """O painel da primeira vez (janela_projecao), se já existir: desenha em coordenadas da tela."""
+    try:
+        from blip_desktop.janela_projecao import desenhar_na_tela
+    except ImportError:
+        return None
+    return desenhar_na_tela
 
 
 def _blip_com_balao(p, x: float, y: float, tela: QRect, completo, pensa: bool, ate: float,
@@ -901,6 +954,9 @@ if __name__ == "__main__":
               esc=float(sys.argv[6]) if len(sys.argv) > 6 else 0.5)
     elif sys.argv[1] == "entrada":
         entrada(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
+    elif sys.argv[1] == "primeira":
+        primeira(sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] != "-" else None,
+                 int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "cena":
         cena(sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 1)
     elif sys.argv[1] == "tira":

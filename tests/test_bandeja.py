@@ -140,3 +140,27 @@ def test_sossego_acabou_sozinho_a_bandeja_rele():
     comp.sossego_restante = 0.0                       # venceu a hora
     b._menu.aboutToShow.emit()
     assert not item.isChecked() and item.text() == t("bandeja.sossegar")
+
+
+def test_ligar_o_blip_so_com_ele_desligado():
+    class Desligado(CompFalso):
+        pode_ligar = True
+        ligou = 0
+
+        def ligar_blip(self):
+            self.ligou += 1
+            self.pode_ligar = False
+
+    comp = Desligado()
+    b = B.Bandeja(comp, Config(), "x.json", versao="1.0.0", instalado=False)
+    b._reler()
+    ligar = acao(b, t("bandeja.ligar"))
+    assert ligar.isVisible()
+    assert b._menu.actions().index(ligar) <= 2                # no topo, logo depois da versão
+    ligar.trigger()
+    assert comp.ligou == 1
+    b._reler()
+    assert not ligar.isVisible()
+    b2 = B.Bandeja(CompFalso(), Config(), "x.json", versao="1.0.0", instalado=False)
+    b2._reler()
+    assert not acao(b2, t("bandeja.ligar")).isVisible()
