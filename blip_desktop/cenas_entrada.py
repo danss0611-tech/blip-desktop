@@ -16,7 +16,9 @@ Python puro: só o roteiro. O Qt desenha o que o `Comportamento` devolve.
 """
 from __future__ import annotations
 
-from .cenas import _ate, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, segundos
+import math
+
+from .cenas import _ate, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
 from .diretor import Evento as E
 from .rosto import Efeito, Humor
 
@@ -26,6 +28,9 @@ EVENTOS: dict[str, E] = {
     "espiar": E.ENTRADA_ESPIAR,
     "descer": E.ENTRADA_DESCER,
     "rapida": E.ENTRADA_RAPIDA,
+    "fininho": E.ENTRADA_FININHO,
+    "tropecao": E.ENTRADA_TROPECAO,
+    "aquecimento": E.ENTRADA_AQUECIMENTO,
     "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
@@ -69,10 +74,30 @@ def x_meio(ator) -> float:
     return x0 + larg * (1 + ator.rng.random()) / 3
 
 
-def _talvez(ator, gatilho: str, em: int):
-    """1 em `em` vezes, a fala do gatilho; espera ela acabar."""
-    if ator.rng.randrange(em) == 0 and ator.dizer(gatilho):
+def _talvez(ator, gatilho: str, em: int, vezes: int = 1):
+    """`vezes` em `em`, a fala do gatilho; espera ela acabar."""
+    if ator.rng.randrange(em) < vezes and ator.dizer(gatilho):
         yield ate_parar_de_falar(10.0)
+
+
+def _da_borda(ator, sentido: float | None = None) -> tuple[float, str, float]:
+    """Põe ele escondido além de uma borda lateral (sorteada, se `sentido` é None). Devolve o
+    sentido em que ele entra (+1: para a direita, vindo da esquerda), o nome do lado do
+    `sumir` e o x da borda."""
+    if sentido is None:
+        sentido = ator.rng.choice((-1.0, 1.0))
+    nome = "esquerda" if sentido > 0 else "direita"
+    m = ator.mundo
+    m.colocar(ator.area[0] if sentido > 0 else ator.area[0] + ator.area[2])
+    m.sumir(1.0, nome, ja=True)
+    return sentido, nome, m.x
+
+
+def _entrar(ator, limite: float = 1.5):
+    """Sai de trás da borda (o `sumir` lateral volta a 0)."""
+    m = ator.mundo
+    m.sumir(0.0)
+    yield from _ate(ator, lambda: m.sumir_valor < 0.08, limite)
 
 
 # ------------------------------------------------------------------ normais
@@ -157,6 +182,113 @@ def _descer(ator):
     finally:
         m.encerrar_voo()
     yield from _talvez(ator, "entrada_descer", 3)
+
+
+# ------------------------------------------------------------------ especiais, lote 1
+@cena(E.ENTRADA_FININHO)
+def _fininho(ator):
+    """Entra pela lateral na ponta dos pés (devagar, abaixado), olha para os dois lados, se
+    ajeita e fica parado como se sempre estivesse ali. Pensa, 2 em 3."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido, _nome, borda = _da_borda(ator)
+    try:
+        yield segundos(rng.uniform(0.2, 0.6))
+        a.abaixar(30.0)                                # corpo baixo o caminho todo
+        a.olhar_para(sentido, 0.0, 1.0)
+        yield from _entrar(ator)
+        m.andar_para(borda + sentido * rng.uniform(1.4, 2.0) * lado, devagar=True)
+        t0 = ator.agora
+        while not m.chegou and ator.agora - t0 < 9.0:   # olha para trás de vez em quando
+            a.olhar_para(-sentido if int((ator.agora - t0) / 1.3) % 2 else sentido, 0.0, 0.4)
+            yield quadro()
+        m.parar()
+        for s in (-1.0, 1.0) if rng.randrange(2) else (1.0, -1.0):
+            a.olhar_para(s, 0.0, 0.6)
+            yield segundos(0.55)
+        a.abaixar(0.0)                                 # se ajeita: em pé, cara de quem sempre esteve
+        a.olhar_para(0.0, 0.0, 1.0)
+        yield segundos(0.5)
+    finally:
+        a.abaixar(0.0)
+        m.sumir(0.0)
+        m.parar()
+    yield from _talvez(ator, "entrada_fininho", 3, 2)
+
+
+@cena(E.ENTRADA_TROPECAO)
+def _tropecao(ator):
+    """Entra andando normal pela lateral, tropeça, cai de cara (pulinho para a frente, tombo,
+    olhos tontos), levanta rápido e olha para o cursor: "não viu nada"."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido, _nome, borda = _da_borda(ator)
+    try:
+        yield segundos(rng.uniform(0.2, 0.5))
+        a.olhar_para(sentido, 0.0, 3.0)
+        yield from _entrar(ator)
+        m.andar_para(borda + sentido * 4 * lado)
+        alvo = borda + sentido * rng.uniform(1.1, 1.8) * lado
+        yield from _ate(ator, lambda: abs(m.x - borda) >= abs(alvo - borda), 4.0)
+        m.parar()
+        m.saltar(sentido * 130 * ator.k, -260 * ator.k)   # o pé enganchou: vai de cara
+        a.efeito(Efeito.SUSTO)
+        yield ate_pousar(2.0)
+        a.abaixar(0.9)                                    # estatelado
+        ator.reagir(Humor.ERRO, 0.8)
+        yield segundos(0.8)
+        a.abaixar(0.0)
+        a.pular()                                        # levanta num pulo
+        yield segundos(0.35)
+        ator.reagir(Humor.ATENTO, 2.5)
+        _olhar_cursor(ator, 2.0)
+        yield segundos(0.3)
+    finally:
+        a.abaixar(0.0)
+        m.sumir(0.0)
+        m.parar()
+    yield from _talvez(ator, "entrada_tropecao", 3, 2)
+
+
+@cena(E.ENTRADA_AQUECIMENTO)
+def _aquecimento(ator):
+    """Sobe pela borda de baixo, alonga (estica, braços para cima, para cada lado), sacode os
+    braços como quem vai pegar no pesado e senta. A fala, se sair, só com ele sentado."""
+    a, m, rng = ator.animador, ator.mundo, ator.rng
+    m.colocar(x_meio(ator))
+    m.sumir(1.0, "baixo", ja=True)
+    try:
+        yield segundos(rng.uniform(0.15, 0.4))
+        m.sumir(0.0)
+        yield from _ate(ator, lambda: m.sumir_valor < 0.08, 2.0)
+        yield segundos(0.3)
+        a.efeito(Efeito.ESTICAR)                          # o _espreguicar
+        yield segundos(0.6)
+        a.maos_cena((5.0, 6.0), (21.0, 6.0))             # braços para cima
+        a.olhar_para(0.0, -0.8, 1.0)
+        yield segundos(0.7)
+        lados = (-1.0, 1.0) if rng.randrange(2) else (1.0, -1.0)
+        for s in lados:                                   # para um lado, para o outro
+            alto, baixo = (21.0, 5.5), (6.0, 21.5)
+            a.maos_cena(baixo if s > 0 else alto, alto if s > 0 else baixo)
+            a.olhar_para(-s * 0.7, -0.4, 0.7)
+            yield segundos(0.6)
+        t0 = ator.agora
+        while ator.agora - t0 < rng.uniform(0.9, 1.3):  # sacode os braços
+            f = math.sin((ator.agora - t0) * 22.0)
+            a.maos_cena((3.0, 20.5 + 1.6 * f), (23.0, 20.5 - 1.6 * f))
+            yield quadro()
+        a.maos_cena(None, None)
+        a.olhar_para(0.0, 0.0, 0.5)
+        yield segundos(0.4)
+        a.abaixar(12.0)                                   # senta
+        yield segundos(0.6)
+        if rng.randrange(3) < 2 and ator.dizer("entrada_aquecimento"):
+            yield ate_parar_de_falar(10.0)
+        else:
+            yield segundos(0.8)
+    finally:
+        a.maos_cena(None, None)
+        a.abaixar(0.0)
+        m.sumir(0.0)
 
 
 @cena(E.ENTRADA_PRIMEIRA)

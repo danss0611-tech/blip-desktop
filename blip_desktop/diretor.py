@@ -76,6 +76,9 @@ class Evento(Enum):
     ENTRADA_DESCER = auto()
     ENTRADA_RAPIDA = auto()
     ENTRADA_PRIMEIRA = auto()   # o fim da primeira vez: sai da caixa e acorda
+    ENTRADA_FININHO = auto()
+    ENTRADA_TROPECAO = auto()
+    ENTRADA_AQUECIMENTO = auto()
 
 
 class Categoria(Enum):

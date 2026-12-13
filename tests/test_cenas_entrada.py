@@ -10,7 +10,7 @@ from blip_desktop import cenas_entrada as ce
 from blip_desktop.cenas import CENAS
 from blip_desktop.comportamento import Comportamento
 from blip_desktop.diretor import CATALOGO, Evento
-from blip_desktop.entradas import NORMAIS
+from blip_desktop.entradas import NORMAIS, TABELA
 from blip_desktop.falas import Banco, carregar_falas
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +48,11 @@ def ate_livre(c, limite, mouse=None):
     return None
 
 
-IDS = [e.id for e in NORMAIS] + ["rapida"]
+ESPECIAIS = [e.id for e in TABELA if e.tipo == "especial"]
+IDS = [e.id for e in NORMAIS] + ["rapida"] + ESPECIAIS
+LIMITE = {**{i: 6.0 for i in IDS}, **{i: 16.0 for i in ESPECIAIS}}   # o corpo, sem a fala
+FALA_DE = {"subir": "abrir", "acordar": "entrada_acordar", "descer": "entrada_descer",
+           **{i: f"entrada_{i}" for i in ESPECIAIS}}
 
 
 def test_cada_entrada_tem_cena_fora_do_catalogo():
@@ -61,13 +65,14 @@ def test_cada_entrada_tem_cena_fora_do_catalogo():
 
 @pytest.mark.parametrize("ident", IDS)
 @pytest.mark.parametrize("semente", (1, 2, 3))
-def test_abrir_deixa_ele_no_chao_visivel_e_livre_em_6_s(falas, ident, semente):
-    """O corpo: em 6 s está no chão, visível e sem cena (sem a fala, que tem o tempo dela)."""
+def test_abrir_deixa_ele_no_chao_visivel_e_livre(falas, ident, semente):
+    """O corpo: em 6 s (as especiais, 16) está no chão, visível e sem cena (sem a fala, que tem
+    o tempo dela), com a mão vazia e em pé."""
     c = criar(falas, semente)
     c.silenciar(True)
     c.abrir(ident)
     assert c.caixa is None
-    t = ate_livre(c, 6.0)
+    t = ate_livre(c, LIMITE[ident])
     assert t is not None, (ident, c._chegada, c.diretora.ativa)
     assert c.mundo.estado == "chao" and not c.mundo.sumido and c.mundo.sumir_valor < 0.1
     ax, _, larg, _ = AREA
@@ -75,6 +80,7 @@ def test_abrir_deixa_ele_no_chao_visivel_e_livre_em_6_s(falas, ident, semente):
     for _ in range(round(1.5 / DT)):
         c.tick(DT, None)
     assert c.mundo.recorte() is None
+    assert c.objetos.mao is None and not c.animador.abaixado
 
 
 def test_aparecer_e_na_hora_sem_cena_e_sem_fala(falas):
@@ -99,19 +105,18 @@ def test_o_diretor_nao_sorteia_nada_durante_a_entrada(falas, ident):
         return iniciar(ev, ator)
     c.diretora.iniciar = espiao
     c.abrir(ident)
-    ate_livre(c, 8.0)
+    ate_livre(c, LIMITE[ident] + 10.0)
     assert [ev for _, ev, _ in iniciadas] == [ce.EVENTOS[ident]], iniciadas
 
 
-@pytest.mark.parametrize("ident, gatilho", (("subir", "abrir"), ("acordar", "entrada_acordar"),
-                                            ("descer", "entrada_descer")))
+@pytest.mark.parametrize("ident, gatilho", sorted(FALA_DE.items()))
 def test_fala_so_a_do_gatilho_e_as_vezes(falas, ident, gatilho):
     com = 0
     for semente in range(30):
         c = criar(falas, semente)
         ditos = gatilhos(c)
         c.abrir(ident)
-        ate_livre(c, 12.0)
+        ate_livre(c, LIMITE[ident] + 12.0)
         assert set(ditos) <= {gatilho}, ditos
         com += bool(ditos)
     assert 0 < com < 30                                   # às vezes fala, às vezes não
@@ -243,3 +248,43 @@ def test_clique_no_meio_pula_para_o_fim_limpo(falas, ident, quando):
     assert ditos == [], ditos                                # sem reclamação: foi a pessoa que pulou
     assert c.animador.gesto_ativo == Gesto.NENHUM
     assert c.animador.humor_alvo == Humor.NORMAL
+
+
+# ------------------------------------------------------------------ especiais, lote 1 (Task 7)
+def _quadros(c, s, mouse=(1300.0, 600.0)):
+    for _ in range(round(s / DT)):
+        yield c.tick(DT, mouse)
+
+
+def test_fininho_vem_devagar_e_abaixado(falas):
+    c = criar(falas, 5)
+    c.silenciar(True)
+    c.abrir("fininho")
+    vel, abaixado = [], []
+    for _ in _quadros(c, 5.0):
+        if not c.mundo.sumido and c.mundo.andando:
+            vel.append(abs(c.mundo.vel[0]))
+            abaixado.append(c.animador.abaixado)
+    assert vel and max(vel) < 25 and all(abaixado)
+
+
+def test_tropecao_cai_tonto_e_levanta_atento(falas):
+    from blip_desktop.rosto import Humor
+    c = criar(falas, 6)
+    c.abrir("tropecao")
+    humores = []
+    for _ in _quadros(c, 8.0):
+        humores.append(c.animador.humor_alvo)
+    assert Humor.ERRO in humores and Humor.ATENTO in humores
+    assert humores.index(Humor.ERRO) < humores.index(Humor.ATENTO)
+
+
+def test_aquecimento_so_fala_sentado(falas):
+    for semente in range(12):
+        c = criar(falas, semente)
+        ditos = []
+        falar = c._falar
+        c._falar = lambda f: (ditos.append(c.animador.abaixado), falar(f))
+        c.abrir("aquecimento")
+        ate_livre(c, 25.0)
+        assert all(ditos)

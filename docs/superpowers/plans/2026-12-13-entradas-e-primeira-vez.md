@@ -377,7 +377,7 @@ Valores sugeridos (ajustar só se o simulador da Task 1 mostrar algo estranho):
 - **`aquecimento`:** sobe pela borda, alonga (o `_espreguicar` e mais dois movimentos),
   sacode os braços como quem vai pegar no pesado e senta. `entrada_aquecimento`: algo como
   "Pronto. Cansei." Fala só no fim, nunca antes de ele parar.
-- [ ] Commit: `feat: entradas especiais de fininho, tropeção e aquecimento`.
+- [x] Commit: `feat: entradas especiais de fininho, tropeção e aquecimento`.
 
 ### Task 8: varrendo, perícia, lendo e andando
 

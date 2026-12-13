@@ -63,10 +63,15 @@ NORMAIS = (
     Entrada("espiar", "normal"),                # espia da borda lateral e entra
     Entrada("descer", "normal"),                # desce de hélice do alto
 )
+ESPECIAIS = (
+    Entrada("fininho", "especial", peso=1.2, intervalo_dias=3),          # na ponta dos pés: a do "calmo"
+    Entrada("tropecao", "especial", agitacoes=frozenset({"normal", "agitado"}), intervalo_dias=4),
+    Entrada("aquecimento", "especial", periodos=frozenset({"manha"}), intervalo_dias=4),
+)
 OCASIOES = (
     Entrada("caixa_versao", "ocasiao"),         # voltou de uma atualização (a fala `atualizou`)
 )
-TABELA: tuple[Entrada, ...] = NORMAIS + OCASIOES
+TABELA: tuple[Entrada, ...] = NORMAIS + ESPECIAIS + OCASIOES
 # fora da tabela (não são sorteadas): o tipo de cada uma para o histórico
 TIPOS_FORA = {"aparecer": "quieto", "rapida": "normal", "primeira_vez": "primeira"}
 

@@ -52,6 +52,9 @@ conta própria entra na lista `SOZINHO` de lá.
 | `primeira_acordou` | a primeira vez, no fim: a projeção recolheu, ele pulou para fora da caixa (que vai sumindo), pousou, se espreguiçou e piscou devagar; em pé, cara `normal`, nada na mão. É a primeira vez que ele fala com a pessoa: nada de "de novo", nada de "bom dia" |
 | `entrada_acordar` | ao abrir, entrada `acordar` (1 em 3): estava abaixado dormindo no lugar, o LED acendeu, piscou devagar, se espreguiçou e acabou de levantar; em pé, cara `normal`, nada na mão. Qualquer hora: nada de "bom dia" |
 | `entrada_descer` | ao abrir, entrada `descer` (1 em 3): desceu de hélice do alto e acabou de pousar no chão; cara `normal`, nada na mão, hélice já guardada |
+| `entrada_fininho` | ao abrir, entrada especial `fininho` (2 em 3, pensamento): entrou pela lateral na ponta dos pés, abaixado, olhou para os dois lados e acabou de se ajeitar em pé, parado como se sempre estivesse ali; cara `normal`, olhando para a frente, nada na mão. Só pensamento: ninguém pode ouvir |
+| `entrada_tropecao` | ao abrir, entrada especial `tropecao` (2 em 3): entrou andando, tropeçou, caiu de cara (olhos tontos) e acabou de levantar num pulo; em pé, cara `atento`, olhando para o cursor, nada na mão |
+| `entrada_aquecimento` | ao abrir, entrada especial `aquecimento` (2 em 3), só de manhã: subiu pela borda, alongou, sacudiu os braços e acabou de sentar (abaixado, parado); cara `normal`, mãos em repouso, nada na mão |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -394,6 +397,101 @@ seu PC parece menor.[pensando]
 ```text
 Desci devagar.|
 Pressa é coisa de humano.
+```
+
+## entrada_fininho
+
+```text
+~Ninguém percebeu.~
+```
+
+```text
+~Cheguei faz horas.|
+Oficialmente.~
+```
+
+```text
+~Sempre estive aqui.|
+Sempre.~
+```
+
+```text
+~Silêncio total.|
+Profissional.~
+```
+
+```text
+~Se perguntarem,|
+eu nunca saí.~
+```
+
+```text
+~Entrada perfeita.|
+Pena que ninguém viu.~
+```
+
+## entrada_tropecao
+
+```text
+Não viu nada.
+```
+
+```text
+Foi de propósito.|
+Teste de chão.
+```
+
+```text
+O chão mudou de lugar.|
+Não fui eu.
+```
+
+```text
+Isso não aconteceu.
+```
+
+```text
+Gravidade conferida.|
+Funciona.
+```
+
+```text
+Você não viu.|
+Eu não vi.|
+Combinado.
+```
+
+## entrada_aquecimento
+
+```text
+Pronto.|
+Cansei.
+```
+
+```text
+Aquecido.|
+Agora descanso.
+```
+
+```text
+Alongar cansa.|
+Ninguém avisa.
+```
+
+```text
+Esquentei.|
+Pra nada.
+```
+
+```text
+Pronto pro trabalho.|
+O seu, não o meu.
+```
+
+```text
+Treino do dia:|
+feito.|
+Até amanhã.
 ```
 
 ## atualizacao_achou

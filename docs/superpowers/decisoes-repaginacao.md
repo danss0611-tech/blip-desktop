@@ -613,3 +613,14 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
 - **As dicas fixas das opções estão na voz dele** ("Ctrl+Alt+B: eu sumo e volto.", "Um clique
   em mim e eu sossego."), porque o painel é ele projetando; as dicas de privacidade continuam as
   da janela de Opções (texto neutro e exato).
+- **Tropeção sem pose nova**: o Blip não tem giro de corpo; "cair de cara" é um pulinho para a
+  frente com susto, pousa abaixado com os olhos em espiral (`ERRO`, o tonto de sempre) por
+  0,8 s e levanta num pulo, `ATENTO`, olhando o cursor. — Custo se errado: uma pose de tombo
+  no `corpo.py` depois, sem mexer no roteiro.
+- **Especiais falam 2 em 3** (o "1 em 3 vezes ele não fala nada" da regra 6); o `fininho` só
+  pensa. A fala do `aquecimento` sai com ele sentado (abaixado), nunca antes.
+- **Especiais têm até 16 s de corpo** no teste de fim limpo (as normais, 6 s): elas são
+  notícia, podem demorar um pouco mais; o clique pula todas para o fim.
+- **A primeira abertura do histórico pode ser especial**: o teste antigo do app supunha normal
+  (só havia normais). A base normal é garantida pelos testes de propriedade da Task 1, que não
+  mudaram.
