@@ -239,3 +239,62 @@ def test_contexto_da_entrada():
     assert (c.hora, c.dia, c.agitacao, c.quieto, c.monitores, c.agora) == (
         21, datetime(2026, 12, 14).toordinal(), "calmo", True, 2, 5.0)
     assert c.liberados == liberados()
+
+
+def test_quieto_na_abertura():
+    from blip_desktop.tela_win import InfoJanela
+    comp = _comp()
+    assert not A.quieto_agora(comp)
+    comp.silenciar(True)
+    assert A.quieto_agora(comp)
+    comp = _comp()
+    comp.definir_sinais(microfone=True)                    # reunião: o motivo já basta
+    assert A.quieto_agora(comp)
+    comp = _comp()
+    comp.sossego.ligar(comp.agora)
+    assert A.quieto_agora(comp)
+    comp = _comp()
+    comp.definir_janela_ativa(InfoJanela(9, tuple(float(v) for v in comp.monitor), False, False, "J"))
+    assert A.quieto_agora(comp)
+
+
+def test_abertura_espera_a_primeira_leitura_de_tela_e_sinais():
+    import time
+    from blip_desktop.balao import JanelaBalao
+    from blip_desktop.janela import JanelaBlip
+    from blip_desktop.sinais_win import Leitura
+    from blip_desktop.tela_win import TelaFalsa
+
+    class Sinais:
+        def ler(self):
+            return Leitura(volume=None, caps=None, copias=None)
+
+    comp = _comp()
+    comp.esperar_abertura()
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.tela, motor.sinais = TelaFalsa(), Sinais()
+    chamadas = []
+    motor.abrir_quando_ler(lambda: chamadas.append(1))
+    motor.quadro()
+    assert chamadas == [] and comp.mundo.sumido           # escondido, esperando
+    motor.ler_tela()
+    motor.quadro()
+    assert chamadas == []
+    motor.ler_sinais()
+    motor.quadro()
+    assert chamadas == [1]
+    motor.quadro()
+    assert chamadas == [1]                                 # uma vez só
+    # sem leitura nenhuma: no máximo 1,5 s
+    motor.abrir_quando_ler(lambda: chamadas.append(2))
+    motor._abertura_t0 = time.monotonic() - A.ESPERA_ABERTURA_S - 0.01
+    motor.quadro()
+    assert chamadas == [1, 2]
+
+
+def test_esperando_a_abertura_ele_nao_sobe_sozinho():
+    comp = _comp()
+    comp.esperar_abertura()
+    for _ in range(300):
+        comp.tick(1 / 60, None)
+    assert comp.mundo.sumido and comp.ultima_fala is None

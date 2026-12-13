@@ -568,3 +568,16 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   `atualizou`/`atualizacao_falhou` sai no fim da entrada normal.
 - **Cada entrada sorteia o lugar no terço do meio** com o rng compartilhado, como qualquer cena
   (só o sorteio de *qual* entrada é que tem rng próprio). `aparecer` fica no meio, sem sorteio.
+- **Toda entrada cancelada acaba no `pular`** (cenas_entrada): no chão onde está, visível,
+  calado e em pé — vale para o clique, a tela cheia e a reunião. O clique que pula marca o botão
+  como "ignorar" (não vira cutucada nem `papo`); a tela cheia esconde de novo logo depois. Se a
+  fala do fim já tinha começado, o clique corta ela também. — Custo se errado: descer de hélice
+  cancelado no ar "pousa" na hora (é o "pula para o fim").
+- **Esperando a leitura, ele fica escondido** (`esperar_abertura`, `_chegada = "esperando"`):
+  sem isso o `_chegar("abrir")` do construtor subia sozinho aos 0,5 s com a fala `abrir`. O
+  motor chama a entrada quando a tela e os sinais foram lidos uma vez (na prática ~1 s, os
+  sinais são 1×/s) ou aos 1,5 s.
+- **Abrir em tela cheia não mostra nada**: o `abrir` grava a escolha (`aparecer`, que não entra
+  no histórico) e deixa ele escondido; quando a tela cheia acaba, ele volta espiando como sempre.
+- **Quieto na abertura inclui o motivo do recolhimento já lido** (`recolhimento.motivo`), não só
+  o `quieto` dele, que só vira no próximo passo.

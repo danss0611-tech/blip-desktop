@@ -182,3 +182,64 @@ def test_caixa_de_versao_continua_a_caixa(falas):
     c.anunciar_versao("1.2.0", False)
     c.abrir("caixa_versao")
     assert c.caixa is not None
+
+
+# ------------------------------------------------------------------ quieto e clique (Task 3)
+COM_CENA = [i for i in IDS]
+
+
+def _tela_cheia(c):
+    from blip_desktop.tela_win import InfoJanela
+    c.definir_janela_ativa(InfoJanela(9, tuple(float(v) for v in c.monitor), False, False, "Jogo"))
+
+
+def test_abrir_em_tela_cheia_nao_aparece_e_nao_fala(falas):
+    c = criar(falas)
+    ditos = gatilhos(c)
+    _tela_cheia(c)
+    c.abrir("aparecer")
+    for _ in range(round(4 / DT)):
+        c.tick(DT, None)
+    assert c.tela_cheia and c.mundo.sumido and ditos == []
+
+
+@pytest.mark.parametrize("ident", COM_CENA)
+def test_tela_cheia_no_meio_da_entrada_cancela_sem_fala(falas, ident):
+    c = criar(falas, 2)
+    ditos = gatilhos(c)
+    c.abrir(ident)
+    for _ in range(round(0.7 / DT)):
+        c.tick(DT, None)
+    _tela_cheia(c)
+    for _ in range(round(3 / DT)):
+        c.tick(DT, None)
+    assert c.diretora.ativa is None and c._chegada is None and c.mundo.sumido
+    assert ditos == []
+
+
+@pytest.mark.parametrize("ident", COM_CENA)
+@pytest.mark.parametrize("quando", (0.4, 1.2, 2.2))
+def test_clique_no_meio_pula_para_o_fim_limpo(falas, ident, quando):
+    from blip_desktop.animacao import Gesto
+    from blip_desktop.rosto import Humor
+    c = criar(falas, 3)
+    ditos = gatilhos(c)
+    c.abrir(ident)
+    for _ in range(round(quando / DT)):
+        c.tick(DT, None)
+    if c.diretora.ativa is None:                         # já acabou (rápida, subir sem fala)
+        assert quando > 0.4, ident
+        return
+    ditos.clear()                                        # a fala do fim pode ter começado
+    x, y, w, h = c.cabeca()
+    c.apertar(x + w / 2, y + h / 2)
+    c.tick(DT, None)
+    c.soltar_botao(x + w / 2, y + h / 2)
+    for _ in range(round(0.5 / DT)):
+        c.tick(DT, None)
+    assert c.diretora.ativa is None and c._chegada is None
+    assert c.mundo.estado == "chao" and not c.mundo.no_ar and c.mundo.sumir_valor < 0.1
+    assert not c.animador.abaixado and not c.locutor.ativo
+    assert ditos == [], ditos                                # sem reclamação: foi a pessoa que pulou
+    assert c.animador.gesto_ativo == Gesto.NENHUM
+    assert c.animador.humor_alvo == Humor.NORMAL

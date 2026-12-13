@@ -52,6 +52,7 @@ SALVAR_CHAPEUS_S = 10.0               # memória e chapéus vão para o disco no
 LER_REDE_MS = 500                     # outros Blips e cartas chegando
 ESCONDIDO_MS = LER_TELA_MS            # escondido pela tela cheia: nada a desenhar, só notar a volta
 MAX_DT = 0.1
+ESPERA_ABERTURA_S = 1.5               # a entrada espera a primeira leitura de tela e sinais
 
 
 def _tupla(r: QRect) -> tuple[int, int, int, int]:
@@ -114,6 +115,13 @@ def versao_na_abertura(cfg, atual: str) -> tuple[str | None, bool]:
     if not para:
         return None, False
     return (atual, False) if para == atual else (None, True)
+
+
+def quieto_agora(comp: Comportamento) -> bool:
+    """Na abertura: tela cheia, reunião/apresentação/"Não incomodar", Sossegar ou silenciado.
+    Aí a entrada é só aparecer (e não gasta a especial)."""
+    return (comp.tela_cheia or comp.recolhimento.quieto or comp.recolhimento.motivo is not None
+            or comp.sossego.ativo(comp.agora) or comp.silenciado)
 
 
 def contexto_entrada(cfg, agora: datetime, monitores: int, versao_nova: bool, quieto: bool,
@@ -188,6 +196,23 @@ class Motor(QObject):
         self.tema_balao = "auto"                         # opção: auto, escuro ou claro
         self._windows_claro: bool | None = None
         self._t_tema: float | None = None                # última leitura do tema do Windows
+        self._abertura = None                            # () -> None: a entrada, depois de ler
+        self._abertura_t0 = 0.0
+        self._lidos: set[str] = set()
+
+    def abrir_quando_ler(self, abrir) -> None:
+        """Chama `abrir` (a entrada do dia) depois da primeira leitura da tela e dos sinais, ou
+        depois de ESPERA_ABERTURA_S (o que vier primeiro)."""
+        self._abertura, self._abertura_t0 = abrir, time.monotonic()
+        self._lidos = set()
+
+    def _passo_abertura(self) -> None:
+        if self._abertura is None:
+            return
+        precisa = {n for n, v in (("tela", self.tela), ("sinais", self.sinais)) if v is not None}
+        if precisa <= self._lidos or time.monotonic() - self._abertura_t0 >= ESPERA_ABERTURA_S:
+            abrir, self._abertura = self._abertura, None
+            abrir()
 
     def definir_tema_balao(self, opcao: str) -> None:
         """A opção do tema mudou (ou o app abriu): lê o Windows agora e aplica."""
@@ -257,6 +282,7 @@ class Motor(QObject):
         comp.definir_agora(agora)
         comp.inventario_aberto = self._inventario.aberto       # aberto: ele espera (não sai voando)
         comp.economia = self.na_bateria and self.economia       # na bateria: menos cenas por hora
+        self._passo_abertura()
         s = comp.tick(dt, (c.x(), c.y()), agora.hour, agora.toordinal())
         if self.ao_chapeus is not None and (comp.memoria.mudou or comp.colecao.mudou):
             if time.monotonic() - self._t_chapeus >= SALVAR_CHAPEUS_S:
@@ -481,6 +507,7 @@ class Motor(QObject):
         if estava and not comp.tela_cheia:   # voltou: o tempo do relógio lento não vira salto
             self._relogio.restart()
             self._timer.start(QUADRO_MS)
+        self._lidos.add("tela")
 
     def ler_sinais(self) -> None:
         if self.sinais is None:
@@ -489,6 +516,7 @@ class Motor(QObject):
             leitura = self.sinais.ler()
         except OSError:
             return
+        self._lidos.add("sinais")
         self._comp.definir_sinais(leitura.volume, leitura.caps, leitura.copias, leitura.spotify,
                                   leitura.microfone, leitura.camera, leitura.aviso)
         self._comp.definir_ocioso(leitura.ocioso)
@@ -688,8 +716,7 @@ def main() -> int:
         comp.vestir_chapeu(de_hoje, pop=False)
         comp.colecao.vestir(de_hoje, hoje)
     comp.anunciar_versao(nova, falhou)                  # voltou de uma atualização?
-    abrir_do_dia(comp, cfg, caminho, agora, len(app.screens()), versao_nova=bool(nova or falhou),
-                 quieto=cfg.silenciado)                 # cada dia ele chega de um jeito
+    comp.esperar_abertura()                             # a entrada espera ler a tela e os sinais
     comp.ocasioes.carregar(cfg.rotina)                  # a rotina do dia lembra o que já fez hoje
     if not cfg.id_rede:
         cfg.id_rede = novo_id_rede()
@@ -757,6 +784,9 @@ def main() -> int:
                 pass
         app.primeira = JanelaPrimeiraVez(cfg, aplicador.mudar, terminou)
         app.primeira.abrir()
+    motor.abrir_quando_ler(lambda: abrir_do_dia(
+        comp, cfg, caminho, datetime.now(), len(app.screens()), versao_nova=bool(nova or falhou),
+        quieto=quieto_agora(comp)))                     # cada dia ele chega de um jeito
     motor.quadro()
     app.motor = motor
     return app.exec()

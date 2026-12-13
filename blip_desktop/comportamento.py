@@ -1952,6 +1952,12 @@ class Comportamento:
         self._chegada = "caixa"
         self._chegada_espera = 0.0
 
+    def esperar_abertura(self) -> None:
+        """O app ainda não leu a tela e os sinais: escondido até escolher a entrada."""
+        self.diretora.cancelar("entrada")
+        self.mundo.sumir(1.0, "baixo", ja=True)
+        self._chegada = "esperando"
+
     def abrir(self, entrada: str) -> None:
         """Abertura do app com a entrada que o `Entradas` escolheu (entradas.py): a cena dela
         (cenas_entrada.py) roda e o diretor espera ela acabar; `aparecer` é só aparecer, e a
@@ -1962,6 +1968,10 @@ class Comportamento:
         self.caixa = None
         self.diretora.cancelar("entrada")
         self._espiada = 0.0
+        if self._tela_cheia:                         # some na tela cheia: volta espiando no fim dela
+            self._chegada = None
+            self.mundo.sumir(1.0, "baixo", ja=True)
+            return
         ev = _cenas_entrada.EVENTOS.get(entrada)
         self._chegada = None if ev is None else "entrada"
         if ev is None or not self.diretora.iniciar(ev, self):
@@ -2098,6 +2108,7 @@ class Comportamento:
             flagra = True
         elif ativa is not None:
             self.diretora.cancelar("clique")
+            flagra = ativa in _cenas_entrada.CENAS_ENTRADA   # pulou a entrada: sem cutucada
         acordou = self._sono in ("dormindo", "acordando")
         if acordou:
             self._sono = "acordado"
@@ -2407,7 +2418,7 @@ class Comportamento:
                 if anuncio is not None:
                     self.dizer(anuncio)
             return
-        if self._chegada is None or self._chegada == "caixa":
+        if self._chegada in (None, "caixa", "esperando"):
             return
         if self._chegada_espera > 0:
             self._chegada_espera -= dt

@@ -5,6 +5,10 @@ Cada entrada é um `Evento` fora do `CATALOGO` (o diretor nunca sorteia), regist
 diretor espera ela acabar. Cada uma termina com ele no chão, visível e livre; a fala, quando
 há, sai no fim (com o corpo já parado) e a cena espera ela acabar, como as outras.
 
+Cancelada no meio (clique que pula, tela cheia, reunião), toda entrada termina limpa: no chão,
+visível, sem fala e sem pose pela metade (`pular`). Quem cancelou decide o resto (a tela cheia
+esconde de novo; o clique não vira cutucada).
+
 Variação dentro da mesma entrada (regra 6 do plano): lugar, lado, pausas e olhares
 sorteados; a fala é sorteada entre as do gatilho e nem sempre sai.
 
@@ -12,7 +16,7 @@ Python puro: só o roteiro. O Qt desenha o que o `Comportamento` devolve.
 """
 from __future__ import annotations
 
-from .cenas import _ate, ate_chegar, ate_parar_de_falar, ate_pousar, cena, segundos
+from .cenas import _ate, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, segundos
 from .diretor import Evento as E
 from .rosto import Efeito, Humor
 
@@ -23,6 +27,39 @@ EVENTOS: dict[str, E] = {
     "descer": E.ENTRADA_DESCER,
     "rapida": E.ENTRADA_RAPIDA,
 }
+
+
+CENAS_ENTRADA = frozenset(EVENTOS.values())
+
+
+def pular(ator) -> None:
+    """O fim limpo de qualquer entrada: no chão onde está, visível, calado, em pé."""
+    m = ator.mundo
+    if m.estado != "chao" or m.no_ar:
+        m.colocar(m.x)
+    m.parar()
+    m.sumir(0.0, ja=True)
+    ator.animador.abaixar(0.0)
+    locutor = getattr(ator, "locutor", None)
+    if locutor is not None:
+        locutor.calar()
+
+
+def cena(ev: E):
+    """Registra a entrada no `CENAS`; cancelada no meio, ela acaba com o `pular`."""
+    def registrar(f):
+        def rodar(ator):
+            terminou = False
+            try:
+                yield from f(ator)
+                terminou = True
+            finally:
+                if not terminou:
+                    pular(ator)
+        rodar.__name__ = rodar.__qualname__ = f.__name__
+        _cena(ev)(rodar)
+        return f
+    return registrar
 
 
 def x_meio(ator) -> float:

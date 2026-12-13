@@ -243,9 +243,9 @@ tabela na Task em que a cena dela fica pronta.
   outras (`_esconder_tela_cheia`), sem fala.
 - Clique nele durante a entrada: a cena cancela, os adereços somem com o "pop" de sempre e ele
   fica no chão. Sem fala de reclamação (foi a pessoa que quis pular).
-- [ ] Testes primeiro: abrir em tela cheia → `aparecer`, nenhuma fala; abrir com reunião →
+- [x] Testes primeiro: abrir em tela cheia → `aparecer`, nenhuma fala; abrir com reunião →
   igual; clique no meio de cada entrada → fim limpo em até 0,5 s; reabrir em 10 min → `rapida`.
-- [ ] Commit: `feat: entrada respeita o quieto e o clique pula`.
+- [x] Commit: `feat: entrada respeita o quieto e o clique pula`.
 
 ---
 
