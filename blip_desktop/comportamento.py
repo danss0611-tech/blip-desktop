@@ -23,7 +23,6 @@ from .fase import AFETO_NEUTRO, Fase
 from .piscada import PiscadaLenta
 from .primeira_vez import LIGANDO_S, PrimeiraVez
 
-NA_CAIXA = 0.95        # a primeira vez: quanto (em lados) ele fica acima do chão, sentado na caixa
 from .sossego import Sossego
 from .versao_nova import VersaoNova
 from . import vizinhos as _vizinhos
@@ -95,6 +94,8 @@ JOGADO_VEL = 600.0
 FREIO_CHANCE, FREIO_ALTURA = 3, 200.0   # jogado com força e alto: 1 em 3 freia com a hélice
 MENEIO_CURTO_S = 0.7
 CHEGADA_ESPERA_S = 0.5      # escondido um instante antes de subir
+CAIXA_JOGA_VX, CAIXA_JOGA_VY = 150.0, 760.0   # × k: a primeira vez, o isopor joga ele (desligado) para fora
+CAIXA_JOGA_DX = 150.0       # × k: mais ou menos onde ele pousa, ao lado; a caixa cai deslocada isso
 # chapéu
 CHAPEU_CAI_VY = 600.0       # × k: jogado para cima mais rápido que isso, o chapéu cai
 CHAPEU_EMPURRAO = 250.0     # × k: o chapéu que cai sai um pouco mais para cima que ele
@@ -279,6 +280,7 @@ class Comportamento:
         self.caixa: Caixa | None = None
         self._fala_caixa: str | None = None       # a fala ao sair da caixa de ocasião (cenas_entrada)
         self.primeira: PrimeiraVez | None = None    # a primeira vez (primeira_vez.py); None depois
+        self._lado_jogo = 1                         # para que lado a caixa da primeira vez joga ele
         self._primeira_feita = False
         self.versao = VersaoNova()                  # atualização: o app informa a fase; a cena encena
         # rede e correio (o app informa; o cérebro só decide o que dizer e o que aparece)
@@ -1963,14 +1965,14 @@ class Comportamento:
     # ------------------------------------------------------------ primeira vez (primeira_vez.py)
     def iniciar_primeira_vez(self) -> None:
         """A primeira abertura: escondido até a caixa cair (fora da tela cheia e da reunião);
-        ele chega desligado dentro dela e só liga com o clique ou a bandeja."""
+        ela abre e joga ele para fora desligado; só liga com o clique ou a bandeja."""
         self.esperar_abertura()
         self.primeira = PrimeiraVez()
         self._chegada = "primeira"
 
     @property
     def pode_ligar(self) -> bool:
-        """A bandeja mostra "Ligar o Blip" (ele está desligado na caixa)."""
+        """A bandeja mostra "Ligar o Blip" (ele está desligado, esperando o clique)."""
         p = self.primeira
         return p is not None and p.estado in ("caixa_caindo", "desligado")
 
@@ -1986,49 +1988,36 @@ class Comportamento:
         if p is None:
             return
         for aviso in p.passo(dt, quieto=self._tela_cheia or self.recolhimento.quieto):
-            if aviso == "cair":
-                x = self.area[0] + self.area[2] / 2
+            if aviso == "cair":                             # a caixa cai de lado: ele pousa no meio
+                self._lado_jogo = -1 if self._rng.randrange(2) else 1
+                x = self.area[0] + self.area[2] / 2 - self._lado_jogo * CAIXA_JOGA_DX * self.k
                 self.mundo.colocar(x)
                 self.mundo.sumir(1.0, "baixo", ja=True)
                 self.caixa = Caixa(self.mundo.x, self.mundo.y, self.area[1] - 0.2 * self.lado, self.lado,
-                                   self._rng, segura=True)
+                                   self._rng, quieta=True)
             elif aviso == "led":
                 self.animador.acender_led(0.9)              # devagar: nada de alarme
-            elif aviso == "ligou":
-                self._reagir(Humor.CARREGANDO, LIGANDO_S)
+            elif aviso == "ligou":                          # só o projetor: o visor continua apagado
                 self.animador.acender_led(LIGANDO_S)
-            elif aviso == "projetar":
-                self.animador.olhar_para(0.0, -1.0, 60.0)  # olha o painel que projetou
             elif aviso == "acordar":
-                self._sair_da_caixa()
+                self._acordar_primeira()
         if p.estado == "acordando" and self.diretora.ativa is None and self._chegada in ("primeira_cena", None):
             p.terminar()
             self._chegada = None
             self._primeira_feita = True
             self.primeira = None
 
-    def _por_na_caixa(self, cx: Caixa) -> None:
-        """Sentado no isopor, desligado: o "chão" sobe dentro da caixa (como no skate) e a frente
-        da caixa (a janela dela, por cima) cobre o corpo; só a cabeça aparece."""
+    def _jogar_da_caixa(self, cx: Caixa) -> None:
+        """A caixa da primeira vez abriu: o isopor joga ele para fora, desligado (sem o pulo
+        dele, sem susto): cai de lado no chão e fica ali até o clique."""
         m = self.mundo
-        m.altura_extra = NA_CAIXA * self.lado
         m.colocar(cx.x)
+        m.y = cx.y - 0.4 * self.lado
         m.sumir(0.0, ja=True)
+        m.saltar(self._lado_jogo * CAIXA_JOGA_VX * self.k, -CAIXA_JOGA_VY * self.k)
 
-    def _sair_da_caixa(self) -> None:
-        cx = self.caixa
-        m = self.mundo
-        if cx is not None:
-            cx.soltar()
-        if m.altura_extra == 0.0 or m.sumido:            # (não estava sentado nela)
-            m.colocar(cx.x if cx is not None else m.x)
-            m.y -= NA_CAIXA * self.lado
-        m.altura_extra = 0.0
-        m.sumir(0.0, ja=True)
-        self.animador.olhar_para(0.0, 0.0, 0.1)
-        lado = -1 if self._rng.randrange(2) else 1
-        m.saltar(lado * 200 * self.k, -800 * self.k)
-        self.animador.pular()
+    def _acordar_primeira(self) -> None:
+        """O painel recolheu: agora ele liga de verdade (a cena da primeira vez)."""
         self._chegada = "primeira_cena"
         if not self.diretora.iniciar(_cenas_entrada.EVENTOS["primeira_vez"], self):
             self._chegada = None
@@ -2079,9 +2068,9 @@ class Comportamento:
         cx = self.caixa
         if cx is None:
             return
-        if cx.segura:                            # a primeira vez: ele fica dentro, desligado
+        if cx.quieta:                            # a primeira vez: sai desligado, ninguém fala
             if cx.passo(dt) and self.primeira is not None:
-                self._por_na_caixa(cx)
+                self._jogar_da_caixa(cx)
                 self.primeira.caixa_abriu()
             if cx.acabou:
                 self.caixa = None
@@ -2176,6 +2165,8 @@ class Comportamento:
         if self.pode_ligar:                      # a primeira vez, desligado: o clique liga
             self.ligar_blip()
             return
+        if self.primeira is not None and self.primeira.desligado:
+            return                               # projetando: o painel é que recebe o clique
         self._interagiu()
         self.diretor.clique(self._t)
         self._hover, self._dist_ant = 0.0, None
@@ -2674,7 +2665,7 @@ class Comportamento:
                    and m.recorte() is None and mao is None
                    and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
                    and self.manchas.repouso and self.linhas_pipa.vazio
-                   and (self.caixa is None or self.caixa.parada))
+                   and self.caixa is None)
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
                      manchas=self.manchas.lista(), linhas=self.linhas(),

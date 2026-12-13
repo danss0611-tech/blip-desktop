@@ -49,7 +49,8 @@ conta própria entra na lista `SOZINHO` de lá.
 | Gatilho | Quando ele diz |
 | --- | --- |
 | `abrir` | ao abrir, quando sobe pela borda de baixo da tela (entrada `subir`, 1 em 2; acabou de dar o pulinho, cara `normal`); também a reserva da caixa |
-| `primeira_acordou` | a primeira vez, no fim: a projeção recolheu, ele pulou para fora da caixa (que vai sumindo), pousou, se espreguiçou e piscou devagar; em pé, cara `normal`, nada na mão. É a primeira vez que ele fala com a pessoa: nada de "de novo", nada de "bom dia" |
+| `primeira_oi` | a primeira vez, logo depois de acordar: o painel recolheu para a cabeça e ele acordou devagar ali no chão (a caixa já sumiu): LED, olhos pela metade, antenas tortas, quase cochilou, bocejou se espreguiçando e despertou de vez. Agora acena olhando para a pessoa, cara `feliz`, nada na mão. É a primeira vez que ele fala com ela (o painel antes dele era texto neutro): um oi curto, nada de "de novo", nada de "bom dia" |
+| `primeira_olhou` | a primeira vez, logo depois do `primeira_oi`: olhou para um lado, para o outro e para o alto, atento, com as antenas balançando; agora em pé no chão, cara `normal`, olhando para a pessoa, nada na mão. Comenta o lugar novo (o PC como casa dele) sem afirmar nada sobre o que está na tela: não sabe se tem janela, ícone ou papel de parede |
 | `entrada_acordar` | ao abrir, entrada `acordar` (1 em 3): estava abaixado dormindo no lugar, o LED acendeu, piscou devagar, se espreguiçou e acabou de levantar; em pé, cara `normal`, nada na mão. Qualquer hora: nada de "bom dia" |
 | `entrada_descer` | ao abrir, entrada `descer` (1 em 3): desceu de hélice do alto e acabou de pousar no chão; cara `normal`, nada na mão, hélice já guardada |
 | `entrada_fininho` | ao abrir, entrada especial `fininho` (2 em 3, pensamento): entrou pela lateral na ponta dos pés, abaixado, olhou para os dois lados e acabou de se ajeitar em pé, parado como se sempre estivesse ali; cara `normal`, olhando para a frente, nada na mão. Só pensamento: ninguém pode ouvir |
@@ -308,13 +309,39 @@ Parece que alguém
 tinha medo de mim.[tramando]
 ```
 
-## primeira_acordou
+## primeira_oi
 
 ```text
-Pronto.|
-Instalado.|
-Agora o PC é meu.[piscadela]
+Oi.
 ```
+
+```text
+Oi, humano.
+```
+
+```text
+Olá.|
+Sou o Blip.
+```
+
+```text
+Oi.| Prazer.|
+Blip.
+```
+
+```text
+E aí, humano.
+```
+
+```text
+Opa.| Oi.
+```
+
+```text
+Oi.| Cheguei.
+```
+
+## primeira_olhou
 
 ```text
 Ah.| Então é aqui.|
@@ -322,9 +349,24 @@ Já vi piores.
 ```
 
 ```text
-Acordei.|
-Pode voltar ao trabalho.|
-Eu assumo daqui.
+Chão firme.|
+Teto alto.|
+Serve.
+```
+
+```text
+Hm.|
+Dá para morar.
+```
+
+```text
+Pronto.|
+Agora o PC é meu.[piscadela]
+```
+
+```text
+Tudo no lugar.|
+Inclusive eu.[orgulhoso]
 ```
 
 ```text
@@ -333,14 +375,8 @@ Cheiro de ícone novo.[feliz]
 ```
 
 ```text
-Oi.|
 Eu moro aqui agora.|
 Você pode ficar.[piscadela]
-```
-
-```text
-Tudo funcionando.|
-Inclusive eu.[orgulhoso]
 ```
 
 ## entrada_acordar

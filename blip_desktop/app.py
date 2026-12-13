@@ -71,13 +71,16 @@ def caminho_falas() -> str:
 
 
 def intervalo_relogio(escondido_tela_cheia: bool, repouso: bool, balao_saindo: bool,
-                      bateria: bool = False) -> int:
+                      bateria: bool = False, animando: bool = False) -> int:
     """Só a tela cheia baixa o relógio a 10 q/s: a volta dela vem de ler_tela, que zera o
     relógio; nas outras (cenas, chegada) a volta nasce num tick e um dt longo viraria salto.
-    Em repouso, 30 q/s, menos enquanto o balão sai (a saída anima a 60). Na bateria, no
+    Em repouso, 30 q/s, menos enquanto o balão sai (a saída anima a 60) ou a projeção da
+    primeira vez anima (`animando`: ele parado, desligado, e o painel abrindo). Na bateria, no
     máximo 20 q/s (15 em repouso)."""
     if escondido_tela_cheia:
         return ESCONDIDO_MS
+    if animando:
+        return BATERIA_MS if bateria else QUADRO_MS
     if bateria:
         return BATERIA_REPOUSO_MS if repouso and not balao_saindo else BATERIA_MS
     return REPOUSO_MS if repouso and not balao_saindo else QUADRO_MS
@@ -265,8 +268,8 @@ class Motor(QObject):
         at, comp = self.atualizador, self._comp
         if at is None:
             return
-        if self.procurar_versao:                    # desligado: só quando a pessoa pede (bandeja)
-            at.tick(time.monotonic())
+        if self.procurar_versao and self.projecao is None:   # desligado: só quando a pessoa pede
+            at.tick(time.monotonic())                          # (bandeja); nada antes da primeira vez
         fase = at.fase
         if fase != self._fase_vista:
             self._fase_vista = fase
@@ -323,8 +326,10 @@ class Motor(QObject):
         self._aplicar_manchas(s)
         self._aplicar_linhas(s)
         self._aplicar_caixa(s, area)
+        animando = False
         if self.projecao is not None:                   # em tela cheia, a projeção também some
-            self.projecao.aplicar(None if s.escondido else comp.primeira, comp.cabeca(), _tupla(area), dt)
+            animando = self.projecao.aplicar(None if s.escondido else comp.primeira, comp.cabeca(),
+                                             _tupla(area), dt)
         cab = QRect(*(round(v) for v in comp.cabeca()))
         pedido = None
         for aviso in comp.avisos():
@@ -338,6 +343,7 @@ class Motor(QObject):
                 if self.projecao is not None:
                     self.projecao.aplicar(None, comp.cabeca(), _tupla(area), dt)
                     self.projecao.feixe.deleteLater()
+                    self.projecao.convite.deleteLater()
                     self.projecao.deleteLater()
                     self.projecao = None
         self._passo_form(cab, area, pedido)
@@ -352,7 +358,7 @@ class Motor(QObject):
         else:
             self._balao.esconder(dt, ja=s.escondido)
         intervalo = intervalo_relogio(s.escondido and comp.tela_cheia, s.repouso, self._balao.saindo,
-                                      self.na_bateria and self.economia)
+                                      self.na_bateria and self.economia, animando)
         if self._timer.interval() != intervalo:
             self._timer.setInterval(intervalo)
 

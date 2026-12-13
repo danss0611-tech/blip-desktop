@@ -121,6 +121,14 @@ def test_intervalo_do_relogio_na_bateria():
     assert 1000 / BATERIA_MS <= 20
 
 
+def test_projecao_animando_nao_deixa_o_relogio_descansar():
+    """Ele parado e desligado é repouso, mas o painel da primeira vez abrindo não pode a 30 q/s."""
+    from blip_desktop.app import BATERIA_MS, ESCONDIDO_MS, QUADRO_MS, intervalo_relogio
+    assert intervalo_relogio(False, True, False, animando=True) == QUADRO_MS
+    assert intervalo_relogio(False, True, False, bateria=True, animando=True) == BATERIA_MS
+    assert intervalo_relogio(True, True, False, animando=True) == ESCONDIDO_MS     # tela cheia manda
+
+
 class _Comp:
     lado = 64.0
 
@@ -184,9 +192,10 @@ def test_aplicador_grava_e_aplica(tmp_path):
     assert not ap.mudar("tamanho", "gigante")
     assert ap.mudar("tema_balao", "claro") and ap.motor.tema == "claro"
     assert not ap.mudar("tema_balao", "roxo")
-    assert ap.mudar("procurar_versao", True) and ap.motor.procurar_versao is True
+    assert ap.mudar("procurar_versao", False) and ap.motor.procurar_versao is False   # vem marcado
     c = carregar_config(str(tmp_path / "c.json"))
     assert c.rede_ligada and not c.reuniao and not c.ler_programa and c.tamanho == "grande"
+    assert not c.procurar_versao
 
 
 def test_aplicador_na_abertura_poe_tudo_em_vigor(tmp_path):

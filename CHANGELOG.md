@@ -10,11 +10,14 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   sempre algo curto e discreto, de vez em quando uma chegada especial (nunca a mesma duas vezes
   seguidas, no máximo duas por dia, nada agitado no "calmo"). Em tela cheia ou reunião ele só
   aparece. A caixa fica para ocasiões: versão nova, muito tempo sem abrir e aniversário.
-- **Primeira vez nova**: ele chega desligado na caixa e só liga quando você clica (ou pela
-  bandeja); projeta a logo, se apresenta e mostra as configurações num painel de luz, que
-  recolhe quando você termina.
-- **Procurar versão nova** virou opção (Privacidade): quem já usava continua procurando; quem
-  instala agora escolhe na primeira vez.
+- **Primeira vez nova**: a caixa cai e joga ele para fora desligado (visor apagado, antenas
+  caídas); um "Clique para ligar" aparece em cima dele. No clique só o projetor liga: um feixe
+  sai da cabeça e abre um painel de luz com a logo, duas telas curtas de apresentação e os
+  ajustes. Quando você termina, o painel volta para a cabeça e ele acorda devagar: olhos pela
+  metade, quase cochila, boceja se espreguiçando, dá oi acenando, olha o lugar em volta e comenta.
+- **Carregando com uma rodinha só**, no meio do visor, no lugar dos dois olhos em rodinha.
+- **Procurar versão nova** virou opção (Privacidade) e vem marcada; nada é procurado antes de
+  você passar pelos ajustes da primeira vez.
 
 **Para o escritório**
 - **Anda pelos outros monitores**: com mais de um monitor lado a lado, de vez em quando vai até

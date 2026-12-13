@@ -1747,7 +1747,7 @@ SUBIDA_MAX_S = 15.0               # a subida até sair pela borda nunca leva tan
 
 @cena(Evento.ATUALIZAR)
 def _atualizar(ator):
-    """Achou versão nova: olhos em rodinha enquanto baixa, falando de vez em quando; pronta,
+    """Achou versão nova: a rodinha no visor enquanto baixa, falando de vez em quando; pronta,
     avisa, liga a hélice e sai pela borda de cima. Lá em cima pede para o app instalar.
     Falhou: o rosto volta e ele diz. Pedida pelo comportamento (não está no sorteio)."""
     m, rng = ator.mundo, ator.rng

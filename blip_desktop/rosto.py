@@ -39,7 +39,7 @@ class Humor(Enum):
     BRILHO = auto()
     CONFUSO = auto()
     PISCADELA = auto()
-    CARREGANDO = auto()   # atualizando: olhos em rodinha (já vinha do aparelho, sem rosto)
+    CARREGANDO = auto()   # atualizando: uma rodinha só no meio do visor, no lugar dos olhos
     ENTEDIADO = auto()
     SONOLENTO = auto()
     ANIMADO = auto()
@@ -137,6 +137,8 @@ def _queda(r: Rosto, q: float) -> None:
 
 
 OLHO_DX = 4.7   # meia distância entre os olhos (u)
+VIRAR_DX = 2.2  # quanto o meio do rosto anda com a cabeça toda virada (u)
+RODINHA_W = 4.0  # a rodinha de carregamento, em unidade de olho (o olho normal é 3 x 4)
 
 
 def rosto_do_humor(h: Humor) -> Rosto:
@@ -202,8 +204,10 @@ def rosto_do_humor(h: Humor) -> Rosto:
         r.virar, r.queda_e, r.queda_d = 0.15, 0.2, -0.4
     elif h == H.SEGREDO:
         _ambos(r, palp_cima=0.25, inclina=0.3); r.virar = 0.45; _queda(r, 0.2)
-    elif h == H.CARREGANDO:
-        _ambos(r, forma=Forma.CARREGANDO, w=3.6, h=3.6)
+    elif h == H.CARREGANDO:             # uma rodinha só, no meio do visor: o outro olho some
+        a, b = r.olhos
+        a.forma, a.w, a.h = Forma.CARREGANDO, RODINHA_W, RODINHA_W
+        b.forma = Forma.NENHUM
     elif h == H.DESLIGADO:
         _ambos(r, forma=Forma.NENHUM); r.sy = 0.97; _queda(r, 1.1)
     return r
@@ -225,7 +229,7 @@ def palp_cobre(palp: float, inclina: float, lado_de_dentro: bool) -> float:
 def olho_virado(lado: int, virar: float) -> tuple[float, float]:
     """Cabeça virada: centro x do olho (u, a partir do meio do visor) e escala."""
     a = abs(virar)
-    cx = lado * OLHO_DX * (1 - 0.25 * a) + virar * 2.2
+    cx = lado * OLHO_DX * (1 - 0.25 * a) + virar * VIRAR_DX
     longe = virar != 0 and ((lado > 0) == (virar > 0))
     return cx, (1 - 0.3 * a) if longe else (1 + 0.15 * a)
 
@@ -309,8 +313,7 @@ def humor_vivo(h: Humor, t: float, r: Rosto) -> None:
     elif h == Humor.ENTEDIADO:
         r.virar += 0.12 * math.sin(t * 0.6)                              # tomba de lado
     elif h == Humor.CARREGANDO:
-        for o in r.olhos:
-            o.giro = t * DOIS_PI * RODINHA_HZ                            # rodinha girando
+        r.olhos[0].giro = t * DOIS_PI * RODINHA_HZ                       # rodinha girando
 
 
 # ---------- ritmo do olhar ----------

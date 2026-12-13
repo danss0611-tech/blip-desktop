@@ -585,10 +585,10 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   0,95 lado) e a janela da caixa fica por cima da dele (`raise_` uma vez); só a cabeça aparece,
   com o visor apagado (`Humor.DESLIGADO`: sem olhos, antenas caídas, sem respirar nem piscar,
   LED 0). — Custo se errado: se alguma coisa trouxer a janela dele para a frente, o corpo
-  aparece na frente da caixa até ele ligar (visual, não trava nada).
+  aparece na frente da caixa até ele ligar (visual, não trava nada). *(Substituída: ver "Primeira vez repaginada".)*
 - **A caixa da primeira vez abre sozinha aos 3 s sem balançar** (`Caixa(segura=True)`): ele está
   desligado, nada lá dentro se mexe. Fica aberta segurando ele até o fim e só então some como a
-  de sempre. Clicar com a caixa ainda caindo vale: liga quando ela abrir.
+  de sempre. Clicar com a caixa ainda caindo vale: liga quando ela abrir. *(Substituída: ver "Primeira vez repaginada".)*
 - **A primeira vez espera fora da tela cheia e da reunião** para a caixa cair (estado
   `esperando`); antes de acordar ele não fala nada (o `dizer` recusa) — quem fala é a projeção.
 - **O app só troca a janela antiga pela primeira vez nova na Task 6**: até lá a
@@ -604,15 +604,15 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   que está atrás. Cada página tem a sua altura (o painel da logo é baixo; o das opções cabe
   sem rolagem). — Custo se errado: nenhum além de mais uma janela por ~1 min, uma vez na vida.
 - **Teclas na projeção**: Esc pula (logo, apresentação) ou vale o marcado (opções); Enter é o
-  botão padrão da tela. "Avançar" com o texto ainda aparecendo completa o texto primeiro.
+  botão padrão da tela. "Avançar" com o texto ainda aparecendo completa o texto primeiro. *(Substituída: ver "Primeira vez repaginada".)*
   Fechar (Alt+F4) de qualquer tela vai direto para recolher, valendo o marcado.
 - **`procurar_versao` desligado só para quem instala agora**: o campo ausente com
   `primeira_vez_feita = true` carrega ligado (quem já usa não perde versão). Desligado, o
   `Motor` não chama o `tick` do atualizador; "Procurar atualização" na bandeja continua valendo
-  (foi a pessoa que pediu). A opção também entra na janela de Opções (Privacidade).
+  (foi a pessoa que pediu). A opção também entra na janela de Opções (Privacidade). *(Substituída: ver "Primeira vez repaginada".)*
 - **As dicas fixas das opções estão na voz dele** ("Ctrl+Alt+B: eu sumo e volto.", "Um clique
   em mim e eu sossego."), porque o painel é ele projetando; as dicas de privacidade continuam as
-  da janela de Opções (texto neutro e exato).
+  da janela de Opções (texto neutro e exato). *(Substituída: ver "Primeira vez repaginada".)*
 - **Tropeção sem pose nova**: o Blip não tem giro de corpo; "cair de cara" é um pulinho para a
   frente com susto, pousa abaixado com os olhos em espiral (`ERRO`, o tonto de sempre) por
   0,8 s e levanta num pulo, `ATENTO`, olhando o cursor. — Custo se errado: uma pose de tombo
@@ -686,3 +686,54 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
 - **A fala da caixa de ocasião é ligação no `Comportamento`** (um campo e duas linhas no
   `abrir` e na saída da caixa), com a tabela `FALA_DA_CAIXA` em `cenas_entrada.py`: a caixa e a
   saída dela já moram lá, e extrair a caixa inteira é refatoração à parte.
+
+## Primeira vez repaginada (2026-12-13)
+
+Pedido do dono: a abertura estava crua (fonte ruim, logo com emendas, luz fraca, travada, texto
+demorando e na voz dele, configurações cheias, tudo puxado para a direita). O que mudou e por quê:
+
+- **Ele fica desligado a projeção inteira e fora da caixa.** A caixa (`Caixa(quieta=True)`)
+  abre sozinha aos 2,2 s e o isopor joga ele para fora, sem o pulo dele (só física); ela some
+  como a de sempre. O visor fica apagado e as antenas caídas (`PrimeiraVez.desligado`) de
+  `esperando` até `recolhendo`; só o projetor liga. Ele liga de verdade na cena de acordar
+  (`ENTRADA_PRIMEIRA`, ver o item "Acorda devagar" abaixo). — Por quê: o
+  momento em que ele "ganha vida" fica sendo o fim, depois dos ajustes, e não se mistura com o
+  painel. Custo se errado: mexer só na cena de acordar e no `_VISOR_APAGADO`.
+- **A caixa cai deslocada para ele pousar no meio** (`CAIXA_JOGA_DX`): o painel fica em cima
+  dele, então ele no meio = painel no meio da tela.
+- **O painel não é ele falando**: textos neutros, em terceira pessoa, sem letra a letra (a tela
+  aparece inteira, com um véu de 0,28 s), duas telas de apresentação em vez de três, e as dicas
+  na voz dele saíram. As primeiras falas dele são as do fim (`primeira_oi`, `primeira_olhou`).
+- **Ajustes enxutos**: quatro linhas (programa, movimento, rede, versão nova), sem as dicas
+  embaixo de cada uma — a dica longa ficou na dica do mouse e no leitor de tela
+  (`accessibleDescription`), e uma nota só no rodapé. Campos desenhados (chave, segmentos,
+  bolinhas) em vez dos do Windows, que puxavam a cor de destaque do sistema. Tudo centralizado;
+  todas as telas com a mesma altura (nada pula ao trocar).
+- **"Procurar versão nova" vem marcado** (pedido do dono). Para não sair nada do PC antes de a
+  pessoa ver a opção, o `Motor` não chama o atualizador enquanto a projeção existe; o padrão do
+  `Config` virou `True` e o campo ausente carrega `True`. — Custo se errado: quem desmarca na
+  primeira vez nunca procura sozinho (o mesmo de antes).
+- **"Clique para ligar"** aparece acima dele 4 s depois de pousar (antes: só o LED aos 15 s, e
+  ninguém sabia que era para clicar). Janela que não pega clique; some no quieto e na tela cheia.
+- **Logo sem emendas**: cada letra é uma forma só (contorno do traço unido com `simplified`),
+  preenchida uma vez; o brilho é a forma desfocada uma vez (reduz e amplia) e fica em cache.
+  Sem o contorno escuro: é luz.
+- **Sem `QGraphicsOpacityEffect` na projeção**: numa janela transparente do Windows ele deixa o
+  fundo do painel vazado enquanto anima (aparecia o que estava atrás). O esmaecer é um véu da cor
+  do fundo por cima do conteúdo (`Veu`).
+- **60 q/s enquanto a projeção anima** (`intervalo_relogio(animando=True)`; 20 na bateria):
+  ele parado e desligado deixava o relógio em 30 (15 na bateria), e a projeção parecia travada.
+  Parada nos ajustes, volta a descansar.
+- **Acorda devagar, sem rodinha** (pedido do dono): ele não está carregando nada, está
+  acordando. A cena segura o visor apagado enquanto o LED acende, troca para a cara normal com as
+  pálpebras fechadas e abre os olhos e levanta as antenas aos poucos por um ajuste do rosto
+  (`Animador.ajuste`, a direita atrás da esquerda): meio aberto, quase cochila (piscada lenta,
+  antenas caem um pouco), boceja com os braços para cima e desperta (esticar). Depois acena feliz
+  com a fala `primeira_oi`, olha para os dois lados e para o alto (atento, antenas balançando de
+  sensor) e comenta com `primeira_olhou`, que não afirma nada sobre o que está na tela. — Custo:
+  ~13 s do "Começar" até o comentário, uma vez na vida; o `primeira_feita` só grava no fim, então
+  fechar no meio repete a primeira vez.
+- **Carregando é uma rodinha só, no meio do visor** (pedido do dono): o olho da esquerda vira a
+  rodinha (`RODINHA_W`), o da direita some (`Forma.NENHUM`); o desenho põe a rodinha no meio do
+  rosto, virando com a cabeça mas sem seguir o olhar, com um trilho apagado por baixo do arco.
+  Vale também para a atualização e para `[carregando]` nas falas.

@@ -35,7 +35,8 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   cenas). `cenas_entrada.py` (puro) tem os roteiros (`EVENTOS`: id → evento da cena), fora do
   `CATALOGO`; o `Comportamento` só tem `abrir(entrada)`. `primeira_vez.py` (puro) é a máquina
   de estados da primeira abertura (caixa, desligado, ligando, logo, apresentação, opções,
-  recolhendo, acordando); `janela_projecao.py` e `desenho_logo.py` são o Qt dela.
+  recolhendo, acordando; o visor fica apagado até o painel recolher); `janela_projecao.py` e
+  `desenho_logo.py` são o Qt dela.
 - **Sistemas** (Python puro, um `passo(dt)` cada, o `Comportamento` só chama e junta):
   `recolhimento.py` (quieto em reunião/apresentação), `sossego.py` ("Sossegar por 1 hora", da
   bandeja: quieto também, mas o que a pessoa provoca vale), `atividade.py` (teclado: não dormir
@@ -83,8 +84,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - **Textos**: falas em `falas_desktop.md`; textos da interface em `blip_desktop/textos/pt-BR.json`
   (`textos.t("chave")`). Idioma novo é um JSON com as mesmas chaves.
 - **Janelas de opções**: `janela_opcoes.py` (montada da tabela `opcoes.OPCOES`) e, na primeira
-  vez, `janela_projecao.py` (o painel de luz que ele projeta: logo de `desenho_logo.py`,
-  apresentação e configurações; quem manda é `primeira_vez.py`).
+  vez, `janela_projecao.py` (o painel de luz que sai da cabeça dele, ainda desligado: logo de
+  `desenho_logo.py`, apresentação neutra e ajustes, com o feixe e o "Clique para ligar" em
+  janelas que não pegam clique; quem manda é `primeira_vez.py`).
 - **Erros**: `registro.py` (log em `%APPDATA%\BlipDesktop\logs`).
 
 ## Ferramentas e receitas

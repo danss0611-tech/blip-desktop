@@ -79,8 +79,9 @@ def test_carregando_rodinha_gira():
     q2 = dataclasses.replace(a.passo(1 / 60), bob=0.0)
     assert q1.rosto.olhos[0].giro != q2.rosto.olhos[0].giro      # o giro chega ao quadro
     i1, i2 = render(q1), render(q2)
-    assert conta(i1, COR_OLHOS, 8, 30, 28, 50) > 10                # a rodinha tem a cor dos olhos
-    assert conta(i1, COR_OLHOS, 34, 56, 28, 50) > 10
+    assert conta(i1, COR_OLHOS, 22, 42, 28, 50) > 10               # uma rodinha só, no meio do visor
+    assert conta(i1, COR_OLHOS, 8, 20, 28, 50) == 0                # onde ficam os olhos, nada
+    assert conta(i1, COR_OLHOS, 44, 56, 28, 50) == 0
     difere = sum(i1.pixel(x, y) != i2.pixel(x, y) for x in range(8, 56) for y in range(28, 50))
     assert difere > 5                                              # e gira
 

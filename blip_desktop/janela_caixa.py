@@ -56,15 +56,7 @@ class JanelaCaixa(QWidget):
             mudou = True
         if not self.isVisible():
             self.show()
-            mudou = True
-        com_blip = bool(getattr(caixa, "com_blip", False))
-        if com_blip and not getattr(self, "_por_cima", False):
-            self.raise_()                           # a primeira vez: a frente cobre o corpo dele
-        self._por_cima = com_blip
-        parada = bool(getattr(caixa, "parada", False))
-        if mudou or not (parada and getattr(self, "_parada", False)):
-            self.update()                           # parada (ele sentado nela): nada a redesenhar
-        self._parada = parada
+        self.update()
 
     # ------------------------------------------------------------ desenho
     def paintEvent(self, _ev) -> None:

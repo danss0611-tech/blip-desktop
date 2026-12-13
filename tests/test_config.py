@@ -187,15 +187,14 @@ def test_entradas_guarda_e_ignora_lixo(tmp_path):
     assert Config().entradas == {}                   # config nova: o Entradas começa do zero
 
 
-def test_procurar_versao_desligado_para_quem_instala_e_ligado_para_quem_ja_usa(tmp_path):
-    novo = carregar_config(str(tmp_path / "nada.json"))
-    assert novo.procurar_versao is False
-    antigo = tmp_path / "antigo.json"
-    antigo.write_text(json.dumps({"primeira_vez_feita": True}), encoding="utf-8")
-    assert carregar_config(str(antigo)).procurar_versao is True
-    meio = tmp_path / "meio.json"
-    meio.write_text(json.dumps({"primeira_vez_feita": False}), encoding="utf-8")
-    assert carregar_config(str(meio)).procurar_versao is False
+def test_procurar_versao_vem_ligado_e_a_escolha_fica(tmp_path):
+    """Vem marcado na primeira vez (o motor não procura nada antes de ela acabar); quem já
+    desmarcou continua desmarcado."""
+    assert carregar_config(str(tmp_path / "nada.json")).procurar_versao is True
+    for cfg in ({"primeira_vez_feita": True}, {"primeira_vez_feita": False}):
+        arq = tmp_path / f"c{len(str(cfg))}.json"
+        arq.write_text(json.dumps(cfg), encoding="utf-8")
+        assert carregar_config(str(arq)).procurar_versao is True
     escolhido = tmp_path / "esc.json"
     escolhido.write_text(json.dumps({"primeira_vez_feita": True, "procurar_versao": False}), encoding="utf-8")
     assert carregar_config(str(escolhido)).procurar_versao is False

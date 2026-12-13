@@ -21,7 +21,8 @@ import math
 from .aderecos import AviaoGigante, BalaoFesta, RelogioPonto
 from .cenas import LIVRO_MAOS, _ate, _olho_grande, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
 from .diretor import Evento as E
-from .rosto import CENTRO_X, QUADRO_U, Efeito, Humor
+from .animacao import LENTA_S
+from .rosto import CENTRO_X, EFEITO_DURACAO, QUADRO_U, Efeito, Humor, rosto_do_humor
 
 # a fala de quando ele sai da caixa de cada ocasião (a da versão nova é a `atualizou`, pela
 # `versao_nova`); a que não está aqui diz a `caixa` de sempre
@@ -840,20 +841,113 @@ def _aviao_gigante(ator):
         m.parar()
 
 
+# A primeira vez: ele acorda devagar (sem rodinha: não está carregando nada, está acordando)
+ACORDA_LED_S = 0.8            # só o LED acende; o visor ainda apagado
+ACORDA_ABRE_S = 1.3           # os olhos abrem até a metade e as antenas sobem um pouco
+ACORDA_GROGUE = (0.42, 0.38)  # (olhos, antenas) meio acordado: 0 fechado/caído, 1 aberto/em pé
+ACORDA_COCHILO = 0.22         # as antenas caem um pouco de volta na piscada lenta
+ACORDA_ATRASO_S = 0.3         # a antena direita vai atrás da esquerda
+ACORDA_BOCEJO = (0.6, 0.7)    # (olhos, antenas) no fim do bocejo
+ACORDA_DESPERTA_S = 0.35      # abre de vez e as antenas ficam em pé
+OLHA_EM_VOLTA = ((0.95, -0.15, 1.0), (-0.95, -0.25, 1.0), (0.25, -0.95, 0.9))  # (x, y, s): lado, outro lado, alto
+ANTENA_SENSOR = 45.0          # empurrão nas antenas a cada olhada (graus/s): sensores ligados
+
+
+def _suave(f: float) -> float:
+    f = min(1.0, max(0.0, f))
+    return f * f * (3 - 2 * f)
+
+
+def _acordando(est: dict):
+    """Ajuste do rosto enquanto ele acorda: `olhos` 0 (fechados) a 1, `antena_e`/`antena_d` 0
+    (caídas como desligado) a 1 (onde o humor manda). Com tudo em 1 não muda nada."""
+    caida = rosto_do_humor(Humor.DESLIGADO).queda_e
+
+    def ajuste(r) -> None:
+        fechado = 1.0 - est["olhos"]
+        for o in r.olhos:
+            o.palp_cima = max(o.palp_cima, fechado)
+            o.palp_baixo = max(o.palp_baixo, 0.2 * fechado)
+        r.queda_e += (caida - r.queda_e) * (1.0 - est["antena_e"])
+        r.queda_d += (caida - r.queda_d) * (1.0 - est["antena_d"])
+        r.sy *= 1.0 - 0.04 * (1.0 - min(est["antena_e"], est["antena_d"]))
+    return ajuste
+
+
+def _levar(ator, est: dict, olhos: float, antenas: float, dur: float):
+    """Leva olhos e antenas até os valores em `dur` s, a direita atrasada."""
+    de = dict(est)
+    atraso = min(ACORDA_ATRASO_S, 0.5 * dur)
+    t0 = ator.agora
+    while True:
+        t = ator.agora - t0
+        g, gd = _suave(t / dur), _suave((t - atraso) / dur)
+        est["olhos"] = de["olhos"] + (olhos - de["olhos"]) * g
+        est["antena_e"] = de["antena_e"] + (antenas - de["antena_e"]) * g
+        est["antena_d"] = de["antena_d"] + (antenas - de["antena_d"]) * gd
+        if gd >= 1.0:
+            return
+        yield quadro()
+
+
 @cena(E.ENTRADA_PRIMEIRA)
 def _primeira(ator):
-    """O fim da primeira vez: ele acabou de pular para fora da caixa (o `Comportamento` lança),
-    pousa, se espreguiça, pisca devagar e diz que acordou."""
-    a, m, rng = ator.animador, ator.mundo, ator.rng
-    yield ate_pousar(4.0)
-    yield segundos(0.3)
-    a.efeito(Efeito.ESTICAR)
-    yield segundos(0.7)
-    a.olhar_para(rng.choice((-0.5, 0.5)), -0.2, 1.0)
-    a.piscar_devagar()
-    yield segundos(1.1)
-    if ator.dizer("primeira_acordou"):
-        yield ate_parar_de_falar(10.0)
+    """O fim da primeira vez: o painel recolheu para dentro da cabeça e ele acorda devagar, ali
+    no chão onde a caixa o deixou. O LED acende com o visor ainda apagado; os olhos abrem pela
+    metade e as antenas sobem tortas; quase cochila de novo (piscada lenta), boceja se
+    espreguiçando e desperta de vez. Aí acena feliz para a pessoa (`primeira_oi`), olha o lugar
+    em volta, atento, com as antenas de sensor, e comenta (`primeira_olhou`)."""
+    a, rng = ator.animador, ator.rng
+    est = {"olhos": 0.0, "antena_e": 0.0, "antena_d": 0.0}
+    ator.reagir(Humor.DESLIGADO, ACORDA_LED_S)        # antes do primeiro quadro: nada de olho aceso
+    a.ajuste = _acordando(est)
+    try:
+        yield ate_pousar(4.0)
+        a.acender_led(2 * ACORDA_LED_S)               # sobe devagar e assenta no LED de sempre
+        yield segundos(ACORDA_LED_S)
+        acordando = ACORDA_ABRE_S + sum(LENTA_S) + EFEITO_DURACAO[Efeito.BOCEJO] + ACORDA_DESPERTA_S + 1.0
+        ator.reagir(Humor.NORMAL, acordando)          # a cara de sempre, por baixo das pálpebras
+        a.olhar_para(0.0, 0.45, acordando)            # grogue: olha para baixo
+        yield from _levar(ator, est, *ACORDA_GROGUE, ACORDA_ABRE_S)
+        a.piscar_devagar()                            # quase dorme de novo
+        yield from _levar(ator, est, ACORDA_GROGUE[0], ACORDA_COCHILO, LENTA_S[0] + LENTA_S[1])
+        yield segundos(LENTA_S[2])
+        a.efeito(Efeito.BOCEJO)                       # boceja se espreguiçando
+        a.maos_cena((5.0, 6.0), (21.0, 6.0))
+        yield from _levar(ator, est, *ACORDA_BOCEJO, EFEITO_DURACAO[Efeito.BOCEJO])
+        a.maos_cena(None, None)
+        a.efeito(Efeito.ESTICAR)                      # desperta de vez
+        yield from _levar(ator, est, 1.0, 1.0, ACORDA_DESPERTA_S)
+        a.ajuste = None
+        a.olhar_para(0.0, 0.0, 0.6)
+        yield segundos(0.5)
+
+        _olhar_cursor(ator, 2.5)                      # oi: para a pessoa, feliz, acenando
+        ator.expressao("acenando")
+        ator.reagir(Humor.FELIZ, 2.5)
+        if ator.dizer("primeira_oi"):
+            yield ate_parar_de_falar(6.0)
+        else:
+            yield segundos(1.5)
+
+        lado = rng.choice((-1.0, 1.0))                # olha o lugar em volta: atento, antenas de sensor
+        ator.reagir(Humor.ATENTO, sum(s for _x, _y, s in OLHA_EM_VOLTA) + 0.3)
+        for x, y, s in OLHA_EM_VOLTA:
+            a.olhar_para(lado * x, y, s)
+            a.girar_antenas(-lado * x * ANTENA_SENSOR)
+            a.acender_led(0.5)
+            yield segundos(s)
+        yield segundos(0.3)
+        ator.reagir(Humor.NORMAL, 0.1)                # comenta com a cara de sempre
+        if ator.direcao_cursor() is None:
+            a.olhar_para(0.0, 0.0, 3.0)
+        else:
+            _olhar_cursor(ator, 3.0)
+        if ator.dizer("primeira_olhou"):
+            yield ate_parar_de_falar(10.0)
+    finally:
+        a.ajuste = None
+        a.maos_cena(None, None)
 
 
 @cena(E.ENTRADA_RAPIDA)

@@ -50,7 +50,7 @@ class Bandeja(QSystemTrayIcon):
         topo = QAction(f"Blip {versao}".strip(), menu)
         topo.setEnabled(False)
         menu.addAction(topo)
-        self._ligar = QAction(t("bandeja.ligar"), menu)      # só com ele desligado na caixa
+        self._ligar = QAction(t("bandeja.ligar"), menu)      # só com ele desligado, antes do clique
         self._ligar.triggered.connect(self._ligar_blip)
         self._ligar.setVisible(bool(getattr(comportamento, "pode_ligar", False)))
         menu.addAction(self._ligar)

@@ -16,8 +16,8 @@ from .desenho_chapeus import desenhar_chapeu
 from .estilo import COR_CONTORNO, CONTORNO_U
 from .rosto import (
     BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
-    OLHAR_AY, OLHO_ESC, OLHO_Y, Forma, Humor, Olho, Rosto, base_antena_u, olho_virado, palp_cobre,
-    ponta_antena_u,
+    OLHAR_AY, OLHO_ESC, OLHO_Y, VIRAR_DX, Forma, Humor, Olho, Rosto, base_antena_u, olho_virado,
+    palp_cobre, ponta_antena_u,
 )
 
 COR_CABECA = (200, 206, 220)
@@ -33,6 +33,7 @@ COR_PENSA = (150, 158, 175)
 COR_NOTA = (190, 196, 210)
 
 LED_R = 1.2
+RODINHA_TRILHO = 0.22                   # o trilho da rodinha: quanto da cor dos olhos (o resto é visor)
 
 RUBOR_DX, RUBOR_Y = 7.0, 19.9                   # centro das bochechas (u)
 SOMBRA_ALFA, SOMBRA_L, SOMBRA_A = 0.16, 0.70, 1.2   # sombra de contato: alfa, largura (× cabeça), altura (u)
@@ -147,9 +148,13 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
         for s in (-1, 1):
             p.drawEllipse(QPointF(CENTRO_X + s * RUBOR_DX * R.sx + R.virar * 1.5, by), 1.7, 1.05)
     for i, lado_olho in enumerate((-1, 1)):
-        gcx, gesc = olho_virado(lado_olho, R.virar)
-        ox = CENTRO_X + gcx * R.sx + q.olhar[0] * OLHAR_AX
-        _olho(p, ox, oy, lado_olho, R.olhos[i], gesc * pop, R.sx, R.sy, q.abertura, q.cor_olhos)
+        o = R.olhos[i]
+        if o.forma == Forma.CARREGANDO:     # a rodinha é uma só, no meio: vira com a cabeça, não olha
+            ox, y, esc = CENTRO_X + R.virar * VIRAR_DX * R.sx, oy - q.olhar[1] * OLHAR_AY, pop
+        else:
+            gcx, gesc = olho_virado(lado_olho, R.virar)
+            ox, y, esc = CENTRO_X + gcx * R.sx + q.olhar[0] * OLHAR_AX, oy, gesc * pop
+        _olho(p, ox, y, lado_olho, o, esc, R.sx, R.sy, q.abertura, q.cor_olhos)
     p.restore()
 
     if q.chapeu and q.chapeu_lugar == "cabeca":
@@ -270,11 +275,15 @@ def _olho(p: QPainter, cx: float, cy: float, lado: int, o: Olho, esc: float,
         return
     if o.forma == Forma.NENHUM:
         return
-    if o.forma == Forma.CARREGANDO:     # rodinha: arco de 270° começando no giro
+    if o.forma == Forma.CARREGANDO:     # rodinha: trilho apagado e arco de 270° começando no giro
         raio = 0.5 * min(w, h) - 0.35 * ue
-        _traco(p, cor, max(0.5, 0.7 * ue))
+        caixa = QRectF(cx - raio, cy - raio, 2 * raio, 2 * raio)
+        largura = max(0.5, 0.7 * ue)
+        _traco(p, _misturar(cor, COR_VISOR, RODINHA_TRILHO), largura)
+        p.drawEllipse(caixa)
+        _traco(p, cor, largura)
         inicio = -math.degrees(o.giro)              # Qt: graus anti-horário; o giro anda no horário
-        p.drawArc(QRectF(cx - raio, cy - raio, 2 * raio, 2 * raio), int(inicio * 16), int(270 * 16))
+        p.drawArc(caixa, int(inicio * 16), int(270 * 16))
         return
 
     # pílula (ou redondo); piscar: a altura cai e a largura sobe ~14%

@@ -272,8 +272,7 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str, projecao=None) -> 
             p.save(); p.translate(so.x, so.y)
             desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
     caixa = getattr(s, "caixa", None)
-    na_frente = caixa is not None and getattr(caixa, "segura", False)   # a primeira vez: ele dentro
-    if caixa is not None and not na_frente:
+    if caixa is not None:
         _caixa(p, caixa)
     p.save(); p.translate(s.x, s.y)
     na_mao = None
@@ -288,8 +287,6 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str, projecao=None) -> 
         if so.nome in POR_CIMA_DO_BLIP:
             p.save(); p.translate(so.x, so.y)
             desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
-    if na_frente:
-        _caixa(p, caixa)
     if projecao is not None:
         projecao(p)
     p.resetTransform()
@@ -386,8 +383,8 @@ def entrada(saida: str, ident: str, semente: int = 1, lado: int = 64, fps: int =
 
 def primeira(saida: str, clique_s: float | None = None, semente: int = 1, lado: int = 64,
              fps: int = 10, esc: float = 0.5, limite: float = 40.0) -> None:
-    """GIF da primeira vez: a caixa cai, abre com ele desligado dentro e, com `clique_s`, o
-    clique nele nesse segundo; depois "Avançar" a cada 1,5 s e "Pronto" nas opções. Sem
+    """GIF da primeira vez: a caixa cai e joga ele para fora desligado e, com `clique_s`, o
+    clique nele nesse segundo; depois "Continuar" a cada 4 s e "Começar" nos ajustes. Sem
     `clique_s`, vai até `limite` (o LED piscando devagar)."""
     from blip_desktop.comportamento import Comportamento
     from blip_desktop.falas import Banco, carregar_falas

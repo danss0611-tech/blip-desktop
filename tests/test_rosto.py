@@ -121,9 +121,9 @@ def test_carregando_rodinha():
     import math
     from blip_desktop.rosto import PODE_PISCAR, humor_vivo
     r = rosto_do_humor(Humor.CARREGANDO)
-    assert all(o.forma == Forma.CARREGANDO for o in r.olhos)
+    assert [o.forma for o in r.olhos] == [Forma.CARREGANDO, Forma.NENHUM]   # uma rodinha só
     humor_vivo(Humor.CARREGANDO, 0.25, r)
-    assert r.olhos[0].giro == r.olhos[1].giro == aprox(0.25 * 2 * math.pi * 1.2)
+    assert r.olhos[0].giro == aprox(0.25 * 2 * math.pi * 1.2)
     assert Humor.CARREGANDO not in PODE_PISCAR
 
 

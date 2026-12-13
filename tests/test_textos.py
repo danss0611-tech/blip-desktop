@@ -55,12 +55,10 @@ def test_toda_chave_usada_no_codigo_existe():
 
 def _chaves_montadas():
     """Chaves que o código monta: da tabela de opções (texto.valor, secao, idioma) e o nome
-    de cada chapéu (chapeu.<id>); da primeira vez, as telas da apresentação e as frases da agitação."""
+    de cada chapéu (chapeu.<id>); da primeira vez, o título e o texto de cada tela da apresentação."""
     from blip_desktop import chapeus, opcoes, primeira_vez
-    from blip_desktop.config import AGITACOES
     ks = {f"opcoes.secao.{s}" for s in opcoes.SECOES} | {f"idioma.{i}" for i in textos.idiomas()}
-    ks |= {f"primeira.apresenta.{i}" for i in range(1, primeira_vez.TELAS + 1)}
-    ks |= {f"primeira.mexer.{a}" for a in AGITACOES}
+    ks |= {f"primeira.apresenta.{i}{fim}" for i in range(1, primeira_vez.TELAS + 1) for fim in ("", ".titulo")}
     for o in opcoes.OPCOES:
         if o.escolhas and o.campo != "idioma":
             ks |= {f"{o.texto}.{v}" for v in o.escolhas}

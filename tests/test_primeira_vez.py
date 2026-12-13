@@ -1,5 +1,6 @@
-"""A primeira vez (primeira_vez.py e as ligações no Comportamento): a caixa cai uma vez, ele
-chega desligado dentro dela e só liga com o clique (ou a bandeja). Nunca liga sozinho."""
+"""A primeira vez (primeira_vez.py e as ligações no Comportamento): a caixa cai uma vez e joga
+ele para fora desligado; só liga com o clique (ou a bandeja), nunca sozinho. A projeção vem
+com ele ainda desligado (visor apagado, antenas caídas); ele só liga depois que ela recolhe."""
 import os
 import random
 
@@ -36,7 +37,7 @@ def test_espera_o_momento_antes_de_cair():
     assert andar(p, 0.1) == ["cair"] and p.estado == "caixa_caindo"
 
 
-def test_desligado_nao_liga_sozinho_e_o_led_so_pisca_depois_de_15_s():
+def test_desligado_nao_liga_sozinho_e_o_led_so_pisca_depois_da_espera():
     p = PrimeiraVez()
     andar(p, 0.1)
     p.caixa_abriu()
@@ -55,15 +56,15 @@ def test_clique_liga_e_a_projecao_segue_ate_as_opcoes():
     p.caixa_abriu()
     assert p.ligar() and p.estado == "ligando"
     assert not p.ligar()                                  # de novo: nada
-    avisos = andar(p, pv.LIGANDO_S + 0.05)
-    assert "projetar" in avisos and p.estado == "logo"
+    andar(p, pv.LIGANDO_S + 0.05)
+    assert p.estado == "logo" and p.projetando and p.desligado      # o projetor liga; ele não
     andar(p, pv.LOGO_S + 0.05)
     assert p.estado == "apresentacao" and p.tela == 1
+    for i in range(2, pv.TELAS + 1):
+        p.avancar()
+        assert p.tela == i and p.tempo() == 0.0                  # tela nova: o tempo volta a 0
     p.avancar()
-    assert p.tela == 2
-    p.avancar()
-    p.avancar()
-    assert p.estado == "opcoes"
+    assert p.estado == "opcoes" and p.desligado
 
 
 def test_pular_salta_a_logo_e_a_apresentacao():
@@ -87,8 +88,9 @@ def test_pronto_recolhe_e_acorda():
     p.pular()
     p.pular()
     p.pronto()
-    assert p.estado == "recolhendo"
+    assert p.estado == "recolhendo" and p.desligado
     assert andar(p, pv.RECOLHER_S + 0.05) == ["acordar"] and p.estado == "acordando"
+    assert not p.desligado and not p.calado
     assert andar(p, 30) == [] and p.estado == "acordando"   # espera a cena dele
     assert p.terminar() == ["feito"] and p.estado == "feito"
 
@@ -112,20 +114,27 @@ def test_progresso_anda_de_0_a_1():
     assert 0.4 < p.progresso() < 0.6
 
 
-# ------------------------------------------------------------------ a caixa que segura
-def test_caixa_que_segura_nao_mexe_nao_some_e_abre_sozinha():
-    cx = Caixa(500, 1000, -60, 64, random.Random(1), segura=True)
+def test_convite_so_desligado_depois_da_espera_e_nunca_no_quieto():
+    p = PrimeiraVez()
+    andar(p, 0.1)
+    p.caixa_abriu()
+    andar(p, pv.LED_ESPERA_S - 0.1)
+    assert p.convite() == 0.0
+    andar(p, pv.CONVITE_S + 0.2)
+    assert p.convite() == 1.0
+    assert andar(p, 3, quieto=True) == [] and p.convite() == 0.0    # reunião: sem convite nem LED
+    p.ligar()
+    assert p.convite() == 0.0
+
+
+# ------------------------------------------------------------------ a caixa quieta
+def test_caixa_quieta_nao_mexe_abre_sozinha_e_some():
+    cx = Caixa(500, 1000, -60, 64, random.Random(1), quieta=True)
     abriu = False
     for _ in range(round(10 / DT)):
         abriu |= cx.passo(DT)
         assert cx.angulo() == 0.0                         # ele está desligado: a caixa não mexe
-    assert abriu and cx.aberta and cx.alfa == 1.0 and not cx.acabou
-    assert cx.com_blip
-    cx.soltar()
-    assert not cx.com_blip
-    for _ in range(round(6 / DT)):
-        cx.passo(DT)
-    assert cx.acabou
+    assert abriu and cx.acabou
 
 
 # ------------------------------------------------------------------ no Comportamento
@@ -157,24 +166,28 @@ def test_desligado_nao_fala_nao_sorteia_nao_dorme_nao_anda_em_10_min(falas):
             assert c.animador.humor_alvo == Humor.DESLIGADO
     assert ditos == [] and iniciadas == []
     assert c._sono == "acordado" and c.mundo.x == x0
-    assert c.primeira.estado == "desligado" and s.caixa is not None
+    assert c.primeira.estado == "desligado" and s.caixa is None      # a caixa já foi
 
 
 def test_desligado_sem_respirar_e_sem_olhos(falas):
     c = criar(falas)
-    chegar_desligado(c)
+    c.iniciar_primeira_vez()
+    while not (c.primeira.estado == "desligado" and c.mundo.estado == "chao"):
+        c.tick(DT, None)
+    for _ in range(round(1.2 / DT)):                     # o pouso assenta
+        c.tick(DT, None)
     bobs, leds = set(), []
-    for i in range(round(8 / DT)):                       # antes dos 15 s desligado
+    for i in range(round(1.5 / DT)):                     # antes da espera do LED
         s = c.tick(DT, None)
         bobs.add(round(s.quadro.bob, 3))
         leds.append(s.quadro.led)
     assert bobs == {0.0}
-    assert max(leds) < 0.05                               # LED apagado até os 15 s
+    assert max(leds) < 0.05                               # LED apagado até a espera
     from blip_desktop.rosto import Forma
     assert all(o.forma == Forma.NENHUM for o in s.quadro.rosto.olhos)
 
 
-def test_led_pisca_devagar_depois_de_15_s(falas):
+def test_led_pisca_devagar_depois_da_espera(falas):
     c = criar(falas)
     chegar_desligado(c)
     leds = []
@@ -222,21 +235,50 @@ def test_em_tela_cheia_a_caixa_nao_cai(falas):
     assert c.primeira.estado == "caixa_caindo" and c.caixa is not None
 
 
-def test_sentado_na_caixa_so_a_cabeca_aparece(falas):
+def test_a_caixa_joga_ele_para_fora_e_ele_pousa_perto_do_meio(falas):
+    for semente in (1, 2, 3):
+        c = criar(falas, semente)
+        chegar_desligado(c)
+        m = c.mundo
+        assert not m.sumido and m.estado == "chao" and m.altura_extra == 0.0
+        assert abs(m.x - 960) < 0.75 * c.lado                # o painel acima dele fica no meio
+        assert c.animador.humor_alvo == Humor.DESLIGADO
+
+
+def test_desligado_durante_toda_a_projecao(falas):
+    """Visor apagado e antenas caídas da logo até o painel recolher: quem fala é o painel."""
     c = criar(falas)
     chegar_desligado(c)
-    cx = c.caixa
-    assert not c.mundo.sumido and c.mundo.x == pytest.approx(cx.x)
+    c.ligar_blip()
+    vistos = set()
+    for i in range(round(25 / DT)):
+        s = c.tick(DT, None)
+        p = c.primeira
+        if p is None or p.estado == "acordando":
+            break
+        vistos.add(p.estado)
+        assert s.quadro.humor == Humor.DESLIGADO or c.animador.humor_alvo == Humor.DESLIGADO
+        assert s.quadro.bob == 0.0
+        if p.estado in ("apresentacao", "opcoes") and i % 240 == 0:
+            p.avancar() if p.estado == "apresentacao" else p.pronto()
+    assert {"ligando", "logo", "apresentacao", "opcoes", "recolhendo"} <= vistos
+
+
+def test_projetando_o_clique_nele_nao_arrasta(falas):
+    c = criar(falas)
+    ate_as_opcoes(c)
+    x0 = c.mundo.x
     x, y, w, h = c.cabeca()
-    topo_caixa = cx.y - cx.h
-    assert y < topo_caixa - 0.3 * h                     # o visor aparece por cima da borda
-    assert y + h > topo_caixa                          # o corpo fica atrás da frente
-    for _ in range(round(30 / DT)):
+    c.apertar(x + w / 2, y + h / 2)
+    for i in range(30):
+        c.tick(DT, (x + w / 2 + 10 * i, y + h / 2 - 5 * i))
+    c.soltar_botao(x + w / 2 + 300, y + h / 2 - 150)
+    for _ in range(30):
         c.tick(DT, None)
-    assert c.cabeca()[1] == pytest.approx(y)           # não cai do isopor
+    assert c.mundo.x == x0 and c.mundo.estado == "chao" and c.primeira.estado == "opcoes"
 
 
-def test_clique_na_cabeca_liga_e_o_fim_tira_ele_da_caixa(falas):
+def test_clique_na_cabeca_liga_e_no_fim_ele_acorda_no_chao(falas):
     c = criar(falas)
     c.silenciado = True
     chegar_desligado(c)
@@ -249,15 +291,13 @@ def test_clique_na_cabeca_liga_e_o_fim_tira_ele_da_caixa(falas):
     c.primeira.pular()
     c.primeira.pular()
     c.primeira.pronto()
-    for _ in range(round(12 / DT)):
+    for _ in range(round(25 / DT)):                       # acorda devagar, acena, olha em volta
         c.tick(DT, None)
         if c.primeira is None:
             break
     assert c.primeira is None and c.mundo.estado == "chao" and c.mundo.altura_extra == 0.0
     assert ("primeira_feita",) in c.avisos()
-    for _ in range(round(6 / DT)):
-        c.tick(DT, None)
-    assert c.caixa is None
+    assert c.caixa is None and c.animador.humor_alvo != Humor.DESLIGADO
 
 
 def ate_as_opcoes(c):
@@ -282,7 +322,7 @@ def test_projetando_nada_de_cena_fala_ou_sono_e_nada_gravado(falas):
         avisos += c.avisos()
     assert ditos == [] and iniciadas == [] and c._sono == "acordado"
     assert ("primeira_feita",) not in avisos             # fechar aqui: nada gravado
-    assert c.caixa is not None and c.primeira.estado == "opcoes"
+    assert c.primeira.estado == "opcoes"
 
 
 def test_depois_do_feito_o_diretor_volta(falas):
@@ -308,9 +348,41 @@ def test_acordou_e_disse_a_fala_dele(falas):
     c._falar = lambda f: (ditos.append(f.gatilho), falar(f))
     ate_as_opcoes(c)
     c.primeira.pronto()
-    for _ in range(round(15 / DT)):
+    for _ in range(round(30 / DT)):
         c.tick(DT, None)
-    assert ditos == ["primeira_acordou"]
+    assert ditos == ["primeira_oi", "primeira_olhou"]       # acenou e, depois de olhar em volta, comentou
+
+
+def test_acorda_devagar_sem_rodinha_acena_e_olha_em_volta(falas):
+    """O fim da primeira vez: nada de rodinha. O visor começa apagado, os olhos abrem aos poucos
+    (um bom tempo pela metade) e as antenas saem caídas; acena feliz quando diz oi e olha para os
+    dois lados, atento, antes de comentar."""
+    from blip_desktop.animacao import Gesto
+    from blip_desktop.diretor import Evento
+    c = criar(falas, semente=2)
+    quadros, ditos = [], {}
+    falar = c._falar
+    c._falar = lambda f: (ditos.setdefault(f.gatilho, (len(quadros), c._reacao_humor,
+                                                        c.animador.gesto_ativo)), falar(f))
+    ate_as_opcoes(c)
+    c.primeira.pronto()
+    for _ in range(round(30 / DT)):
+        q = c.tick(DT, None).quadro
+        if c.diretora.ativa == Evento.ENTRADA_PRIMEIRA:
+            quadros.append(q)
+    assert quadros and Humor.CARREGANDO not in {q.humor for q in quadros}
+    assert quadros[0].humor == Humor.DESLIGADO                       # o visor ainda apagado
+    oi, humor_oi, gesto_oi = ditos["primeira_oi"]
+    olhou = ditos["primeira_olhou"][0]
+    acordando = [q for q in quadros[:oi] if q.humor == Humor.NORMAL]
+    abertos = [1.0 - min(1.0, q.rosto.olhos[0].palp_cima) for q in acordando]
+    assert abertos[0] < 0.1 and abertos[-1] > 0.9                    # fechados -> abertos
+    assert sum(0.25 < v < 0.65 for v in abertos) * DT > 1.0          # um bom tempo pela metade
+    assert acordando[0].rosto.queda_e > 0.8 and acordando[-1].rosto.queda_e < 0.3   # antenas sobem
+    assert humor_oi == Humor.FELIZ and gesto_oi == Gesto.ACENAR      # oi: feliz, acenando
+    xs = [q.olhar[0] for q in quadros[oi:olhou]]
+    assert max(xs) > 0.6 and min(xs) < -0.6                          # olhou para os dois lados
+    assert Humor.ATENTO in {q.humor for q in quadros[oi:olhou]}
 
 
 def test_sem_a_cena_de_acordar_ele_nao_fica_preso(falas):

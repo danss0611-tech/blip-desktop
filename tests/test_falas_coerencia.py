@@ -28,6 +28,8 @@ CARAS_PROIBIDAS = {
     "dormir": (ACORDADO, "ele está pegando no sono (já estava sonolento)"),
     "sonho": (ACORDADO | {"sonolento", "bocejo"}, "dormindo: balão de sonho, sem cara"),
     "rotina_noite": ({"bocejo"}, "o roteiro já boceja antes da fala: seria bocejo duplo"),
+    "primeira_oi": ({"bravo", "triste", "recusando", "entediado", "sonolento", "bocejo", "indisposto",
+                     "murchou"}, "acabou de acordar e acena feliz para a pessoa"),
 }
 
 # gatilho (ou prefixo terminado em *) -> [(trecho proibido, por quê)]
@@ -49,6 +51,11 @@ AFIRMACOES_FALSAS = {
     "noite": [("meia-noite", "a noite dele começa às 22h")],
     "rotina_tarde": [("três da tarde", "sai das 15h às 17h")],
     "rotina_madrugada": [("da manhã", "o número sorteado não bate com o relógio")],
+    "primeira_*": [("de novo", "é a primeira vez que ele fala com a pessoa"),
+                   ("bom dia", "a primeira vez pode ser a qualquer hora"),
+                   ("acordei", "o oi e o comentário vêm depois de ele já ter acordado"),
+                   ("janela", "ele não sabe o que está aberto na tela"),
+                   ("papel de parede", "ele não sabe o que está na tela")],
     "pensamento": [("mereço um chapéu", "ele quase sempre está de chapéu"),
                    ("nunca foi pra mim", "nas cenas o café é sempre dele")],
 }
