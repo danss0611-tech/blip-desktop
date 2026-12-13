@@ -67,6 +67,9 @@ ESPECIAIS = (
     Entrada("fininho", "especial", peso=1.2, intervalo_dias=3),          # na ponta dos pés: a do "calmo"
     Entrada("tropecao", "especial", agitacoes=frozenset({"normal", "agitado"}), intervalo_dias=4),
     Entrada("aquecimento", "especial", periodos=frozenset({"manha"}), intervalo_dias=4),
+    Entrada("varrendo", "especial", peso=1.2, intervalo_dias=3),
+    Entrada("pericia", "especial", periodos=frozenset({"tarde"}), intervalo_dias=4),
+    Entrada("lendo", "especial", intervalo_dias=4, precisa=frozenset({"item:livro"})),
 )
 OCASIOES = (
     Entrada("caixa_versao", "ocasiao"),         # voltou de uma atualização (a fala `atualizou`)

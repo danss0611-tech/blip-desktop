@@ -389,7 +389,7 @@ Valores sugeridos (ajustar só se o simulador da Task 1 mostrar algo estranho):
 - **`lendo`:** entra andando com o livro aberto na frente do rosto, bate na borda da área
   (lado sorteado), olha em volta, vira e continua lendo uns passos; guarda o livro. Sem fala ou
   `~...~` curto. Usa o adereço da cena, não o livro da pessoa.
-- [ ] Commit: `feat: entradas especiais varrendo, perícia e lendo`.
+- [x] Commit: `feat: entradas especiais varrendo, perícia e lendo`.
 
 ### Task 9: cobertor + café, turno da noite
 

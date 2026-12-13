@@ -288,3 +288,44 @@ def test_aquecimento_so_fala_sentado(falas):
         c.abrir("aquecimento")
         ate_livre(c, 25.0)
         assert all(ditos)
+
+
+# ------------------------------------------------------------------ especiais, lote 1 (Task 8)
+def test_varrendo_entra_com_a_vassoura_e_ela_some_no_fim(falas):
+    c = criar(falas, 2)
+    c.silenciar(True)
+    c.abrir("varrendo")
+    na_mao = []
+    for _ in _quadros(c, 3.0):
+        na_mao.append(c.objetos.mao.nome if c.objetos.mao else None)
+    assert set(na_mao) == {"vassoura"}
+    ate_livre(c, 16.0)
+    for _ in _quadros(c, 1.0):
+        pass
+    assert c.objetos.mao is None
+
+
+def test_pericia_com_a_lupa_e_o_olho_grande(falas):
+    c = criar(falas, 3)
+    c.silenciar(True)
+    c.abrir("pericia")
+    for _ in _quadros(c, 2.0):
+        pass
+    assert c.objetos.mao.nome == "lupa" and c.animador.ajuste is not None
+    ate_livre(c, 16.0)
+    assert c.animador.ajuste is None
+
+
+@pytest.mark.parametrize("semente", (1, 2, 3, 4))
+def test_lendo_bate_na_borda_e_volta(falas, semente):
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("lendo")
+    lo, hi = c.mundo.limites_x()
+    xs = []
+    for _ in _quadros(c, 14.0):
+        xs.append(c.mundo.x)
+        if c.diretora.ativa is None:
+            break
+    assert min(abs(x - lo) for x in xs) < 2 or min(abs(x - hi) for x in xs) < 2   # bateu
+    assert abs(xs[-1] - lo) > 0.8 * c.lado and abs(xs[-1] - hi) > 0.8 * c.lado    # e voltou

@@ -55,6 +55,9 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_fininho` | ao abrir, entrada especial `fininho` (2 em 3, pensamento): entrou pela lateral na ponta dos pés, abaixado, olhou para os dois lados e acabou de se ajeitar em pé, parado como se sempre estivesse ali; cara `normal`, olhando para a frente, nada na mão. Só pensamento: ninguém pode ouvir |
 | `entrada_tropecao` | ao abrir, entrada especial `tropecao` (2 em 3): entrou andando, tropeçou, caiu de cara (olhos tontos) e acabou de levantar num pulo; em pé, cara `atento`, olhando para o cursor, nada na mão |
 | `entrada_aquecimento` | ao abrir, entrada especial `aquecimento` (2 em 3), só de manhã: subiu pela borda, alongou, sacudiu os braços e acabou de sentar (abaixado, parado); cara `normal`, mãos em repouso, nada na mão |
+| `entrada_varrendo` | ao abrir, entrada especial `varrendo` (2 em 3, pensamento): entrou do canto varrendo, parou, olhou para o cursor e voltou a varrer no lugar; vassoura na mão, cara `normal`, olhando o chão. O pensamento sai varrendo |
+| `entrada_pericia` | ao abrir, entrada especial `pericia` (2 em 3, pensamento), só à tarde: entrou devagar examinando o chão com a lupa, parando para olhar; parado, lupa na mão, olho grande atrás da lente, olhando o chão. Brinca de detetive: nunca afirma que leu ou viu algo da pessoa |
+| `entrada_lendo` | ao abrir, entrada especial `lendo` (1 em 2, pensamento curto): subiu lendo com o livro na frente do rosto, bateu na borda lateral, olhou em volta, virou e andou mais uns passos lendo; parado, livro aberto na frente do visor, cara `normal`. Precisa do livro liberado |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -492,6 +495,98 @@ O seu, não o meu.
 Treino do dia:|
 feito.|
 Até amanhã.
+```
+
+## entrada_varrendo
+
+```text
+~Tudo eu nessa casa.~
+```
+
+```text
+~Ninguém varre esta área de trabalho.|
+Só eu.~
+```
+
+```text
+~Poeira de pixel.|
+Por todo lado.~
+```
+
+```text
+~Um dia alguém agradece.|
+Hoje não.~
+```
+
+```text
+~Pra baixo da barra de tarefas.|
+Ninguém olha lá.~
+```
+
+```text
+~Mal cheguei|
+e já tem serviço.~
+```
+
+## entrada_pericia
+
+```text
+~Alguém mexeu aqui.~
+```
+
+```text
+~Hmm.|
+Suspeito.~
+```
+
+```text
+~Tudo no lugar.|
+Suspeito demais.~
+```
+
+```text
+~Nenhuma pista.|
+Caso arquivado.~
+```
+
+```text
+~Esse pixel|
+não estava assim.~
+```
+
+```text
+~O culpado volta|
+à cena do crime.|
+Eu voltei.~
+```
+
+## entrada_lendo
+
+```text
+~Só mais um capítulo.~
+```
+
+```text
+~Parede nova?~
+```
+
+```text
+~Quem pôs a borda aí?~
+```
+
+```text
+~Onde eu estava?|
+Ah.~
+```
+
+```text
+~Ler andando.|
+Risco calculado.~
+```
+
+```text
+~Já sei o final.|
+Continuo mesmo assim.~
 ```
 
 ## atualizacao_achou

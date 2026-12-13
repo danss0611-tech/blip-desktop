@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 
-from .cenas import _ate, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
+from .cenas import LIVRO_MAOS, _ate, _olho_grande, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
 from .diretor import Evento as E
 from .rosto import Efeito, Humor
 
@@ -31,6 +31,9 @@ EVENTOS: dict[str, E] = {
     "fininho": E.ENTRADA_FININHO,
     "tropecao": E.ENTRADA_TROPECAO,
     "aquecimento": E.ENTRADA_AQUECIMENTO,
+    "varrendo": E.ENTRADA_VARRENDO,
+    "pericia": E.ENTRADA_PERICIA,
+    "lendo": E.ENTRADA_LENDO,
     "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
@@ -289,6 +292,138 @@ def _aquecimento(ator):
         a.maos_cena(None, None)
         a.abaixar(0.0)
         m.sumir(0.0)
+
+
+def _falando(ator) -> bool:
+    return ator.locutor.ativo
+
+
+@cena(E.ENTRADA_VARRENDO)
+def _varrendo(ator):
+    """Entra do canto varrendo (a vassoura da cena `_vassoura`), varre uns passos, para, olha
+    para o cursor, volta a varrer e pensa. A vassoura some com um pop no fim."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido, _nome, borda = _da_borda(ator)
+    est = ator.segurar("vassoura", "dir", ja=True, po=0.0, varre=0.0)
+    a.maos_cena(None, (22.0, 16.2))
+
+    def varrer(t0):
+        est["varre"] = 0.32 * math.sin((ator.agora - t0) * 8.0)
+    try:
+        yield segundos(rng.uniform(0.2, 0.4))
+        a.olhar_para(sentido * 0.3, 0.7, 12.0)
+        m.sumir(0.0)
+        m.andar_para(borda + sentido * rng.uniform(2.0, 3.0) * lado)
+        est["po"] = 1.0
+        t0 = ator.agora
+        while not m.chegou and ator.agora - t0 < 6.0:
+            varrer(t0)
+            yield quadro()
+        m.parar()
+        est["po"], est["varre"] = 0.0, 0.0
+        _olhar_cursor(ator, 1.2)
+        yield segundos(rng.uniform(0.9, 1.3))
+        a.olhar_para(sentido * 0.3, 0.7, 12.0)
+        est["po"] = 1.0
+        pensou = rng.randrange(3) < 2 and ator.dizer("entrada_varrendo")
+        t0 = ator.agora
+        while ator.agora - t0 < 10.0 and (ator.agora - t0 < 1.2 or (pensou and _falando(ator))):
+            varrer(t0)
+            yield quadro()
+        est["po"], est["varre"] = 0.0, 0.0
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.4)
+    finally:
+        m.sumir(0.0)
+        m.parar()
+
+
+@cena(E.ENTRADA_PERICIA)
+def _pericia(ator):
+    """Entra examinando o chão com a lupa (a da cena `_lupa`), devagar, parando para olhar, e
+    pensa. Brinca de detetive: não afirma que leu nada."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido, _nome, borda = _da_borda(ator)
+    ator.segurar("lupa", "dir", ja=True)
+    a.maos_cena(None, (23.4, 21.3))
+    a.ajuste = _olho_grande
+    try:
+        yield segundos(rng.uniform(0.2, 0.5))
+        a.olhar_para(sentido * 0.3, 0.8, 3.0)
+        yield from _entrar(ator)
+        for _ in range(rng.choice((2, 3))):
+            m.andar_para(m.x + sentido * rng.uniform(0.6, 1.0) * lado, devagar=True)
+            yield ate_chegar(5.0)
+            for dx in (-0.4, 0.4) if rng.randrange(2) else (0.4, -0.4):
+                a.olhar_para(dx, rng.uniform(0.6, 0.9), 0.7)
+                yield segundos(rng.uniform(0.45, 0.7))
+        yield from _talvez(ator, "entrada_pericia", 3, 2)
+        a.ajuste = None
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.4)
+    finally:
+        a.ajuste = None
+        m.sumir(0.0)
+        m.parar()
+
+
+LIVRO_NA_CARA = ((6.6, 16.6), (19.4, 16.6))      # o livro na frente do visor: não vê o caminho
+
+
+@cena(E.ENTRADA_LENDO)
+def _lendo(ator):
+    """Sobe perto de uma borda lateral (sorteada) lendo, com o livro na frente do rosto, anda
+    até bater na borda, abaixa o livro, olha em volta, vira e continua lendo uns passos;
+    guarda o livro. Às vezes um pensamento curto."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido = rng.choice((-1.0, 1.0))                  # para onde ele anda (e bate)
+    lo, hi = m.limites_x()
+    parede = hi if sentido > 0 else lo
+    m.colocar(parede - sentido * rng.uniform(1.8, 2.6) * lado)
+    m.sumir(1.0, "baixo", ja=True)
+    est = ator.segurar("livro", "ambas", ja=True, pagina=0.0)
+    a.maos_cena(*LIVRO_NA_CARA)
+
+    def ler(t0):
+        f = math.fmod(ator.agora - t0, 1.0)
+        a.olhar_para(-0.55 if f < 0.2 else 0.55, 0.3, 0.3)
+    try:
+        yield segundos(rng.uniform(0.15, 0.4))
+        m.sumir(0.0)
+        yield from _ate(ator, lambda: m.sumir_valor < 0.08, 2.0)
+        m.andar_para(parede + sentido * lado)          # vai até onde dá: a borda
+        t0 = ator.agora
+        while not m.chegou and ator.agora - t0 < 7.0:
+            ler(t0)
+            yield quadro()
+        m.parar()
+        a.efeito(Efeito.SUSTO)                         # bateu
+        ator.reagir(Humor.SURPRESO, 0.8)
+        a.maos_cena(*LIVRO_MAOS)                       # abaixa o livro
+        yield segundos(0.5)
+        for s in (sentido, -sentido):                  # olha em volta
+            a.olhar_para(s * 0.8, -0.1, 0.7)
+            yield segundos(0.6)
+        a.maos_cena(*LIVRO_NA_CARA)
+        m.andar_para(m.x - sentido * rng.uniform(1.0, 1.6) * lado)
+        t0 = ator.agora
+        while not m.chegou and ator.agora - t0 < 5.0:
+            ler(t0)
+            yield quadro()
+        m.parar()
+        if rng.randrange(2) and ator.dizer("entrada_lendo"):
+            yield ate_parar_de_falar(10.0)
+        est["aberto"] = False
+        a.maos_cena(*LIVRO_MAOS)
+        yield segundos(0.3)
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.3)
+    finally:
+        m.sumir(0.0)
+        m.parar()
 
 
 @cena(E.ENTRADA_PRIMEIRA)

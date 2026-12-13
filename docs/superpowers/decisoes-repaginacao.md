@@ -624,3 +624,8 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
 - **A primeira abertura do histórico pode ser especial**: o teste antigo do app supunha normal
   (só havia normais). A base normal é garantida pelos testes de propriedade da Task 1, que não
   mudaram.
+- **`lendo` sobe pela borda de baixo perto de uma lateral** (a 1,8–2,6 lados dela) e anda até
+  bater nela: entrar pela lateral e atravessar até a outra borda levaria ~40 s. O livro vai na
+  frente do visor (por isso ele não vê a borda); abaixa para olhar em volta.
+- **`perícia` anda devagar aos trancos** (2 ou 3 paradas olhando o chão) em vez de andar
+  devagar sem parar: lê mais como "examinando".

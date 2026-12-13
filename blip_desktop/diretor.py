@@ -79,6 +79,9 @@ class Evento(Enum):
     ENTRADA_FININHO = auto()
     ENTRADA_TROPECAO = auto()
     ENTRADA_AQUECIMENTO = auto()
+    ENTRADA_VARRENDO = auto()
+    ENTRADA_PERICIA = auto()
+    ENTRADA_LENDO = auto()
 
 
 class Categoria(Enum):
