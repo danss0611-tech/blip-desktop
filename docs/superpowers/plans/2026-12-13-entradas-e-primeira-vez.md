@@ -339,10 +339,10 @@ e `pt-BR.json`.
 - A primeira entrada do dia seguinte já usa o `Entradas` normalmente; `acordar` não pode ser a
   primeira escolha depois da primeira vez (seria repetir o que ele acabou de fazer): gravar
   `primeira_vez` no histórico como uma entrada.
-- [ ] Testes primeiro: depois do `feito`, diretor e ocasiões voltam; fechar no meio não grava;
+- [x] Testes primeiro: depois do `feito`, diretor e ocasiões voltam; fechar no meio não grava;
   a próxima abertura não é `acordar`.
-- [ ] Ver no app de verdade com `python ferramentas/admin.py` ("rever a primeira vez").
-- [ ] Commit: `feat: primeira vez, a projeção recolhe e ele acorda`.
+- [x] Ver no app de verdade com `python ferramentas/admin.py` ("rever a primeira vez").
+- [x] Commit: `feat: primeira vez, a projeção recolhe e ele acorda`.
 
 ---
 
