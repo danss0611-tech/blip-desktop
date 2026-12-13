@@ -43,6 +43,10 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   programa ao Windows.
 
 **Novo**
+- **Gira no próprio eixo**: pegue pela ponta de uma antena e ele pende para o lado daquela
+  antena; pela patinha, fica de ponta-cabeça. Solto assim, sai girando, cai de lado ou de
+  ponta-cabeça, fica tonto um pouco e levanta (um clique ajuda). Pela cabeça continua firme.
+  O tropeção da chegada também cai girando.
 - **O livro que ele lê mostra a capa** para você; as páginas ficam viradas para ele.
 - **Mais vida no lugar** enquanto você trabalha: pensa, suspira, se embala, ajeita o chapéu e
   lustra o visor, sem sair do lugar e sem falar. Com o cursor parado perto, às vezes pisca

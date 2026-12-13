@@ -279,6 +279,22 @@ def test_tropecao_cai_tonto_e_levanta_atento(falas):
     assert humores.index(Humor.ERRO) < humores.index(Humor.ATENTO)
 
 
+@pytest.mark.parametrize("semente", range(6))
+def test_tropecao_cai_girando_e_termina_em_pe(falas, semente):
+    """O tropeço usa o giro: ele roda para a frente, encosta no chão girado e, no fim, está
+    em pé, parado e livre (nunca fica caído)."""
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("tropecao")
+    girou = 0.0
+    for _ in _quadros(c, 14.0):
+        girou = max(girou, abs(c.mundo.ang))
+        if c.livre:
+            break
+    assert girou > 1.0
+    assert c.mundo.estado == "chao" and c.mundo.ang == 0.0 and c.livre
+
+
 def test_aquecimento_so_fala_sentado(falas):
     for semente in range(12):
         c = criar(falas, semente)

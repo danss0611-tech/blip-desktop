@@ -2,6 +2,12 @@
 
 Tudo em pixel lógico. `x` é o centro do corpo e `y` a linha dos "pés"
 (BASE_U do quadro). Velocidades e gravidade escalam com k = lado / 64.
+
+O giro no próprio eixo (`ang`, `giro`) é em volta do centro do corpo (`giro.CENTRO`), que
+fica `giro.DC_U` acima de `y`: `x, y` são sempre os pés *sem girar* (o canto do quadro não
+muda com o giro). Pego pela antena ou pela patinha ele pende (pêndulo); solto girando, voa
+girando, bate, rola e para deitado (`tombado`), espera e levanta (`levantando`). Pego pela
+cabeça ou jogado dela, ele se endireita sozinho no ar, como sempre.
 """
 from __future__ import annotations
 
@@ -9,7 +15,9 @@ import math
 from collections import deque
 from dataclasses import dataclass
 
+from . import giro as _giro
 from .mola import Mola, mola_parada, mola_passo
+from .rosto import QUADRO_U
 
 GRAVIDADE = 2600.0
 VEL_ANDAR, VEL_DEVAGAR = 45.0, 18.0
@@ -33,6 +41,17 @@ JUNTA = 4.0                  # px: folga para dois monitores contarem como lado 
 PASSAGEM_MIN = 2.0           # lados: altura em comum que a borda precisa ter para ele passar
 SUBPASSO = 1 / 120
 MAX_DT = 10.0
+# giro no próprio eixo
+ENDIREITA_HZ = 5.0           # solto da mão firme (ou de hélice): volta a ficar em pé no ar
+BALANCO_FIRME = 0.28         # rad: o quanto ele pende segurado pela cabeça, arrastado rápido
+BALANCO_VEL = 1800.0         # × k: px/s de arrasto que dão o balanço todo
+BALANCO_HZ = 4.0
+GIRO_MAX = 22.0              # rad/s: o giro de quem foi jogado girando
+TOMBO_PARADO = (12.0, 0.5, 0.2)   # (× k px/s, rad/s, s): assim, encostado, ele assentou
+TOMBO_MAX_S = 5.0            # rolando mais que isso: assenta na face mais perto
+DEITADO_S = 1.1              # deitado parado esse tempo: levanta sozinho
+LEVANTA_S, LEVANTA_CABECA_S = 0.45, 0.6
+LEVANTA_PULO = (0.12, 0.55)  # lados: o pulinho de levantar de lado / de ponta-cabeça
 
 
 @dataclass
@@ -79,6 +98,17 @@ class Mundo:
         self._sumir_lado = "baixo"
         self._v_antes = (0.0, 0.0)
         self.acel = (0.0, 0.0)
+        self.ang = 0.0                    # rad, + horário: o giro em volta do centro do corpo
+        self.giro = 0.0                   # rad/s
+        self._endireita = True            # no ar: volta a ficar em pé sozinho (não rola ao cair)
+        self._pend: _giro.Pendulo | None = None     # pego por um ponto (antena, patinha)
+        self._pivo = self._pivo_ant = (0.0, 0.0)    # onde está o ponto preso (agora, quadro antes)
+        self._folga_presa = (0.0, 0.0)
+        self._hist_ang: deque[tuple[float, float]] = deque(maxlen=40)
+        self._tonto_ult: tuple[float, float] | None = None
+        self._parado_s = self._tombo_s = 0.0
+        self._deitado: float | None = None          # deitado parado: s até levantar
+        self._levanta: tuple[float, float, float, float] | None = None   # (t, dur, ang0, pulo)
 
     # ------------------------------------------------------------ geometria
     @property
@@ -138,6 +168,94 @@ class Mundo:
     @property
     def acima_do_chao(self) -> float:
         return self._chao_y() - self.y
+
+    # ------------------------------------------------------------ giro
+    @property
+    def u(self) -> float:
+        return self.lado / QUADRO_U
+
+    @property
+    def _dc(self) -> float:
+        return _giro.DC_U * self.u
+
+    @property
+    def cx(self) -> float:
+        """Centro do corpo (o eixo do giro), em px."""
+        return self.x
+
+    @cx.setter
+    def cx(self, v: float) -> None:
+        self.x = v
+
+    @property
+    def cy(self) -> float:
+        return self.y - self._dc
+
+    @cy.setter
+    def cy(self, v: float) -> None:
+        self.y = v + self._dc
+
+    @property
+    def tombado(self) -> bool:
+        """Caído (rolando, deitado ou levantando): não anda, não pula, não começa cena."""
+        return self.estado in ("tombado", "levantando")
+
+    @property
+    def deitado(self) -> bool:
+        """Parado deitado no chão, esperando para levantar."""
+        return self.estado == "tombado" and self._deitado is not None
+
+    @property
+    def pendurado(self) -> bool:
+        """Pego por um ponto (antena, patinha): pende como um pêndulo."""
+        return self.estado == "arrastado" and self._pend is not None
+
+    @property
+    def ponto_preso(self) -> tuple[float, float] | None:
+        """Onde está a mão do mouse segurando a antena ou a patinha (px), ou None."""
+        return self._pivo if self.pendurado else None
+
+    @property
+    def piso(self) -> float:
+        """y da superfície em que ele se apoia (o chão, ou o topo da janela)."""
+        return self._sobre.y if self._sobre is not None else self._chao_y()
+
+    def _limites_corpo(self) -> tuple[float, float, float, float]:
+        ax, ay, aw, _ah = self.area
+        return ax, ax + aw, ay, self._chao_y()
+
+    def _apoio_giro(self) -> Superficie:
+        """Onde o corpo solto vai bater: o topo da janela embaixo dele, senão o chão."""
+        ax, _ay, aw, _ah = self.area
+        chao = Superficie(ax, ax + aw, self._chao_y(), "chao")
+        if self.estado in ("tombado", "levantando"):
+            return self._sobre if self._sobre is not None else chao
+        j = self._janela
+        if (j is not None and (self._ignorar is None or j.dono != self._ignorar)
+                and j.x0 <= self.cx <= j.x1 and self.cy + _giro.fundo(self.ang, self.u) <= j.y + 1):
+            return j
+        return chao
+
+    def levantar(self) -> None:
+        """Deitado: levanta agora (de lado, gira e fica em pé; de ponta-cabeça, um pulinho)."""
+        if self.estado != "tombado" or self._deitado is None:
+            return
+        self._deitado = None
+        a0 = _giro.normal(self.ang)
+        cabeca = abs(a0) > 2.0
+        self.estado = "levantando"
+        self._levanta = (0.0, LEVANTA_CABECA_S if cabeca else LEVANTA_S, a0,
+                         LEVANTA_PULO[1 if cabeca else 0] * self.lado)
+
+    def levantar_em(self, segundos: float) -> None:
+        """Deitado: levanta daqui a `segundos` (a cena decide quanto ele fica no chão)."""
+        if self.deitado:
+            self._deitado = max(0.0, float(segundos))
+
+    def tombar(self, vx: float, vy: float, giro: float) -> None:
+        """Sai do chão com esse impulso e girando (tropeçou): cai como corpo solto, bate e rola."""
+        self.saltar(vx, vy)
+        self.giro, self._endireita = float(giro), False
 
     # ------------------------------------------------------------ monitores
     def definir_telas(self, telas) -> None:
@@ -215,8 +333,11 @@ class Mundo:
         if self._passagem is not None and self._passagem[0] == self.area:
             self._passagem = None
         self.x = max(self._limites_x()[0], min(self._limites_x()[1], self.x))
-        if self.estado == "chao" or self.y > self._chao_y():
+        baixo = _giro.fundo(self.ang, self.u)
+        if self.estado == "chao":
             self.y = self._chao_y()
+        elif self.cy + baixo > self._chao_y():
+            self.cy = self._chao_y() - baixo
         if self._alvo_x is not None:
             self._alvo_x = self._limita_x(self._alvo_x)
 
@@ -227,7 +348,14 @@ class Mundo:
     def definir_janela(self, sup: Superficie | None) -> None:
         antes = self._janela
         self._janela = sup
-        if self.estado == "janela" and self._sobre is not None:
+        if self.tombado and self._sobre is not None:
+            if sup is None or sup.dono != self._sobre.dono or not (sup.x0 - 1 <= self.x <= sup.x1 + 1):
+                self._cair_tombado()
+            else:
+                self.x += sup.x0 - self._sobre.x0
+                self.y += sup.y - self._sobre.y
+                self._sobre = sup
+        elif self.estado == "janela" and self._sobre is not None:
             if sup is None or sup.dono != self._sobre.dono:
                 self._cair_da_janela()
             else:
@@ -249,6 +377,13 @@ class Mundo:
             self._helice_alvo = None if sup is None else self._helice_alvo
             if sup is None:
                 self.estado, self.vy = "ar", 0.0
+
+    def _cair_tombado(self) -> None:
+        """Deitado na janela que sumiu ou saiu de baixo: cai girando como estava."""
+        self.estado, self._sobre = "ar", None
+        self._deitado = self._levanta = None
+        self._endireita = False
+        self._eventos.append(("caiu_janela", 0))
 
     def _cair_da_janela(self) -> None:
         self.estado = "ar"
@@ -280,8 +415,16 @@ class Mundo:
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = self._passagem = None
         self._voo_livre = False
         self.vx = self.vy = 0.0
+        self._em_pe()
         self.x = self._limita_x(x)
         self.y = self._chao_y()
+
+    def _em_pe(self) -> None:
+        """Zera o giro (em pé, sem rolar, sem pendurar)."""
+        self.ang = self.giro = 0.0
+        self._pend = None
+        self._deitado = self._levanta = None
+        self._endireita = True
 
     def voar_para(self, x: float, y: float) -> None:
         """Passeio de hélice: vai (em linha reta, com aceleração) até o ponto e paira ali. Se o
@@ -323,6 +466,7 @@ class Mundo:
         self.estado, self._voo_livre, self._sobre = "helice", False, None
         self._helice_alvo = self._salto = None
         self._freio = FREIO_S
+        self._endireita = True                        # a hélice segura o giro
         return True
 
     def pular_para(self, x: float, y: float) -> None:
@@ -362,25 +506,37 @@ class Mundo:
         self.estado, self._sobre, self._cravar = "ar", None, True
         self._eventos.append(("pulou", 0))
 
-    def pegar(self, gx: float, gy: float, t: float) -> None:
+    def pegar(self, gx: float, gy: float, t: float, presa: tuple[float, float] | None = None) -> None:
+        """Pega no ponto (gx, gy). `presa` (u do corpo) é o ponto do corpo que a mão segura:
+        a antena ou a patinha, e ele pende dali (pêndulo). Sem `presa`, é pela cabeça: firme,
+        com um balanço pequeno."""
         self.estado = "arrastado"
         self._sobre = None
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = self._passagem = None
         self._voo_livre = self._sair_topo = self._cravar = False
+        self._deitado = self._levanta = None
+        self.ang, self.giro = _giro.normal(self.ang), 0.0
         self._grab = (self.x - gx, self.y - gy)
         self._hist.clear()
         self._hist.append((t, self.x, self.y))
+        self._hist_ang.clear()
+        self._hist_ang.append((t, self.ang))
         self._inversoes.clear()
         self._ultimo_sinal = 0
+        self._pend = None
+        mao = gx
+        if presa is not None:
+            self._pend = _giro.Pendulo(self, presa, self.u)
+            qx, qy = self._pend.ponto(self)
+            self._folga_presa = (qx - gx, qy - gy)
+            self._pivo = self._pivo_ant = (qx, qy)
+            mao = qx
+        self._tonto_ult = (t, mao)
 
-    def arrastar(self, gx: float, gy: float, t: float) -> None:
-        if self.estado != "arrastado":
-            return
-        lo, hi = self._limites_x()
-        x = max(lo, min(hi, gx + self._grab[0]))
-        y = max(self.area[1] + self.lado, min(self._chao_y(), gy + self._grab[1]))
-        if self._hist:
-            t0, x0, y0 = self._hist[-1]
+    def _contar_tonto(self, x: float, t: float) -> None:
+        """Chacoalhado de um lado para o outro rápido algumas vezes: tonto."""
+        if self._tonto_ult is not None:
+            t0, x0 = self._tonto_ult
             if t > t0:
                 vx = (x - x0) / (t - t0)
                 sinal = (vx > TONTO_VEL * self.k) - (vx < -TONTO_VEL * self.k)
@@ -394,14 +550,33 @@ class Mundo:
                     self._tonto_em = t
                     self._inversoes.clear()
                     self._eventos.append(("tonto", 0))
+        self._tonto_ult = (t, x)
+
+    def arrastar(self, gx: float, gy: float, t: float) -> None:
+        if self.estado != "arrastado":
+            return
+        if self._pend is not None:                      # pendurado: a mão leva o ponto preso
+            px, py = gx + self._folga_presa[0], gy + self._folga_presa[1]
+            self._contar_tonto(px, t)
+            self._pivo = (px, py)
+            self._hist.append((t, self.x, self.y))
+            self._hist_ang.append((t, self.ang))
+            return
+        lo, hi = self._limites_x()
+        x = max(lo, min(hi, gx + self._grab[0]))
+        y = max(self.area[1] + self.lado, min(self._chao_y(), gy + self._grab[1]))
+        self._contar_tonto(x, t)
         self.x, self.y = x, y
         self._hist.append((t, x, y))
+        self._hist_ang.append((t, self.ang))
 
     def saltar(self, vx: float, vy: float) -> None:
         """Impulso sem dono (sair da caixa): cai com a física normal."""
         self._alvo_x = self._antecipa = self._helice_alvo = self._salto = None
         self.vx, self.vy = vx, vy
         self.estado, self._sobre = "ar", None
+        self._deitado = self._levanta = None
+        self._endireita = True
 
     def soltar(self, t: float) -> None:
         if self.estado != "arrastado":
@@ -418,6 +593,16 @@ class Mundo:
             vx, vy = vx * teto / mod, vy * teto / mod
         self.vx, self.vy = vx, vy
         self.estado = "ar"
+        if self._pend is not None:                      # de um ponto: sai girando como pendia
+            angs = [a for a in self._hist_ang if t - a[0] <= JOGAR_JANELA_S + 1e-9]
+            w = 0.0
+            if len(angs) >= 2 and angs[-1][0] > angs[0][0]:
+                w = (angs[-1][1] - angs[0][1]) / (angs[-1][0] - angs[0][0])
+            self.giro = max(-GIRO_MAX, min(GIRO_MAX, w))
+            self._endireita = False
+        else:
+            self._endireita = True
+        self._pend = None
 
     def sumir(self, alvo: float, lado: str = "baixo", ja: bool = False) -> None:
         self._sumir_alvo = max(0.0, min(1.0, alvo))
@@ -463,7 +648,9 @@ class Mundo:
     def passo(self, dt: float) -> list[tuple[str, float]]:
         dt = max(0.0, min(dt, MAX_DT))
         vx0, vy0 = self.vx, self.vy
-        restante = dt
+        if self.pendurado:
+            self._passo_pendulo(dt)
+        restante = 0.0 if self.pendurado else dt
         while restante > 1e-9:
             h = min(SUBPASSO, restante)
             restante -= h
@@ -473,7 +660,7 @@ class Mundo:
         mola_passo(self._sumir, self._sumir_alvo, dt, 1.6 if indo else 2.4, 1.0 if indo else 0.55)
         if mola_parada(self._sumir, self._sumir_alvo):
             self._sumir.x, self._sumir.v = self._sumir_alvo, 0.0
-        if self.estado == "arrastado" and len(self._hist) >= 2:
+        if self.estado == "arrastado" and self._pend is None and len(self._hist) >= 2:
             (t0, x0, y0), (t1, x1, y1) = self._hist[-2], self._hist[-1]
             if t1 > t0:
                 self.vx, self.vy = (x1 - x0) / (t1 - t0), (y1 - y0) / (t1 - t0)
@@ -489,10 +676,125 @@ class Mundo:
         if self._janela is not None and (self._ignorar is None or self._janela.dono != self._ignorar):
             yield self._janela
 
+    def _passo_pendulo(self, dt: float) -> None:
+        """Pendurado: o ponto preso anda em linha reta do quadro anterior até o de agora (sem
+        tranco de um salto do mouse) e o corpo segue como pêndulo."""
+        n = max(1, math.ceil(dt / SUBPASSO - 1e-9))
+        h = dt / n
+        (x0, y0), (x1, y1) = self._pivo_ant, self._pivo
+        cx0, cy0 = self.cx, self.cy
+        g, lim = GRAVIDADE * self.k, self._limites_corpo()
+        for i in range(1, n + 1):
+            f = i / n
+            self._pend.passo(self, h, x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, g, lim)
+        self._t += dt
+        self._pivo_ant = self._pivo
+        if dt > 0:
+            self.vx, self.vy = (self.cx - cx0) / dt, (self.cy - cy0) / dt
+        if self._pend.escapou:
+            self._eventos.append(("escapou", 0.0))
+
+    def _endireitar(self, h: float) -> None:
+        """Mola que leva o giro a zero (no ar, solto da mão firme; de hélice)."""
+        if self.ang == 0.0 and self.giro == 0.0:
+            return
+        w0 = 2 * math.pi * ENDIREITA_HZ
+        self.ang = _giro.perto(self.ang, 0.0)
+        self.giro += (-w0 * w0 * self.ang - 2 * w0 * self.giro) * h
+        self.ang += self.giro * h
+        if abs(self.ang) < 1e-3 and abs(self.giro) < 1e-2:
+            self.ang = self.giro = 0.0
+
+    def _balanco_firme(self, h: float) -> None:
+        """Segurado pela cabeça: pende um pouco para trás de quem leva (mola com sobra)."""
+        alvo = max(-1.0, min(1.0, self.vx / (BALANCO_VEL * self.k))) * BALANCO_FIRME
+        w0 = 2 * math.pi * BALANCO_HZ
+        self.giro += (-w0 * w0 * (self.ang - alvo) - w0 * self.giro) * h
+        self.ang += self.giro * h
+
+    def _passo_ar_torto(self, h: float) -> None:
+        """No ar girando (solto de um ponto, tropeçou): corpo solto até encostar em algo."""
+        s = self._apoio_giro()
+        vy = self.vy
+        if _giro.passo_corpo(self, h, GRAVIDADE * self.k, self.u, self.k, (s.y, s.x0, s.x1),
+                             self._limites_corpo()[:3]) > 0:
+            self.estado = "tombado"
+            self._sobre = s if s.dono != "chao" else None
+            self._parado_s = self._tombo_s = 0.0
+            self._eventos.append(("tombou", max(0.0, vy)))
+
+    def _passo_tombado(self, h: float) -> None:
+        s = self._apoio_giro()
+        if self._deitado is not None:                  # parado deitado: espera e levanta
+            self.vx = self.vy = self.giro = 0.0
+            self.cy = s.y - _giro.fundo(self.ang, self.u)
+            self._deitado -= h
+            if self._deitado <= 0:
+                self.levantar()
+            return
+        if s.dono != "chao" and not (s.x0 <= self.cx <= s.x1):   # rolou para fora da janela
+            self._cair_tombado()
+            return
+        k = self.k
+        _giro.passo_corpo(self, h, GRAVIDADE * k, self.u, k, (s.y, s.x0, s.x1), self._limites_corpo()[:3])
+        self._tombo_s += h
+        v, w, espera = TOMBO_PARADO
+        if math.hypot(self.vx, self.vy) < v * k and abs(self.giro) < w:
+            self._parado_s += h
+        else:
+            self._parado_s = 0.0
+        if self._parado_s >= espera or self._tombo_s >= TOMBO_MAX_S:
+            self._assentar(s)
+
+    def _assentar(self, s: Superficie) -> None:
+        """Parou de rolar: na face mais perto. Em pé, volta a andar; senão fica deitado."""
+        f = _giro.face(self.ang)
+        self.vx = self.vy = self.giro = 0.0
+        if f == 0.0:
+            self.ang, self.y = 0.0, s.y
+            self._endireita = True
+            if s.dono == "chao":
+                self.estado, self._sobre = "chao", None
+            else:
+                self.estado, self._sobre = "janela", s
+            self._eventos.append(("pousou", 0.0))
+            return
+        self.ang = f
+        self.cy = s.y - _giro.fundo(f, self.u)
+        self._deitado = DEITADO_S
+        self._eventos.append(("deitou", f))
+
+    def _passo_levantando(self, h: float) -> None:
+        t, dur, a0, pulo = self._levanta
+        t += h
+        f = min(1.0, t / dur)
+        s = self._apoio_giro()
+        self.ang = _giro.levantando(a0, f)
+        self.cy = s.y - _giro.fundo(self.ang, self.u) - pulo * math.sin(math.pi * f)
+        if f < 1.0:
+            self._levanta = (t, dur, a0, pulo)
+            return
+        self._levanta = None
+        self.ang = self.giro = 0.0
+        self._endireita = True
+        self.y = s.y
+        if s.dono == "chao":
+            self.estado, self._sobre = "chao", None
+        else:
+            self.estado, self._sobre = "janela", s
+        self._eventos.append(("levantou", 0.0))
+
     def _sub(self, h: float) -> None:
         self._t += h
         k = self.k
         if self.estado == "arrastado":
+            self._balanco_firme(h)
+            return
+        if self.estado == "tombado":
+            self._passo_tombado(h)
+            return
+        if self.estado == "levantando":
+            self._passo_levantando(h)
             return
         if self._antecipa is not None:
             self._antecipa -= h
@@ -501,12 +803,17 @@ class Mundo:
                 self._lancar(*self._salto)
             return
         if self.estado == "helice":
+            self._endireitar(h)
             self._passo_helice(h)
             return
         if self.estado in ("chao", "janela"):
             self._passo_andar(h)
             return
         # no ar
+        if not self._endireita:
+            self._passo_ar_torto(h)
+            return
+        self._endireitar(h)
         g = GRAVIDADE * k
         y_antes = self.y
         self.vy += g * h
@@ -540,11 +847,13 @@ class Mundo:
             self._cravar = False
             if s.dono == "chao":
                 self.vy, self.estado, self._sobre, self._salto = 0.0, "chao", None, None
+                self.ang = self.giro = 0.0
                 return
         if self.vy > QUIQUE_MIN * k:
             self.vy = -self.vy * (1 - QUIQUE_PERDA)
             return
         self.vy = 0.0
+        self.ang = self.giro = 0.0                   # pousou em pé (a mola do ar já endireitou)
         if self._salto is not None:      # pulo com alvo: pousa e fica
             self.vx = 0.0
             self._salto = None

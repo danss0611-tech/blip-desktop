@@ -447,3 +447,165 @@ def test_voo_livre_para_a_janela_que_sumiu_desce_ao_chao():
     assert m.estado == "helice" and m.voando
     _voar(m)
     assert m.estado == "chao" and m.y == 1040
+
+
+# ------------------------------------------------------------------ giro no próprio eixo
+import math  # noqa: E402
+
+from blip_desktop import giro  # noqa: E402
+from blip_desktop.rosto import MAO_REPOUSO_DX, MAO_REPOUSO_Y, Rosto, ponta_antena_u  # noqa: E402
+
+
+def _pendurar(m, presa, segundos=3.0, t0=0.0, mexer=None):
+    """Pega pelo ponto `presa` (u do corpo), levanta 300 px em meio segundo e segura (ou
+    `mexer(t)` -> dx)."""
+    u = m.lado / 26
+    gx = m.x + (presa[0] - 13.0) * u
+    gy = m.y - (25.0 - presa[1]) * u
+    m.pegar(gx, gy, t0, presa=presa)
+    t = t0
+    eventos = []
+    for _ in range(round(segundos / DT)):
+        t += DT
+        m.arrastar(gx + (mexer(t) if mexer else 0.0), gy - 300 * min(1.0, (t - t0) / 0.5), t)
+        eventos += m.passo(DT)
+    return t, eventos
+
+
+@pytest.mark.parametrize("lado", [-1, 1])
+def test_pego_pela_antena_pende_para_o_lado_dela(lado):
+    m = novo()
+    _pendurar(m, ponta_antena_u(Rosto(), 0.0, lado))
+    assert m.estado == "arrastado" and m.pendurado
+    assert -lado * m.ang > 0.3 and abs(m.ang) < 1.2
+    assert m.ponto_preso is not None
+
+
+def test_pego_pela_patinha_fica_de_ponta_cabeca():
+    m = novo()
+    _pendurar(m, (13.0 + MAO_REPOUSO_DX, MAO_REPOUSO_Y))
+    assert abs(giro.normal(m.ang)) > 2.3
+
+
+def test_pego_pela_cabeca_fica_em_pe_e_balanca_pouco():
+    m = novo()
+    m.pegar(m.x, m.y - 30, 0.0)
+    t, angs = 0.0, []
+    for i in range(round(2.0 / DT)):
+        t += DT
+        m.arrastar(m.x + (20 if i % 20 < 10 else -20), m.y - 30, t)
+        m.passo(DT)
+        angs.append(abs(m.ang))
+    assert max(angs) <= 0.3 and not m.pendurado
+
+
+def _ate_parar(m, segundos=8.0):
+    eventos = []
+    for _ in range(round(segundos / DT)):
+        eventos += m.passo(DT)
+        if m.estado == "chao" and m.ang == 0.0 and any(e[0] in ("levantou", "pousou") for e in eventos):
+            break
+    return [e[0] for e in eventos]
+
+
+def test_solto_balancando_da_antena_cai_girando_tomba_e_levanta():
+    m = novo()
+    t, _ = _pendurar(m, ponta_antena_u(Rosto(), 0.0, -1), 1.6, mexer=lambda t: 260 * math.sin(t * 9))
+    m.soltar(t)
+    assert m.estado == "ar" and m.giro != 0.0
+    ev = _ate_parar(m)
+    assert m.estado == "chao" and m.ang == 0.0 and m.y == pytest.approx(1040)
+    assert "tombou" in ev
+
+
+def test_jogado_pela_cabeca_cai_em_pe_como_sempre():
+    m = novo()
+    m.pegar(m.x, m.y - 30, 0.0)
+    m.arrastar(m.x + 200, m.y - 400, 0.05)
+    m.passo(0.05)
+    m.arrastar(m.x + 260, m.y - 60, 0.1)
+    m.passo(0.05)
+    m.soltar(0.1)
+    ev = _ate_parar(m)
+    assert "tombou" not in ev and "pousou" in ev and m.ang == 0.0
+
+
+def test_tombar_deita_espera_e_levanta_sozinho():
+    m = novo()
+    m.tombar(0.0, -260.0, 7.0)                 # (outros impulsos rolam e caem de pé: vale também)
+    ev, deitado = [], False
+    for _ in range(round(8 / DT)):
+        ev += [e[0] for e in m.passo(DT)]
+        deitado |= m.deitado
+        if "levantou" in ev:
+            break
+    assert ev.index("tombou") < ev.index("deitou") < ev.index("levantou")
+    assert deitado and m.estado == "chao" and m.ang == 0.0 and m.y == pytest.approx(1040)
+
+
+def test_deitado_nao_afunda_quando_a_area_muda():
+    m = novo()
+    m.tombar(0.0, -200.0, 12.0)
+    for _ in range(round(3 / DT)):
+        m.passo(DT)
+        if m.deitado:
+            break
+    assert m.deitado
+    m.definir_area((0, 0, 1920, 1000))
+    assert m.cy + giro.fundo(m.ang, m.u) <= 1000 + 1e-6
+
+
+def test_levantar_em_segura_deitado():
+    m = novo()
+    m.tombar(0.0, -200.0, 12.0)
+    for _ in range(round(3 / DT)):
+        m.passo(DT)
+        if m.deitado:
+            break
+    m.levantar_em(5.0)
+    rodar(m, 3.0)
+    assert m.deitado
+    m.levantar()
+    rodar(m, 1.0)
+    assert m.estado == "chao" and m.ang == 0.0
+
+
+def test_deitado_na_janela_cai_quando_ela_some():
+    m = novo()
+    sup = Superficie(700, 1300, 600, "j")
+    m.definir_janela(sup)
+    m.x = 960
+    m.y = 560
+    m.tombar(0.0, 0.0, 9.0)
+    for _ in range(round(3 / DT)):
+        m.passo(DT)
+        if m.deitado:
+            break
+    assert m.deitado and m.cy + giro.fundo(m.ang, m.u) == pytest.approx(600, abs=1)
+    m.definir_janela(None)
+    assert m.estado == "ar"
+    _ate_parar(m)
+    assert m.estado == "chao" and m.y == pytest.approx(1040)
+
+
+def test_colocar_endireita():
+    m = novo()
+    m.tombar(0.0, -200.0, 12.0)
+    rodar(m, 0.3)
+    m.colocar(500)
+    assert m.estado == "chao" and m.ang == 0.0 and m.giro == 0.0
+
+
+def test_ponto_preso_estica_no_chao_e_escapa():
+    m = novo()
+    presa = ponta_antena_u(Rosto(), 0.0, 1)
+    u = m.lado / 26
+    gx, gy = m.x + (presa[0] - 13.0) * u, m.y - (25.0 - presa[1]) * u
+    m.pegar(gx, gy, 0.0, presa=presa)
+    t, ev = 0.0, []
+    for i in range(round(1.5 / DT)):
+        t += DT
+        m.arrastar(gx, gy + min(1.0, t) * 220, t)
+        ev += [e[0] for e in m.passo(DT)]
+        assert m.cy + giro.fundo(m.ang, m.u) <= 1040 + 1e-6
+    assert "escapou" in ev

@@ -14,6 +14,7 @@ from PySide6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPat
 from .animacao import Quadro
 from .desenho_chapeus import desenhar_chapeu
 from .estilo import COR_CONTORNO, CONTORNO_U
+from .giro import CENTRO as CENTRO_GIRO, fundo, largura
 from .rosto import (
     BASE_U, BORDA, CAB_BASE, CAB_L, CAB_A, CAB_R, CAB_Y, CENTRO_X, MAO_R, OLHAR_AX,
     OLHAR_AY, OLHO_ESC, OLHO_Y, VIRAR_DX, Forma, Humor, Olho, Rosto, base_antena_u, olho_virado,
@@ -100,18 +101,31 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
     p.scale(u, u)                       # daqui pra frente, tudo em u
     R = q.rosto
     if q.no_chao and q.helice <= 0:
-        _sombra_contato(p, q.bob, R.sx)
+        if q.angulo == 0.0:
+            _sombra_contato(p, q.bob, R.sx)
+        elif q.chao_u is not None:
+            _sombra_girado(p, q.angulo, q.chao_u)
+    p.save()                            # o corpo gira em volta do centro; os efeitos, não
+    if q.angulo:
+        p.translate(*CENTRO_GIRO)
+        p.rotate(math.degrees(q.angulo))
+        p.translate(-CENTRO_GIRO[0], -CENTRO_GIRO[1])
     p.translate(0, q.bob)
     cx_, cy_, cl, ca, vx, vy, vl, va = _geo_cabeca(R)
     c = max(CONTORNO_U, 1.0 / u)        # nunca menos de 1 px (tamanho Pequeno)
+    presa = q.presa if q.presa is not None and q.presa[0] == "antena" else None
 
     # antenas (atrás da cabeça)
     if q.helice > 0:
         _helice(p, q, cy_, c)
     elif q.antenas > 0:
         for s in (-1, 1):
-            b, t = base_antena(R, s), ponta_antena(q, s)
-            t = QPointF(b.x() + (t.x() - b.x()) * q.antenas, b.y() + (t.y() - b.y()) * q.antenas)
+            b = base_antena(R, s)
+            if presa is not None and presa[1] == s:          # a do mouse: vai até a mão dele
+                t = QPointF(presa[2], presa[3])
+            else:
+                t = ponta_antena(q, s)
+                t = QPointF(b.x() + (t.x() - b.x()) * q.antenas, b.y() + (t.y() - b.y()) * q.antenas)
             _traco(p, COR_CONTORNO, 0.8 + 2 * c)
             p.drawLine(b, t)
             _traco(p, COR_MEMBROS, 0.8)
@@ -180,8 +194,10 @@ def desenhar_blip(p: QPainter, q: Quadro, lado: float, na_mao=None) -> None:
 
     # mãos agindo (na frente da cabeça)
     _maos(p, [m for m in q.maos if m[1] < CAB_BASE - 1], c)
+    p.restore()
+    p.translate(0, q.bob)
 
-    # efeitos
+    # efeitos (não giram com ele: o coração sobe para cima)
     if q.humor == Humor.DORMINDO:
         _zzz(p, q.t, q.cor_olhos)
         if q.bolha_t is not None:
@@ -211,6 +227,18 @@ def _sombra_contato(p: QPainter, bob: float, sx: float) -> None:
     p.setPen(Qt.PenStyle.NoPen)
     p.setBrush(QColor(0, 0, 0, round(255 * SOMBRA_ALFA * (1.0 - 0.6 * alt))))
     p.drawEllipse(QPointF(CENTRO_X, SOMBRA_Y), SOMBRA_L * CAB_L * sx * k / 2, SOMBRA_A / 2 * k)
+
+
+def _sombra_girado(p: QPainter, ang: float, chao_u: float) -> None:
+    """Girado e encostado (deitado, levantando): a sombra no chão, da largura do corpo
+    deitado naquele ângulo; encolhe e clareia com o corpo longe do chão (o pulinho)."""
+    baixo = CENTRO_GIRO[1] + fundo(ang, 1.0)
+    alt = min(1.0, max(0.0, chao_u - baixo - SOMBRA_FOLGA_U) / SOMBRA_PULO_U)
+    k = 1.0 - 0.45 * alt
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(0, 0, 0, round(255 * SOMBRA_ALFA * (1.0 - 0.6 * alt))))
+    p.drawEllipse(QPointF(CENTRO_GIRO[0], chao_u - (BASE_U - SOMBRA_Y)),
+                  SOMBRA_L * largura(ang) * k / 2, SOMBRA_A / 2 * k)
 
 
 def _helice(p: QPainter, q: Quadro, topo: float, c: float) -> None:

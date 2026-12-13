@@ -32,6 +32,8 @@ from . import rabisco as grade_rabisco
 from . import arara as _arara
 from . import chapeus as _chapeus
 from .brincadeiras import Brincadeiras, ponto_secreto
+from . import giro as _giro
+from .pegada import Pegada, chapeu_cai
 from .chapeu_cabeca import ChapeuCabeca
 from .colecao import Colecao
 from .textos import t as texto
@@ -243,6 +245,7 @@ class Comportamento:
         self._ultima_cutucada = -1e9
         self._voo: float | None = None
         self._freio_pendente = False      # jogado: vai frear com a hélice quando começar a cair
+        self.pegada = Pegada()            # por onde a pessoa pegou (cabeça, antena, patinha)
         self._sono = "acordado"
         self._prox_sonho = 0.0
         self._acordar_em = 0.0
@@ -353,12 +356,16 @@ class Comportamento:
                 or ponto_secreto(*self.ponto_u(gx, gy), self._quadro) == "antena")
 
     def _na_cabeca(self, gx: float, gy: float) -> bool:
+        if self.mundo.ang:                           # girado: a conta no quadro do corpo
+            ux, uy = self.ponto_u(gx, gy)
+            return (CENTRO_X - CAB_L / 2 - 1 <= ux <= CENTRO_X + CAB_L / 2 + 1
+                    and CAB_Y - 1 <= uy <= BASE_U + 1)
         x, y, w, h = self.cabeca()
         m = self._u()
         return x - m <= gx <= x + w + m and y - m <= gy <= y + h + m
 
-    def caixa_chapeu(self) -> tuple[float, float, float, float] | None:
-        """Retângulo do chapéu na cabeça, na tela (x, y, largura, altura); None sem chapéu."""
+    def _caixa_chapeu_u(self) -> tuple[float, float, float, float] | None:
+        """Retângulo do chapéu na cabeça no quadro do corpo (u, sem girar); None sem chapéu."""
         c = self.chapeu
         if c.lugar != "cabeca":
             return None
@@ -367,21 +374,34 @@ class Comportamento:
         if caixa is None:
             return None
         bx, by, bw, bh = caixa
-        u = self._u()
-        qx, qy = self._canto()
         q = self._quadro
         topo, dx = CAB_Y, 0.0
         if q is not None:
             topo = CAB_BASE - CAB_A * q.rosto.sy + q.bob + q.chapeu_dy
             dx = q.rosto.virar
-        return qx + (CENTRO_X + dx + bx) * u, qy + (topo + by) * u, bw * u, bh * u
+        return CENTRO_X + dx + bx, topo + by, bw, bh
+
+    def caixa_chapeu(self) -> tuple[float, float, float, float] | None:
+        """Retângulo do chapéu na cabeça, na tela (x, y, largura, altura); None sem chapéu.
+        Girado, é o retângulo em pé em volta do meio do chapéu girado."""
+        cu = self._caixa_chapeu_u()
+        if cu is None:
+            return None
+        x, y, w, h = cu
+        u = self._u()
+        qx, qy = self._canto()
+        mx, my = _giro.do_quadro(x + w / 2, y + h / 2, self.mundo.ang)
+        return qx + (mx - w / 2) * u, qy + (my - h / 2) * u, w * u, h * u
 
     def _no_chapeu(self, gx: float, gy: float) -> bool:
-        cx = self.caixa_chapeu()
-        if cx is None:
+        cu = self._caixa_chapeu_u()
+        if cu is None:
             return False
-        x, y, w, h = cx
-        return x <= gx <= x + w and y <= gy <= y + h
+        x, y, w, h = cu
+        u = self._u()
+        qx, qy = self._canto()
+        ux, uy = _giro.para_quadro((gx - qx) / u, (gy - qy) / u, self.mundo.ang)
+        return x <= ux <= x + w and y <= uy <= y + h
 
     @property
     def pausa(self) -> bool:
@@ -413,11 +433,12 @@ class Comportamento:
         return self._t
 
     def ponto_u(self, gx: float, gy: float) -> tuple[float, float]:
-        """Ponto da tela no quadro do Blip (u), como as mãos usam."""
+        """Ponto da tela no quadro do Blip (u), como as mãos usam (girado, no corpo girado)."""
         u = self._u()
         qx, qy = self._canto()
         bob = self._quadro.bob if self._quadro is not None else 0.0
-        return (gx - qx) / u, (gy - qy) / u - bob
+        ux, uy = _giro.para_quadro((gx - qx) / u, (gy - qy) / u, self.mundo.ang)
+        return ux, uy - bob
 
     @property
     def tela_cheia(self) -> bool:
@@ -660,7 +681,8 @@ class Comportamento:
             return qx + CENTRO_X * u, qy + CAB_Y * u
         (ex, ey), (dx, dy) = q.maos
         mx, my = {"esq": (ex, ey), "dir": (dx, dy)}.get(qual, ((ex + dx) / 2, (ey + dy) / 2))
-        return qx + mx * u, qy + (my + q.bob) * u
+        mx, my = _giro.do_quadro(mx, my + q.bob, self.mundo.ang)
+        return qx + mx * u, qy + my * u
 
     def soltar(self, obj) -> int:
         return self.objetos.soltar(obj)
@@ -836,9 +858,11 @@ class Comportamento:
         """Põe o chapéu `id` na cabeça (com um pop; sem pop, já assentado)."""
         self.chapeu.vestir(id, pop)
 
-    def _derrubar_chapeu(self) -> None:
-        """Jogado para cima: o chapéu sai da cabeça com a velocidade dele (e um pouco mais para
-        cima) e cai no chão como objeto. Ele vai buscar depois (`colecao.cabeca` não muda)."""
+    def _derrubar_chapeu(self, fala: bool = True) -> None:
+        """Jogado para cima (ou virado demais): o chapéu sai da cabeça com a velocidade dele (e
+        um pouco mais para cima) e cai no chão como objeto. Ele vai buscar depois
+        (`colecao.cabeca` não muda). `fala`: o `chapeu_caiu` às vezes (ele conta o chapéu
+        subindo; virado, quem fala é a pega ou o tombo)."""
         caixa = self.caixa_chapeu()
         if caixa is None:                             # modelo sem desenho: sai do topo da cabeça
             hx, hy, hw, _ = self.cabeca()
@@ -851,7 +875,7 @@ class Comportamento:
         obj.vy -= CHAPEU_EMPURRAO * k
         ident = self.soltar(obj)
         self._soltos[ident].do_menu = self._soltos[ident].do_chapeu = True
-        if self._rng.random() < 0.5:
+        if fala and self._rng.random() < 0.5:
             self.dizer("chapeu_caiu")
 
     def _puxar_chapeu(self, gx: float, gy: float) -> None:
@@ -2223,10 +2247,12 @@ class Comportamento:
         if not b.arrastando and math.hypot(gx - b.x0, gy - b.y0) > ARRASTO_PX:
             b.arrastando = True
             self._reacao_humor, self._reacao_ate, self._corar_ate = None, 0.0, 0.0
-            self.mundo.pegar(b.x0, b.y0, self._t)
+            ux, uy = self.ponto_u(b.x0, b.y0)         # pela antena ou pela patinha, ele pende
+            tipo, lado = _giro.pega_em(ux, uy, ponto_secreto(ux, uy, self._quadro))
+            self.mundo.pegar(b.x0, b.y0, self._t, presa=None if tipo == "cabeca" else (ux, uy))
             self._freio_pendente = False
-            if self._rng.randrange(3) == 0:
-                self.dizer("arrastado")
+            self.pegada.pegar(tipo, lado, self._rng.randrange(3) == 0)
+            self._fala_da_pegada()
 
     def soltar_botao(self, gx: float, gy: float) -> None:
         puxado, self._puxando = self._puxando, None
@@ -2239,6 +2265,7 @@ class Comportamento:
         if b.arrastando:
             self.mundo.arrastar(gx, gy, self._t)
             self.mundo.soltar(self._t)
+            self.pegada.soltar()
             self._voo = math.hypot(*self.mundo.vel)
             if self._voo > JOGADA_FORTE * self.mundo.k:
                 self._contar("arremessos")
@@ -2249,6 +2276,12 @@ class Comportamento:
         if b.ignorar or b.carinho or self._t - b.t0 >= TOQUE_S:
             return
         self._toque(b.x0, b.y0)
+
+    def _fala_da_pegada(self) -> None:
+        """A fala do arrasto (sorteada ao pegar), quando o corpo já pendeu como ela conta."""
+        g = self.pegada.fala(self.mundo.ang)
+        if g is not None:
+            self.dizer(g)
 
     def _sortear_freio(self) -> bool:
         return self._rng.randrange(FREIO_CHANCE) == 0
@@ -2272,6 +2305,9 @@ class Comportamento:
         self._contar("cutucadas")
         if self.locutor.falando:
             self.locutor.completar()
+            return
+        if self.mundo.deitado:                        # caído: o clique ajuda a levantar
+            self.mundo.levantar()
             return
         ux, uy = self.ponto_u(gx, gy)
         ponto = ponto_secreto(ux, uy, self._quadro)
@@ -2324,7 +2360,9 @@ class Comportamento:
             return
         if b.arrastando:
             self.mundo.arrastar(b.x, b.y, t)
-            self.animador.gesto(Gesto.PENDURADO, 0.2)
+            if self.pegada.maos_para_cima:
+                self.animador.gesto(Gesto.PENDURADO, 0.2)
+            self._fala_da_pegada()
             return
         if b.ignorar:
             return
@@ -2470,6 +2508,24 @@ class Comportamento:
         if nome == "saiu_topo":
             self.versao.saiu_topo = True
             return
+        if nome == "escapou":                    # a antena (ou a patinha) escapou da mão do mouse
+            b, self._botao = self._botao, None
+            if b is not None and b.arrastando and self.mundo.estado == "arrastado":
+                self.mundo.soltar(self._t)
+                self.pegada.soltar()
+                self._voo = math.hypot(*self.mundo.vel)
+            return
+        if nome == "tombou":                     # bateu girando: rola (a cara é de tonto)
+            self._pouso_skate = False
+            return
+        if nome == "deitou":                     # parou deitado: nada de "jogado" nem "pousou"
+            jogado, self._voo, self._freio_pendente = self._voo is not None, None, False
+            if jogado and self._rng.randrange(2) == 0:   # foi a pessoa (numa cena, a cena fala)
+                self.dizer("tombou")
+            return
+        if nome == "levantou":
+            self.animador.pousou(0.35)
+            return
         if nome == "pousou":
             # achata pela velocidade da queda: uma queda de QUEDA_LONGA é a força toda (teto)
             v_longa = math.sqrt(2 * GRAVIDADE * k * QUEDA_LONGA * k)
@@ -2535,6 +2591,8 @@ class Comportamento:
     def _humor_base(self) -> Humor:
         if self.mundo.estado == "arrastado":
             return Humor.PEGO
+        if self.mundo.tombado:                   # rolando, deitado ou levantando: tonto
+            return Humor.ERRO
         if self._sono == "dormindo":
             return Humor.DORMINDO
         if self._sono in ("sonolento", "acordando"):
@@ -2568,7 +2626,7 @@ class Comportamento:
         if self._agora_definido:                 # o dia segue a data informada (o app manda os dois)
             dia = self._agora.toordinal()
         self.hora, self.dia = hora, dia
-        self.animador.no_chao = self.mundo.estado in ("chao", "janela")   # sombra: o estado do começo do quadro
+        self.animador.no_chao = self.mundo.estado in ("chao", "janela", "tombado", "levantando")   # sombra: o estado do começo do quadro
         mexeu = self._ler_mouse(dt, mouse)
         self.atividade.passo(dt)
         self._botao_passo()
@@ -2622,6 +2680,7 @@ class Comportamento:
             self.animador.silaba()
         for nome, v in self.mundo.passo(dt):
             self._evento(nome, v)
+        self._giro_passo()
         if self.mundo.area != self.area:          # passou para outro monitor (mundo.atravessar)
             self.area, self.monitor = self.mundo.area, self.mundo.monitor
         self._freio_passo()
@@ -2641,8 +2700,28 @@ class Comportamento:
         self._chapeu_voo_passo()
         self.chapeu.passo(dt, ay / u, ax / u, self._sono == "dormindo")
         quadro = replace(quadro, **self.chapeu.campos())
+        if self.mundo.ang or self.pegada.tipo is not None:
+            quadro = replace(quadro, **self._campos_giro(quadro))
         self._quadro = quadro
         return self._saida(quadro)
+
+    def _giro_passo(self) -> None:
+        """Virado demais, o chapéu cai; as antenas pendem para o "para baixo" de agora."""
+        m, a = self.mundo, self.animador
+        if self.chapeu.lugar == "cabeca" and chapeu_cai(m.ang):
+            self._derrubar_chapeu(fala=False)
+        a.gravidade = (math.sin(m.ang), math.cos(m.ang))
+        a.antenas_deitadas = m.tombado and math.cos(m.ang) < -0.5
+
+    def _campos_giro(self, q: Quadro) -> dict:
+        m, u = self.mundo, self._u()
+        qx, qy = self._canto()
+        preso, preso_u = m.ponto_preso, None
+        if preso is not None:
+            ux, uy = _giro.para_quadro((preso[0] - qx) / u, (preso[1] - qy) / u, m.ang)
+            preso_u = (ux, uy - q.bob)
+        chao_u = (m.piso - qy) / u if m.tombado else None
+        return self.pegada.campos(m.ang, preso_u, chao_u, q.maos)
 
     def _recolhimento_passo(self, dt: float) -> None:
         aviso = self.recolhimento.passo(dt)

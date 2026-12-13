@@ -56,6 +56,15 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   `rosto.py` também tem a geometria pura do quadro, como `ponta_antena_u`, que o desenho e o
   clique usam), `corpo.py` (desenho: contorno escuro, sombra de contato quando `Quadro.no_chao`,
   que o `Comportamento` atualiza a cada quadro pelo estado do mundo).
+- **O giro no próprio eixo**: `giro.py` (puro) tem o casco do corpo, o pêndulo (pendurado pela
+  antena ou pela patinha) e o corpo solto que gira, bate, rola e assenta numa face. O `Mundo`
+  guarda `ang`/`giro` e os estados `tombado` (rolando ou deitado) e `levantando`; `x, y`
+  continuam sendo a linha dos pés *sem girar* e o corpo gira em volta de `giro.CENTRO`, então o
+  canto do quadro na tela não muda com o giro. Quem precisa do ponto girado (clique na cabeça,
+  no chapéu, nos pontos secretos, a mão) passa por `giro.para_quadro`/`do_quadro`.
+  `pegada.py` (puro) guarda por onde a pessoa pegou (cabeça, antena, patinha), quando a fala
+  do arrasto cabe e os campos girados do quadro (`Quadro.angulo`, `presa`, `chao_u`); o
+  `corpo.py` desenha tudo girado em volta do centro, menos os efeitos.
 - **O balão**: `balao.py` (fala e pensamento) com duas paletas, escura (vidro leve) e clara
   (opaca); no automático o app escolhe pelo tema do Windows (`sinais_win.ler_tema_claro`, no
   máximo 1×/min). O inventário e o `balao_form.py` usam a mesma pintura (`pintar_vidro`,

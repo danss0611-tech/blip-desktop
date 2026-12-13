@@ -52,7 +52,7 @@ def test_balao_fica_no_lado_preferido_enquanto_cabe():
 def test_geometria_fixa():
     r1, p1 = geometria(100.0, 500.0, 64)
     r2, p2 = geometria(100.6, 500.25, 64)
-    assert r1.size() == r2.size() == QSize(round(2.2 * 64), round(2.0 * 64))
+    assert r1.size() == r2.size() == QSize(round(2.2 * 64), round(2.2 * 64))
     assert abs(r1.x() - r2.x()) <= 1 and abs(r1.y() - r2.y()) <= 1
     assert r1.x() + p1.x() == pytest.approx(100.0)        # canto do quadro na tela
     assert r2.x() + p2.x() == pytest.approx(100.6)

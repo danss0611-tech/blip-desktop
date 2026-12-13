@@ -23,6 +23,7 @@ ACORDADO = ALEGRES | {"bravo", "atento", "entediado", "orgulhoso", "tramando", "
 # gatilho -> (caras que não podem aparecer, o que o código mostra quando ele é dito)
 CARAS_PROIBIDAS = {
     "tonto": (ALEGRES, "o código põe a espiral (Humor.ERRO) + revirar os olhos"),
+    "tombou": (ALEGRES, "caído girando: a espiral (Humor.ERRO) até levantar"),
     "troca_rapida": (ALEGRES, "roteiro tonto: confuso, olhando em volta"),
     "volume_max": (ALEGRES, "mãos nos ouvidos, indisposto"),
     "dormir": (ACORDADO, "ele está pegando no sono (já estava sonolento)"),
@@ -40,6 +41,12 @@ AFIRMACOES_FALSAS = {
              ("janela", "a bola não vai para janela nenhuma: ele corre atrás e pega")],
     "chapeu_novo_*": [("tinha alguma coisa", "ele olhou para cima e viu o chapéu cair")],
     "chapeu_caiu": [("o chapéu ficou", "o chapéu é empurrado para cima, sobe mais que ele")],
+    "tombou": [("de pé", "parou deitado, de lado ou de ponta-cabeça"),
+               ("pousei", "caiu girando, não pousou"),
+               ("vou ficar", "levanta sozinho logo depois, no meio da fala")],
+    "pendurado_antena": [("ponta-cabeça", "pela antena ele pende de lado, em pé"),
+                         ("chapéu", "com chapéu as antenas somem: pendurado pela antena, está sem")],
+    "pendurado_pe": [("antena", "pego pela patinha")],
     "rotina_sexta": [("cansado", "ele está dançando enquanto fala")],
     "papo": [("clicou", "papo também sai sozinho, sem ninguém clicar"),
              ("clicando", "papo também sai sozinho, sem ninguém clicar"),

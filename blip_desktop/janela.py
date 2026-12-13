@@ -17,7 +17,7 @@ from PySide6.QtWidgets import QWidget
 from .corpo import desenhar_blip
 from .desenho_aderecos import desenhar_na_mao
 
-LARGURA, ALTURA = 2.2, 2.0           # em lados
+LARGURA, ALTURA = 2.2, 2.2           # em lados (embaixo cabe ele de ponta-cabeça, com as antenas)
 CANTO_X, CANTO_Y = 0.6, 0.9          # canto do quadro dentro da janela, em lados
 
 

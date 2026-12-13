@@ -248,6 +248,14 @@ O plano `2026-12-13-entradas-e-primeira-vez.md` foi feito (ver "Feito"). Ficou p
 - **O avião na junta de dois monitores** aparece cortado nela por um instante (o Blip, não o
   avião).
 
+### Giro no próprio eixo: o que pode usar a física nova
+- **Bolada**: a bola jogada nele com força derruba (hoje ela só volta).
+- **Pouso da pipa e do balão "de cara"** de vez em quando, tombando e levantando.
+- **A caixa da primeira vez** jogar ele para fora girando (hoje cai em pé e desligado).
+- **Jogado pela cabeça** com muita força às vezes tomba também, em vez de sempre se endireitar.
+- **Cambalhota de alegria** como reação rara (com o orçamento de movimento).
+- **O balão e o inventário** seguirem a cabeça girada (hoje usam a cabeça em pé).
+
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.
 - **Primeira abertura do dia** com "quanto tempo faz" desde a última vez.

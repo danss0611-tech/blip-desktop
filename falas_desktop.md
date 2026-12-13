@@ -54,7 +54,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_acordar` | ao abrir, entrada `acordar` (1 em 3): estava abaixado dormindo no lugar, o LED acendeu, piscou devagar, se espreguiçou e acabou de levantar; em pé, cara `normal`, nada na mão. Qualquer hora: nada de "bom dia" |
 | `entrada_descer` | ao abrir, entrada `descer` (1 em 3): desceu de hélice do alto e acabou de pousar no chão; cara `normal`, nada na mão, hélice já guardada |
 | `entrada_fininho` | ao abrir, entrada especial `fininho` (2 em 3, pensamento): entrou pela lateral na ponta dos pés, abaixado, olhou para os dois lados e acabou de se ajeitar em pé, parado como se sempre estivesse ali; cara `normal`, olhando para a frente, nada na mão. Só pensamento: ninguém pode ouvir |
-| `entrada_tropecao` | ao abrir, entrada especial `tropecao` (2 em 3): entrou andando, tropeçou, caiu de cara (olhos tontos) e acabou de levantar num pulo; em pé, cara `atento`, olhando para o cursor, nada na mão |
+| `entrada_tropecao` | ao abrir, entrada especial `tropecao` (2 em 3): entrou andando, tropeçou, caiu girando para a frente (de lado ou de ponta-cabeça, olhos tontos) e acabou de levantar; em pé, cara `atento`, olhando para o cursor, nada na mão |
 | `entrada_aquecimento` | ao abrir, entrada especial `aquecimento` (2 em 3), só de manhã: subiu pela borda, alongou, sacudiu os braços e acabou de sentar (abaixado, parado); cara `normal`, mãos em repouso, nada na mão |
 | `entrada_varrendo` | ao abrir, entrada especial `varrendo` (2 em 3, pensamento): entrou do canto varrendo, parou, olhou para o cursor e voltou a varrer no lugar; vassoura na mão, cara `normal`, olhando o chão. O pensamento sai varrendo |
 | `entrada_pericia` | ao abrir, entrada especial `pericia` (2 em 3, pensamento), só à tarde: entrou devagar examinando o chão com a lupa, parando para olhar; parado, lupa na mão, olho grande atrás da lente, olhando o chão. Brinca de detetive: nunca afirma que leu ou viu algo da pessoa |
@@ -83,6 +83,9 @@ conta própria entra na lista `SOZINHO` de lá.
 | `jogado` | às vezes, quando é jogado e pousa |
 | `tonto` | depois de ser chacoalhado; olhos em espiral (`Humor.ERRO`), revirando |
 | `pousou_longe` | às vezes, depois de uma queda alta |
+| `pendurado_antena` | às vezes (1 em 3), arrastado pela ponta de uma antena, quando o corpo já pendeu para o lado (em pé, torto, nunca de ponta-cabeça); cara `pego`, mãos em repouso, sem chapéu (com chapéu as antenas ficam escondidas e não dá para pegar) |
+| `pendurado_pe` | às vezes (1 em 3), arrastado pela patinha, quando ele já virou de ponta-cabeça; cara `pego`, a outra mão pendendo; o chapéu, se tinha, já caiu |
+| `tombou` | às vezes (1 em 2), quando ele para deitado (de lado ou de ponta-cabeça) depois de cair girando (solto da antena ou da patinha, ou escapou da mão do mouse); cara de tonto (espiral, `Humor.ERRO`). Levanta sozinho logo depois, no meio da fala: nada que só vale deitado ("vou ficar aqui"), nada de "caí de pé" ou "pousei" |
 | `hover` | às vezes, com o cursor parado em cima dele |
 | `janela_sentou` | às vezes, quando senta em cima de uma janela |
 | `janela_sumiu` | a janela em que ele estava sumiu |
@@ -2138,6 +2141,131 @@ Só em mim caindo.
 ```text
 Sobrevivi.|
 Que pena pra você.[piscadela]
+```
+
+## pendurado_antena
+
+```text
+Pela antena, não.|
+Ela é sensível.[bravo]
+```
+
+```text
+Isso é antena.|
+Não é alça.
+```
+
+```text
+Tá tudo torto.|
+Inclusive a sua pegada.
+```
+
+```text
+Segura direito.|
+Ou me larga.|
+Com cuidado.
+```
+
+```text
+Pendurado.|
+Igual roupa no varal.|
+Que dignidade.
+```
+
+```text
+Se entortar,|
+eu só pego
+rádio de pilha.
+```
+
+```text
+Ei.|
+Isso aí capta sinal.|
+Agora capta você.[pego]
+```
+
+## pendurado_pe
+
+```text
+O mundo virou.|
+Ou fui eu.
+```
+
+```text
+Isso não é pé.|
+Mas tudo bem.[pego]
+```
+
+```text
+De ponta-cabeça.|
+Tudo subiu
+pra cabeça.|
+Que tá embaixo.
+```
+
+```text
+Me desvira.|
+Eu sei me desvirar.|
+Mas me desvira.
+```
+
+```text
+Morcego.|
+Agora eu sou morcego.[tramando]
+```
+
+```text
+Daqui de baixo|
+o teto parece chão.|
+Não gostei.
+```
+
+```text
+Que vista.|
+Tudo ao contrário.|
+Igual a sua ideia.
+```
+
+## tombou
+
+```text
+Tô bem.|
+Foi teste de chão.
+```
+
+```text
+Ninguém viu.|
+...|
+Você viu.
+```
+
+```text
+Gravidade: um.|
+Eu: zero.
+```
+
+```text
+O chão tava
+mais perto|
+do que parecia.
+```
+
+```text
+Rolei.|
+De propósito.|
+Anota aí.
+```
+
+```text
+Acrobacia.|
+Nota {6-9}.|
+Pra mim.
+```
+
+```text
+Caí.|
+...|
+Com estilo, pelo menos.
 ```
 
 ## hover

@@ -40,6 +40,8 @@ RESPIRA_U = 0.55                # amplitude da respiração (pico a pico = 2x)
 RESPIRA_S = (2.6, 4.2)          # duração sorteada de cada ciclo
 RESPIRA_FASES = (0.35, 0.45)    # inspira, expira; o resto do ciclo segura
 ANT_DESVIO_GRAUS = 1.0          # antenas paradas: um desvio pequeno que muda devagar
+ANT_GRAVIDADE_GRAUS = 50.0      # de lado, as antenas pendem para o chão esse tanto
+ANT_DEITADAS = 1.3              # de ponta-cabeça no chão: as antenas deitam para fora
 ANT_DESVIO_S = (3.0, 6.0)
 OLHAR_FIXO_S = 4.0
 PULO_S, PULO_U = 0.42, 4.0          # no ar: duração e altura
@@ -142,6 +144,9 @@ class Quadro:
     chapeu_ang: float = 0.0             # giro do chapéu, em radianos
     antenas: float = 1.0                # 0 = escondidas sob o chapéu, 1 = de pé, >1 = "boing"
     no_chao: bool = True                # pisando em algo (chão ou janela): desenha a sombra de contato
+    angulo: float = 0.0                 # rad, + horário: o corpo girado em volta de giro.CENTRO
+    presa: tuple | None = None          # ("antena" | "pe", lado, ux, uy): a mão do mouse segura ali
+    chao_u: float | None = None         # girado e encostado: a linha do chão no quadro (a sombra)
 
 
 def _maos_repouso() -> list[float]:
@@ -242,6 +247,8 @@ class Animador:
         self.corar = False
         self.helice = False
         self.no_chao = True                 # quem sabe é o mundo; o Comportamento avisa a cada quadro
+        self.gravidade = (0.0, 1.0)         # o "para baixo" no corpo girado (o Comportamento avisa)
+        self.antenas_deitadas = False       # de ponta-cabeça no chão: as antenas deitam para fora
         self.ajuste: Callable[[Rosto], None] | None = None
         self.em_repouso = False
         self._molas_no_rosto(humor)
@@ -553,11 +560,14 @@ class Animador:
         a_v = _lim(a_v, -60.0, 60.0)
         a_x = _lim(acel[0], -400.0, 400.0)
         quedas_alvo = (alvo.queda_e, alvo.queda_d)
+        if self.antenas_deitadas:
+            quedas_alvo = (ANT_DEITADAS, ANT_DEITADAS)
         if t >= self._desvio_prox:
             self._desvio_alvo = self._rng_idle.uniform(-1, 1) * ANT_DESVIO_GRAUS
             self._desvio_prox = t + self._rng_idle.uniform(*ANT_DESVIO_S)
         self._desvio += (self._desvio_alvo - self._desvio) * _fator(0.04, dt)
         bal_base = self._desvio + (math.sin(t * 8) * 18 if gesto == Gesto.DANCAR else 0)
+        bal_base += ANT_GRAVIDADE_GRAUS * self.gravidade[0]      # girado: pendem para o chão
         for s in range(2):
             self._queda_m[s].v += -a_y * INERCIA_QUEDA * dt
             self._bal_m[s].v += (-a_v * INERCIA_BAL - a_x * INERCIA_BAL_CORPO) * dt

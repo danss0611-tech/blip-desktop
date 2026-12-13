@@ -231,10 +231,15 @@ def _fininho(ator):
     yield from _talvez(ator, "entrada_fininho", 3, 2)
 
 
+TROPECO_GIRO = 6.0          # rad/s: o tropeço gira para a frente (cai de lado, às vezes de ponta-cabeça)
+TROPECO_DEITADO_S = 0.8     # caído, tonto, antes de levantar
+
+
 @cena(E.ENTRADA_TROPECAO)
 def _tropecao(ator):
-    """Entra andando normal pela lateral, tropeça, cai de cara (pulinho para a frente, tombo,
-    olhos tontos), levanta rápido e olha para o cursor: "não viu nada"."""
+    """Entra andando normal pela lateral, tropeça e cai girando para a frente (o giro no
+    próprio eixo: bate, rola e para deitado, olhos tontos), levanta e olha para o cursor:
+    "não viu nada". Se rolar e parar em pé, só fica tonto um instante."""
     a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
     sentido, _nome, borda = _da_borda(ator)
     try:
@@ -245,20 +250,16 @@ def _tropecao(ator):
         alvo = borda + sentido * rng.uniform(1.1, 1.8) * lado
         yield from _ate(ator, lambda: abs(m.x - borda) >= abs(alvo - borda), 4.0)
         m.parar()
-        m.saltar(sentido * 130 * ator.k, -260 * ator.k)   # o pé enganchou: vai de cara
+        m.tombar(sentido * 130 * ator.k, -260 * ator.k, sentido * TROPECO_GIRO)   # o pé enganchou
         a.efeito(Efeito.SUSTO)
-        yield ate_pousar(2.0)
-        a.abaixar(0.9)                                    # estatelado
-        ator.reagir(Humor.ERRO, 0.8)
-        yield segundos(0.8)
-        a.abaixar(0.0)
-        a.pular()                                        # levanta num pulo
-        yield segundos(0.35)
+        yield from _ate(ator, lambda: m.deitado or m.estado == "chao", 4.0)
+        m.levantar_em(TROPECO_DEITADO_S)                  # deitado, tonto (a cara é do tombo)
+        ator.reagir(Humor.ERRO, TROPECO_DEITADO_S)
+        yield from _ate(ator, lambda: m.estado == "chao", 3.0)
         ator.reagir(Humor.ATENTO, 2.5)
         _olhar_cursor(ator, 2.0)
         yield segundos(0.3)
     finally:
-        a.abaixar(0.0)
         m.sumir(0.0)
         m.parar()
     yield from _talvez(ator, "entrada_tropecao", 3, 2)

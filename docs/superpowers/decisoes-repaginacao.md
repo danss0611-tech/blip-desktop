@@ -616,7 +616,7 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
 - **Tropeção sem pose nova**: o Blip não tem giro de corpo; "cair de cara" é um pulinho para a
   frente com susto, pousa abaixado com os olhos em espiral (`ERRO`, o tonto de sempre) por
   0,8 s e levanta num pulo, `ATENTO`, olhando o cursor. — Custo se errado: uma pose de tombo
-  no `corpo.py` depois, sem mexer no roteiro.
+  no `corpo.py` depois, sem mexer no roteiro. *(Substituída: ver "Giro no próprio eixo".)*
 - **Especiais falam 2 em 3** (o "1 em 3 vezes ele não fala nada" da regra 6); o `fininho` só
   pensa. A fala do `aquecimento` sai com ele sentado (abaixado), nunca antes.
 - **Especiais têm até 16 s de corpo** no teste de fim limpo (as normais, 6 s): elas são
@@ -737,3 +737,43 @@ demorando e na voz dele, configurações cheias, tudo puxado para a direita). O 
   rodinha (`RODINHA_W`), o da direita some (`Forma.NENHUM`); o desenho põe a rodinha no meio do
   rosto, virando com a cabeça mas sem seguir o olhar, com um trilho apagado por baixo do arco.
   Vale também para a atualização e para `[carregando]` nas falas.
+
+## Giro no próprio eixo e livro com a capa para fora (2026-12-13)
+
+- **O livro na mão mostra a capa** (pedido do dono): lendo, ele segura o livro aberto virado
+  para si; quem olha vê a capa por fora, a lombada no meio, o "V" das folhas por cima e a página
+  que vira passando por cima da capa. O `desenhar_adereco` marca `na_mao` e o `_livro` desenha o
+  verso (`_livro_verso`); no chão o livro aberto continua mostrando as páginas. — Custo se
+  errado: só desenho.
+- **O giro é em volta do meio do corpo, com `x, y` sem girar.** O `Mundo` guarda `ang` (rad,
+  + horário) e `giro`; `x, y` continuam sendo a linha dos pés *em pé* e o centro (`giro.CENTRO`,
+  9 u acima) é o eixo. Assim o canto do quadro, a janela e tudo que já usava `x, y` não mudam
+  com o giro; só quem precisa do ponto girado (clique na cabeça, no chapéu, ponto secreto, a mão
+  da pipa e do largar no chão) passa por `giro.para_quadro`/`do_quadro`. A janela cresceu para
+  2,2 × 2,2 lados (de ponta-cabeça o corpo desce abaixo dos pés). — Custo se errado: algum
+  ponto que ainda usa o quadro em pé erra o clique com ele girado (o `cabeca()` do balão e do
+  inventário continua em pé: com ele deitado, o balão fica um pouco mais alto).
+- **Pegar pela cabeça é firme; pela antena ou patinha, ele pende** (pedido do dono). A ponta da
+  antena e a patinha em repouso (os pontos secretos de antes) viram ponto preso: o corpo é um
+  pêndulo rígido daquele ponto até o centro (Verlet com o ponto interpolado nos subpassos e
+  teto de velocidade). Pela antena da esquerda ele pende para um lado, pela da direita para o
+  outro; pela patinha, fica de ponta-cabeça. Pela cabeça ele só balança um pouco com o arrasto e,
+  solto, se endireita no ar (o pouso de antes). Solto da antena ou da patinha, sai girando com o
+  giro que tinha e cai tombado. Se o ponto preso fica longe demais do corpo (chão no meio), ele
+  escapa da mão. — Custo se errado: quem gostava de pegar pela ponta da antena para arrastar
+  reto precisa pegar pela cabeça.
+- **Tombado, ele rola e assenta numa face; deitado 1,1 s, levanta sozinho** com um pulinho
+  (mais alto de ponta-cabeça). O casco é a cabeça arredondada mais a metade de baixo das
+  patinhas (as antenas não batem: no chão, elas deitam). Clicar nele deitado ajuda a levantar.
+  Rolando mais de 5 s, assenta na face mais perto. Cenas não começam com ele tombado (`livre`
+  não conta `tombado`/`levantando`). — Custo se errado: rolar parece "física de jogo" demais
+  para um companheiro de escritório; o teto do giro (22 rad/s) e o atrito seguram.
+- **O chapéu cai virado mais de 1,2 rad**, sem fala: a fala `chapeu_caiu` conta que subiu mais
+  que ele, o que é falso num tombo. — Custo: nenhum (ele vai buscar como antes).
+- **Fala da pega espera o corpo pender** (`Pegada`, regra 4.1): `pendurado_antena` só depois de
+  0,3 rad, `pendurado_pe` só de ponta-cabeça (2,3 rad), para a fala não contar o que o corpo
+  ainda não fez. `tombou` (cara de espiral) só quando foi a pessoa que jogou; no tropeção da
+  entrada, a cena já tem as falas dela. As falas de pouso ("Caí de pé") não saem com ele deitado.
+- **O tropeção da entrada usa a física nova**: tropeça, sai girando para a frente, cai de lado
+  ou de ponta-cabeça (olhos em espiral), espera deitado e levanta. — Custo se errado: a entrada
+  fica uns 2 s mais longa.

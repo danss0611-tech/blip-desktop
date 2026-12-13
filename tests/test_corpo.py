@@ -289,3 +289,55 @@ def test_mao_clara_com_contorno():
     borda = min(_lum(*img.pixelColor(int(mx * u), y).getRgb()[:3]) for y in range(int((BASE_U - 0.5) * u),
                                                                                  int((BASE_U + 0.6) * u)))
     assert borda < _lum(*COR_CONTORNO) + 0.1
+
+
+# ---------------------------------------------------------------- girado no próprio eixo
+def _render_grande(q, lado=LADO):
+    """O quadro com folga em volta (girado, ele sai do quadro de 26 u)."""
+    img = QImage(lado * 2, lado * 2, QImage.Format.Format_ARGB32)
+    img.fill(0)
+    p = QPainter(img)
+    p.translate(lado / 2, lado / 2)
+    desenhar_blip(p, q, lado)
+    p.end()
+    return img
+
+
+def _cor_led_em(img, lado, ux, uy):
+    from blip_desktop.corpo import COR_LED_APAGADO
+    x, y = round(lado / 2 + ux * lado / 26), round(lado / 2 + uy * lado / 26)
+    return any(perto(img.pixelColor(x + dx, y + dy), COR_LED_APAGADO, 30) or
+               perto(img.pixelColor(x + dx, y + dy), COR_OLHOS, 30)
+               for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+
+
+def test_de_ponta_cabeca_as_antenas_ficam_embaixo():
+    import math
+    from blip_desktop.giro import do_quadro
+    from blip_desktop.rosto import ponta_antena_u
+    q = quadro(led=0.0)
+    em_pe = _render_grande(q)
+    virado = _render_grande(dataclasses.replace(q, angulo=math.pi))
+    ux, uy = ponta_antena_u(q.rosto, q.balanco[0], -1)
+    assert _cor_led_em(em_pe, LADO, ux, uy)
+    vx, vy = do_quadro(ux, uy, math.pi)
+    assert vy > 25 and _cor_led_em(virado, LADO, vx, vy)        # a antena embaixo do quadro
+
+
+def test_antena_segurada_vai_ate_a_mao():
+    q = quadro(led=0.0)
+    alvo = (2.0, -4.0)                                            # longe da ponta de sempre
+    img = _render_grande(dataclasses.replace(q, presa=("antena", -1, *alvo)))
+    assert _cor_led_em(img, LADO, *alvo)
+    assert not _cor_led_em(_render_grande(q), LADO, *alvo)
+
+
+def test_sombra_deitado_fica_no_chao():
+    import math
+    from blip_desktop.giro import CENTRO, fundo
+    q = quadro(no_chao=True)
+    chao = CENTRO[1] + fundo(math.pi / 2, 1.0)                    # deitado de lado, encostado
+    sem = _render_grande(dataclasses.replace(q, angulo=math.pi / 2, no_chao=False))
+    com = _render_grande(dataclasses.replace(q, angulo=math.pi / 2, chao_u=chao))
+    y = round(LADO / 2 + (chao - 0.6) * LADO / 26)
+    assert any(com.pixelColor(x, y) != sem.pixelColor(x, y) for x in range(0, LADO * 2))
