@@ -1,4 +1,5 @@
 import os
+import json
 
 from blip_desktop.config import Config, carregar_config, salvar_config
 
@@ -184,3 +185,17 @@ def test_entradas_guarda_e_ignora_lixo(tmp_path):
                                      encoding="utf-8")
     assert carregar_config(caminho).entradas == {}
     assert Config().entradas == {}                   # config nova: o Entradas começa do zero
+
+
+def test_procurar_versao_desligado_para_quem_instala_e_ligado_para_quem_ja_usa(tmp_path):
+    novo = carregar_config(str(tmp_path / "nada.json"))
+    assert novo.procurar_versao is False
+    antigo = tmp_path / "antigo.json"
+    antigo.write_text(json.dumps({"primeira_vez_feita": True}), encoding="utf-8")
+    assert carregar_config(str(antigo)).procurar_versao is True
+    meio = tmp_path / "meio.json"
+    meio.write_text(json.dumps({"primeira_vez_feita": False}), encoding="utf-8")
+    assert carregar_config(str(meio)).procurar_versao is False
+    escolhido = tmp_path / "esc.json"
+    escolhido.write_text(json.dumps({"primeira_vez_feita": True, "procurar_versao": False}), encoding="utf-8")
+    assert carregar_config(str(escolhido)).procurar_versao is False

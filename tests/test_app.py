@@ -148,6 +148,7 @@ class _Motor:
         self.tela = type("T", (), {"ler_programa": True})()
         self.economia = True
         self.tema = None
+        self.procurar_versao = None
 
     def definir_tema_balao(self, v):
         self.tema = v
@@ -183,6 +184,7 @@ def test_aplicador_grava_e_aplica(tmp_path):
     assert not ap.mudar("tamanho", "gigante")
     assert ap.mudar("tema_balao", "claro") and ap.motor.tema == "claro"
     assert not ap.mudar("tema_balao", "roxo")
+    assert ap.mudar("procurar_versao", True) and ap.motor.procurar_versao is True
     c = carregar_config(str(tmp_path / "c.json"))
     assert c.rede_ligada and not c.reuniao and not c.ler_programa and c.tamanho == "grande"
 
@@ -298,3 +300,24 @@ def test_esperando_a_abertura_ele_nao_sobe_sozinho():
     for _ in range(300):
         comp.tick(1 / 60, None)
     assert comp.mundo.sumido and comp.ultima_fala is None
+
+
+def test_sem_procurar_versao_o_atualizador_nao_procura_sozinho():
+    from blip_desktop.atualizacao import Atualizador
+    from blip_desktop.balao import JanelaBalao
+    from blip_desktop.janela import JanelaBlip
+    procuras = []
+    at = Atualizador("1.0.0", ".", procurar=lambda v: procuras.append(v), iniciar_thread=False)
+    comp = _comp()
+    motor = A.Motor(comp, JanelaBlip(comp), JanelaBalao())
+    motor.atualizador = at
+    motor.procurar_versao = False
+    at._proxima = 0.0
+    at._inicio = 0.0
+    motor._passo_atualizacao()
+    assert procuras == [] and at.fase == "ociosa"
+    at.procurar_agora()                                   # pela bandeja: sempre vale
+    assert procuras == ["1.0.0"]
+    motor.procurar_versao = True
+    motor._passo_atualizacao()
+    assert procuras == ["1.0.0", "1.0.0"]

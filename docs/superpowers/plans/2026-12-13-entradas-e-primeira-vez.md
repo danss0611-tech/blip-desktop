@@ -317,14 +317,14 @@ e `pt-BR.json`.
   - "Pronto" (padrão do Enter). Fechar ou Esc: vale o marcado (seguro).
 - Cada escolha passa pelo `Aplicador.mudar` de hoje (grava e aplica na hora).
 - **Peso (§5):** a projeção só pinta enquanto anima; parada nas configurações, não redesenha.
-- [ ] Testes primeiro: a máquina passa logo → apresentação → opções com "Avançar" e salta
+- [x] Testes primeiro: a máquina passa logo → apresentação → opções com "Avançar" e salta
   com "Pular"; Esc nas opções grava o marcado e vai para `recolhendo`; cada campo chama o
   `ao_mudar`; `procurar_versao` desligado não deixa o atualizador procurar; migração: config
   antiga com `primeira_vez_feita` e sem `procurar_versao` fica ligada; todo texto da janela vem
   do `pt-BR.json` (teste que procura string visível no código Qt, se já existir um assim;
   senão, conferir na leitura).
-- [ ] GIF da logo e PNG de cada tela com a `folha.py` (acrescentar o modo, se faltar).
-- [ ] Commit: `feat: primeira vez, logo, apresentação e configurações na projeção`.
+- [x] GIF da logo e PNG de cada tela com a `folha.py` (acrescentar o modo, se faltar).
+- [x] Commit: `feat: primeira vez, logo, apresentação e configurações na projeção`.
 
 ### Task 6: recolher e acordar
 

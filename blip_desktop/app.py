@@ -190,6 +190,7 @@ class Motor(QObject):
         self._timer_rede.timeout.connect(self.ler_rede)
         self._timer_rede.start(LER_REDE_MS)
         self.atualizador: Atualizador | None = None      # só na versão instalada
+        self.procurar_versao = True                       # a opção (o Aplicador põe a da config)
         self.ao_instalar = None                          # (versao, caminho) -> None
         self._fase_vista = "ociosa"
         self._instalando = False
@@ -236,7 +237,8 @@ class Motor(QObject):
         at, comp = self.atualizador, self._comp
         if at is None:
             return
-        at.tick(time.monotonic())
+        if self.procurar_versao:                    # desligado: só quando a pessoa pede (bandeja)
+            at.tick(time.monotonic())
         fase = at.fase
         if fase != self._fase_vista:
             self._fase_vista = fase
@@ -624,6 +626,8 @@ class Aplicador:
             comp.recolhimento.ligado = v
         elif campo == "economia":
             motor.economia = v
+        elif campo == "procurar_versao":
+            motor.procurar_versao = v
         elif campo == "atalho":
             if v:
                 self.atalho.registrar(self.app)     # combinação ocupada: segue sem atalho

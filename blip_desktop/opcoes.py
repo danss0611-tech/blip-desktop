@@ -34,6 +34,7 @@ OPCOES: tuple[Opcao, ...] = (
     Opcao("ler_programa", "privacidade", "opcoes.ler_programa", dica="opcoes.ler_programa_dica"),
     Opcao("ler_spotify", "privacidade", "opcoes.spotify"),
     Opcao("rede_ligada", "privacidade", "opcoes.rede", dica="opcoes.rede_dica"),
+    Opcao("procurar_versao", "privacidade", "opcoes.procurar_versao", dica="opcoes.procurar_versao_dica"),
 )
 _POR_CAMPO = {o.campo: o for o in OPCOES}
 

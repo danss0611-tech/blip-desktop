@@ -44,6 +44,7 @@ class Config:
     economia: bool = True                           # na bateria, relógio mais lento
     ler_programa: bool = True                       # olhar que tipo de programa está na frente
     primeira_vez_feita: bool = False                # já respondeu as perguntas da primeira abertura
+    procurar_versao: bool = False                   # o instalado procura versão nova sozinho (só se ligar)
     tema_balao: str = "auto"                        # balão e inventário: auto, escuro ou claro
     entradas: dict = field(default_factory=dict)    # histórico das entradas (ver entradas.py)
 
@@ -166,6 +167,9 @@ def carregar_config(caminho: str) -> Config:
         economia=sim_nao("economia"),
         ler_programa=sim_nao("ler_programa"),
         primeira_vez_feita=sim_nao("primeira_vez_feita"),
+        # quem já usava (sem o campo, primeira vez feita) continua procurando: ninguém perde versão
+        procurar_versao=(d["procurar_versao"] if isinstance(d.get("procurar_versao"), bool)
+                         else d.get("primeira_vez_feita") is True),
         tema_balao=escolha("tema_balao", TEMAS_BALAO),
         entradas=_entradas(d.get("entradas")),
     )

@@ -594,3 +594,17 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
 - **O app só troca a janela antiga pela primeira vez nova na Task 6**: até lá a
   `JanelaPrimeiraVez` continua sendo o que o app abre, para nunca haver um commit em que a
   primeira vez para no meio (sem a projeção, ele ligaria e não teria onde configurar).
+- **A projeção são duas janelas**: o painel (pega clique e foco: é o objeto, a pessoa acabou de
+  ligá-lo) e o feixe, numa janelinha `WindowTransparentForInput` — o feixe nunca pega clique no
+  que está atrás. Cada página tem a sua altura (o painel da logo é baixo; o das opções cabe
+  sem rolagem). — Custo se errado: nenhum além de mais uma janela por ~1 min, uma vez na vida.
+- **Teclas na projeção**: Esc pula (logo, apresentação) ou vale o marcado (opções); Enter é o
+  botão padrão da tela. "Avançar" com o texto ainda aparecendo completa o texto primeiro.
+  Fechar (Alt+F4) de qualquer tela vai direto para recolher, valendo o marcado.
+- **`procurar_versao` desligado só para quem instala agora**: o campo ausente com
+  `primeira_vez_feita = true` carrega ligado (quem já usa não perde versão). Desligado, o
+  `Motor` não chama o `tick` do atualizador; "Procurar atualização" na bandeja continua valendo
+  (foi a pessoa que pediu). A opção também entra na janela de Opções (Privacidade).
+- **As dicas fixas das opções estão na voz dele** ("Ctrl+Alt+B: eu sumo e volto.", "Um clique
+  em mim e eu sossego."), porque o painel é ele projetando; as dicas de privacidade continuam as
+  da janela de Opções (texto neutro e exato).

@@ -402,14 +402,14 @@ def primeira(saida: str, clique_s: float | None = None, semente: int = 1, lado: 
             clicou = True
             comp.ligar_blip()
         if p is not None and p.estado in ("apresentacao", "opcoes"):
-            prox = t + 1.5 if prox is None else prox
+            prox = t + 4.0 if prox is None else prox         # dá tempo de o texto aparecer
             if t >= prox:
-                prox = t + 1.5
+                prox = t + 4.0
                 p.avancar() if p.estado == "apresentacao" else p.pronto()
         if clicou and p is None and comp.diretora.ativa is None and not comp.locutor.ativo:
             depois = fps if depois is None else depois - 1
         rot = f"primeira {p.estado if p else 'feito'}  {t:5.1f}s"
-        proj = None if desenhar_proj is None or p is None else (lambda pp, p=p: desenhar_proj(pp, comp, p))
+        proj = None if desenhar_proj is None else (lambda pp, p=p: desenhar_proj(pp, comp, p, 1 / fps))
         quadros.append(_pil(_quadro_tela(comp, s, lado, esc, rot, proj)))
     quadros[0].save(saida, save_all=True, append_images=quadros[1:], duration=int(1000 / fps), loop=0)
 
