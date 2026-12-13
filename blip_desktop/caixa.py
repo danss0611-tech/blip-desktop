@@ -69,6 +69,11 @@ class Caixa:
         """Aberta, segurando ele dentro (a primeira vez)."""
         return self.aberta and not self._solta
 
+    @property
+    def parada(self) -> bool:
+        """Segurando ele, com as abas abertas e o isopor no chão: nada nela se mexe."""
+        return self.com_blip and self.abas >= 1.0 and all(f.no_chao for f in self.flocos)
+
     def angulo(self) -> float:
         """Balanço (rad) em volta da base enquanto ele se mexe lá dentro."""
         if self.segura or not self.assentada or self.aberta or self.t < MEXER_S:

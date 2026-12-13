@@ -2674,7 +2674,7 @@ class Comportamento:
                    and m.recorte() is None and mao is None
                    and all(not s.sumindo and s.obj.em_repouso for s in self._soltos.values())
                    and self.manchas.repouso and self.linhas_pipa.vazio
-                   and self.caixa is None)
+                   and (self.caixa is None or self.caixa.parada))
         return Saida(quadro=quadro, x=x, y=y, lado=self.lado, recorte=m.recorte(), balao=balao,
                      soltos=soltos, mao=mao, escondido=m.sumido, repouso=repouso,
                      manchas=self.manchas.lista(), linhas=self.linhas(),

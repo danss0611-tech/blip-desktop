@@ -321,3 +321,20 @@ def test_sem_a_cena_de_acordar_ele_nao_fica_preso(falas):
     for _ in range(round(3 / DT)):
         c.tick(DT, None)
     assert c.primeira is None and c._chegada is None
+
+
+def test_parado_nas_opcoes_o_relogio_descansa(falas):
+    """Peso (§5): com a projeção parada nas opções, ele sentado na caixa aberta e quieta não
+    segura o relógio a 60 q/s (a caixa parada não anima nada)."""
+    c = criar(falas)
+    chegar_desligado(c)
+    c.ligar_blip()
+    for _ in range(round(4 / DT)):
+        c.tick(DT, None)
+    c.primeira.pular()
+    c.primeira.pular()
+    for _ in range(round(2 / DT)):
+        c.tick(DT, None)
+    assert c.primeira.estado == "opcoes"
+    repouso = [c.tick(DT, None).repouso for _ in range(round(4 / DT))]
+    assert sum(repouso) / len(repouso) > 0.8, sum(repouso) / len(repouso)
