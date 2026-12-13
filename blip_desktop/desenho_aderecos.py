@@ -63,6 +63,9 @@ COR_QUADRICULA = PALETA["cinza_azulado"]
 COR_COBERTOR, COR_LISTRA = PALETA["roxo"], PALETA["papel"]
 COR_RELOGIO, COR_MOSTRADOR, COR_CARTAO_FAIXA = PALETA["azul"], PALETA["papel"], PALETA["coral"]
 MAO_COBERTOR = (21.6, 21.0)        # a mão de fora (a direita), com a caneca
+MAO_SKATE_CAFE = (22.4, 18.6)      # entrada de skate: a mão com o café (em u do Blip)
+PES_SKATE = (13.0, 25.55)          # onde o skate vai nos pés (CENTRO_X, BASE_U + SKATE_DECK)
+PIPA_GRANDE = 2.2                  # a pipa da entrada (ele desce pendurado: maior que o item)
 QUADRICULA_U = 2.0           # o quadriculado do bloquinho (a 1 u, com linha de 1 px, virava cinza)
 # papel de presente: (fundo, detalhe, fita e laço) — listras, bolinhas, estrelas, xadrez
 ESTAMPAS = ((PALETA["coral"], PALETA["papel"], PALETA["amarelo"]),
@@ -1014,8 +1017,38 @@ def _cartao(p: QPainter, e: dict) -> None:
             forma, COR_LINHA)
 
 
+def _pipa_grande(p: QPainter, e: dict) -> None:
+    # a pipa da entrada `pipa`: o item 2,2× maior, segurada pela ponta de baixo (a pega), com a
+    # cauda curta para o lado (não cai na cara dele). O balanço é o `inclina` (gira na pega).
+    from .aderecos import PIPA_ALTO
+    t = e.get("t", 0.0)
+    p.scale(PIPA_GRANDE, PIPA_GRANDE)
+    p.translate(0.0, -PIPA_ALTO)
+    cauda = tuple((0.9 * (i + 1) + 0.3 * math.sin(t * 3 + i), PIPA_ALTO + 0.5 * (i + 1)) for i in range(4))
+    _pipa(p, {"cauda": cauda})
+
+
+def _balao_fio(p: QPainter, e: dict) -> None:
+    # o balão de festa segurado pela ponta do barbante (a pega): o corpo fica acima da mão
+    from .aderecos import BALAO_R
+    p.translate(0.0, -(BALAO_R * 1.15 + 0.7 + 5.0))
+    _balao(p, {"t": e.get("t", 0.0), "fio": 0.0})
+
+
+def _skate_cafe(p: QPainter, e: dict) -> None:
+    # a entrada de skate: o skate nos pés e o café na mão (um adereço só: a mão tem um lugar)
+    _skate(p, e)
+    if e.get("cafe", True):
+        p.save()
+        p.translate(MAO_SKATE_CAFE[0] - PES_SKATE[0], MAO_SKATE_CAFE[1] - PES_SKATE[1])
+        desenhar_adereco(p, "cafe", 1.0, {"inclina": e.get("cafe_inclina", 0.0), "t": e.get("t", 0.0)},
+                         na_mao=True)
+        p.restore()
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
              "pista": _pista, "celular": _celular, "papel": _papel, "carta": _carta,
              "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho, "chapeu": _chapeu,
-             "cobertor": _cobertor, "ponto": _ponto, "cartao": _cartao}
+             "cobertor": _cobertor, "ponto": _ponto, "cartao": _cartao, "pipa_grande": _pipa_grande,
+             "balao_fio": _balao_fio, "skate_cafe": _skate_cafe}

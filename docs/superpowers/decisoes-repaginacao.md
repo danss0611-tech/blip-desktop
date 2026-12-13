@@ -644,3 +644,15 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   (`lado`), a ~17 u do centro dele: a mão estendida (x 27,6 u do quadro) alcança a fenda sem
   o corpo cobrir o relógio. O cartão é um desenho só de mão (`cartao`), não é item. — Custo se
   errado: num monitor muito estreito o relógio pode encostar na borda; ele nasce dentro da área.
+- **Pipa e balão descem sem hélice baixando o chão dele** (`mundo.altura_extra`, o mesmo do
+  skate), de acima da borda de cima até o chão, com `colocar` a cada quadro para o balanço. O
+  `voar_para` liga a hélice (desenhada pelo estado do mundo) e a hélice ali contradiria "pendurado
+  na pipa". O `finally` zera o `altura_extra`: cancelada no ar, ele volta para o chão. — Custo se
+  errado: com um monitor em cima do outro, ele aparece descendo no de cima por um instante (como
+  já acontece na hélice da entrada `cobertor`).
+- **Desenhos só da cena: `pipa_grande`, `balao_fio` e `skate_cafe`.** A pipa do item tem 7 u
+  (não carrega ninguém): na entrada ela vai 2,2× maior, segura pela ponta. O balão vai pela
+  ponta do barbante. O skate da cena leva o café no mesmo desenho (a mão só tem um lugar). Mudar
+  a `PEGA` dos itens mudaria como eles aparecem quando a pessoa entrega ou ele recolhe.
+- **O balão solto é um `BalaoFesta` de verdade** (sobe sozinho) que some com o fade dos soltos
+  depois de ~2 s, e não vai para o inventário (não é `do_menu`).

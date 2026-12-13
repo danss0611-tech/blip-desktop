@@ -85,6 +85,9 @@ class Evento(Enum):
     ENTRADA_COBERTOR = auto()
     ENTRADA_NOITE = auto()
     ENTRADA_PONTO = auto()
+    ENTRADA_SKATE = auto()
+    ENTRADA_PIPA = auto()
+    ENTRADA_BALAO = auto()
 
 
 class Categoria(Enum):

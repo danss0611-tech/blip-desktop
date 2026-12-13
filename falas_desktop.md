@@ -61,6 +61,9 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_cobertor` | ao abrir, entrada especial `cobertor`, só de manhã (o período garante): chegou enrolado no cobertor (pelo canto ou de hélice), com o café na mão, cara `sonolento`; parou e olha para o cursor. Logo depois ele segue e some pela borda de baixo, e volta espiando sem cobertor: a fala tem que bater com "só passando" |
 | `entrada_noite` | ao abrir, entrada especial `noite` (2 em 3), só à noite ou de madrugada: entrou devagar pela lateral com a caneca, bocejou e sentou (abaixado), cara `sonolento`, caneca na mão. Pode ser a primeira abertura da noite: nada de "você ainda aqui" nem "bom dia" |
 | `entrada_ponto` | ao abrir, entrada especial `ponto` (1 em 2), só de manhã: acabou de bater o cartão no relógio de ponto (o tec) e guardar o cartão; parado ao lado do relógio, que ainda está no chão, mãos vazias. As falas levam `[orgulhoso]` |
+| `entrada_skate` | ao abrir, entrada especial `skate` (2 em 3), só de manhã: chegou de skate rápido, derrapou, desceu e o skate sumiu; parado no chão, com o café na mão (não derramou), cara `animado` passando |
+| `entrada_pipa` | ao abrir, entrada especial `pipa` (2 em 3), de manhã ou à tarde: desceu pendurado na pipa, caiu de cara no chão (cara de erro rápida), levantou e a pipa sumiu; parado no chão, mãos vazias, cara `normal` |
+| `entrada_balao` | ao abrir, entrada especial `balao` (1 em 2, pensamento): desceu devagar segurando o balão, pousou e soltou; parado no chão olhando o balão subir (ele some pelo alto logo depois), mãos vazias, cara `normal` |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -688,6 +691,93 @@ Ninguém pode dizer que eu não vim.[orgulhoso]
 ```text
 Primeiro a chegar.|
 Acho.[orgulhoso]
+```
+
+## entrada_skate
+
+```text
+Não conta pra ninguém.
+```
+
+```text
+Café e skate.|
+Prioridades.
+```
+
+```text
+Não derramei.|
+Anota aí.
+```
+
+```text
+Freio de pé.|
+Funciona às vezes.
+```
+
+```text
+Isso foi de propósito.
+```
+
+```text
+Chegar andando|
+é pra quem tem tempo.
+```
+
+## entrada_pipa
+
+```text
+Era pra ser elegante.
+```
+
+```text
+Pouso técnico.
+```
+
+```text
+Calculei tudo.|
+Menos o chão.
+```
+
+```text
+Vento traíra.
+```
+
+```text
+Ninguém viu.|
+Certo?
+```
+
+```text
+Da próxima vez|
+eu venho andando.
+```
+
+## entrada_balao
+
+```text
+~Boa viagem.~
+```
+
+```text
+~Obrigado pela carona.~
+```
+
+```text
+~Volta não, tá?~
+```
+
+```text
+~Foi.|
+Lá vai ele.~
+```
+
+```text
+~Leve demais|
+pra esse mundo.~
+```
+
+```text
+~Até a próxima descida.~
 ```
 
 ## atualizacao_achou

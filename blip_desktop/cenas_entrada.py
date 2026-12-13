@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 
-from .aderecos import RelogioPonto
+from .aderecos import BalaoFesta, RelogioPonto
 from .cenas import LIVRO_MAOS, _ate, _olho_grande, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
 from .diretor import Evento as E
 from .rosto import CENTRO_X, QUADRO_U, Efeito, Humor
@@ -38,6 +38,9 @@ EVENTOS: dict[str, E] = {
     "cobertor": E.ENTRADA_COBERTOR,
     "noite": E.ENTRADA_NOITE,
     "ponto": E.ENTRADA_PONTO,
+    "skate": E.ENTRADA_SKATE,
+    "pipa": E.ENTRADA_PIPA,
+    "balao": E.ENTRADA_BALAO,
     "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
@@ -578,6 +581,162 @@ def _ponto(ator):
         if ident is not None:
             ator.sumir_solto(ident)
         m.sumir(0.0)
+        m.parar()
+
+
+MAO_SKATE_CAFE = (22.4, 18.6)    # a mesma do desenho (desenho_aderecos.MAO_SKATE_CAFE)
+
+
+@cena(E.ENTRADA_SKATE)
+def _skate_entrada(ator):
+    """Só de manhã. Entra de skate (o da cena, não o da pessoa) pela lateral, rápido, com o
+    café na mão; derrapa para frear (a tábua inclina, o café balança sem derramar), desce e o
+    skate some com um pop. Fica com o café para a fala e guarda depois."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    sentido, _nome, borda = _da_borda(ator)
+    m.altura_extra = ator.altura_skate
+    m.colocar(m.x)
+    est = ator.segurar("skate_cafe", "pes", ja=True, rodas=0.0)
+    a.maos_cena(None, MAO_SKATE_CAFE)
+    u = lado / QUADRO_U
+    try:
+        yield segundos(rng.uniform(0.2, 0.4))
+        ator.reagir(Humor.ANIMADO, 6.0)
+        a.olhar_para(sentido * 0.7, 0.15, 6.0)
+        m.sumir(0.0)
+        m.andar_para(borda + sentido * rng.uniform(3.0, 4.5) * lado, rapido=True)
+        ultimo, t0 = ator.agora, ator.agora
+        while not m.chegou and ator.agora - t0 < 6.0:
+            est["rodas"] = est.get("rodas", 0.0) + m.vx * (ator.agora - ultimo) / (0.9 * u)
+            ultimo = ator.agora
+            yield quadro()
+        m.parar()
+        t0 = ator.agora                                # derrapa
+        a.efeito(Efeito.SUSTO)
+        while ator.agora - t0 < 0.8:
+            d = ator.agora - t0
+            est["inclina"] = -0.16 * sentido * math.exp(-d * 5.0)
+            est["cafe_inclina"] = 0.45 * math.sin(d * 16.0) * math.exp(-d * 4.0)
+            yield quadro()
+        est["inclina"] = est["cafe_inclina"] = 0.0
+        yield segundos(0.3)
+        m.altura_extra = 0.0                           # desce...
+        m.saltar(sentido * 30.0 * ator.k, -160.0 * ator.k)
+        ator.segurar("cafe", "dir", ja=True)           # ...o skate some, o café fica
+        a.maos_cena(None, (25.0, 20.5))
+        yield ate_pousar(2.0)
+        a.olhar_para(0.0, 0.1, 3.0)
+        yield from _talvez(ator, "entrada_skate", 3, 2)
+        yield segundos(0.3)
+        ator.guardar()
+        a.maos_cena(None, None)
+        yield segundos(0.3)
+    finally:
+        m.altura_extra = 0.0
+        if m.estado == "chao":
+            m.colocar(m.x)
+        m.sumir(0.0)
+        m.parar()
+
+
+def _descer_do_alto(ator, x: float, dura: float, balanca: float, quando=None):
+    """Desce do alto da área até o chão em `dura` s, sem hélice: o chão dele (`altura_extra`)
+    baixa aos poucos, com um balanço de lado de `balanca` lados. `quando(f, s)` roda a cada
+    quadro (f: 0..1 da descida; s: o seno do balanço)."""
+    m, lado = ator.mundo, ator.lado
+    alto0 = ator.area[3] + 0.3 * lado                 # começa com os pés acima da borda de cima
+    m.sumir(0.0, ja=True)                             # lá em cima ninguém vê: aparece já
+    t0 = ator.agora
+    while True:
+        f = min(1.0, (ator.agora - t0) / dura)
+        s = math.sin((ator.agora - t0) * 2.0)
+        m.altura_extra = alto0 * (1.0 - f) ** 1.15
+        m.colocar(x + s * balanca * lado * (1.0 - 0.7 * f))
+        if quando is not None:
+            quando(f, s)
+        if f >= 1.0:
+            break
+        yield quadro()
+    m.altura_extra = 0.0
+    m.colocar(m.x)
+
+
+@cena(E.ENTRADA_PIPA)
+def _pipa_entrada(ator):
+    """De manhã ou à tarde. Desce pendurado numa pipa grande, balançando, com sono; pousa de
+    cara no chão (cara de erro rápida), levanta e a pipa some."""
+    a, m, rng = ator.animador, ator.mundo, ator.rng
+    x = x_meio(ator)
+    est = ator.segurar("pipa_grande", "ambas", ja=True, t=0.0)
+    a.maos_cena((10.5, 1.5), (15.5, 1.5))
+    ator.reagir(Humor.SONOLENTO, 12.0)
+    a.olhar_para(0.0, 0.8, 10.0)
+
+    def balanco(f, s):
+        est["inclina"] = -0.22 * s
+        est["t"] = ator.agora
+    try:
+        yield from _descer_do_alto(ator, x, rng.uniform(5.0, 6.5), 0.6, balanco)
+        est["inclina"] = 0.0
+        a.efeito(Efeito.SUSTO)                         # de cara no chão
+        a.abaixar(0.9)
+        ator.reagir(Humor.ERRO, 0.8)
+        yield segundos(0.9)
+        ator.guardar()                                 # a pipa some
+        a.maos_cena(None, None)
+        a.abaixar(0.0)
+        a.pular()
+        yield segundos(0.5)
+        ator.reagir(Humor.NORMAL, 0.1)
+        a.olhar_para(0.0, 0.1, 3.0)
+        yield from _talvez(ator, "entrada_pipa", 3, 2)
+    finally:
+        a.abaixar(0.0)
+        m.altura_extra = 0.0
+        m.colocar(m.x)
+        m.parar()
+
+
+BALAO_MAO = (17.6, 2.5)          # a mão de cima, com o barbante
+
+
+@cena(E.ENTRADA_BALAO)
+def _balao_entrada(ator):
+    """Desce devagar segurando o balão de festa pelo barbante; pousa, solta, e o balão sobe e
+    some pelo alto. Às vezes um pensamento olhando o balão ir."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    x = x_meio(ator)
+    est = ator.segurar("balao_fio", "dir", ja=True, t=0.0)
+    a.maos_cena(None, BALAO_MAO)
+    a.olhar_para(0.0, 0.8, 10.0)
+    ident = None
+
+    def balanco(f, s):
+        est["inclina"] = -0.12 * s
+        est["t"] = ator.agora
+    try:
+        yield from _descer_do_alto(ator, x, rng.uniform(6.0, 7.5), 0.35, balanco)
+        yield segundos(0.5)
+        gx, gy = ator.ponto_da_mao("dir")
+        u = lado / QUADRO_U
+        balao = BalaoFesta(gx, gy - (3.4 * 1.15 + 0.7 + 5.0) * u, u, ator.k)
+        ator.largar()                                  # solta: o mesmo balão segue sozinho
+        ident = ator.soltar(balao)
+        a.maos_cena(None, None)
+        t0 = ator.agora
+        pensou = rng.randrange(2) and ator.dizer("entrada_balao")
+        while ator.agora - t0 < 2.2 or (pensou and ator.locutor.ativo and ator.agora - t0 < 10.0):
+            ator.olhar_ponto(balao.x, balao.y, 0.3)
+            yield quadro()
+        ator.sumir_solto(ident)                        # some pelo alto
+        ident = None
+        a.olhar_para(0.0, 0.1, 2.0)
+        yield segundos(0.5)
+    finally:
+        if ident is not None:
+            ator.sumir_solto(ident)
+        m.altura_extra = 0.0
+        m.colocar(m.x)
         m.parar()
 
 

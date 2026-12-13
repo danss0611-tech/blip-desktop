@@ -415,3 +415,69 @@ def test_ponto_cancelado_leva_o_relogio(falas):
     for _ in _quadros(c, 2.0):
         pass
     assert not any(isinstance(s.obj, RelogioPonto) for s in c._soltos.values())
+
+
+# ------------------------------------------------------------------ especiais, lote 2 (Task 11)
+@pytest.mark.parametrize("semente", (1, 2, 3))
+def test_skate_rapido_com_cafe_e_desce(falas, semente):
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("skate")
+    vmax, com_skate = 0.0, False
+    for _ in _quadros(c, 14.0):
+        if c.objetos.mao is not None and c.objetos.mao.nome == "skate_cafe":
+            com_skate = True
+            assert c.mundo.altura_extra > 0
+        vmax = max(vmax, abs(c.mundo.vx))
+        if c.diretora.ativa is None:
+            break
+    assert com_skate and vmax > 50.0 * c.k                # mais rápido que andando (45 × k)
+    assert c.mundo.altura_extra == 0.0 and c.objetos.mao is None
+
+
+@pytest.mark.parametrize("semente", (1, 2, 3))
+def test_pipa_desce_do_alto_e_cai_de_cara(falas, semente):
+    from blip_desktop.rosto import Humor
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("pipa")
+    ys, erro = [], False
+    for _ in _quadros(c, 14.0):
+        ys.append(c.mundo.y)
+        erro = erro or c.animador.humor_alvo == Humor.ERRO
+        if c.diretora.ativa is None:
+            break
+    chao = c.area[1] + c.area[3]
+    assert ys[1] < c.area[1]                               # começou acima da borda de cima
+    assert all(b >= a - 1e-6 for a, b in zip(ys[1:], ys[2:]))   # só desce
+    assert erro and abs(c.mundo.y - chao) < 1 and c.mundo.altura_extra == 0.0
+
+
+def test_pipa_cancelada_no_ar_poe_no_chao(falas):
+    c = criar(falas, 4)
+    c.abrir("pipa")
+    for _ in _quadros(c, 2.0):
+        pass
+    assert c.mundo.altura_extra > 0
+    c.diretora.cancelar("teste")
+    for _ in _quadros(c, 1.0):
+        pass
+    assert c.mundo.altura_extra == 0.0 and abs(c.mundo.y - (c.area[1] + c.area[3])) < 1
+
+
+@pytest.mark.parametrize("semente", (1, 2))
+def test_balao_solta_e_o_balao_some(falas, semente):
+    from blip_desktop.aderecos import BalaoFesta
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("balao")
+    soltou = False
+    for _ in _quadros(c, 20.0):
+        if any(isinstance(s.obj, BalaoFesta) for s in c._soltos.values()):
+            soltou = True
+            assert c.objetos.mao is None
+        if c.diretora.ativa is None:
+            break
+    for _ in _quadros(c, 2.0):
+        pass
+    assert soltou and not any(isinstance(s.obj, BalaoFesta) for s in c._soltos.values())

@@ -435,7 +435,7 @@ Valores sugeridos (ajustar só se o simulador da Task 1 mostrar algo estranho):
   chão (cara `ERRO` rápido), levanta, a pipa some. `entrada_pipa`: "Era pra ser elegante."
 - **`balao`:** desce devagar segurando o balão de festa; pousa, solta, e o balão sobe e some
   pelo alto. Sem fala, ou `~...~` olhando o balão ir.
-- [ ] Commit: `feat: entradas especiais de skate, pipa e balão`.
+- [x] Commit: `feat: entradas especiais de skate, pipa e balão`.
 
 ### Task 12: avião de papel gigante (a mais arriscada: por último)
 

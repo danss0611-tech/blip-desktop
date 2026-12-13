@@ -73,6 +73,12 @@ ESPECIAIS = (
     Entrada("cobertor", "especial", periodos=frozenset({"manha"}), peso=1.4, intervalo_dias=3),
     Entrada("noite", "especial", periodos=frozenset({"noite", "madrugada"}), intervalo_dias=4),
     Entrada("ponto", "especial", periodos=frozenset({"manha"}), peso=1.2, intervalo_dias=3),
+    Entrada("skate", "especial", periodos=frozenset({"manha"}), agitacoes=frozenset({"normal", "agitado"}),
+            intervalo_dias=5, precisa=frozenset({"item:skate"})),
+    Entrada("pipa", "especial", periodos=frozenset({"manha", "tarde"}),
+            agitacoes=frozenset({"normal", "agitado"}), peso=0.8, intervalo_dias=5,
+            precisa=frozenset({"item:pipa"})),
+    Entrada("balao", "especial", peso=0.8, intervalo_dias=5, precisa=frozenset({"item:balao"})),
 )
 OCASIOES = (
     Entrada("caixa_versao", "ocasiao"),         # voltou de uma atualização (a fala `atualizou`)
