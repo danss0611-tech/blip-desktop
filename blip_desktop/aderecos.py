@@ -1717,6 +1717,34 @@ class RelogioPonto(_Assenta):
         self.tranco *= math.exp(-dt / self.TRANCO_S)
 
 
+class AviaoGigante(_Pegavel):
+    """O avião de papel gigante da entrada `aviao` (uns 3 lados), com ele sentado dentro. Fora do
+    inventário. Quem move é a cena: (x, y) é o assento, onde ficam os pés dele; `lado` é para
+    onde o bico aponta. Tem janela própria (como todo solto, só o desenho pega clique) e não se
+    arrasta nem reage ao clique."""
+    nome = "aviao_gigante"
+    surpreende = False
+    arrastavel = False
+    menu = ""
+    em_repouso = True
+    parada = True
+
+    def __init__(self, x: float, y: float, u: float, k: float = 1.0, lado: float = 1.0):
+        self.x, self.y, self.u, self.k = float(x), float(y), float(u), float(k)
+        self.lado = 1.0 if lado >= 0 else -1.0
+        self.vx = self.vy = 0.0
+        self.angulo = 0.0
+        self.no_chao = False
+        self.inclina = 0.0
+        self.t = 0.0
+
+    def estado_desenho(self) -> dict:
+        return {"lado": self.lado, "inclina": self.inclina * self.lado, "t": self.t}
+
+    def passo(self, dt: float, area) -> None:
+        self.t += max(0.0, min(float(dt), MAX_DT))
+
+
 # o que o inventário oferece, na ordem do carrossel: nome -> (chave do nome na tabela de textos,
 # fábrica(gx, gy, u, k, area))
 FABRICAS: dict[str, tuple[str, Callable[[float, float, float, float, tuple], _Pegavel]]] = {

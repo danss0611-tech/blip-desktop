@@ -61,6 +61,7 @@ COR_SELO = PALETA["coral"]
 PALETA_TINTA = tuple(PALETA[n] for n in ("rosa", "azul", "amarelo", "verde", "roxo"))
 COR_QUADRICULA = PALETA["cinza_azulado"]
 COR_COBERTOR, COR_LISTRA = PALETA["roxo"], PALETA["papel"]
+COR_AVIAO_GIGANTE, COR_AVIAO_QUILHA = PALETA["papel"], sombra(PALETA["papel"])
 COR_RELOGIO, COR_MOSTRADOR, COR_CARTAO_FAIXA = PALETA["azul"], PALETA["papel"], PALETA["coral"]
 MAO_COBERTOR = (21.6, 21.0)        # a mão de fora (a direita), com a caneca
 MAO_SKATE_CAFE = (22.4, 18.6)      # entrada de skate: a mão com o café (em u do Blip)
@@ -139,7 +140,7 @@ def caixa(nome: str) -> float:
     return {"bola": BOLA_R + 1.0, "aviao": 5.0 * TAMANHO["aviao"], "livro": 9.0,
             "balao": 10.5, "skate": 9.5, "pipa": 13.5, "tinta": 5.0, "pista": 33.0,
             "chapeu": 10.0, "papel": 6.5, "carta": 7.5, "caixa": 9.5, "rabisco": 6.5, "embrulho": 6.5,
-            "ponto": 9.5}.get(nome, 6.0)
+            "ponto": 9.5, "aviao_gigante": 46.0}.get(nome, 6.0)
 
 
 def desenhar_na_mao(p: QPainter, nome: str, estado: dict | None, ponto) -> None:
@@ -1046,9 +1047,20 @@ def _skate_cafe(p: QPainter, e: dict) -> None:
         p.restore()
 
 
+def _aviao_gigante(p: QPainter, e: dict) -> None:
+    # avião de papel de lado, bico para a direita (o `lado` espelha). Origem no assento (os pés
+    # dele): a asa passa na frente da parte de baixo do corpo, a quilha desce embaixo.
+    asa = _fixa("aviao_g_asa", lambda: poligono((-40.0, -12.0), (42.0, -2.0), (-36.0, 0.0)))
+    quilha = _fixa("aviao_g_quilha", lambda: poligono((-36.0, 0.0), (42.0, -2.0), (-22.0, 12.0)))
+    peca(p, quilha, COR_AVIAO_QUILHA, _fixa("aviao_g_q_sombra", lambda: lua(quilha, 0.0, 1.6)))
+    peca(p, asa, COR_AVIAO_GIGANTE, _fixa("aviao_g_a_sombra", lambda: lua(asa, 0.0, 1.2)))
+    detalhe(p, _fixa("aviao_g_dobras", lambda: _segmentos(((-36.0, 0.0), (42.0, -2.0)),
+                                                         ((-30.0, -6.0), (30.0, -3.2)))), None, COR_DOBRA)
+
+
 _DESENHOS = {"bola": _bola, "cafe": _cafe, "lanche": _lanche, "livro": _livro, "vassoura": _vassoura,
              "lupa": _lupa, "aviao": _aviao, "balao": _balao, "skate": _skate, "pipa": _pipa, "tinta": _tinta,
              "pista": _pista, "celular": _celular, "papel": _papel, "carta": _carta,
              "caixa": _caixa, "rabisco": _rabisco, "embrulho": _embrulho, "chapeu": _chapeu,
              "cobertor": _cobertor, "ponto": _ponto, "cartao": _cartao, "pipa_grande": _pipa_grande,
-             "balao_fio": _balao_fio, "skate_cafe": _skate_cafe}
+             "balao_fio": _balao_fio, "skate_cafe": _skate_cafe, "aviao_gigante": _aviao_gigante}

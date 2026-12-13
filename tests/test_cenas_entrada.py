@@ -481,3 +481,75 @@ def test_balao_solta_e_o_balao_some(falas, semente):
     for _ in _quadros(c, 2.0):
         pass
     assert soltou and not any(isinstance(s.obj, BalaoFesta) for s in c._soltos.values())
+
+
+# ------------------------------------------------------------------ especiais, lote 2 (Task 12)
+@pytest.mark.parametrize("semente", (1, 2, 3))
+def test_aviao_atravessa_sentado_e_desce_perto_do_chao(falas, semente):
+    from blip_desktop.aderecos import AviaoGigante
+    c = criar(falas, semente)
+    c.silenciar(True)
+    c.abrir("aviao")
+    xs, no_ar_dentro = [], False
+    for _ in _quadros(c, 14.0):
+        av = [s.obj for s in c._soltos.values() if isinstance(s.obj, AviaoGigante)]
+        if av:
+            xs.append(av[0].x)
+            if c.mundo.altura_extra > 0 and not c.mundo.sumido:
+                no_ar_dentro = True
+                assert abs(c.mundo.y - av[0].y) < 1          # os pés no assento
+        if c.diretora.ativa is None:
+            break
+    lo, hi = c.area[0], c.area[0] + c.area[2]
+    assert min(xs) < lo and max(xs) > hi                     # de borda a borda
+    assert no_ar_dentro
+    for _ in _quadros(c, 2.0):
+        pass
+    assert not any(isinstance(s.obj, AviaoGigante) for s in c._soltos.values())
+    assert c.mundo.altura_extra == 0.0 and abs(c.mundo.y - (c.area[1] + c.area[3])) < 1
+
+
+def test_aviao_cancelado_no_ar_volta_ao_chao(falas):
+    from blip_desktop.aderecos import AviaoGigante
+    c = criar(falas, 6)
+    c.abrir("aviao")
+    for _ in _quadros(c, 1.5):
+        pass
+    c.diretora.cancelar("tela cheia")
+    for _ in _quadros(c, 2.0):
+        pass
+    assert c.mundo.altura_extra == 0.0 and abs(c.mundo.y - (c.area[1] + c.area[3])) < 1
+    assert not c.mundo.sumido
+    assert not any(isinstance(s.obj, AviaoGigante) for s in c._soltos.values())
+
+
+def test_aviao_nao_sai_no_calmo():
+    from blip_desktop import entradas as en
+    assert "calmo" not in next(e for e in en.TABELA if e.id == "aviao").agitacoes
+
+
+def test_aviao_gigante_nao_se_arrasta_nem_tem_menu():
+    from blip_desktop.aderecos import AviaoGigante
+    av = AviaoGigante(0, 0, 2.0)
+    assert not av.arrastavel and av.menu == "" and not av.surpreende
+
+
+@pytest.mark.parametrize("semente", (1, 2, 3, 4))
+def test_aviao_passa_por_todos_os_monitores(falas, semente):
+    from blip_desktop.aderecos import AviaoGigante
+    b = (1920.0, 0.0, 1600.0, 860.0)                       # o da direita, mais baixo
+    c = criar(falas, semente)
+    c.mundo.definir_telas([(AREA, AREA), (b, b)])
+    c.silenciar(True)
+    c.abrir("aviao")
+    xs, areas = [], set()
+    for _ in _quadros(c, 20.0):
+        av = [s.obj for s in c._soltos.values() if isinstance(s.obj, AviaoGigante)]
+        if av:
+            xs.append(av[0].x)
+            areas.add(tuple(c.mundo.area))
+        if c.diretora.ativa is None:
+            break
+    assert min(xs) < 0 and max(xs) > b[0] + b[2]             # da ponta de um à ponta do outro
+    assert len(areas) == 2
+    assert c.mundo.altura_extra == 0.0 and abs(c.mundo.y - (c.mundo.area[1] + c.mundo.area[3])) < 1

@@ -450,7 +450,7 @@ Valores sugeridos (ajustar só se o simulador da Task 1 mostrar algo estranho):
   fora do desenho (§1) e não faz a janela do Blip pular de tamanho. Anotar a escolha.
 - Em agitação "calmo" não sai (tabela). Não sai em tela cheia (regra 8).
 - `entrada_aviao`: opcional, `~Uhuu~`-tipo curto em pensamento, sem grito.
-- [ ] Commit: `feat: entrada especial no avião de papel gigante`.
+- [x] Commit: `feat: entrada especial no avião de papel gigante`.
 
 ### Task 13: a caixa só em ocasião
 

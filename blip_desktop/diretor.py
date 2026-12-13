@@ -88,6 +88,7 @@ class Evento(Enum):
     ENTRADA_SKATE = auto()
     ENTRADA_PIPA = auto()
     ENTRADA_BALAO = auto()
+    ENTRADA_AVIAO = auto()
 
 
 class Categoria(Enum):

@@ -79,6 +79,7 @@ ESPECIAIS = (
             agitacoes=frozenset({"normal", "agitado"}), peso=0.8, intervalo_dias=5,
             precisa=frozenset({"item:pipa"})),
     Entrada("balao", "especial", peso=0.8, intervalo_dias=5, precisa=frozenset({"item:balao"})),
+    Entrada("aviao", "especial", agitacoes=frozenset({"normal", "agitado"}), intervalo_dias=6),
 )
 OCASIOES = (
     Entrada("caixa_versao", "ocasiao"),         # voltou de uma atualização (a fala `atualizou`)

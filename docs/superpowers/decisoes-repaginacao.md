@@ -656,3 +656,19 @@ configurações, projeção como janela Qt). O que foi decidido ao aplicar:
   a `PEGA` dos itens mudaria como eles aparecem quando a pessoa entrega ou ele recolhe.
 - **O balão solto é um `BalaoFesta` de verdade** (sobe sozinho) que some com o fade dos soltos
   depois de ~2 s, e não vai para o inventário (não é `do_menu`).
+- **Avião gigante: adereço com janela própria, não a janela do Blip crescendo** (teste de
+  viabilidade da Task 12). O avião é um solto de cena (`aderecos.AviaoGigante`) desenhado na
+  `JanelaAdereco` de sempre: fundo transparente por pixel, então só o desenho do avião pega
+  clique (e o clique nele não faz nada: não se arrasta, sem menu). A janela do Blip não muda de
+  tamanho. A janela do avião sobe por cima da dele uma vez ao aparecer (`POR_CIMA_DO_BLIP`):
+  a asa cobre a parte de baixo do corpo e ele fica "sentado dentro". A outra opção (a janela
+  do Blip crescer ~3 lados) pulava de tamanho e os pixels do avião engoliriam o clique fora da
+  cabeça sem passar para quem está embaixo. Conferido no app de verdade com dois monitores
+  lado a lado (posições por log, sem print da tela).
+- **Ele vai no avião com o chão subido (`altura_extra`) e o `x` limitado pela área**: o que o
+  avião passa da borda vira um `sumir` lateral (cortado na borda). Na junta de dois monitores
+  ele aparece cortado nela por um instante (o avião passa inteiro). Antes de sair, escondido,
+  ele vai para o monitor da ponta (`saidas()`), e a cada borda com vizinho a área passa a ser a
+  do vizinho (`definir_area`), ~3 s por monitor com a largura de cada um. No último o avião
+  desce, ele pula fora perto do chão e o avião segue e sai. — Custo se errado: monitores com
+  alturas muito diferentes fazem o avião mudar de altura na junta (limitado à área nova).

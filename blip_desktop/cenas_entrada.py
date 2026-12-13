@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import math
 
-from .aderecos import BalaoFesta, RelogioPonto
+from .aderecos import AviaoGigante, BalaoFesta, RelogioPonto
 from .cenas import LIVRO_MAOS, _ate, _olho_grande, _olhar_cursor, ate_chegar, ate_parar_de_falar, ate_pousar, cena as _cena, quadro, segundos
 from .diretor import Evento as E
 from .rosto import CENTRO_X, QUADRO_U, Efeito, Humor
@@ -41,6 +41,7 @@ EVENTOS: dict[str, E] = {
     "skate": E.ENTRADA_SKATE,
     "pipa": E.ENTRADA_PIPA,
     "balao": E.ENTRADA_BALAO,
+    "aviao": E.ENTRADA_AVIAO,
     "primeira_vez": E.ENTRADA_PRIMEIRA,         # o fim da primeira vez (não vem do sorteio)
 }
 
@@ -737,6 +738,101 @@ def _balao_entrada(ator):
             ator.sumir_solto(ident)
         m.altura_extra = 0.0
         m.colocar(m.x)
+        m.parar()
+
+
+AVIAO_MONITOR_S = 3.0      # quanto o avião leva para cruzar um monitor
+AVIAO_FORA_L = 2.0         # de onde ele vem e até onde vai, além da borda (em lados)
+
+
+def _no_assento(m, x_v: float, lado: float) -> None:
+    """Põe ele no x `x_v` do avião. O mundo não deixa passar do limite da área: o que passa
+    vira um `sumir` lateral (o desenho sai pela borda, cortado nela)."""
+    lo, hi = m.limites_x()
+    x = min(max(x_v, lo), hi)
+    m.colocar(x)
+    d = x_v - x
+    if d < 0:
+        m.sumir(min(1.0, -d / lado), "esquerda", ja=True)
+    elif d > 0:
+        m.sumir(min(1.0, d / lado), "direita", ja=True)
+    else:
+        m.sumir(0.0, ja=True)
+
+
+@cena(E.ENTRADA_AVIAO)
+def _aviao_gigante(ator):
+    """Atravessa a área de borda a borda sentado num avião de papel gigante (~3 s por monitor;
+    com monitores lado a lado, começa no da ponta e passa por todos). No último o avião desce;
+    perto do chão ele pula fora e o avião segue e sai pela borda. Às vezes pensa, sem grito."""
+    a, m, rng, lado = ator.animador, ator.mundo, ator.rng, ator.lado
+    u = lado / QUADRO_U
+    sentido = rng.choice((-1.0, 1.0))
+    ida = "direita" if sentido > 0 else "esquerda"
+    volta = "esquerda" if sentido > 0 else "direita"
+    for _ in range(8):                                 # escondido: vai para o monitor da ponta
+        s = [v for v in m.saidas() if v[0] == volta]
+        if not s:
+            break
+        m.definir_area(s[0][1], s[0][2])
+    ax, ay, aw, ah = m.area
+    y_voo = ay + 0.5 * ah
+    x_v = ax - AVIAO_FORA_L * lado if sentido > 0 else ax + aw + AVIAO_FORA_L * lado
+    aviao = AviaoGigante(x_v, y_voo, u, ator.k, sentido)
+    ident = ator.soltar(aviao)
+    ator.reagir(Humor.ENCANTADO, 30.0)
+    a.olhar_para(sentido * 0.6, 0.0, 30.0)
+    t0 = ant = ator.agora
+    desceu, pensou, falou = False, False, False
+    try:
+        while ator.agora - t0 < 30.0:
+            dt, ant = ator.agora - ant, ator.agora
+            ax, ay, aw, ah = m.area
+            x_v += sentido * aw / AVIAO_MONITOR_S * dt       # ~3 s por monitor, cada um com a sua largura
+            chao = ay + ah
+            fim = ax + aw if sentido > 0 else ax
+            seguintes = [v for v in m.saidas() if v[0] == ida]
+            if not desceu and seguintes and (x_v - fim) * sentido > 0:
+                m.definir_area(seguintes[0][1], seguintes[0][2])   # passou para o vizinho
+                continue
+            ultimo = not seguintes
+            andou = ((x_v - ax) if sentido > 0 else (ax + aw - x_v)) / aw
+            g = min(1.0, max(0.0, (andou - 0.1) / 0.5)) if ultimo else 0.0
+            g = g * g * (3 - 2 * g)
+            alvo = min(max(y_voo, ay + 1.5 * lado), chao - 0.6 * lado)
+            y = alvo + (chao - 0.35 * lado - alvo) * g
+            aviao.x, aviao.y = x_v, y
+            aviao.inclina = 0.12 if 0.0 < g < 1.0 else 0.0
+            if not desceu:
+                m.altura_extra = max(0.0, chao - y)
+                _no_assento(m, x_v, lado)
+                if g >= 1.0:                           # perto do chão: pula fora
+                    desceu = True
+                    m.altura_extra = 0.0
+                    m.colocar(m.x)
+                    m.sumir(0.0, ja=True)
+                    m.saltar(sentido * 60.0 * ator.k, -240.0 * ator.k)
+                    ator.reagir(Humor.FELIZ, 1.5)
+                elif not pensou and m.sumir_valor == 0.0 and ator.agora - t0 > 1.2:
+                    pensou = True
+                    falou = bool(rng.randrange(2)) and ator.dizer("entrada_aviao")
+            if desceu and (x_v - fim) * sentido > AVIAO_FORA_L * lado:
+                break
+            yield quadro()
+        ator.sumir_solto(ident)
+        ident = None
+        yield ate_pousar(2.0)
+        a.olhar_para(0.0, 0.1, 2.0)
+        if falou:
+            yield ate_parar_de_falar(8.0)
+        yield segundos(0.3)
+    finally:
+        if ident is not None:
+            ator.sumir_solto(ident)
+        m.altura_extra = 0.0
+        if m.estado == "chao":
+            m.colocar(m.x)
+        m.sumir(0.0)
         m.parar()
 
 

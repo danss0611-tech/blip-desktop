@@ -20,6 +20,9 @@ from PySide6.QtWidgets import QToolTip, QWidget
 from .desenho_aderecos import caixa, desenhar_adereco
 
 
+POR_CIMA_DO_BLIP = frozenset({"aviao_gigante"})   # ele vai sentado dentro: a frente o cobre
+
+
 class JanelaAdereco(QWidget):
     def __init__(self, comportamento, ident: int, nome: str, lado: float):
         super().__init__(None, Qt.WindowType.FramelessWindowHint
@@ -46,6 +49,8 @@ class JanelaAdereco(QWidget):
             self.move(ix, iy)
         if not self.isVisible():
             self.show()
+            if self._nome in POR_CIMA_DO_BLIP:
+                self.raise_()
         self.update()
 
     def paintEvent(self, _ev) -> None:

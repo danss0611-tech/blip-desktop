@@ -266,9 +266,11 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str, projecao=None) -> 
         p.save(); p.translate(m.x, m.y); p.setOpacity(m.alfa)
         desenhar_mancha(p, 1.1 * lado, m.cor, m.semente); p.restore()
     _linhas(p, s, 0.0, 0.0)
+    from blip_desktop.janela_adereco import POR_CIMA_DO_BLIP
     for so in s.soltos:
-        p.save(); p.translate(so.x, so.y)
-        desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
+        if so.nome not in POR_CIMA_DO_BLIP:
+            p.save(); p.translate(so.x, so.y)
+            desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
     caixa = getattr(s, "caixa", None)
     na_frente = caixa is not None and getattr(caixa, "segura", False)   # a primeira vez: ele dentro
     if caixa is not None and not na_frente:
@@ -282,6 +284,10 @@ def _quadro_tela(comp, s, lado: int, esc: float, rotulo: str, projecao=None) -> 
             desenhar_na_mao(pp, nome, est, (mx, my))
     desenhar_blip(p, s.quadro, lado, na_mao)
     p.restore()
+    for so in s.soltos:                        # o que vai na frente dele (o avião gigante)
+        if so.nome in POR_CIMA_DO_BLIP:
+            p.save(); p.translate(so.x, so.y)
+            desenhar_adereco(p, so.nome, lado / 26, so.estado); p.restore()
     if na_frente:
         _caixa(p, caixa)
     if projecao is not None:

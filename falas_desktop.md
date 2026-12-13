@@ -64,6 +64,7 @@ conta própria entra na lista `SOZINHO` de lá.
 | `entrada_skate` | ao abrir, entrada especial `skate` (2 em 3), só de manhã: chegou de skate rápido, derrapou, desceu e o skate sumiu; parado no chão, com o café na mão (não derramou), cara `animado` passando |
 | `entrada_pipa` | ao abrir, entrada especial `pipa` (2 em 3), de manhã ou à tarde: desceu pendurado na pipa, caiu de cara no chão (cara de erro rápida), levantou e a pipa sumiu; parado no chão, mãos vazias, cara `normal` |
 | `entrada_balao` | ao abrir, entrada especial `balao` (1 em 2, pensamento): desceu devagar segurando o balão, pousou e soltou; parado no chão olhando o balão subir (ele some pelo alto logo depois), mãos vazias, cara `normal` |
+| `entrada_aviao` | ao abrir, entrada especial `aviao` (1 em 2, pensamento curto, sem grito): sentado dentro do avião de papel gigante, ainda no ar, atravessando a tela, cara `encantado`, olhando para a frente. Logo depois ele pula fora perto do chão e o avião segue |
 | `papo` | clicaram nele (1º e 2º clique seguidos), ou fala sozinho com tudo parado |
 | `cutucado` | clicaram nele (1º e 2º clique seguidos, metade das vezes no lugar do `papo`); ele acabou de notar a pessoa |
 | `pensamento` | de vez em quando, sozinho (balão de pensamento, sem voz) |
@@ -778,6 +779,33 @@ pra esse mundo.~
 
 ```text
 ~Até a próxima descida.~
+```
+
+## entrada_aviao
+
+```text
+~Primeira classe.~
+```
+
+```text
+~Sem escala.~
+```
+
+```text
+~Vista boa daqui.~
+```
+
+```text
+~Isso que é chegar.~
+```
+
+```text
+~Pista à vista.~
+```
+
+```text
+~Ninguém pediu.|
+Vim assim mesmo.~
 ```
 
 ## atualizacao_achou
