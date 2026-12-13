@@ -57,8 +57,8 @@ depois.
 
 ## Task 0: linha de base
 
-- [ ] `python -m pytest tests -q` e anotar.
-- [ ] `python ferramentas/simular.py --horas 2` com as sementes 1–3. Anotar a distribuição de
+- [x] `python -m pytest tests -q` e anotar. (1334 passando.)
+- [x] `python ferramentas/simular.py --horas 2` com as sementes 1–3. Anotar a distribuição de
   eventos por grupo em blocos de 15 min (acrescentar essa saída ao `simular.py` se ainda não
   tiver: contagem por grupo do `CATALOGO` a cada 15 min). É o "antes" da Task 1.
 
@@ -68,17 +68,28 @@ depois.
 `blip_desktop/diretor.py`, `tests/test_diretor.py` e `blip_desktop/comportamento.py` (passar o
 viés).
 
+Tabela final (conferida com o `CATALOGO` de 2026-12-12; a primeira versão deste plano não
+conhecia os grupos `rosto`, `cuidado`, `som`, `tela` e `monitor` nem os micros da semana 1):
+
 ```python
 FASES = {
-  #  nome         peso base  viés nos eventos/grupos do CATALOGO (multiplica o peso)
-  "curioso":     (3, {"olhar": 2.5, E.LUPA: 3, E.ESPIAR_BORDA: 2, E.TRAMAR: 1.5}),
-  "preguicoso":  (2, {E.BOCEJO: 3, E.ESPREGUICAR: 2.5, "voo": 0.3, "corpo": 0.6, E.LIVRO: 2}),
-  "arrumado":    (2, {E.VASSOURA: 4, E.LUPA: 1.5, "travessura": 0.5}),
-  "brincalhao":  (2, {E.BOLA: 3, E.AVIAO: 2.5, E.DANCAR: 2, E.SKATE: 2, "gesto": 1.5}),
-  "leitor":      (2, {E.LIVRO: 5, E.CAFE: 2, "voo": 0.3, "corpo": 0.5}),
+  #  nome         peso base  viés nos eventos/grupos do CATALOGO (multiplica o peso; evento vence grupo)
+  "curioso":     (3, {"olhar": 3, E.PENSAR: 2, E.LUPA: 3, E.ESPIAR_BORDA: 2, E.TRAMAR: 1.5,
+                      "voo": 0.7}),
+  "preguicoso":  (2, {E.BOCEJO: 3, E.ESPREGUICAR: 2.5, E.SUSPIRAR: 2.5, E.EMBALAR: 2, E.LIVRO: 2,
+                      E.CAFE: 1.5, "olhar": 0.6, "gesto": 0.7, "voo": 0.3, "corpo": 0.6, "tela": 0.5}),
+  "arrumado":    (2, {E.VASSOURA: 4, "cuidado": 4, E.OLHAR_ITEM: 2, E.LUPA: 1.5,
+                      "travessura": 0.5, "glitch": 0.5}),
+  "brincalhao":  (2, {E.BOLA: 3, E.AVIAO: 2.5, E.DANCAR: 2, E.SKATE: 2, "gesto": 2,
+                      E.PISCADELA: 2, "som": 2, "travessura": 1.5}),
+  "leitor":      (2, {E.LIVRO: 5, E.CAFE: 2, E.PENSAR: 2.5, "olhar": 0.5, "gesto": 0.7,
+                      "voo": 0.3, "corpo": 0.5, "tela": 0.5, "som": 0.5}),
 }
 DURACAO_S = (600.0, 1200.0)
 ```
+
+O que a fase puxa com ×2 ou mais escapa da regra "fora dos 6 últimos" do diretor (como o
+bocejo da noite); ver `decisoes-repaginacao.md`.
 
 ```python
 class Fase:
@@ -103,15 +114,15 @@ class Fase:
   - cria a `Fase`;
   - chama o `passo` dela no `tick`;
   - põe `vies=self.fase.vies()` no `_contexto()`.
-- [ ] Testes primeiro:
+- [x] Testes primeiro:
   - Em 2 h com a mesma semente, a distribuição de eventos dentro de uma fase "leitor" difere da
     de uma fase "brincalhão": LIVRO pelo menos 3× mais frequente no leitor.
   - Duração de cada fase entre 10 e 20 min; nunca repete seguida.
   - Viés com orçamento esgotado: o evento barrado continua barrado.
   - O viés não muda a cota de atos por hora (conferir com o `test_orcamento_hora.py`).
-- [ ] `simular.py --horas 2`: a contagem por grupo a cada 15 min tem que mostrar blocos
+- [x] `simular.py --horas 2`: a contagem por grupo a cada 15 min tem que mostrar blocos
   (trechos com predominância), não ruído uniforme. Comparar com a Task 0.
-- [ ] Commit: `feat: fases de 10–20 min (curioso, preguiçoso, arrumado, brincalhão, leitor)`.
+- [x] Commit: `feat: fases de 10–20 min (curioso, preguiçoso, arrumado, brincalhão, leitor)`.
 
 ## Task 2: vínculo (`vinculo.py`), salvo na memória
 

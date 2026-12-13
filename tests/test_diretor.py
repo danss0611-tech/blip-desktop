@@ -271,3 +271,76 @@ def test_olhar_item_e_micro_no_lugar_de_peso_baixo():
     e = _ENTRADA[Evento.OLHAR_ITEM]
     assert e.cat == Categoria.MICRO and e.mov == "fica" and e.grupo == "olhar"
     assert 4 <= e.peso <= 6
+
+
+# ------------------------------------------------------------ viés (fase.py)
+def test_sem_vies_o_contexto_vem_vazio():
+    assert ctx().vies == {}
+
+
+def test_vies_puxa_o_sorteio():
+    from collections import Counter
+    n0, n1 = Counter(), Counter()
+    for semente in (1, 2, 3):
+        n0.update(e for _, e in simular(Diretor(random.Random(semente)), 3600, ctx(ocioso_s=60.0)))
+        n1.update(e for _, e in simular(Diretor(random.Random(semente)), 3600,
+                                         ctx(ocioso_s=60.0, vies={"rosto": 4.0})))
+    # o grupo nunca sai duas vezes seguidas (anti-repetição): o viés puxa, mas não domina
+    rosto = {e.ev for e in _ENTRADA.values() if e.grupo == "rosto"}
+    assert sum(n1[e] for e in rosto) > 1.3 * sum(n0[e] for e in rosto), (n0, n1)
+
+
+def test_vies_do_evento_vence_o_do_grupo():
+    from collections import Counter
+    n = Counter()
+    for semente in (1, 2, 3):
+        n.update(e for _, e in simular(Diretor(random.Random(semente)), 3600,
+                                        ctx(ocioso_s=60.0, vies={"rosto": 4.0, Evento.BOCEJO: 0.01})))
+    assert n[Evento.BOCEJO] <= 1 and n[Evento.PENSAR] > 0, n
+
+
+def test_vies_nao_contorna_o_que_esta_barrado():
+    """Viés enorme no que não pode: fora dos permitidos, sem janela, orçamento de movimento
+    esgotado. Continua barrado."""
+    vies = {Evento.LIVRO: 1000.0, Evento.SENTAR_JANELA: 1000.0, "voo": 1000.0, "tela": 1000.0,
+            Evento.BOLA: 1000.0, Evento.PASSEAR: 1000.0}
+    d = Diretor(random.Random(6))
+    for m in ("anda", "cruza"):
+        for _ in range(ORCAMENTO_HORA[m]["agitado"]):
+            d.orcamento.gastar(m, 0.0)
+    ev = [e for _, e in simular(d, 1800, ctx(ocioso_s=60.0, tem_janela=False, vies=vies,
+                                             permitidos=TODOS - {Evento.LIVRO}), t0=1.0)]
+    assert any(categoria(e) == Categoria.ATO for e in ev)
+    assert Evento.LIVRO not in ev and Evento.SENTAR_JANELA not in ev
+    assert all(mov(e) == "fica" for e in ev), ev
+
+
+def test_vies_nao_mexe_na_cota_nem_no_ritmo_dos_atos():
+    """Mesma semente: os atos saem nos mesmos instantes com e sem viés (o viés só troca *qual*)."""
+    for agit in ("calmo", "normal", "agitado"):
+        sem = [t for t, e in simular(Diretor(random.Random(2)), 3600, ctx(agitacao=agit))
+               if categoria(e) == Categoria.ATO]
+        com = [t for t, e in simular(Diretor(random.Random(2)), 3600,
+                                     ctx(agitacao=agit, vies={Evento.LIVRO: 50.0, "adereco": 20.0,
+                                                              "gesto": 10.0, "olhar": 0.1}))
+               if categoria(e) == Categoria.ATO]
+        assert sem == com, agit
+
+
+def test_vies_em_foco_nao_solta_o_que_desloca():
+    _so_micro_no_lugar(simular(Diretor(random.Random(1)), 3600,
+                               ctx(ocioso_s=2.0, vies={Evento.PASSEAR: 1000.0, "voo": 1000.0})))
+
+
+def test_o_que_a_fase_puxa_forte_escapa_dos_6_ultimos():
+    """Na pausa, um evento sozinho sai no máximo 1 a cada 7 (fora dos 6 últimos); puxado ×2 ou
+    mais pela fase, ele escapa (como o bocejo da noite), mas nunca sai duas vezes seguidas."""
+    def parte(vies):
+        ev = [e for _, e in simular(Diretor(random.Random(8)), 3 * 3600, ctx(ocioso_s=60.0, vies=vies))
+              if categoria(e) == Categoria.MICRO]
+        assert all(a != b for a, b in zip(ev, ev[1:]))
+        return ev.count(Evento.OLHAR_EM_VOLTA) / len(ev)
+
+    assert parte({}) <= 1 / 7
+    assert parte({Evento.OLHAR_EM_VOLTA: 1.9}) <= 1 / 7
+    assert parte({Evento.OLHAR_EM_VOLTA: 3.0}) > 1.5 / 7

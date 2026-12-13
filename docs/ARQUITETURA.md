@@ -23,7 +23,11 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   confere (`opcoes.py`), grava (`config.py`) e aplica.
 - **O cérebro**: `comportamento.py` decide o que acontece em cada quadro (mouse, sono, fala,
   cenas, objetos, rede). `diretor.py` sorteia a próxima cena; `cenas.py` tem os roteiros;
-  `ocasioes.py` reage ao programa na frente e à hora do dia.
+  `ocasioes.py` reage ao programa na frente e à hora do dia. `fase.py` dá o jeito da meia hora
+  (curioso, preguiçoso, arrumado, brincalhão, leitor; blocos de 10–20 min, sorteio próprio que
+  não gasta o rng das cenas): um `vies` no `Contexto` do diretor multiplica o peso do que pode
+  sair, sem soltar o que está barrado nem mexer em cota, foco ou orçamento. A ocasião vence a
+  fase, e a fase não aparece (sem fala, sem aviso).
 - **Sistemas** (Python puro, um `passo(dt)` cada, o `Comportamento` só chama e junta):
   `recolhimento.py` (quieto em reunião/apresentação), `sossego.py` ("Sossegar por 1 hora", da
   bandeja: quieto também, mas o que a pessoa provoca vale), `atividade.py` (teclado: não dormir
@@ -86,7 +90,9 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
 - **Simular 1 h de Blip:** `python ferramentas/simular.py [--horas 1] [--agitacao normal]
   [--semente 1] [--monitores 1]` roda o `Comportamento` sem janela, com um perfil de uso que
   alterna mouse, digitação e pausa, e conta cenas, falas, atos, passeios (`anda`), travessias
-  (`cruza`), tempo de hélice e deslocamento. É como medir quanto ele se mexe sem ficar 1 h olhando.
+  (`cruza`), tempo de hélice e deslocamento, mais a contagem por grupo do `CATALOGO` a cada
+  15 min (com a fase de cada bloco) e a dispersão entre os blocos. É como medir quanto ele se
+  mexe sem ficar 1 h olhando.
   A trava de verdade é o `tests/test_orcamento_hora.py`.
 - **Publicar uma versão** (os PCs instalados se atualizam sozinhos): uma vez, instale o Inno Setup
   (`winget install JRSoftware.InnoSetup`). Depois, no branch `main` e sem nada por commitar:

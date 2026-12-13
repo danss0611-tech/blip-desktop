@@ -27,11 +27,14 @@ def falas():
     return carregar_falas(os.path.join(RAIZ, "falas_desktop.md"))
 
 
-def uma_hora(falas, semente, agitacao, perfil):
-    """`perfil(t, rng)` -> ("mouse" | "digita" | "pausa"). Devolve as contagens da hora."""
+def uma_hora(falas, semente, agitacao, perfil, fase=None):
+    """`perfil(t, rng)` -> ("mouse" | "digita" | "pausa"). Devolve as contagens da hora.
+    `fase`: segura essa fase (fase.py) a hora inteira."""
     c = Comportamento(AREA, 64, Banco(falas, random.Random(semente)), rng=random.Random(semente),
                       monitor=MONITOR)
     c.definir_agitacao(agitacao)
+    if fase is not None:
+        c.fase.forcar(fase, 0.0, duracao_s=1e9)
     rng = random.Random(semente + 1000)
     n = Counter()
     iniciar, falar = c.diretora.iniciar, c._falar
@@ -104,3 +107,13 @@ def test_uma_hora_alternando_dentro_do_orcamento(falas, semente, agitacao, atos)
     assert n["cruza"] <= ORCAMENTO_HORA["cruza"][agitacao], n
     if agitacao == "normal":
         assert n["helice_s"] <= 90.0, n                     # antes: ~200–480 s por hora
+
+
+@pytest.mark.parametrize("fase", ("brincalhao", "curioso"))
+def test_a_fase_que_mais_mexe_continua_dentro_do_orcamento(falas, fase):
+    """O viés só troca *qual* cena sai: com a fase que mais puxa bola, skate e borda da tela
+    segurada a hora inteira, a cota de atos e os tetos de movimento são os mesmos."""
+    n = uma_hora(falas, 1, "normal", Alternando(), fase=fase)
+    assert 0 < n["atos"] <= 12, n
+    assert n["anda"] <= ORCAMENTO_HORA["anda"]["normal"], n
+    assert n["cruza"] <= ORCAMENTO_HORA["cruza"]["normal"], n

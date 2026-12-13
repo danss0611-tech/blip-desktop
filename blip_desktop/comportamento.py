@@ -19,6 +19,7 @@ from .datas import chapeu_do_dia
 from .memoria import SONO_LONGO_S, Memoria
 from .atividade import Atividade
 from .recolhimento import Recolhimento
+from .fase import AFETO_NEUTRO, Fase
 from .piscada import PiscadaLenta
 from .sossego import Sossego
 from .versao_nova import VersaoNova
@@ -197,6 +198,7 @@ class Comportamento:
         self.sossego = Sossego()                    # "Sossegar por 1 hora" (bandeja): quieto também
         self.atividade = Atividade()                # teclado: não dorme com você digitando
         self.piscada = PiscadaLenta(self._rng)      # cursor parado perto: às vezes pisca devagar
+        self.fase = Fase(self._rng)                 # blocos de 10–20 min com um jeito (puxa o sorteio)
         self.brincadeiras = Brincadeiras()          # cócegas, rodinha e pontos secretos
         self.colecao = Colecao([])                    # chapéus ganhos (o app troca pela da config)
         self.chapeu = ChapeuCabeca()                  # o chapéu que ele está usando (cabeça, mão ou fora)
@@ -517,7 +519,7 @@ class Comportamento:
                         cursor_cacavel=no_chao and self._cursor_cacavel(),
                         dia=self.dia, hora=self.hora, economia=self.economia,
                         outra_tela=no_chao and bool(self.mundo.saidas()),
-                        ocioso_s=self.atividade.ocioso)
+                        ocioso_s=self.atividade.ocioso, vies=self.fase.vies())
 
     def _cursor_cacavel(self) -> bool:
         """Cursor parado há 3 s, perto (< 300·k), embaixo do meio da tela e ao
@@ -2452,6 +2454,7 @@ class Comportamento:
                               self._sono == "acordado" and self.diretora.ativa is None
                               and not self.locutor.ativo and self._botao is None):
             self.animador.piscar_devagar()
+        self.fase.passo(self._t, hora, AFETO_NEUTRO)   # o afeto vem do vínculo (Task 2)
         if not self._tela_cheia:
             self._espontanea_passo(dt)
         self._janela_passo()

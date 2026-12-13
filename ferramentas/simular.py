@@ -13,7 +13,12 @@ espalhados pela tela; sem a opção, nada muda.
 
 No fim imprime: cenas iniciadas por tipo, cenas e falas começadas em cada modo, as cenas que não
 são micro no lugar começadas digitando, deslocamentos (`anda`) e travessias (`cruza`) por hora,
-tempo de hélice e deslocamento em larguras de tela.
+tempo de hélice e deslocamento em larguras de tela. Depois, a contagem por grupo do `CATALOGO`
+em blocos de 15 min (com a fase que mais durou no bloco, quando houver) e a dispersão entre os
+blocos: a distância média (variação total, 0–1) entre o que saiu no bloco e o total, ao lado
+do ruído (a mesma conta com blocos sorteados ao acaso do total). A anti-repetição do diretor
+deixa os blocos mais parecidos entre si que o acaso, então sem fases a medida fica abaixo do
+ruído; compare a medida de uma versão com a de outra, não com o ruído.
 """
 from __future__ import annotations
 
@@ -28,7 +33,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from blip_desktop.comportamento import Comportamento  # noqa: E402
-from blip_desktop.diretor import _ENTRADA, Categoria, Evento  # noqa: E402
+from blip_desktop.diretor import _ENTRADA, CATALOGO, Categoria, Evento  # noqa: E402
 from blip_desktop.falas import Banco, carregar_falas  # noqa: E402
 from blip_desktop.folego import sozinho  # noqa: E402
 from blip_desktop.tela_win import InfoJanela  # noqa: E402
@@ -42,6 +47,8 @@ APPS = {"mouse": ("chrome.exe", "excel.exe", "chrome.exe"), "digita": ("winword.
 VEL_MOUSE = 900.0                                   # px/s do cursor indo a um ponto
 DIA = date(2026, 12, 9).toordinal()                 # uma quarta-feira
 HORA_INICIO = 9
+BLOCO_S = 900.0                                     # contagem por grupo a cada 15 min
+GRUPOS = tuple(dict.fromkeys(e.grupo for e in CATALOGO))
 
 
 # fora do catálogo, mas pagam orçamento: o recolher gasta um `anda`, a pista um `cruza`
@@ -147,6 +154,9 @@ def simular(horas: float = 1.0, agitacao: str = "normal", semente: int = 1, moni
     sozinho_modo: Counter = Counter()
     gatilhos_digitando: Counter = Counter()
     cenas_digitando: Counter = Counter()      # o que não é micro no lugar, começado digitando
+    blocos: list[Counter] = []                # por grupo do CATALOGO, a cada 15 min
+    fases: list[Counter] = []                 # tempo em cada fase, por bloco (vazio sem fases)
+    eventos_bloco: list[Counter] = []         # por evento, a cada 15 min (o ato que mais saiu)
 
     iniciar = c.diretora.iniciar
 
@@ -157,6 +167,9 @@ def simular(horas: float = 1.0, agitacao: str = "normal", semente: int = 1, moni
             cenas_modo[(perfil.modo, _mov(ev))] += 1
             cenas_modo[perfil.modo] += 1
             e = _ENTRADA.get(ev)
+            if e is not None:
+                blocos[-1][e.grupo] += 1
+                eventos_bloco[-1][ev.name] += 1
             micro_fica = e is not None and e.cat == Categoria.MICRO and e.mov == "fica"
             if perfil.modo == "digita" and not micro_fica:
                 cenas_digitando[ev.name] += 1
@@ -183,6 +196,10 @@ def simular(horas: float = 1.0, agitacao: str = "normal", semente: int = 1, moni
     helice, desloc, x_ant, area_ant = 0.0, 0.0, c.mundo.x, c.area
     tempo_modo: Counter = Counter()
     while t < total:
+        if t >= len(blocos) * BLOCO_S:
+            blocos.append(Counter())
+            eventos_bloco.append(Counter())
+            fases.append(Counter())
         perfil.passo(t, dt)
         if t >= prox_tela:
             prox_tela += 0.1
@@ -195,6 +212,9 @@ def simular(horas: float = 1.0, agitacao: str = "normal", semente: int = 1, moni
         hora = (HORA_INICIO + int(t // 3600)) % 24
         c.tick(dt, tuple(perfil.cursor), hora=hora, dia=DIA)
         tempo_modo[perfil.modo] += dt
+        nome_fase = getattr(getattr(c, "fase", None), "nome", "")
+        if nome_fase:
+            fases[-1][nome_fase] += dt
         if c.mundo.estado == "helice":
             helice += dt
         if c.area == area_ant:
@@ -206,7 +226,62 @@ def simular(horas: float = 1.0, agitacao: str = "normal", semente: int = 1, moni
             "cenas_modo": cenas_modo, "falas_modo": falas_modo, "sozinho_modo": sozinho_modo,
             "gatilhos_digitando": gatilhos_digitando, "cenas_digitando": cenas_digitando,
             "itens": tuple(itens), "helice_s": helice,
-            "larguras": desloc / LARGURA, "tempo_modo": tempo_modo}
+            "larguras": desloc / LARGURA, "tempo_modo": tempo_modo,
+            "blocos": blocos, "fases": fases, "eventos_bloco": eventos_bloco}
+
+
+def _tv(b: Counter, total: Counter, n: int) -> float:
+    m = sum(b.values())
+    return 0.5 * sum(abs(b[g] / m - total[g] / n) for g in total)
+
+
+def dispersao(blocos: list[Counter], sorteios: int = 200) -> tuple[float, float]:
+    """(medida, ruído). Medida: distância média (variação total, 0–1) entre a distribuição por
+    grupo de cada bloco e a do total, ponderada pelo tamanho do bloco (bloco de 3 eventos, com
+    ele dormindo, não pesa como um de 70). Ruído: a mesma conta com blocos do mesmo tamanho
+    tirados ao acaso do total (sorteio próprio, semente fixa), sem anti-repetição."""
+    total = Counter()
+    for b in blocos:
+        total.update(b)
+    n = sum(total.values())
+    cheios = [b for b in blocos if sum(b.values())]
+    if not n or not cheios:
+        return 0.0, 0.0
+    peso = [sum(b.values()) for b in cheios]
+    medida = sum(_tv(b, total, n) * m for b, m in zip(cheios, peso)) / sum(peso)
+    rng, grupos = random.Random(0), list(total)
+    pesos = [total[g] for g in grupos]
+    ruido = 0.0
+    for _ in range(sorteios):
+        for m in peso:
+            ruido += _tv(Counter(rng.choices(grupos, pesos, k=m)), total, n) * m
+    return medida, ruido / (sorteios * sum(peso))
+
+
+def tabela_blocos(r: dict) -> str:
+    """A contagem por grupo do CATALOGO a cada 15 min, com a fase que mais durou no bloco (e um
+    "+" quando houve troca no meio) e o grupo e o ato que mais saíram."""
+    blocos = r["blocos"]
+    fases = [(f.most_common(1)[0][0] + ("+" if len(f) > 1 else "")) if f else "" for f in r["fases"]]
+    grupos = [g for g in GRUPOS if any(b[g] for b in blocos)]
+    com_fase = any(fases)
+    cab = "bloco " + ("fase        " if com_fase else "") + " ".join(f"{g[:6]:>6}" for g in grupos)
+    linhas = ["contagem por grupo a cada 15 min:", cab + "  | mais saiu        | ato que mais saiu"]
+    for i, b in enumerate(blocos):
+        ini = i * BLOCO_S / 60
+        m = sum(b.values())
+        topo = b.most_common(1)
+        topo_txt = f"{topo[0][0]} {topo[0][1] / m:.0%}" if topo else "-"
+        atos = Counter({k: v for k, v in r["eventos_bloco"][i].items()
+                        if _ENTRADA[Evento[k]].cat == Categoria.ATO})
+        ato = atos.most_common(1)
+        ato_txt = f"{ato[0][0]} {ato[0][1]}" if ato else "-"
+        fase = f"{fases[i]:<12}" if com_fase else ""
+        linhas.append(f"{ini:3.0f}'  " + fase + " ".join(f"{b[g]:>6}" for g in grupos)
+                      + f"  | {topo_txt:<16} | {ato_txt}")
+    medida, ruido = dispersao(blocos)
+    linhas.append(f"dispersão entre blocos (0–1): {medida:.3f}   (ruído do sorteio: {ruido:.3f})")
+    return "\n".join(linhas)
 
 
 def resumo(r: dict) -> str:
@@ -232,6 +307,8 @@ def resumo(r: dict) -> str:
     if r["gatilhos_digitando"]:
         linhas.append("falas sozinho digitando: " + ", ".join(
             f"{k} {v}" for k, v in r["gatilhos_digitando"].most_common()))
+    if r.get("blocos"):
+        linhas.append(tabela_blocos(r))
     return "\n".join(linhas)
 
 

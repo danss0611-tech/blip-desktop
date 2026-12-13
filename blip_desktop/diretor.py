@@ -5,15 +5,17 @@ atos, pensamentos), pesos, anti-repetição (fora dos últimos 6 e de grupo
 diferente do último da categoria; senão, só "não repetir o último"), cota de
 atos por hora, eventos raros com bilhete diário, e foco e orçamento de movimento
 (`movimento.py`): com tecla ou mouse nos últimos segundos só sai micro no lugar, e o que
-desloca tem teto por hora. Só decide; quem executa é `cenas.py`. Quem chama garante que o
-Blip está livre.
+desloca tem teto por hora. O `vies` do contexto (a fase, `fase.py`) multiplica o peso do que
+pode sair; nunca solta o que está barrado nem mexe em quando e quanto. Só decide; quem executa
+é `cenas.py`. Quem chama garante que o Blip está livre.
 """
 from __future__ import annotations
 
 import random
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
+from typing import Mapping
 
 from .movimento import Orcamento, em_foco
 
@@ -137,6 +139,7 @@ CLIQUE_SEGURA_S = 10.0
 FOLGA_MICRO_S = 6.0                  # o micro não emenda no ato
 HORA_S = 3600.0
 FICHAS_MAX, FICHAS_INICIO = 2.0, 1.0  # atos espalhados pela hora (balde enche no ritmo da cota)
+VIES_LIVRE_HIST = 2.0                # o que a fase puxa com ×2 ou mais escapa dos 6 últimos
 
 
 def categoria(ev: Evento) -> Categoria:
@@ -166,6 +169,7 @@ class Contexto:
     economia: bool = False               # na bateria com a economia ligada: menos atos
     outra_tela: bool = False             # tem monitor do lado para onde ele pode ir
     ocioso_s: float = float("inf")       # sem tecla nem mouse no Windows (inf = não leu)
+    vies: Mapping = field(default_factory=dict)   # evento ou grupo -> peso ×N (a fase, fase.py)
 
 
 class Diretor:
@@ -228,14 +232,18 @@ class Diretor:
                 if e.cat != cat or (so_fica and e.mov != "fica") or not self._pode(e, ctx, agora):
                     continue
                 # em foco sobram poucos micros: o histórico dos 6 últimos viraria rodízio (e o
-                # peso sumiria); ali vale só o grupo diferente do último
-                livre_hist = (e.ev == E.BOCEJO and noite(ctx.hora)) or so_fica
+                # peso sumiria); ali vale só o grupo diferente do último. O mesmo para o que a
+                # fase puxa forte (senão o viés satura em 1 a cada 7) e o bocejo da noite
+                vies = ctx.vies.get(e.ev, ctx.vies.get(e.grupo, 1.0))
+                livre_hist = ((e.ev == E.BOCEJO and noite(ctx.hora)) or so_fica
+                              or vies >= VIES_LIVRE_HIST)
                 if tentativa == 0 and ((e.ev in self._hist and not livre_hist)
                                        or e.grupo == self._ultimo_grupo.get(cat)):
                     continue
                 if tentativa == 1 and self._hist and self._hist[-1] == e.ev:
                     continue
                 peso = e.peso * (3 if e.ev == E.BOCEJO and noite(ctx.hora) else 1)
+                peso *= vies
                 pesos.append((e.ev, float(peso)))
             total = sum(p for _, p in pesos)
             if total <= 0:

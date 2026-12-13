@@ -490,3 +490,31 @@ Execução do plano `docs/superpowers/plans/2026-12-12-objetos-e-vida.md` (Parte
 - **Miniatura do rabisco em cache** — um `QPainterPath` por cor, montado uma vez por conteúdo
   (até 16 desenhos guardados); pintar caiu de ~0,49 para ~0,22 ms (bancada fora do
   repositório, o mesmo desenho 300 vezes). Na folha, antes e depois iguais.
+- **Fases: tabela de viés com os grupos de hoje** (plano de continuidade, Task 1) — a tabela do
+  plano era de antes da semana 1 e não conhecia `rosto`, `cuidado`, `som` nem os micros novos.
+  Cada fase ganhou um grupo-assinatura nos micros, que é o que mais sai (em foco só sai micro):
+  curioso → `olhar` e PENSAR; preguiçoso → BOCEJO, SUSPIRAR, ESPREGUICAR, EMBALAR; arrumado →
+  `cuidado` (AJEITAR_CHAPEU, LUSTRAR); brincalhão → `gesto`, PISCADELA, `som`; leitor → PENSAR
+  e LIVRO. As fases quietas levam contrapeso no que desloca (`voo`, `tela`, `corpo` ×0,3–0,7)
+  para o movimento por hora não subir — custo se errado: só gosto; a tabela é um dicionário.
+- **O que a fase puxa ×2 ou mais escapa dos 6 últimos** (`diretor.VIES_LIVRE_HIST`) — na
+  pausa a regra "fora dos 6 últimos" limita qualquer evento a 1 em 7 sorteios, e o viés num
+  evento só saturava: o curioso quase não mudava a pausa (distância ao sem-fase 0,02). É a
+  mesma saída do bocejo da noite. Continuam o "grupo diferente do último" e o "nunca o mesmo
+  seguido"; sem fase, nada muda — custo se errado: dentro da fase o favorito volta mais (até
+  ~1 em 3 micros) e pode cansar; aí subir `VIES_LIVRE_HIST` para 3.
+- **Fase com sorteio próprio** — semeado do estado do rng compartilhado sem gastá-lo (como a
+  `piscada.py`, com outra constante). Criar a fase e trocar de fase não mexem na sequência do
+  diretor, das cenas e das falas; o que muda é só *qual* evento sai, então as sequências da
+  simulação divergem dali em diante, como esperado — custo se errado: nenhum.
+- **Afeto neutro até o vínculo** — `fase.AFETO_NEUTRO = 50` vai no `passo`; o ganho do
+  brincalhão (×1,5 com afeto ≥ 65, `AFETO_APEGADO`) já está pronto e testado. Horas: preguiçoso
+  ×2 das 13h às 15h e das 21h às 5h; curioso ×1,5 das 6h ao meio-dia.
+- **A fase anda pelo relógio do Comportamento, dormindo ou não** — ela só pesa o sorteio
+  acordado e não toca no sono (o preguiçoso não antecipa o sonolento: teste). `forcar(nome,
+  agora, duracao_s)` já existe para os testes; o comando do admin fica para a Task 6.
+- **Dispersão no `simular.py`** — distância média (variação total) entre os grupos de cada
+  bloco de 15 min e o total, ponderada pelo tamanho do bloco (bloco com ele dormindo tem 3
+  eventos e não pode pesar como um de 70), ao lado do "ruído" de blocos sorteados ao acaso.
+  A anti-repetição deixa os blocos mais parecidos que o acaso, então a comparação que vale é
+  antes × depois, não medida × ruído.
