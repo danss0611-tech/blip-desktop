@@ -43,6 +43,7 @@ e vai na próxima versão (`ferramentas/publicar.py`).
   programa ao Windows.
 
 **Novo**
+- **O livro que ele lê mostra a capa** para você; as páginas ficam viradas para ele.
 - **Mais vida no lugar** enquanto você trabalha: pensa, suspira, se embala, ajeita o chapéu e
   lustra o visor, sem sair do lugar e sem falar. Com o cursor parado perto, às vezes pisca
   devagar.

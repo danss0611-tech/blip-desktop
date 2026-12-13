@@ -119,3 +119,45 @@ def test_anel_do_estouro_aparece_no_branco():
             c = img.pixelColor(int(40 + math.cos(a) * d * u), int(40 + math.sin(a) * d * u))
             escuros += _lum(c) < 215
     assert escuros > 72
+
+
+def _eh_papel(c: QColor) -> bool:
+    from blip_desktop.desenho_aderecos import COR_PAPEL
+    return all(abs(getattr(c, k)() - v) < 12 for k, v in zip(("red", "green", "blue"), COR_PAPEL))
+
+
+def _livro_na_mao(estado):
+    from blip_desktop.desenho_aderecos import desenhar_na_mao
+    u = 6.0
+    img = QImage(220, 160, QImage.Format.Format_ARGB32)
+    img.fill(QColor(255, 255, 255))
+    p = QPainter(img)
+    p.translate(110, 100)
+    p.scale(u, u)
+    desenhar_na_mao(p, "livro", estado, (0.0, 0.0))
+    p.end()
+    return img, u
+
+
+def test_livro_aberto_na_mao_mostra_a_capa():
+    """Ele lê o livro: as páginas ficam viradas para ele e quem olha a tela vê a capa (as duas
+    metades da capa e a lombada), não as folhas com as linhas."""
+    img, u = _livro_na_mao({"aberto": True, "pagina": 0.0})
+    tam = 1.1                                            # TAMANHO["livro"]
+    papel = 0
+    for dx in (-4.0, -2.5, 2.5, 4.0):                    # o meio de cada metade, fora da lombada
+        for dy in (-0.6, 0.6):
+            x = 110 + dx * tam * u
+            y = 100 + dy * tam * u                       # a pega fica na altura do meio do livro
+            papel += _eh_papel(img.pixelColor(round(x), round(y)))
+    assert papel == 0
+
+
+def test_livro_aberto_na_mao_vira_a_pagina_por_cima():
+    """Virando a página, ela aparece por cima da borda da capa (do lado de quem lê não dá para
+    ver): o desenho muda em algum ponto acima do livro."""
+    parado, _ = _livro_na_mao({"aberto": True, "pagina": 0.0})
+    virando, _ = _livro_na_mao({"aberto": True, "pagina": 0.5})
+    mudou = sum(parado.pixelColor(x, y) != virando.pixelColor(x, y)
+                for x in range(0, 220, 2) for y in range(0, 100, 2))
+    assert mudou > 0

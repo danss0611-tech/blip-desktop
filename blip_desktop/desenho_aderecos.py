@@ -7,7 +7,7 @@ quando o pintor já estiver em u (dentro de `desenhar_blip`).
 Chaves de `estado` (todas opcionais): t (tempo, s), escala (0..1, aparece e
 some), alfa (0..1), lado (+1/-1, espelha), angulo (rad), pagina (0..1, folha
 virando), aberto (livro), solto (livro: origem no centro), inclina (rad), varre (rad, inclinação da vassoura), po (0..1),
-vapor (0..1).
+vapor (0..1), na_mao (posto pelo `desenhar_adereco` quando vai na mão dele: o livro aberto mostra a capa).
 """
 from __future__ import annotations
 
@@ -169,6 +169,7 @@ def desenhar_adereco(p: QPainter, nome: str, u: float, estado: dict | None = Non
     if na_mao:
         gx, gy = pega(nome)
         p.translate(-gx, -gy)
+        e = {**e, "na_mao": True}            # o desenho sabe que está na mão dele (o livro lido)
     f(p, e)
     p.restore()
 
@@ -265,6 +266,9 @@ def _livro(p: QPainter, e: dict) -> None:
         peca(p, capa, COR_CAPA, _fixa("livro", lambda: lua(capa, 0.0, 0.9)))
         peca(p, ret(3.2, -h + 0.5, 0.5, h - 1.0), COR_PAPEL, contorno=False)   # as folhas de lado
         return
+    if e.get("na_mao"):                     # ele lendo: as páginas são para ele, a capa para a tela
+        _livro_verso(p, w, h, e.get("pagina", 0.0))
+        return
     peca(p, ret(-w / 2 - 0.4, -h - 0.2, w + 0.8, h + 0.6, 0.6), COR_CAPA)
     for s in (-1, 1):
         x = -w / 2 if s < 0 else 0.0
@@ -285,6 +289,25 @@ def _livro(p: QPainter, e: dict) -> None:
         larg = math.cos(math.pi * pag) * w / 2        # folha virando: direita -> esquerda
         sobe = math.sin(math.pi * pag) * 1.2
         peca(p, poligono((0, -h + 0.4), (larg, -h + 0.4 - sobe), (larg, -sobe * 0.6), (0, 0)), COR_PAPEL)
+
+
+def _livro_verso(p: QPainter, w: float, h: float, pag: float) -> None:
+    """O livro aberto visto por fora (na mão dele, que lê): as duas metades da capa, a da
+    direita no tom de sombra (luz da esquerda), a lombada no meio e, por cima da capa, a borda
+    das folhas num V raso. A página virando (da direita dele, à esquerda da tela, para a
+    esquerda dele) aparece por cima da capa, em pé no meio da virada."""
+    for s in (-1, 1):                       # a borda das folhas, atrás da capa
+        fora = s * (w / 2 - 0.3)
+        peca(p, poligono((s * 0.4, -h + 0.6), (s * 0.4, -h - 0.6), (fora, -h - 1.3), (fora, -h + 0.6)),
+             COR_PAPEL)
+    if 0.0 < pag < 1.0:
+        larg = -math.cos(math.pi * pag) * (w / 2 - 0.8)
+        topo = -h - 1.0 - 1.8 * math.sin(math.pi * pag)
+        peca(p, poligono((-0.6, -h + 0.4), (0.6, -h + 0.4), (larg + 0.6, topo), (larg - 0.6, topo)),
+             COR_PAPEL)
+    capa = ret(-w / 2 - 0.4, -h - 0.2, w + 0.8, h + 0.6, 0.6)
+    peca(p, capa, COR_CAPA, ret(0.0, -h - 1.0, w, h + 2.0))
+    peca(p, ret(-0.8, -h - 0.2, 1.6, h + 0.6, 0.6), COR_CAPA)     # a lombada
 
 
 def _vassoura(p: QPainter, e: dict) -> None:
