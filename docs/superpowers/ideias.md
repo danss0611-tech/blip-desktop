@@ -23,6 +23,7 @@ Caderno de ideias: o que já foi feito, o que ficou para depois e o que foi desc
 | Modo reunião (Teams, Zoom, Meet na frente, microfone ou câmera em uso: quieto) | `recolhimento.py` |
 | Sono ciente do teclado (não cochila com você digitando de mouse parado) | `atividade.py`, `Comportamento.definir_ocioso` |
 | Falas sem voz de tutorial nem emoji (F5) e `{nome}` sem artigo (F6); teste contra xingar outro Blip | `falas_desktop.md`, `tests/test_falas_coerencia.py` |
+| Entradas e primeira vez: cada abertura chega de um jeito (4 normais de base, 16 especiais com hora, agitação e item, a caixa só em versão nova, 14+ dias fora e aniversário), nunca a mesma duas vezes seguidas; a primeira vez chega desligada na caixa, liga no clique e projeta logo, apresentação e configurações | `entradas.py`, `cenas_entrada.py`, `primeira_vez.py`, `janela_projecao.py`, `desenho_logo.py`; plano `2026-12-13-entradas-e-primeira-vez.md` |
 | Primeira impressão visual: contorno escuro, respiração irregular e LED quieto, balão escuro/claro pelo tema do Windows, caras que se distinguem a 48 px, sem vermelho de alarme nem arco-íris, sombra de contato, inventário a 8 pt | `corpo.py`, `animacao.py`, `rosto.py`, `balao.py`, `sinais_win.py`, `inventario.py`; decisões em `decisoes-repaginacao.md` |
 
 ## Para depois (aprovadas ou quase)
@@ -232,30 +233,20 @@ Notado ao aplicar:
   "programa" já tem a opção `ler_programa`.
 - **O desenho do celular** segue sem cena que o use.
 
-### Entradas e primeira vez (plano `2026-12-13-entradas-e-primeira-vez.md`)
-Pedidas em 2026-12-13. A caixa que cai do alto **toda** abertura cansa: num PC de escritório
-ele abre todo dia com o Windows. A caixa vira o desembrulhar da primeira vez e o sinal de
-"chegou coisa nova"; no dia a dia, uma entrada **normal** (curta, com variações) e, de vez em
-quando, uma **especial**. Regras de variedade no plano (seção "Como não ficar chato").
-- **Primeira vez:** a caixa cai uma vez só e abre com ele **desligado** dentro. Clique → ele
-  liga, projeta um painel de luz com a **logo** (curta, pulável), a **apresentação** na voz dele
-  e as **configurações**; o painel recolhe e ele **acorda**. Sem clique, o LED pisca devagar e
-  a bandeja tem "Ligar o Blip". Ele nunca liga sozinho.
-- **Entradas normais** (a base, a maioria das aberturas): sobe pela borda, acorda no lugar,
-  espia da borda lateral e entra, desce devagar de hélice.
-- **Especiais da pessoa:** cobertor + café de manhã ("Bom dia. Não liga não, só tô passando.",
-  sai e volta sem); varrendo do canto ("~Tudo eu nessa casa~"); dentro de um avião de papel
-  gigante cruzando todos os monitores.
-- **Especiais da conversa:** batendo ponto num relógio de ponto ("Entrada registrada."); atrasado
-  de skate com café ("Não conta pra ninguém."); pendurado na pipa, pousa de cara ("Era pra ser
-  elegante."); perícia com a lupa ("~Alguém mexeu aqui~"); lendo e andando, tromba na borda;
-  turno da noite com a caneca; descendo de balão de festa, solta e o balão sobe; de fininho
-  ("~Ninguém percebeu~"); tropeção ("Não viu nada."); aquecimento que não leva a nada.
-- **A caixa só em ocasião:** versão nova (já existe: `atualizou`), muito tempo fora (≥ 14 dias
-  de uso sem abrir), aniversário da instalação (com chapéu, se houver um para dar).
-- **Para depois:** "mudança" (entra empurrando a caixa com as coisas dele, "Me mudei. De
-  novo."); entrada que espera a pessoa mexer quando o app abre junto com o Windows; som curto
-  de "blip" na logo (com opção de desligar); entradas de datas (Natal, Ano Novo).
+### Entradas e primeira vez: o que ficou de fora
+O plano `2026-12-13-entradas-e-primeira-vez.md` foi feito (ver "Feito"). Ficou para depois:
+- **"Mudança"** (entra empurrando a caixa com as coisas dele, "Me mudei. De novo.").
+- **Entrada que espera a pessoa mexer** quando o app abre junto com o Windows.
+- **Som curto de "blip"** na logo (com opção de desligar).
+- **Entradas de datas** (Natal, Ano Novo).
+- **Chapéu de aniversário** dentro da caixa do aniversário: não há um na coleção; hoje sai só
+  a caixa e a fala.
+- **Peso da especial de janela rara**: com a tabela cheia (16 especiais), a normal ficou em
+  ~56–61% no "normal" (meta: 60–70%). Baixar a chance de base faz a `noite` (que só pode sair
+  à noite) às vezes não sair em 60 dias. Ideia: a especial que ainda não saiu e cuja janela é
+  rara pesa mais quando a janela aparece; aí a chance de base pode baixar.
+- **O avião na junta de dois monitores** aparece cortado nela por um instante (o Blip, não o
+  avião).
 
 ### Rotina: o que falta
 - **Datas especiais**: Natal, Ano Novo, Halloween, aniversário do Blip, dia 1º do mês.

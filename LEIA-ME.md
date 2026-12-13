@@ -20,6 +20,8 @@ ele só não atualiza. Em tela cheia ele espera ela acabar.
 
 ## O que ele faz sozinho
 
+- **Cada dia ele chega de um jeito.** Na maioria das vezes, sem alarde; de vez em quando, nem
+  tanto. A primeira vez é diferente de todas.
 - Mora na borda de baixo da tela (64 px no tamanho Médio). Respira, pisca, olha em volta,
   passeia de vez em quando e reage com a cara certa (molas e transições como no aparelho).
 - Os olhos seguem o mouse; chegou perto, ele fica atento. Passou rápido rente a ele: susto.

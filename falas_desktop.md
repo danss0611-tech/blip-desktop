@@ -845,7 +845,8 @@ Sem amassar.
 ## entrada_aniversario
 
 ```text
-Faz um ano que eu cheguei.|
+Foi num dia assim|
+que eu cheguei.|
 Nesta caixa mesmo.
 ```
 

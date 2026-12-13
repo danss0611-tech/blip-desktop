@@ -28,6 +28,14 @@ ficam no `falas_desktop.md` ao lado do .exe e podem ser editadas lá.
   não gasta o rng das cenas): um `vies` no `Contexto` do diretor multiplica o peso do que pode
   sair, sem soltar o que está barrado nem mexer em cota, foco ou orçamento. A ocasião vence a
   fase, e a fase não aparece (sem fala, sem aviso).
+- **A chegada de cada abertura**: `entradas.py` (puro) sorteia a entrada do dia (normais de
+  base, especiais de vez em quando, a caixa só em ocasião: versão nova, 14+ dias fora,
+  aniversário), com o histórico no `config.json` e as regras do "Como não ficar chato" (nunca a
+  mesma duas vezes seguidas, até 2 especiais por dia, sorteio próprio que não gasta o rng das
+  cenas). `cenas_entrada.py` (puro) tem os roteiros (`EVENTOS`: id → evento da cena), fora do
+  `CATALOGO`; o `Comportamento` só tem `abrir(entrada)`. `primeira_vez.py` (puro) é a máquina
+  de estados da primeira abertura (caixa, desligado, ligando, logo, apresentação, opções,
+  recolhendo, acordando); `janela_projecao.py` e `desenho_logo.py` são o Qt dela.
 - **Sistemas** (Python puro, um `passo(dt)` cada, o `Comportamento` só chama e junta):
   `recolhimento.py` (quieto em reunião/apresentação), `sossego.py` ("Sossegar por 1 hora", da
   bandeja: quieto também, mas o que a pessoa provoca vale), `atividade.py` (teclado: não dormir

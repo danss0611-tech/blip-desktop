@@ -475,19 +475,19 @@ uma entrada `ocasiao`), `blip_desktop/memoria.py` ou `config.py` (dia da instala
 
 ### Task 14: conferência
 
-- [ ] `python ferramentas/simular.py --entradas 60` nas sementes 1–3, agitações calmo,
+- [x] `python ferramentas/simular.py --entradas 60` nas sementes 1–3, agitações calmo,
   normal e agitado. Anotar abaixo, em "Números": % de normais, maior sequência de normais,
   dias até todas as especiais saírem, repetidas seguidas (tem que ser 0).
-- [ ] Peso (§5): abrir o app e medir a CPU durante cada entrada e 30 s depois; a projeção
+- [x] Peso (§5): abrir o app e medir a CPU durante cada entrada e 30 s depois; a projeção
   parada nas configurações não pode passar do teto do parado.
-- [ ] Ver no app de verdade com `python ferramentas/admin.py`: acrescentar "forçar entrada X"
+- [x] Ver no app de verdade com `python ferramentas/admin.py`: acrescentar "forçar entrada X"
   e "rever a primeira vez". Abrir e fechar 10 vezes e conferir que não repete e não cansa.
-- [ ] Reler todas as falas novas em voz alta (regra 4.1).
-- [ ] `LEIA-ME.md`: uma frase vaga ("cada dia ele chega de um jeito") sem estragar a
+- [x] Reler todas as falas novas em voz alta (regra 4.1).
+- [x] `LEIA-ME.md`: uma frase vaga ("cada dia ele chega de um jeito") sem estragar a
   descoberta; `docs/ARQUITETURA.md`: `entradas.py`, `primeira_vez.py`, `cenas_entrada.py`,
   `janela_projecao.py`, `desenho_logo.py`; `CHANGELOG.md`.
-- [ ] `ideias.md`: mover "Entradas e primeira vez" para "Feito" e anotar o que ficou de fora.
-- [ ] `python -m pytest tests -q` verde.
+- [x] `ideias.md`: mover "Entradas e primeira vez" para "Feito" e anotar o que ficou de fora.
+- [x] `python -m pytest tests -q` verde.
 
 ---
 
@@ -524,3 +524,40 @@ uma entrada `ocasiao`), `blip_desktop/memoria.py` ou `config.py` (dia da instala
 **Task 0 (antes, 2026-12-13):** 1357 testes passando. A abertura é sempre a caixa: cai do alto
 em ~0,6 s, quica, fica parada, mexe aos 2 s e abre aos 7 s; ele pula para fora e fala `caixa`
 (ou `abrir`); a caixa some aos ~11,2 s. Da criação ao Blip livre: ~12 s, todas as aberturas.
+
+**Task 14 (depois, 2026-12-13):** 1688 testes passando.
+
+Simulador (`python ferramentas/simular.py --entradas 60`, 60 dias de escritório, todos os itens
+liberados, 1 monitor):
+
+| Agitação | Semente | Aberturas | Normais | Maior seq. de normais | Repetidas seguidas | Especiais/dia (máx) | Todas as especiais saíram |
+|---|---|---|---|---|---|---|---|
+| calmo | 1 | 95 | 66% | 5 | 0 | 2 | não (falta `noite`) |
+| calmo | 2 | 84 | 63% | 5 | 0 | 2 | não (falta `noite`) |
+| calmo | 3 | 85 | 64% | 4 | 0 | 2 | não (falta `noite`) |
+| normal | 1 | 95 | 56% | 4 | 0 | 2 | dia 56 |
+| normal | 2 | 84 | 56% | 4 | 0 | 2 | dia 37 |
+| normal | 3 | 85 | 60% | 3 | 0 | 2 | não (falta `noite`) |
+| agitado | 1 | 95 | 51% | 4 | 0 | 2 | dia 48 |
+| agitado | 2 | 84 | 50% | 4 | 0 | 2 | dia 44 |
+| agitado | 3 | 85 | 53% | 3 | 0 | 2 | não (falta `noite`) |
+
+A `noite` só pode sair à noite ou de madrugada, e o perfil do simulador abre à noite em ~15%
+dos dias. No "normal" a normal ficou um pouco abaixo da meta (60–70%): baixar a chance de base
+para 0,28 deixava o "normal" em 60–61%, mas o teste de propriedade "a não vista sai antes"
+(a `noite` em 60 dias) passava ou não conforme a semente; ficou a chance da Task 1 e a ideia em
+`ideias.md`.
+
+Peso (app de verdade, `time.process_time` do processo, % de um núcleo, cada entrada forçada em
+sequência): durante as cenas, 3–10% (subir 7,8, acordar 6,2, espiar 8,8, descer 8,7, rápida
+3,1, fininho 6,7, tropeção 7,1, aquecimento 5,4, varrendo 9,6, perícia 6,9, lendo 9,0,
+cobertor 8,6, noite 8,4, ponto 8,1, skate 8,2, pipa 7,7, balão 8,9, avião 9,9; caixa do
+correio 13,7, a caixa de antes). Parado 30 s depois: 4,7%. A projeção parada nas opções
+mediu 15,6% (o motor a 60 q/s por causa da caixa e a janela da caixa redesenhando todo quadro);
+corrigido (`fix: a caixa parada da primeira vez deixa o relógio descansar`): 4,8–5,6%.
+
+App de verdade, 10 aberturas seguidas (sorteio de verdade, um dia por abertura, de manhã):
+pipa, espiar, tropeção, descer, aquecimento, espiar, subir, espiar, avião, descer. Nenhuma
+repetida seguida, 6 normais em 10, todas terminam com ele visível e livre. (Feito por script
+com config separada, sem o painel do `admin.py`; o `admin.py` ganhou "Forçar entrada" e "Rever
+a primeira vez" na Task 6.)

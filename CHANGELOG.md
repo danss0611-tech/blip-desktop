@@ -5,6 +5,17 @@ e vai na próxima versão (`ferramentas/publicar.py`).
 
 ## Ainda não lançado
 
+**Chegada**
+- **A caixa que cai do alto não é mais toda abertura.** Cada dia ele chega de um jeito: quase
+  sempre algo curto e discreto, de vez em quando uma chegada especial (nunca a mesma duas vezes
+  seguidas, no máximo duas por dia, nada agitado no "calmo"). Em tela cheia ou reunião ele só
+  aparece. A caixa fica para ocasiões: versão nova, muito tempo sem abrir e aniversário.
+- **Primeira vez nova**: ele chega desligado na caixa e só liga quando você clica (ou pela
+  bandeja); projeta a logo, se apresenta e mostra as configurações num painel de luz, que
+  recolhe quando você termina.
+- **Procurar versão nova** virou opção (Privacidade): quem já usava continua procurando; quem
+  instala agora escolhe na primeira vez.
+
 **Para o escritório**
 - **Anda pelos outros monitores**: com mais de um monitor lado a lado, de vez em quando vai até
   a borda e passa para o do lado, andando se o chão de lá está na mesma altura, de hélice se não.
